@@ -534,11 +534,21 @@
   color: var(--faint);
 }
 
+/* Mirror the published article typography from apps/web `.prose`. */
 .cherry-workbench .cherry .cherry-previewer {
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-sans);
-  line-height: 1.8;
+}
+
+.cherry-workbench .cherry .cherry-previewer .cherry-markdown {
+  width: min(100%, var(--reading));
+  margin-inline: auto;
+  padding: var(--space-6);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.95;
 }
 
 .cherry-workbench .cherry .cherry-previewer h1,
@@ -550,45 +560,160 @@
   color: var(--ink);
   font-weight: 500;
   letter-spacing: -0.025em;
+  line-height: 1.45;
+}
+
+.cherry-workbench .cherry .cherry-previewer h1 {
+  margin: 1.8em 0 0.8em;
+  font-size: 36px;
+}
+
+.cherry-workbench .cherry .cherry-previewer h2 {
+  margin: 2.4em 0 0.8em;
+  padding-top: 0.65em;
+  border-top: 1px solid var(--line-strong);
+  font-size: 28px;
+}
+
+.cherry-workbench .cherry .cherry-previewer h3 {
+  margin: 2em 0 0.7em;
+  font-size: 22px;
+}
+
+.cherry-workbench .cherry .cherry-previewer p,
+.cherry-workbench .cherry .cherry-previewer ul,
+.cherry-workbench .cherry .cherry-previewer ol {
+  margin-block: 1.2em;
 }
 
 .cherry-workbench .cherry .cherry-previewer a {
   color: var(--accent);
+  text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
+}
+
+.cherry-workbench .cherry .cherry-previewer blockquote {
+  margin: 2em 0;
+  padding: 4px 0 4px var(--space-5);
+  border-left: 3px solid var(--accent);
+  background: transparent;
+  color: var(--muted);
+}
+
+.cherry-workbench .cherry .cherry-previewer blockquote p {
+  margin: 0;
+}
+
+.cherry-workbench .cherry .cherry-previewer code {
+  padding: 0.15em 0.35em;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+}
+
+.cherry-workbench .cherry .cherry-previewer pre {
+  max-width: 100%;
+  margin: 2em 0;
+  padding: var(--space-5);
+  overflow: auto;
+  border: 1px solid var(--line);
+  background: #17191c;
+  color: #e8edf2;
+  line-height: 1.7;
+  tab-size: 2;
+}
+
+.cherry-workbench .cherry .cherry-previewer pre code {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+}
+
+.cherry-workbench .cherry .cherry-previewer img {
+  height: auto;
+  margin: 2em auto;
+  border: 1px solid var(--line);
 }
 
 .cherry-workbench .cherry .cherry-previewer table {
+  width: 100%;
+  margin: 2em 0;
   border-collapse: collapse;
+  font-size: 14px;
 }
 
 .cherry-workbench .cherry .cherry-previewer th,
 .cherry-workbench .cherry .cherry-previewer td {
-  border-color: var(--line);
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  text-align: left;
 }
 
 .cherry-workbench .cherry .cherry-previewer th {
   background: var(--surface-subtle);
+  font-weight: 600;
 }
 
-.cherry-workbench .cherry .cherry-previewer img {
-  border: 1px solid var(--line);
-}
-
-.cherry-workbench .cherry .cherry-previewer pre,
-.cherry-workbench .cherry .cherry-previewer code {
-  font-family: var(--font-mono);
-}
-
-.cherry-workbench .cherry .cherry-previewer pre {
-  border: 1px solid var(--line);
-  background: #17191c;
-  color: #e8edf2;
+.cherry-workbench .cherry .cherry-previewer li::marker {
+  color: var(--accent);
 }
 
 .cherry-workbench .cherry .cherry-previewer figure svg {
   max-width: 100%;
   height: auto;
+}
+
+/* Normalize Mermaid's built-in palette to the Northframe article theme. */
+.cherry-workbench .cherry .cherry-previewer svg .node rect,
+.cherry-workbench .cherry .cherry-previewer svg .node polygon,
+.cherry-workbench .cherry .cherry-previewer svg .node circle,
+.cherry-workbench .cherry .cherry-previewer svg .node ellipse,
+.cherry-workbench .cherry .cherry-previewer svg .cluster rect,
+.cherry-workbench .cherry .cherry-previewer svg .basic.label-container {
+  fill: var(--accent-soft) !important;
+  stroke: var(--accent) !important;
+  stroke-width: 1px !important;
+}
+
+.cherry-workbench .cherry .cherry-previewer svg .nodeLabel,
+.cherry-workbench .cherry .cherry-previewer svg .label,
+.cherry-workbench .cherry .cherry-previewer svg .cluster-label text,
+.cherry-workbench .cherry .cherry-previewer svg text,
+.cherry-workbench .cherry .cherry-previewer svg tspan {
+  fill: var(--ink) !important;
+  color: var(--ink) !important;
+  font-family: var(--font-sans) !important;
+}
+
+.cherry-workbench .cherry .cherry-previewer svg .edgePath path,
+.cherry-workbench .cherry .cherry-previewer svg .flowchart-link,
+.cherry-workbench .cherry .cherry-previewer svg .messageLine0,
+.cherry-workbench .cherry .cherry-previewer svg .messageLine1,
+.cherry-workbench .cherry .cherry-previewer svg .actor-line {
+  stroke: var(--line-strong) !important;
+}
+
+.cherry-workbench .cherry .cherry-previewer svg marker path {
+  fill: var(--line-strong) !important;
+  stroke: var(--line-strong) !important;
+}
+
+.cherry-workbench .cherry .cherry-previewer svg .note {
+  fill: var(--surface-subtle) !important;
+  stroke: var(--line) !important;
+}
+
+.cherry-workbench .cherry .cherry-previewer svg foreignObject div {
+  color: var(--ink) !important;
+  font-family: var(--font-sans) !important;
+}
+
+.cherry-workbench .cherry .cherry-previewer .katex {
+  color: var(--ink);
+  font-size: 1.05em;
 }
 
 .cherry-workbench .cherry .cherry-flex-toc {

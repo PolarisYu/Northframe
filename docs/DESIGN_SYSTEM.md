@@ -100,8 +100,15 @@ If any panel looks like it belongs to another product, the feature is not comple
 
 ## 7. Current editor decision
 
-Cherry Markdown is the selected editor workbench core. The previous CodeMirror
-lab remains only as a comparison/reference until Cherry's behavior, security,
-mobile usability, and visual integration are verified. Selecting Cherry does not
-waive any requirement for sanitization, revision safety, offline recovery, or
-real-device testing.
+Cherry Markdown 0.11.14 is the current integrated workbench core. Desktop light
+and dark themes, KaTeX, Mermaid, sanitization, typography parity and no-CDN checks
+have passed local browser acceptance.
+
+The owner subsequently identified Typora-style Instant Rendering as a higher
+editor priority, especially for mobile. Cherry Core does not provide true line-level
+IR. Vditor's `ir` mode was confirmed to provide this behavior. Vditor IR is now the
+next candidate inside the same Northframe workbench shell; it is not yet integrated
+or accepted. If it passes source fidelity, security, typography, mobile and real-
+device tests, it should replace Cherry rather than coexist as a second visual
+language. Neither editor is allowed to bypass sanitization, revision safety,
+offline recovery, or source-of-truth Markdown requirements.
