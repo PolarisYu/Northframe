@@ -14,7 +14,7 @@ restrained motion.
 > production blog: it has not been restarted, replaced, or shut down. Future
 > architecture and MCP documentation does not imply completed functionality.
 
-## Current progress (2026-12-03)
+## Current progress (2026-12-04)
 
 ### Implemented and verified
 
@@ -30,12 +30,17 @@ restrained motion.
 - Host, Origin, Fetch Metadata, request limits, security headers, and per-HTML
   CSP script hashes
 - Public-only RSS, sitemap, search, and a single canonical article URL helper
+- Administrator scrypt hashes, independent sessions, CSRF, login limits, expiry,
+  credential-rotation revocation, separate public/admin hostnames, and multi-tab sync
+- Admin login/logout and a read-only capability page; article writes remain disabled
+- Isolated CodeMirror 6 Editor Lab with IME protection, responsive panes, IndexedDB
+  recovery, and a verified 96-section synthetic document
 - A tested build-time workaround for the Next.js 16 Windows RSC export path bug
 - Production exclusion of design-preview routes, navigation, and demo assets
 
 Current verification results:
 
-- 13 unit, integration, and security tests passing
+- 36 unit, integration, and security tests passing
 - Type checking and production builds passing
 - 19 static pages/endpoints in the review build and 13 in the production build
 - Public-artifact scans contain no private/draft canaries
@@ -46,8 +51,7 @@ Current verification results:
 
 - Final CodeMirror/Vditor/Cherry editor selection and the complete mobile
   long-form writing experience
-- Admin authentication, CSRF protection, real content writes, media uploads,
-  revision conflicts, and offline recovery
+- Real content writes, media uploads, revision conflicts, and offline recovery
 - Build queue, atomic publication, and failure rollback
 - Password-protected article authorization and private media delivery
 - The production KaTeX/MathJax and Mermaid pipelines with visual regression tests
@@ -56,8 +60,9 @@ Current verification results:
 - Real iOS/Android testing, full browser XSS tests, backup/restore drills, and
   any production cutover
 
-The admin application is currently a **no-write local placeholder**. It does not
-pretend to provide a completed editor.
+The admin application currently provides **authentication, a read-only capability
+page, and an isolated Editor Lab**. The lab has no article, publication, or MCP
+write connection.
 
 ## Principles
 
@@ -73,7 +78,7 @@ pretend to provide a completed editor.
 ## Workspace
 
 - `apps/web` — static public Next.js frontend and interactive design lab
-- `apps/admin` — private administration UI (currently a no-write placeholder)
+- `apps/admin` — authenticated console and isolated CodeMirror Editor Lab with no server writes
 - `apps/service` — Fastify static hosting, statistics, and future authoring APIs
 - `packages/content` — validated content schemas and Markdown loading
 - `packages/ui` — shared Metro design tokens and components
@@ -102,7 +107,7 @@ Loopback endpoints:
 
 - Public frontend: http://localhost:3000
 - Design lab: http://localhost:3000/design/
-- Admin placeholder: http://localhost:5173
+- Admin login: http://127.0.0.1:5173
 - Service health: http://localhost:4100/api/v1/health
 
 Development binds to loopback. Do not expose these processes to the LAN or the
@@ -152,6 +157,7 @@ browser sourcemaps.
 - `AGENTS.md` — quick entry and hard constraints for future coding agents
 - `docs/DEVELOPMENT.md` — full technical stack, architecture, feature status,
   commands, and session-handoff guide
+- `docs/AUTHENTICATION.md` — administrator setup, sessions, CSRF, and auth boundaries
 - `SECURITY.md` — boundaries and alpha security gates
 - `docs/ROADMAP.md` — implementation phases and cutover restrictions
 - `docs/EDITING_AND_TYPOGRAPHY.md` — long-form mobile editing and layout requirements

@@ -49,6 +49,26 @@ export function installSecurityHooks(app: FastifyInstance, config: AppConfig) {
       }
     }
   })
+
+  // Run after route decoding/matching so percent-encoded admin paths cannot
+  // bypass hostname isolation or no-store handling.
+  app.addHook('preHandler', async (request, reply) => {
+    const routeUrl = request.routeOptions.url ?? ''
+    const adminRoute = routeUrl.startsWith('/api/v1/auth') || routeUrl.startsWith('/api/v1/admin')
+    if (!adminRoute) return
+
+    reply.header('cache-control', 'no-store')
+    reply.header('x-robots-tag', 'noindex, nofollow, noarchive')
+
+    if (config.adminOrigin) {
+      const host = request.headers.host ?? ''
+      const requestHostname = new URL(`http://${host}`).hostname.toLowerCase()
+      const adminHostname = new URL(config.adminOrigin).hostname.toLowerCase()
+      if (requestHostname !== adminHostname) {
+        return reply.code(404).send({ error: 'Not found' })
+      }
+    }
+  })
 }
 
 function allowedHost(host: string, allowedHosts: Set<string>) {

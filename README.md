@@ -11,7 +11,7 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 > 当前处于 alpha 前期基础阶段。现有 VanBlog 继续作为唯一线上博客，未重启、
 > 未替换，也未关停。README 中出现的未来架构与 MCP 设计不代表功能已经完成。
 
-## 当前进度（2026-12-03）
+## 当前进度（2026-12-04）
 
 ### 已实现并验证
 
@@ -23,12 +23,16 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 - 基于 Node.js 内置 SQLite 的文章累计浏览数，不持久化 IP/User-Agent
 - Host、Origin、Fetch Metadata、请求限流、安全响应头与静态 HTML CSP 哈希
 - 公开 RSS、Sitemap、搜索与文章 URL 统一生成
+- 管理员 scrypt 密码哈希、独立 Session、CSRF、登录限流、过期与凭据轮换吊销
+- Public/Admin 独立 hostname 认证边界，以及多标签页登录状态同步
+- 管理后台登录/注销和只读权限状态页；文章写入仍保持关闭
+- 隔离 CodeMirror 6 Editor Lab：IME 保护、移动双模式、IndexedDB 恢复、96 节长文验证
 - Windows 下 Next.js 16 RSC 静态导出路径问题的构建期规范化及回归测试
 - 正式构建排除版式实验室的路由、导航入口和演示素材
 
 当前验证结果：
 
-- 13 个单元/接口/安全测试通过
+- 36 个单元/接口/安全测试通过
 - 类型检查与生产构建通过
 - 评审构建包含 19 个静态页面/端点；正式构建包含 13 个
 - 公开产物私有/草稿金丝雀扫描通过
@@ -37,7 +41,7 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 ### 尚未完成，不能视为可用功能
 
 - CodeMirror/Vditor/Cherry 编辑器的最终选型与完整移动端写作体验
-- 后台认证、CSRF、实际文章写入、媒体上传、修订冲突与离线恢复
+- 实际文章写入、媒体上传、修订冲突与离线恢复
 - 构建队列、原子发布和失败回滚
 - 密码文章的授权访问与私有媒体交付
 - KaTeX/MathJax 公式和 Mermaid 的正式渲染管线及视觉回归
@@ -45,7 +49,7 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 - MCP 服务实现；目前只有权限和协议设计文档
 - 真机 iOS/Android、完整 XSS 浏览器测试、备份恢复演练及上线切换
 
-管理后台目前只是**不可写入的本地占位页**，没有伪造已完成的编辑能力。
+管理后台目前具备**管理员认证、只读状态页和隔离 Editor Lab**。实验区不连接真实文章、发布或 MCP 写入接口。
 
 ## 核心原则
 
@@ -60,7 +64,7 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 ## 工作区结构
 
 - `apps/web`：Next.js 静态公开前台与版式实验室
-- `apps/admin`：私有管理后台（当前为不可写入占位页）
+- `apps/admin`：认证控制台与隔离 CodeMirror Editor Lab（无服务器写入）
 - `apps/service`：Fastify 静态托管、统计及未来写作 API
 - `packages/content`：内容 schema 与 Markdown 加载
 - `packages/ui`：共享 Metro 设计 token 与基础组件
@@ -88,7 +92,7 @@ npm run dev
 
 - 公开前台：http://localhost:3000
 - 版式实验室：http://localhost:3000/design/
-- 管理后台占位页：http://localhost:5173
+- 管理后台登录页：http://127.0.0.1:5173
 - 服务健康检查：http://localhost:4100/api/v1/health
 
 开发阶段仅绑定回环地址，不要将当前进程暴露到局域网或公网。
@@ -132,6 +136,7 @@ npm run test:production-build
 
 - `AGENTS.md`：后续 coding agent 的快速入口与项目硬约束
 - `docs/DEVELOPMENT.md`：完整技术栈、架构、功能状态、命令与接手手册
+- `docs/AUTHENTICATION.md`：管理员初始化、Session、CSRF 与认证边界
 - `SECURITY.md`：安全边界与 alpha 安全验收要求
 - `docs/ROADMAP.md`：实施阶段及旧博客切换限制
 - `docs/EDITING_AND_TYPOGRAPHY.md`：长文移动编辑、渲染与模板要求

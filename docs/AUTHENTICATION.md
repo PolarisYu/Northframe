@@ -1,0 +1,134 @@
+# Northframe administrator authentication
+
+Status: implemented for local authenticated/read-only access. Article writes,
+publishing, media upload, and MCP mutation remain disabled.
+
+## Local setup
+
+Generate a password hash interactively:
+
+```sh
+npm run hash-password --workspace @northframe/service
+```
+
+The command accepts hidden terminal input only. It does not accept the password
+as an argument or through a pipe, and it prints only the derived hash.
+
+Create the ignored root `.env` and set:
+
+```dotenv
+NORTHFRAME_ADMIN_USERNAME=your-admin-name
+NORTHFRAME_ADMIN_PASSWORD_HASH=scrypt$v=1,N=32768,r=8,p=1$...
+NORTHFRAME_PUBLIC_ORIGIN=http://localhost:3000
+NORTHFRAME_ADMIN_ORIGIN=http://127.0.0.1:5173
+NORTHFRAME_TRUST_PROXY=false
+```
+
+Restart the service after changing `.env`. Do not reuse the local development
+password for any public deployment. Production additionally requires HTTPS
+`NORTHFRAME_PUBLIC_ORIGIN` / `NORTHFRAME_ADMIN_ORIGIN` and explicit proxy IP
+configuration when applicable.
+
+Public and admin origins must use different hostnames because cookies ignore
+ports. Local development uses `localhost` for the public site and `127.0.0.1`
+for the admin console. Production requires separate HTTPS hostnames such as
+`blog.example` and `admin.example`. Authentication APIs return 404 on the public
+hostname, so public pages do not receive administrator cookies. Hostname and
+`no-store` checks run in a post-routing `preHandler`, using the decoded matched
+route rather than raw URL prefixes. Percent-encoded auth/admin paths therefore
+cannot bypass the boundary.
+
+## Password storage
+
+- scrypt with versioned parameters `N=32768, r=8, p=1`
+- 16-byte random salt and 64-byte derived key
+- constant-time derived-key comparison
+- bounded work-factor parsing to avoid hostile hash resource settings
+- generic login errors; password verification runs even when the username differs
+
+No administrator password is stored in SQLite or written to application logs.
+
+## Session model
+
+- Two independent random 256-bit tokens: an opaque session token and a CSRF token
+- Only their SHA-256 hashes are stored in `admin_sessions`
+- 24-hour idle expiry and 7-day absolute expiry
+- Idle refresh is throttled to avoid a database write on every request
+- At most five sessions are retained per administrator
+- Login rotates the token; logout revokes it
+- Startup checks an administrator credential-version digest. Changing the admin
+  username or password hash revokes all previous sessions immediately.
+- Starting with authentication disabled also revokes all sessions, preventing a
+  later restart with the same credentials from resurrecting them.
+
+Development cookies are `nf_admin` and `nf_csrf`. Production uses
+`__Host-nf_admin` and `__Host-nf_csrf`.
+
+Both use `Path=/`, `SameSite=Strict`, no `Domain`, and `Secure` in production.
+The session cookie is HttpOnly; the CSRF cookie is intentionally readable by the
+same-origin admin client. No session or CSRF token is stored in localStorage.
+
+## CSRF and request validation
+
+Every mutation first passes the global Host, Origin, and Fetch-Metadata checks.
+Authenticated mutations additionally require `x-csrf-token` to match the hash in
+the current session row. The CSRF cookie must also match, creating a
+session-bound double-submit check.
+
+SameSite cookies alone are not treated as a complete CSRF defense. CORS is not
+opened to compensate.
+
+## Endpoints
+
+| Endpoint | Access | Purpose |
+| --- | --- | --- |
+| `POST /api/v1/auth/login` | Origin + bounded rate limit | Verify credentials and create both cookies |
+| `GET /api/v1/auth/session` | Public response with no sensitive data | Report configured/authenticated state and current user/CSRF token |
+| `POST /api/v1/auth/logout` | Session + CSRF | Revoke the current session and clear cookies |
+| `GET /api/v1/admin/overview` | Valid session | Read-only capability/status information |
+
+Auth/admin responses use `Cache-Control: no-store` and
+`X-Robots-Tag: noindex, nofollow, noarchive`.
+
+The overview explicitly reports `editorWrite: false`, `publish: false`, and
+`mcp: false`. It is a test of the authentication boundary, not a hidden write API.
+
+## Rate limits
+
+In-memory bounded limiters apply per IP and per IP/account keys:
+
+- 5 failures per account/IP key in 15 minutes
+- 20 login attempts per IP in 15 minutes
+- Successful login resets those two keys
+
+Trusted-proxy configuration must be exact. Clients cannot set forwarding headers
+to bypass limits unless the direct proxy address is explicitly trusted.
+
+Authentication and public-view limiters have separate capacities. The IP limiter
+is consumed and rejected first; only then is an account key for the configured
+administrator consumed. A blocked IP therefore cannot create unlimited
+attacker-controlled username keys. Expired keys are reclaimed first; when the
+security bucket is full, unrelated new keys fail closed instead of evicting an
+existing blocked administrator key.
+
+## Client session lifecycle
+
+A confirmed 401 returns the admin UI to the login view. A CSRF 403 triggers a
+session refresh rather than leaving stale state. Focus/visibility changes and a
+token-free `BroadcastChannel` notification revalidate the current user and CSRF
+token across tabs. The listener stays mounted for the entire application
+lifecycle, including logged-out states, so a logout followed by a new login in
+another tab is handled correctly.
+
+## Current verification
+
+Automated tests cover unconfigured fail-closed behavior, bad credentials, generic
+errors, rate limiting, full login/session/logout flow, cookie attributes, CSRF
+rejection without side effects, idle and absolute expiry, Secure production
+cookies, credential rotation, disabled-auth containment, public-host and
+percent-encoded-path 404s, blocked-IP account-key containment, limiter-capacity
+containment, and hashed token storage. Real local browser
+login/logout and two-tab session synchronization have also been exercised.
+
+These checks do not constitute a third-party security audit or authorize exposing
+the alpha admin service to the Internet.

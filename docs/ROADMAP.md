@@ -3,6 +3,18 @@
 The existing VanBlog instance remains the only production blog throughout these
 phases. No production cutover is implied by completing a phase.
 
+## Status snapshot — 2026-12-04
+
+Phase 1's static vertical slice is implemented and verified. Phase 2 now includes
+administrator scrypt hashes, independent hashed sessions, CSRF, login limits,
+idle/absolute expiry, credential-rotation and disabled-auth revocation, separate
+public/admin hostnames, fail-closed rate-limit capacities, and real browser-tested
+login/logout plus two-tab synchronization. An isolated CodeMirror 6 Editor Lab is also integrated:
+IME protection, mobile panes, IndexedDB recovery, and a verified 96-section /
+78,951-character synthetic document have passed local browser checks. The lab is
+lazy-loaded and makes no server writes. Final editor selection and real-device
+validation remain open; article writes, upload, and publish are still closed.
+
 ## Phase 1 — local static vertical slice
 
 - Metro × NextMe home, archive, article, search, about, and custom tools pages

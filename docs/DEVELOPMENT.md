@@ -2,7 +2,7 @@
 
 本文是后续开发者、coding agent 和新会话的主要接手文档。
 
-- 最后核实日期：2026-12-03
+- 最后核实日期：2026-12-04
 - 文档语言：简体中文为事实基准；中英文 README 提供项目摘要
 - 当前阶段：alpha 前期基础实现，不是可上线替换 VanBlog 的完整版本
 - 最高优先级约束：**未经项目所有者明确确认，不修改、重启、替换或关停现有博客**
@@ -50,8 +50,9 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 | 包管理 | npm 11、npm workspaces、精确依赖版本与 lockfile |
 | 公开前台 | Next.js 16.5.0、React 19.3.1、React DOM 19.3.1 |
 | 静态导出 | Next.js `output: 'export'`，正式与评审构建分离 |
-| 管理后台 | Vite 8.4.1 + React；目前只是不可写入占位页 |
-| 服务端 | Fastify 5.12.8、`@fastify/static`、规划中的 `@fastify/cookie` |
+| 管理后台 | Vite 8.4.1 + React；认证控制台与隔离 CodeMirror 6 Editor Lab |
+| 编辑器原型 | CodeMirror commands 6.11.2、lang-markdown 6.5.3、language 6.13.1、state 6.7.6、view 6.44.2 |
+| 服务端 | Fastify 5.12.8、`@fastify/static`、`@fastify/cookie` |
 | 动态数据 | Node.js 内置 `node:sqlite`，没有 better-sqlite3 等原生依赖 |
 | 内容校验 | YAML 2.9.1、Zod 4.6.7 |
 | Markdown | react-markdown 10.1.0、remark-gfm、rehype-raw、rehype-sanitize |
@@ -98,7 +99,7 @@ Northframe/
 浏览器
 ├─ localhost:3000  Next.js dev（公开前台）
 │  └─ /api/* rewrite → localhost:4100
-├─ localhost:5173  Vite admin（仅占位）
+├─ 127.0.0.1:5173 Vite admin（认证控制台与隔离 Editor Lab）
 └─ localhost:4100  Fastify（统计与健康检查）
 ```
 
@@ -168,11 +169,11 @@ TS 包在 Node ESM 下并不适合未经打包的直接生产运行。
 
 ### SQLite
 
-当前数据库只有 `article_views`：
+当前数据库包括：
 
-- `slug` 主键
-- 非负 `views`
-- `updated_at`
+- `article_views`：文章 slug、非负累计 views、updated_at
+- `admin_sessions`：Session/CSRF 哈希、用户名、创建/活动/过期与撤销时间
+- `admin_metadata`：管理员凭据版本等小型内部状态
 
 使用参数化语句、`BEGIN IMMEDIATE` 事务、WAL、外键和 busy timeout。
 统计限流键中的 IP 只存在于有界内存表，不写 SQLite；进程重启后限流状态会重置。
@@ -219,10 +220,17 @@ TS 包在 Node ESM 下并不适合未经打包的直接生产运行。
 - 生产环境要求 HTTPS public origin 并启用 HSTS
 - `trustProxy` 仅接受 `false` 或明确的代理 IP 列表，拒绝 `true`
 - 原始 HTML 白名单消毒，过滤脚本、事件属性、危险 URL、iframe/object
+- 管理员 scrypt 哈希、独立 Session、CSRF、登录限流、空闲/绝对过期
+- 修改管理员用户名或密码哈希后，启动时撤销旧 Session；关闭认证也会撤销旧 Session
+- `NORTHFRAME_ADMIN_ORIGIN` 与公开站使用不同 hostname，认证 API 在 Public hostname 返回 404
+- 管理端通过焦点/可见性事件及无 Token 的 BroadcastChannel 同步多标签页会话
+
+管理员认证细节见 `docs/AUTHENTICATION.md`。当前认证只开放只读状态接口，
+`editorWrite`、`publish` 和 `mcp` 均明确返回 false。
 
 ### 当前明确未完成
 
-1. 实际后台登录、Session、CSRF 和一切真实写入功能
+1. 实际文章、草稿、媒体等一切真实写入功能
 2. 编辑器、离线恢复、版本冲突、媒体上传、构建发布和回滚
 3. 私有文章授权访问与私有媒体交付
 4. 自定义 `:::` 指令、KaTeX/MathJax、Mermaid 正式渲染
@@ -231,7 +239,10 @@ TS 包在 Node ESM 下并不适合未经打包的直接生产运行。
 7. MCP 服务实现
 8. 完整浏览器 XSS、真机、备份恢复与上线验收
 
-后台 `/admin` 对应 Vite 应用当前只是说明安全边界的不可写入占位页。
+后台 Vite 应用当前提供管理员登录、注销、只读状态页和隔离 Editor Lab。
+实验区使用 CodeMirror 6，支持稳定 IME、桌面/移动双模式、IndexedDB 本地恢复和
+96 节合成长文测试；它通过 React.lazy 按需加载，不连接真实文章或发布接口。
+详细说明见 `apps/admin/src/editor/README.md`。
 
 ---
 
@@ -308,7 +319,7 @@ npm run test:production-build
 
 当前基线：
 
-- 13 个测试通过
+- 36 个测试通过
 - 类型检查通过
 - 评审构建 19 个静态页面/端点
 - 正式构建 13 个静态页面/端点
@@ -359,6 +370,10 @@ npm run start --workspace @northframe/service
 - 文件名/slug、重复 YAML key 校验
 - trust proxy、HTTPS、存储目录与 origin 配置校验
 - 健康接口安全头
+- 管理员登录、错误密码、限流容量、Session 过期、凭据轮换与关闭认证吊销
+- Public hostname 与百分号编码路径 404、CSRF 注销拒绝及无副作用、生产 Secure Cookie
+- 被限流 IP 不再创建账号限流键，安全桶满时 fail closed
+- 真实浏览器登录/注销，以及双标签页会话同步
 - 缺失/跨 Origin 的统计请求拒绝
 - 浏览计数去重、私有 slug 和路径字符串拒绝
 - 恶意 HTML、事件属性、javascript URL、iframe/object 清理
@@ -392,11 +407,13 @@ CSRF、原子写入、路径与上传检查，再开放 UI。构建必须串行�
 
 ### 下一阶段 A：编辑器与后台基础
 
+管理员密码哈希、独立 Session、过期、CSRF、限流与凭据轮换吊销已经完成，
+并通过接口及真实本地浏览器登录/注销验证。
+
 1. 用同一篇长中文技术文比较 CodeMirror、Vditor、Cherry 的编辑原型。
 2. 实测中文 IME、长文性能、移动端布局、原文保真和资源自托管。
-3. 先实现管理员密码哈希、独立 Session、过期、CSRF 和限流。
-4. 再开放草稿读写，加入 ETag/base revision，禁止 last-write-wins。
-5. 加入 IndexedDB 本地恢复与真机测试。
+3. 在现有认证边界内开放草稿读写，加入 ETag/base revision，禁止 last-write-wins。
+4. 加入 IndexedDB 本地恢复与真机测试。
 
 ### 下一阶段 B：发布与私有内容
 

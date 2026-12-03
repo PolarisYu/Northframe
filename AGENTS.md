@@ -22,8 +22,8 @@ Also read `README.md`, `SECURITY.md`, and `docs/ROADMAP.md` before changing code
 ## Current architecture
 
 - `apps/web`: Next.js 16.5 static public site and design previews
-- `apps/admin`: Vite no-write placeholder, not a completed editor
-- `apps/service`: Fastify static hosting and aggregate view counts
+- `apps/admin`: authenticated console plus an isolated CodeMirror lab; no article write API
+- `apps/service`: Fastify static hosting, aggregate view counts, and admin authentication
 - `packages/content`: YAML/Zod content loading
 - `packages/ui`: shared Metro design tokens/CSS
 - `examples/content`: synthetic public/private/draft canaries
