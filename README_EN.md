@@ -1,0 +1,165 @@
+# Northframe
+
+**A sharp, content-first publishing system.**
+
+English · [简体中文](README.md)
+
+Northframe is the next publishing engine behind Polari_S_tation. Its public
+frontend is statically generated with Next.js, while a small private service
+handles authoring and statistics. The visual language combines NextMe-inspired
+whitespace and typography with Metro-inspired square corners, grids, rules, and
+restrained motion.
+
+> Northframe is in the early alpha foundation stage. VanBlog remains the only
+> production blog: it has not been restarted, replaced, or shut down. Future
+> architecture and MCP documentation does not imply completed functionality.
+
+## Current progress (2026-12-03)
+
+### Implemented and verified
+
+- Metro × NextMe home, archive, article, search, about, and tools pages
+- Five dedicated interactive layout previews: technical, editorial Serif,
+  research, photography, and project log
+- Full-screen photo gallery with previous/next controls, arrow keys, Escape,
+  and page-scroll restoration
+- Strict YAML and post metadata schemas with separate public/private/draft roots
+- Raw-HTML allowlist sanitization and filtering of dangerous URLs and embeds
+- Aggregate article views using Node's built-in SQLite, without persistent
+  IP addresses or User-Agent strings
+- Host, Origin, Fetch Metadata, request limits, security headers, and per-HTML
+  CSP script hashes
+- Public-only RSS, sitemap, search, and a single canonical article URL helper
+- A tested build-time workaround for the Next.js 16 Windows RSC export path bug
+- Production exclusion of design-preview routes, navigation, and demo assets
+
+Current verification results:
+
+- 13 unit, integration, and security tests passing
+- Type checking and production builds passing
+- 19 static pages/endpoints in the review build and 13 in the production build
+- Public-artifact scans contain no private/draft canaries
+- `npm audit --omit=dev` currently reports 0 known vulnerabilities; this is not
+  a complete security certification
+
+### Not yet implemented or accepted
+
+- Final CodeMirror/Vditor/Cherry editor selection and the complete mobile
+  long-form writing experience
+- Admin authentication, CSRF protection, real content writes, media uploads,
+  revision conflicts, and offline recovery
+- Build queue, atomic publication, and failure rollback
+- Password-protected article authorization and private media delivery
+- The production KaTeX/MathJax and Mermaid pipelines with visual regression tests
+- VanBlog data and real-media migration
+- MCP server implementation; only protocol and permission design exists
+- Real iOS/Android testing, full browser XSS tests, backup/restore drills, and
+  any production cutover
+
+The admin application is currently a **no-write local placeholder**. It does not
+pretend to provide a completed editor.
+
+## Principles
+
+- Markdown files are the source of truth for articles, drafts, and pages.
+- Public posts are statically generated; no database sits on the article read path.
+- Real content, drafts, credentials, sessions, and uploaded media stay out of Git.
+- Private content is isolated from public build input. Deleting private files
+  after a combined build is not an acceptable substitute.
+- The first release has no comments, Redis, PostgreSQL, Waline, or resident Kroki.
+- Security controls and tests are product features, not a pre-launch afterthought.
+- The existing blog is never shut down or replaced without explicit approval.
+
+## Workspace
+
+- `apps/web` — static public Next.js frontend and interactive design lab
+- `apps/admin` — private administration UI (currently a no-write placeholder)
+- `apps/service` — Fastify static hosting, statistics, and future authoring APIs
+- `packages/content` — validated content schemas and Markdown loading
+- `packages/ui` — shared Metro design tokens and components
+- `examples/content` — synthetic public/private/draft canary fixtures
+- `scripts` — build normalization and security/artifact checks
+
+Real content belongs in `content/`; runtime state belongs in `storage/`.
+Both paths are ignored by Git.
+
+## Requirements
+
+- Node.js 24
+- npm 11 or newer
+
+Dependencies use exact versions and a committed npm lockfile. SQLite uses the
+built-in `node:sqlite` module; no native database package is required.
+
+## Local development
+
+```sh
+npm install
+npm run dev
+```
+
+Loopback endpoints:
+
+- Public frontend: http://localhost:3000
+- Design lab: http://localhost:3000/design/
+- Admin placeholder: http://localhost:5173
+- Service health: http://localhost:4100/api/v1/health
+
+Development binds to loopback. Do not expose these processes to the LAN or the
+Internet during this phase.
+
+## Design previews
+
+Dedicated routes currently include:
+
+- `/design/metro-technical/` — engineering prose, code, tables, TOC, and callouts
+- `/design/editorial-serif/` — Serif long-form reading, quotations, and captions
+- `/design/swiss-research/` — section numbering, research tables, equation and
+  diagram output areas
+- `/design/photo-journal/` — photography, mixed aspect ratios, EXIF, and an
+  interactive gallery
+- `/design/project-log/` — progress, milestones, issues, and design comparisons
+
+Preview files use `page.preview.tsx` and `layout.preview.tsx`. Production builds
+use `pageExtensions` to exclude their routes, navigation, and dedicated assets.
+For a review build that explicitly includes them:
+
+```powershell
+$env:NORTHFRAME_INCLUDE_DESIGN_PREVIEWS='true'
+npm run build --workspace @northframe/web
+```
+
+## Verification
+
+```sh
+npm run typecheck
+npm test
+npm run test:artifacts
+```
+
+Additionally:
+
+```sh
+npm run test:production-build
+```
+
+This rebuilds without design previews and verifies that their routes, navigation,
+and assets are absent. Artifact checks also scan for private/draft canaries and
+browser sourcemaps.
+
+## Documentation
+
+- `SECURITY.md` — boundaries and alpha security gates
+- `docs/ROADMAP.md` — implementation phases and cutover restrictions
+- `docs/EDITING_AND_TYPOGRAPHY.md` — long-form mobile editing and layout requirements
+- `docs/OPEN_SOURCE_REFERENCES.md` — reusable projects and evaluation decisions
+- `docs/MCP.md` — scoped model-integration design and security gates
+- `docs/KNOWN_ISSUES.md` — upstream bugs and tested workarounds
+
+## References
+
+- NextMe: https://github.com/hamster1963/NextMe
+- Original site: https://buycoffee.top/
+
+NextMe is cloned outside this repository as a read-only reference and is not an
+npm workspace package. See `THIRD_PARTY_NOTICES.md` for attribution requirements.

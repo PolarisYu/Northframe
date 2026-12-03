@@ -2,83 +2,116 @@
 
 **A sharp, content-first publishing system.**
 
-Northframe is the publishing engine behind Polari_S_tation. It combines a
-Next.js static public site with a small private authoring and statistics service.
-Its visual language mixes NextMe-inspired whitespace and typography with
-Metro-inspired square corners, grids, rules, and restrained motion.
+[English](README_EN.md) · 简体中文
 
-> Status: early alpha foundation. The existing production blog is intentionally untouched.
-> The editor, publishing pipeline, private-article delivery, migration, and MCP
-> implementation are still being built; documentation does not imply they are complete.
+Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前台由 Next.js
+静态生成，私有写作与统计由一个小型服务承担。视觉语言结合 NextMe 的留白、
+文字层级与 Metro 的直角、网格、细线和克制动效。
 
-## Principles
+> 当前处于 alpha 前期基础阶段。现有 VanBlog 继续作为唯一线上博客，未重启、
+> 未替换，也未关停。README 中出现的未来架构与 MCP 设计不代表功能已经完成。
 
-- Markdown files are the source of truth for articles, drafts, and pages.
-- Public posts are statically generated; no database sits on the article read path.
-- Real content, drafts, credentials, sessions, and uploaded media stay out of Git.
-- Private articles are built separately and never included in public artifacts.
-- The first release has no comments, Redis, PostgreSQL, Waline, or Kroki service.
-- Security controls are tested as product features, not added after deployment.
+## 当前进度（2026-12-03）
 
-## Workspace
+### 已实现并验证
 
-- `apps/web` — static public Next.js frontend and interactive design lab
-- `apps/admin` — private administration UI (currently a no-write placeholder)
-- `apps/service` — Fastify static hosting, statistics, and future authoring APIs
-- `packages/content` — validated content schemas and Markdown loading
-- `packages/ui` — shared Metro design tokens and components
-- `examples/content` — synthetic public/private/draft canary fixtures
-- `scripts` — build normalization and security/artifact checks
+- Metro × NextMe 首页、归档、文章、搜索、关于和工具页面
+- 5 个独立、可交互的版式预览：技术长文、Serif、研究、摄影集、项目日志
+- 摄影画廊全屏浏览、上一张/下一张、方向键、Escape 和滚动恢复
+- 严格的 YAML 与文章元数据 schema，公开/私有/草稿内容根目录隔离
+- 原始 HTML 白名单消毒、危险 URL 与嵌入内容过滤
+- 基于 Node.js 内置 SQLite 的文章累计浏览数，不持久化 IP/User-Agent
+- Host、Origin、Fetch Metadata、请求限流、安全响应头与静态 HTML CSP 哈希
+- 公开 RSS、Sitemap、搜索与文章 URL 统一生成
+- Windows 下 Next.js 16 RSC 静态导出路径问题的构建期规范化及回归测试
+- 正式构建排除版式实验室的路由、导航入口和演示素材
 
-Real content belongs in `content/`; runtime state belongs in `storage/`.
-Both paths are ignored by Git.
+当前验证结果：
 
-## Requirements
+- 13 个单元/接口/安全测试通过
+- 类型检查与生产构建通过
+- 评审构建包含 19 个静态页面/端点；正式构建包含 13 个
+- 公开产物私有/草稿金丝雀扫描通过
+- `npm audit --omit=dev` 当前报告 0 个已知漏洞（不等于完整安全认证）
+
+### 尚未完成，不能视为可用功能
+
+- CodeMirror/Vditor/Cherry 编辑器的最终选型与完整移动端写作体验
+- 后台认证、CSRF、实际文章写入、媒体上传、修订冲突与离线恢复
+- 构建队列、原子发布和失败回滚
+- 密码文章的授权访问与私有媒体交付
+- KaTeX/MathJax 公式和 Mermaid 的正式渲染管线及视觉回归
+- VanBlog 数据迁移器与真实媒体迁移
+- MCP 服务实现；目前只有权限和协议设计文档
+- 真机 iOS/Android、完整 XSS 浏览器测试、备份恢复演练及上线切换
+
+管理后台目前只是**不可写入的本地占位页**，没有伪造已完成的编辑能力。
+
+## 核心原则
+
+- Markdown 文件是文章、草稿和页面的唯一事实源。
+- 公开文章静态生成，文章阅读路径不依赖数据库。
+- 真实内容、草稿、凭据、Session 和上传媒体不进入 Git。
+- 私有文章与公开构建隔离，不能通过“构建后删除文件”代替隔离。
+- 第一版不包含评论、Redis、PostgreSQL、Waline 或常驻 Kroki 服务。
+- 安全控制与测试属于功能本身，而不是上线前的补充工作。
+- 未经明确确认，不执行旧博客关停或线上切换。
+
+## 工作区结构
+
+- `apps/web`：Next.js 静态公开前台与版式实验室
+- `apps/admin`：私有管理后台（当前为不可写入占位页）
+- `apps/service`：Fastify 静态托管、统计及未来写作 API
+- `packages/content`：内容 schema 与 Markdown 加载
+- `packages/ui`：共享 Metro 设计 token 与基础组件
+- `examples/content`：合成的公开/私有/草稿测试内容
+- `scripts`：构建规范化、产物隔离与安全检查
+
+真实内容放在 `content/`，运行时状态放在 `storage/`；两者均被 Git 忽略。
+
+## 环境要求
 
 - Node.js 24
-- npm 11 or newer
+- npm 11 或更新版本
 
-The project uses exact dependency versions and a committed npm lockfile.
-Runtime SQLite uses Node's built-in `node:sqlite`; no native database module is
-required.
+依赖使用精确版本和 npm lockfile。SQLite 使用 Node.js 内置 `node:sqlite`，
+不需要原生数据库模块。
 
-## Local development
+## 本地运行
 
 ```sh
 npm install
 npm run dev
 ```
 
-Loopback endpoints:
+本地回环地址：
 
-- Public frontend: http://localhost:3000
-- Design lab: http://localhost:3000/design/
-- Authoring console placeholder: http://localhost:5173
-- Service health: http://localhost:4100/api/v1/health
+- 公开前台：http://localhost:3000
+- 版式实验室：http://localhost:3000/design/
+- 管理后台占位页：http://localhost:5173
+- 服务健康检查：http://localhost:4100/api/v1/health
 
-Development binds to loopback. Do not expose these processes to the LAN or the
-Internet during this phase.
+开发阶段仅绑定回环地址，不要将当前进程暴露到局域网或公网。
 
-### Design previews
+## 版式实验室
 
-The lab currently has dedicated interactive routes for:
+目前提供以下独立页面：
 
-- `/design/metro-technical/`
-- `/design/editorial-serif/`
-- `/design/swiss-research/`
-- `/design/photo-journal/`
-- `/design/project-log/`
+- `/design/metro-technical/`：工程长文、代码、表格、目录和提示块
+- `/design/editorial-serif/`：衬线长文、引用、图注和慢阅读节奏
+- `/design/swiss-research/`：章节编号、研究表格、公式与图形输出区域
+- `/design/photo-journal/`：摄影集、混合比例图片、EXIF 与交互画廊
+- `/design/project-log/`：进度、里程碑、问题与方案对比
 
-Preview routes use `page.preview.tsx` and `layout.preview.tsx`. Production builds
-exclude those routes, their navigation entry, and design-only image assets.
-For a review build that explicitly includes them:
+预览文件使用 `page.preview.tsx` 和 `layout.preview.tsx`。正式构建会通过
+`pageExtensions` 排除这些路由、对应导航和专用素材。需要生成评审版本时：
 
 ```powershell
 $env:NORTHFRAME_INCLUDE_DESIGN_PREVIEWS='true'
 npm run build --workspace @northframe/web
 ```
 
-## Verification
+## 检查与测试
 
 ```sh
 npm run typecheck
@@ -86,28 +119,28 @@ npm test
 npm run test:artifacts
 ```
 
-`npm run test:production-build` additionally rebuilds without design previews and
-verifies their routes, navigation, and assets are absent.
+另外：
 
-The public artifact check scans every generated file for private/draft canaries
-and browser sourcemaps. The Markdown tests cover executable HTML, event handlers,
-dangerous URLs, embedded documents, and safe content preservation.
+```sh
+npm run test:production-build
+```
 
-See `SECURITY.md` before enabling any write operation or non-loopback listener.
+该命令会重新生成不含版式实验室的正式产物，并验证对应路由、导航和素材
+均未进入输出目录。产物扫描还会检查私有/草稿金丝雀与浏览器 sourcemap。
 
-## Documentation
+## 文档导航
 
-- `SECURITY.md` — boundaries and alpha security gates
-- `docs/ROADMAP.md` — implementation phases and cutover restrictions
-- `docs/EDITING_AND_TYPOGRAPHY.md` — long-form mobile editing and layout requirements
-- `docs/OPEN_SOURCE_REFERENCES.md` — reusable projects and evaluation decisions
-- `docs/MCP.md` — scoped model-integration design and security gates
-- `docs/KNOWN_ISSUES.md` — upstream bugs and tested workarounds
+- `SECURITY.md`：安全边界与 alpha 安全验收要求
+- `docs/ROADMAP.md`：实施阶段及旧博客切换限制
+- `docs/EDITING_AND_TYPOGRAPHY.md`：长文移动编辑、渲染与模板要求
+- `docs/OPEN_SOURCE_REFERENCES.md`：可复用开源项目与选型依据
+- `docs/MCP.md`：模型接入的权限、协议与安全设计
+- `docs/KNOWN_ISSUES.md`：上游问题及已验证的临时解决方案
 
-## References
+## 参考项目
 
-- NextMe: https://github.com/hamster1963/NextMe
-- Original site: https://buycoffee.top/
+- NextMe：https://github.com/hamster1963/NextMe
+- 参考站点：https://buycoffee.top/
 
-See `THIRD_PARTY_NOTICES.md` for attribution requirements. NextMe is cloned
-outside this repository as a read-only reference and is not a workspace package.
+NextMe 作为独立只读参考仓库，不加入 Northframe 的 npm workspaces。
+第三方声明见 `THIRD_PARTY_NOTICES.md`。
