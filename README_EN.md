@@ -1,0 +1,243 @@
+<h1 align="center">Northframe</h1>
+
+<p align="center"><strong>A sharp, content-first publishing system.</strong></p>
+
+<p align="center">
+  <a href="https://blog.polaristation.fun"><img alt="Beta blog" src="https://img.shields.io/badge/beta-blog.polaristation.fun-1683c5"></a>
+  <img alt="Version" src="https://img.shields.io/badge/version-v0.1.0--beta.4-151515">
+  <img alt="License" src="https://img.shields.io/badge/license-MIT-2ea44f">
+  <img alt="Node" src="https://img.shields.io/badge/node-%3E%3D24-339933">
+  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16.5-151515">
+</p>
+
+<p align="center">
+  <a href="README.md">简体中文</a> · <strong>English</strong> ·
+  <a href="https://github.com/PolarisYu/Northframe">GitHub</a> ·
+  <a href="docs/BETA_RELEASE.md">Beta release notes</a> ·
+  <a href="docs/ADMIN.md">Admin design</a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/readme/home.jpg" alt="Northframe public home page" width="100%">
+</p>
+
+Northframe is the publishing system behind Polari_S_tation: a **statically generated
+Next.js public site**, a **Vditor writing workbench**, and a **self-hosted Fastify +
+SQLite service** for authoring, media, comments, publishing, backups and operations.
+Its visual language combines NextMe-inspired whitespace and typography with Metro
+square corners, grids, rules and restrained motion.
+
+> **Beta status: `v0.1.0-beta.4`.** Northframe is the owner-approved
+> production-cutover candidate at `blog.polaristation.fun` with the admin
+> console at `blog-admin.polaristation.fun`. This release includes an optional,
+> default-off MCP interface, Vditor as the sole editor, the optional Pixel
+> Macintosh dynamic background, homepage diagonal accents and safer
+> route-transition scroll reset, plus scheduled backups, retention and restore
+> drills. The existing VanBlog instance stays intact for rollback during the
+> cutover and observation window.
+
+## Highlights
+
+### 1. Content-first public site
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/home.jpg" alt="Home"></td>
+    <td width="50%"><img src="docs/assets/readme/archive.jpg" alt="Archive"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Metro × NextMe home page</sub></td>
+    <td align="center"><sub>Archive with cover thumbnails</sub></td>
+  </tr>
+</table>
+
+- Five article layouts: Metro Technical, Editorial Serif, Swiss Research, Photo Journal, Project Log
+- Photo Journal gallery with keyboard navigation, flat/polaroid layouts and geometric FLIP handoffs
+- Allowlisted `:::tip / note / info / warning / danger / success / details / gallery` directives
+- KaTeX MathML, lazy-loaded Mermaid SVG, syntax highlighting, search, RSS, Sitemap and theme switching
+- Optional dynamic background (`dynamicBackground`): built-in Pixel Macintosh icon field with four animated simulated windows and a fixed bottom-right 44×44 pixel-Macintosh toggle (lit `^_^` CRT when on, dark screen with a short shutdown collapse when off; keycap/terminal/minimal styles and caption configurable), a scene background matching the page colour and switching automatically with light/dark themes, with a content-weighted scrim in both themes for small/thin text readability; auto-enabled only on the home page and closed with the same pixel dissolve when entering inner pages, while the manual toggle can reopen it; desktop-only for now, static frame under reduced motion, see `docs/DYNAMIC_BACKGROUND.md`
+- OpenCode-style code blocks: borderless SVG language logo, language name or optional filename (```` ```ts title="src/app.ts" ````), one-click copy and automatic collapse for long snippets with details-matched 200ms expansion motion while vertical wheel scrolling passes through to the page
+- Static SEO: site-wide canonicals, Open Graph/Twitter cards with a default 1200×630 share image (SVG fallback), JSON-LD (WebSite / Person / BlogPosting / BreadcrumbList), favicon and noindex on the search page
+- Covers become the article title backdrop under a theme-aware translucent gradient scrim; the console provides a draggable crop preview and X/Y sliders that save a centre-relative cover offset and adapt to responsive title boxes
+- 960/1600 px WebP derivatives for list cards and galleries; originals remain in the lightbox
+
+### 2. Editor Lab
+
+<p align="center">
+  <img src="docs/assets/readme/admin-editor.jpg" alt="Editor Lab" width="100%">
+</p>
+
+- Vditor 4.0.1 Instant Rendering with self-hosted assets and no external CDN
+- Single-column IR on mobile, automatic source + preview split on wide screens
+- `serializeVditorIr()` save path preserves hard breaks and task-list spacing
+- IndexedDB local recovery, SHA-256 draft ETags and conflict reload
+- Drag/drop and paste upload through the authenticated WebP pipeline
+
+### 3. Complete admin console
+
+<p align="center">
+  <img src="docs/assets/readme/admin-overview.jpg" alt="Admin overview" width="100%">
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/admin-media.jpg" alt="Media library"></td>
+    <td width="50%"><img src="docs/assets/readme/admin-settings.jpg" alt="Site settings"></td>
+  </tr>
+</table>
+
+- **Overview**: public/unlisted/draft counts, media storage, views, comments, release state and recent updates
+- **Articles**: in-place editing, revision snapshots/restore, duplicate to draft, unpublish and trash
+- **Media**: public/private stores, paged thumbnails, multi-upload, copy URL/Markdown/HTML, alt/caption metadata, references and orphan cleanup
+- **Comments**: pending/approved/rejected queue, bulk actions, replies and blocklist
+- **Settings**: identity, navigation, footer, SEO, social links, light/dark accents, dynamic background (enable switch, preset, palette, default-on, toggle style and caption), diff preview and save-and-publish
+- **Account**: Windows-8-style user tile, username/password changes, session revocation
+- **Publish**: build log, release history and direct rollback
+- **Backups**: streamed tar.gz of content, media and a SQLite `VACUUM INTO` snapshot with SHA-256 verification
+- **Audit**: actor/action/target/timestamp without storing request bodies
+
+### 4. Self-hosted comments and guestbook
+
+Article pages and `/guestbook/` share one SQLite comment store:
+
+- Public submissions default to **pending**
+- Replies, blocklist, honeypot, minimum submit time, per-page/global IP limits, bounded pending queue and rate-limited comment reads
+- No IP addresses stored; only a salted HMAC for rate limiting
+- Plain-text bodies and `https://`-only website links
+
+### 5. Publishing, backups and operations
+
+- Fixed-argument serialized Next.js builds with one shared build/rollback lock, rate limits, failure isolation and atomic promotion
+- Private/draft canary and design-preview scans before promotion
+- Backups verify SHA-256 and tar structure, create a safety backup, roll back failed restores, reject unsafe archive paths and stage the DB snapshot for next-start application; writes are blocked until restart
+- One Fastify service isolates public and admin hostnames with Caddy/systemd templates
+
+<p align="center">
+  <img src="docs/assets/readme/admin-backups.jpg" alt="Backups" width="100%">
+</p>
+
+### 6. Safety and boundaries
+
+- scrypt admin hashes, session + CSRF, admin-host-only management APIs, admin origin strictly same-origin and public writes strictly public-origin
+- Host/route-scoped Origin/Fetch-Metadata/rate limits with pinned global buckets/CSP/`nosniff`/frame denial
+- Isolated public, draft and private content roots; article-scoped private grants and rendered-resource-only private media access
+- Real content, media, `.env`, sessions and SQLite stay out of Git
+
+## Five article templates
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/template-metro.jpg" alt="Metro Technical layout"></td>
+    <td width="50%"><img src="docs/assets/readme/template-editorial.jpg" alt="Editorial Serif layout"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><strong>Metro Technical</strong> · long-form technical article, TOC rail, code and figures</sub></td>
+    <td align="center"><sub><strong>Editorial Serif</strong> · centred serif column and slow reading rhythm</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/template-swiss.jpg" alt="Swiss Research layout"></td>
+    <td width="50%"><img src="docs/assets/readme/template-photo.jpg" alt="Photo Journal layout"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><strong>Swiss Research</strong> · numbered sections, research tables, math and collapsible TOC</sub></td>
+    <td align="center"><sub><strong>Photo Journal</strong> · large cover, wide photos and gallery</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="docs/assets/readme/template-log.jpg" alt="Project Log layout" width="72%">
+      <br><sub><strong>Project Log</strong> · progress nodes, checklists and engineering logs</sub>
+    </td>
+  </tr>
+</table>
+
+## Feature gallery
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/feature-gallery.jpg" alt="Photo Journal gallery"></td>
+    <td width="50%"><img src="docs/assets/readme/feature-structured.jpg" alt="Tables, code and math"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><strong>Photo gallery</strong> · flip/flat modes, polaroid stack and lightbox</sub></td>
+    <td align="center"><sub><strong>Research typography</strong> · wide tables, code, math and multilingual paragraphs</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/feature-guestbook.jpg" alt="Guestbook"></td>
+    <td width="50%"><img src="docs/assets/readme/feature-comments-admin.jpg" alt="Comment moderation"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><strong>Guestbook</strong> · plain-text comments, replies and post-moderation display</sub></td>
+    <td align="center"><sub><strong>Moderation</strong> · pending/approved/rejected tabs, bulk actions and blocklist</sub></td>
+  </tr>
+</table>
+
+## Quick start
+
+Requires Node.js 24+ and npm 11+.
+
+```sh
+npm install
+npm run dev
+```
+
+- Public site: <http://localhost:3000>
+- Admin console: <http://127.0.0.1:5173>
+- Health check: <http://localhost:4100/api/v1/health>
+
+Generate an admin password hash with:
+
+```sh
+npm run hash-password --workspace @northframe/service
+```
+
+Write `NORTHFRAME_ADMIN_USERNAME` and `NORTHFRAME_ADMIN_PASSWORD_HASH` into `.env`,
+then restart the service.
+
+## Verification
+
+```sh
+npm run typecheck
+npm test
+npm run test:production-build
+```
+
+Current coverage (2026-12-20, `dev`): service **133**, admin **57**, web **92**,
+content **15**, root scripts **2** (299 total), including dynamic background,
+code-block/TOC regressions and scheduled backups/retention.
+
+## Documentation
+
+- [`docs/ADMIN.md`](docs/ADMIN.md) — console phases A–F, decisions and acceptance
+- [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) — stack, architecture and commands
+- [`docs/IR_EDITOR.md`](docs/IR_EDITOR.md) / [`docs/MEDIA.md`](docs/MEDIA.md)
+- [`docs/DRAFTS.md`](docs/DRAFTS.md) / [`docs/PUBLISH.md`](docs/PUBLISH.md)
+- [`docs/TEMPLATES.md`](docs/TEMPLATES.md) / [`docs/DIRECTIVES.md`](docs/DIRECTIVES.md)
+- [`docs/PRIVATE.md`](docs/PRIVATE.md) / [`docs/AUTHENTICATION.md`](docs/AUTHENTICATION.md)
+- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
+- [`docs/MCP.md`](docs/MCP.md) — MCP strict scopes, approval model and Streamable HTTP endpoint (disabled by default)
+- [`SECURITY.md`](SECURITY.md) / [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md)
+
+## Known boundaries
+
+- The legacy blog is retained as a rollback target during the observation period; decommissioning it needs separate approval
+- MCP provides independent Bearer tokens, public read-only tools, draft read/write, human-approved publish/rollback and public media metadata; disabled by default, comment moderation/stats remain optional
+- The full restore replacement flow passed a disposable local copy drill (2026-12-20); scheduled backups and retention are implemented
+- Real 360 px device review and Editor Lab motion/IME observations continue
+- Private runtime pages are not yet connected to site settings
+
+## License
+
+[MIT](LICENSE) © 2026 Northframe contributors.
+
+MIT was chosen for low-friction self-hosting, learning and reuse while keeping
+copyright and warranty notices. If you later want to prevent closed-source hosted
+forks, AGPL-3.0 is the alternative to consider.
+
+## References
+
+- [NextMe](https://github.com/hamster1963/NextMe)
+- [Vditor](https://github.com/Vanessa219/vditor)
+- [Next.js](https://nextjs.org/) · [Fastify](https://fastify.dev/) · [sharp](https://sharp.pixelplumbing.com/)
+- Original site reference: <https://buycoffee.top/>
+
+See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for third-party notices.
