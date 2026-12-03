@@ -1,6 +1,7 @@
 import { isIP } from 'node:net'
 import path from 'node:path'
 import { z } from 'zod'
+import { parsePasswordHash } from './password'
 
 const port = z.coerce.number().int().min(1).max(65535)
 const trustProxy = z.string().default('false').transform((value, context) => {
@@ -19,9 +20,12 @@ const environmentSchema = z.object({
   NORTHFRAME_STORAGE_ROOT: z.string().optional(),
   NORTHFRAME_WEB_OUTPUT_ROOT: z.string().optional(),
   NORTHFRAME_PUBLIC_ORIGIN: z.url().default('http://localhost:3000'),
+  NORTHFRAME_ADMIN_ORIGIN: z.url().optional(),
   NORTHFRAME_ALLOWED_ORIGINS: z.string().optional(),
   NORTHFRAME_ALLOWED_HOSTS: z.string().optional(),
   NORTHFRAME_TRUST_PROXY: trustProxy,
+  NORTHFRAME_ADMIN_USERNAME: z.string().trim().max(64).default(''),
+  NORTHFRAME_ADMIN_PASSWORD_HASH: z.string().max(2048).default(''),
 })
 
 function absoluteFromWorkspace(value: string | undefined, fallback: string) {
@@ -61,6 +65,35 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       .filter(Boolean),
   )
 
+  const authConfigured = Boolean(parsed.NORTHFRAME_ADMIN_USERNAME || parsed.NORTHFRAME_ADMIN_PASSWORD_HASH)
+  if (authConfigured && (!parsed.NORTHFRAME_ADMIN_USERNAME || !parsed.NORTHFRAME_ADMIN_PASSWORD_HASH)) {
+    throw new Error('Admin username and password hash must be configured together')
+  }
+  if (authConfigured) {
+    parsePasswordHash(parsed.NORTHFRAME_ADMIN_PASSWORD_HASH)
+    if (!/^[a-zA-Z0-9_.-]+$/.test(parsed.NORTHFRAME_ADMIN_USERNAME)) {
+      throw new Error('Admin username contains unsupported characters')
+    }
+  }
+
+  const adminOrigin = parsed.NORTHFRAME_ADMIN_ORIGIN ? new URL(parsed.NORTHFRAME_ADMIN_ORIGIN) : null
+  if (adminOrigin) {
+    if (production && adminOrigin.protocol !== 'https:') {
+      throw new Error('NORTHFRAME_ADMIN_ORIGIN must use HTTPS in production')
+    }
+    if (adminOrigin.username || adminOrigin.password || adminOrigin.search || adminOrigin.hash) {
+      throw new Error('NORTHFRAME_ADMIN_ORIGIN cannot contain credentials, query parameters, or fragments')
+    }
+    if (adminOrigin.hostname === publicOrigin.hostname) {
+      throw new Error('Admin and public origins must use different hostnames because cookies ignore ports')
+    }
+    allowedOrigins.add(adminOrigin.origin)
+    allowedHosts.add(adminOrigin.hostname.toLowerCase())
+  }
+  if (authConfigured && !adminOrigin) {
+    throw new Error('NORTHFRAME_ADMIN_ORIGIN is required when admin authentication is configured')
+  }
+
   const storageRoot = absoluteFromWorkspace(parsed.NORTHFRAME_STORAGE_ROOT, path.join('..', '..', 'storage'))
   const webOutputRoot = absoluteFromWorkspace(parsed.NORTHFRAME_WEB_OUTPUT_ROOT, path.join('..', 'web', 'out'))
   const storageRelativeToWeb = path.relative(webOutputRoot, storageRoot)
@@ -75,6 +108,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     port: parsed.NORTHFRAME_SERVICE_PORT,
     trustProxy: parsed.NORTHFRAME_TRUST_PROXY,
     publicOrigin: publicOrigin.origin,
+    adminOrigin: adminOrigin?.origin ?? null,
+    secureCookies: production,
+    admin: {
+      configured: authConfigured,
+      username: parsed.NORTHFRAME_ADMIN_USERNAME,
+      passwordHash: parsed.NORTHFRAME_ADMIN_PASSWORD_HASH,
+    },
     allowedOrigins,
     allowedHosts,
     publicContentRoot: absoluteFromWorkspace(

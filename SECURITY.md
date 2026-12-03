@@ -23,7 +23,7 @@ remain running until migration, security, and recovery checks pass.
 - scrypt or Argon2id password hashing with per-password random salts
 - opaque 256-bit sessions stored only as hashes, with idle and absolute expiry
 - separate admin and article-grant cookies; no shared privilege
-- HttpOnly, SameSite, narrow Path, no Domain; Secure in production
+- HttpOnly, SameSite, narrow host scope, no Domain; Secure in production
 - per-session CSRF token plus Origin/Fetch-Metadata checks on every mutation
 - bounded login, article-password, upload, and publish rate limits
 - exact trusted-proxy configuration; never blindly trust forwarded IP headers
@@ -43,8 +43,12 @@ remain running until migration, security, and recovery checks pass.
 
 Copy `.env.example` to `.env` only for local development. Never commit `.env`.
 Real content and state stay under ignored `content/` and `storage/` paths.
-Production admin setup and password-hashing commands will be added with the auth
-vertical slice; placeholder credentials must never be used on a public interface.
+Administrator hashes are generated interactively with
+`npm run hash-password --workspace @northframe/service`. Placeholder credentials
+must never be used on a public interface. `NORTHFRAME_ADMIN_ORIGIN` is mandatory
+when authentication is configured and must use a different hostname from the
+public site; production requires separate HTTPS public/admin hostnames. Disabling
+authentication or changing credentials revokes existing sessions on startup.
 
 ## Alpha security gates
 

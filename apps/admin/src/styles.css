@@ -65,3 +65,186 @@
   font-family: var(--font-mono);
   font-size: 12px;
 }
+
+.console-account {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+  gap: 16px;
+}
+
+.console-account button {
+  min-width: 48px;
+  min-height: 40px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.console-tabs {
+  display: flex;
+  padding: 0 32px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  gap: 0;
+}
+
+.console-tabs button {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.console-tabs button:first-child {
+  border-left: 1px solid var(--line);
+}
+
+.console-tabs button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--page);
+}
+
+@media (max-width: 640px) {
+  .console-tabs {
+    padding-inline: 16px;
+  }
+
+  .editor-lab-title-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .generate-button {
+    align-self: flex-start;
+    margin-left: 0;
+    white-space: normal;
+  }
+}
+
+.console-login {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 0.65fr);
+  max-width: 1180px;
+  gap: 64px;
+}
+
+.login-form {
+  display: flex;
+  align-self: start;
+  padding: 24px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  flex-direction: column;
+  gap: 20px;
+}
+
+.login-form label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.login-form input {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--page);
+}
+
+.login-form button {
+  justify-content: center;
+}
+
+.login-form button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.form-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.form-note {
+  margin: 0;
+  color: var(--faint);
+  font-size: 11px;
+}
+
+.console-instructions {
+  margin-top: 32px;
+  padding: 20px;
+  border-left: 4px solid var(--accent);
+  background: var(--surface);
+}
+
+.console-instructions code {
+  display: block;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.capability-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 48px;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+
+.capability {
+  display: flex;
+  min-height: 120px;
+  padding: 20px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.capability span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.capability strong {
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.capability-enabled strong {
+  color: var(--accent);
+  font-size: 28px;
+}
+
+@media (max-width: 760px) {
+  .console-header {
+    padding-inline: 16px;
+  }
+
+  .console-login {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .console-main {
+    padding: 8vh 20px;
+  }
+
+  .capability-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
