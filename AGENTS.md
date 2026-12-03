@@ -23,7 +23,7 @@ Start with `docs/SESSION_HANDOFF.md` for the latest pause/resume state, then
 ## Current architecture
 
 - `apps/web`: Next.js 16.5 static public site and design previews
-- `apps/admin`: authenticated console plus an isolated CodeMirror lab; no article write API
+- `apps/admin`: authenticated console plus an isolated editor lab (Cherry accepted on desktop; Vditor IR evaluation next); no article write API
 - `apps/service`: Fastify static hosting, aggregate view counts, and admin authentication
 - `packages/content`: YAML/Zod content loading
 - `packages/ui`: shared Metro design tokens/CSS
@@ -65,6 +65,7 @@ Do not assume old-session processes are running or stop processes you did not st
 
 ## Project-specific gotchas
 
+- Development and verification commits stay on `dev`; merge to `main` only after owner confirmation.
 - Read `apps/web/AGENTS.md` and installed Next.js docs before web changes.
 - Use `page.preview.tsx` / `layout.preview.tsx` for design-only routes.
 - Keep the Windows RSC normalization step until the upstream fix is verified.

@@ -1,4 +1,4 @@
-# Northframe session handoff — 2026-12-04
+# Northframe session handoff — 2026-12-05
 
 Read this file first, then `AGENTS.md` and `docs/DEVELOPMENT.md`.
 This snapshot is written during a deliberate pause to preserve context. It records
@@ -36,6 +36,13 @@ Verified before this pause:
 - CodeMirror editor lab: 96-section, 78,951-character synthetic document,
   IndexedDB reload recovery, safe raw-HTML preview, lazy loading
 - 36 tests passed, typecheck passed, artifact isolation passed, npm audit 0
+
+## 2.1 Branching policy
+
+All development after the owner's instruction must happen on the tracked `dev`
+branch. Do not merge `dev` into `main` until the owner explicitly confirms the
+milestone. Create focused commits on `dev`, push them, and document verification
+results. `main` remains the previously accepted baseline.
 
 ## 3. Cherry decision and current uncommitted-then-preserved work
 
@@ -85,30 +92,63 @@ The new component uses:
 - `border-radius: 0` and `box-shadow: none` throughout the workbench
 - A three-state system/light/dark theme button
 
-**Important:** at the pause, the browser still displayed the previous CodeMirror
-lab after the index export change, although the new Cherry component compiled.
-This may be a stale Vite/HMR view. It has NOT been established that Cherry mounts,
-renders, or looks correct. No claim of Cherry formula/Mermaid rendering success
-is allowed yet.
+Cherry has now been visually and functionally accepted on desktop in light and
+dark themes after a clean dev-server restart:
+
+- Workbench is visible instead of the stale CodeMirror lab
+- Toolbar typography, radius, colors, borders and shadows follow Northframe tokens
+- Typography adapter matches the public `.prose` rules (17px/1.95, headings,
+  tables, code, blockquotes, images)
+- KaTeX 0.19.1 is self-hosted and injected through `externals.katex`; real formula
+  output replaced the async placeholder
+- Mermaid renders a real SVG with Northframe blue/light-blue node colors
+- Raw `<script>` remains text, executes nothing, and generates no script node
+- Browser showed zero external CDN resources
+- Cherry toolbar items were upgraded with role/tabindex/keyboard activation
+- CodeMirror line numbers are enabled
+- No console errors and no page-level horizontal overflow
+
+The floating TOC overlap matches upstream behavior; the owner explicitly said it
+is not a blocking issue. Keep it unless the owner later requests a custom outline.
+
+### New editor-direction requirement: Typora-style IR
+
+The owner now prioritizes Typora-like Instant Rendering, especially on mobile:
+valid/completed Markdown becomes rendered prose in place, while unfinished syntax
+stays source. Cherry Core has no true IR mode; CSS hiding Markdown markers would
+break editing semantics and is not acceptable.
+
+Vditor's official `ir` mode was exercised and does provide the requested behavior.
+The next editor candidate is therefore **Vditor IR inside the existing Northframe
+workbench shell**, not a separate mobile client. This is a recommendation/evaluation
+decision, not a completed replacement. Cherry remains the current integrated
+editor until the Vditor prototype passes Markdown round-trip, IME, formula,
+Mermaid, long-document, mobile and real-device verification.
+
+Do not keep two production editors long-term. If Vditor IR passes, it should
+replace Cherry rather than becoming a second parallel visual language.
 
 ## 5. Immediate next steps for the next session
 
-1. Run `git status --short --branch` and `git log -5 --oneline`; read this file and
-   `docs/DESIGN_SYSTEM.md`. Do not delete unfamiliar work.
+1. Run `git status --short --branch` and `git log -5 --oneline`; confirm branch is
+   `dev`. Read this file, `AGENTS.md`, and `docs/DESIGN_SYSTEM.md`.
 2. Run `npm run typecheck` and `npm test` to re-establish the baseline.
-3. Fully restart `npm run dev` (or hard-refresh the admin page) and open
-   `http://127.0.0.1:5173/`, then Editor Lab. Verify the visible component is
-   actually `技术写作工作台`, not the old `Markdown source, kept stable.` lab.
-4. If Cherry initialization fails, inspect browser console/network before changing
-   configuration. The last confirmed state was compilation success without visual
-   acceptance.
-5. Check toolbar/layout, side panels, raw HTML sanitization, formulas, Mermaid,
-   dark mode, narrow screens, horizontal overflow, and no external CDN requests.
-6. Check mobile source/preview behavior on actual devices later; do not infer it
-   from a desktop screenshot.
-7. Only after visual/behavior acceptance, optimize Mermaid to load only when the
-   document contains Mermaid instead of loading it on every workbench mount.
-8. Then integrate real drafts with revision/ETag, atomic writes and conflict tests.
+3. Build an isolated Vditor IR lab under `apps/admin/src/editor/` using the same
+   workbench shell, design tokens, synthetic long document, IndexedDB recovery and
+   admin authentication. Do not open server writes.
+4. Configure `mode: 'ir'`, self-host all Vditor runtime assets (no CDN), and verify
+   formulas/Mermaid/security under the same pinned versions.
+5. Verify Markdown round-trip on the legacy corpus: raw HTML, `:::tip`, `<!-- more -->`,
+   frontmatter, math/Mermaid, tables, lists and comments. Reject the candidate if
+   source changes unexpectedly.
+6. Verify Chinese IME, long-document responsiveness and keyboard/mobile layout.
+   Review the official `sweet-mobile` behavior but apply Northframe UI and
+   `visualViewport` keyboard handling.
+7. Compare the Vditor IR experience against the accepted Cherry desktop workbench.
+   If it passes, replace Cherry in the same workbench shell; do not maintain two
+   editor products.
+8. After editor direction is settled, integrate real drafts with revision/ETag,
+   atomic writes and conflict tests.
 
 ## 6. Specific implementation items to review before calling Cherry complete
 

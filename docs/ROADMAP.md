@@ -15,10 +15,13 @@ IME protection, mobile panes, IndexedDB recovery, and a verified 96-section /
 lazy-loaded and makes no server writes. Final editor selection and real-device
 validation remain open; article writes, upload, and publish are still closed.
 
-Cherry Markdown 0.11.14 has since been selected to replace the simple lab with a
-mature workbench. Its Core editor and Northframe token adapter compile, but visual
-and runtime acceptance is still pending. See `docs/SESSION_HANDOFF.md` before any
-further editor work; do not call Cherry complete yet.
+Cherry Markdown 0.11.14 was integrated as a mature workbench and passed desktop
+light/dark, KaTeX, Mermaid, sanitization, typography parity, and no-CDN browser
+acceptance. The owner then prioritized Typora-style line-level Instant Rendering,
+which Cherry Core does not provide. Vditor IR has been behaviorally confirmed and
+is the next isolated candidate in the same workbench shell. Do not call the final
+editor settled or merge `dev` to `main` before source round-trip, security, mobile,
+and real-device checks pass. See `docs/SESSION_HANDOFF.md`.
 
 ## Phase 1 — local static vertical slice
 

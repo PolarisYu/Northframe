@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import Cherry from 'cherry-markdown/dist/cherry-markdown.core.esm.js'
+import katex from 'katex'
 import 'cherry-markdown/dist/cherry-markdown.min.css'
+import 'katex/dist/katex.min.css'
 import { generateSyntheticLongDocument } from './synthetic-document'
 import { loadRecovery, saveRecovery } from './recovery'
 import './cherry-workbench.css'
@@ -62,6 +64,28 @@ function preferredDarkTheme() {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
+function readStoredTheme(): Theme | null {
+  const stored = localStorage.getItem('nf-theme')
+  return stored === 'light' || stored === 'dark' ? stored : null
+}
+
+function enhanceToolbarAccessibility() {
+  const toolbar = document.querySelector('#northframe-cherry-workbench .cherry-toolbar')
+  if (!toolbar) return
+  for (const item of toolbar.querySelectorAll<HTMLElement>('.cherry-toolbar-button[title]')) {
+    item.setAttribute('role', 'button')
+    item.setAttribute('tabindex', '0')
+    item.setAttribute('aria-label', item.getAttribute('title') ?? '格式工具')
+    if (item.dataset.northframeKeyboard === 'true') continue
+    item.dataset.northframeKeyboard = 'true'
+    item.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return
+      event.preventDefault()
+      item.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    })
+  }
+}
+
 function safeResourceUrl(url: string, dataUriAllowed = false) {
   if (url.startsWith('/media/') || url.startsWith('/design/')) return url
   if (url.startsWith('/_next/static/')) return url
@@ -78,7 +102,7 @@ export function CherryWorkbench() {
   const [savedAt, setSavedAt] = useState<number | null>(null)
   const [notice, setNotice] = useState('Initializing the editor and local recovery…')
   const [panel, setPanel] = useState<Panel>(null)
-  const [theme, setTheme] = useState<Theme>('system')
+  const [theme, setTheme] = useState<Theme>(() => readStoredTheme() ?? 'system')
 
   useEffect(() => {
     let active = true
@@ -103,16 +127,21 @@ export function CherryWorkbench() {
       }
 
       const initialValue = recovery?.content ?? CHERRY_STARTER
+      const storedTheme = readStoredTheme()
+      const appliedTheme = storedTheme ?? preferredDarkTheme()
+      if (storedTheme) document.documentElement.dataset.theme = storedTheme
+      setTheme(storedTheme ?? 'system')
       const instance = new Cherry({
         id: 'northframe-cherry-workbench',
         value: initialValue,
         locale: 'zh_CN',
         nameSpace: 'northframe-editor-workbench',
         isPreviewOnly: false,
+        externals: { katex },
         autoScrollByCursor: true,
         autoScrollByHashAfterInit: false,
         themeSettings: {
-          mainTheme: preferredDarkTheme(),
+          mainTheme: appliedTheme,
           codeBlockTheme: 'dark',
           inlineCodeTheme: 'black',
           themeList: [
@@ -127,6 +156,9 @@ export function CherryWorkbench() {
           keyMap: 'sublime',
           keepDocumentScrollAfterInit: true,
           showSuggestList: true,
+          codemirror: {
+            lineNumbers: true,
+          },
         },
         toolbars: {
           showToolbar: true,
@@ -134,17 +166,13 @@ export function CherryWorkbench() {
             'bold', 'italic', 'strikethrough', '|',
             'h1', 'h2', 'h3', 'quote', 'list', 'checklist', '|',
             'link', 'image', 'table', 'code', 'formula', 'insert', '|',
-            'undo', 'redo', 'search', 'toc', 'fullScreen', 'settings',
+            'undo', 'redo', 'search', 'fullScreen', 'settings',
           ],
           toolbarRight: ['wordCount', 'theme', 'export'],
           bubble: ['bold', 'italic', 'strikethrough', '|', 'size', 'color'],
           float: ['h1', 'h2', 'h3', 'checklist', 'quote', 'quickTable', 'code'],
-          sidebar: ['toc'],
-          toc: {
-            defaultModel: 'full',
-            updateLocationHash: false,
-            position: 'absolute',
-          },
+          sidebar: false,
+          toc: false,
           config: {
             searcher: { enableReplace: true },
             formula: { showLatexLive: false },
@@ -183,6 +211,9 @@ export function CherryWorkbench() {
           })
         },
         callback: {
+          afterInit: () => {
+            window.setTimeout(enhanceToolbarAccessibility, 0)
+          },
           afterChange: (text) => {
             latestMarkdownRef.current = text
             setMarkdown(text)
@@ -198,6 +229,7 @@ export function CherryWorkbench() {
         },
       })
 
+      window.setTimeout(enhanceToolbarAccessibility, 0)
       cherryRef.current = instance
       latestMarkdownRef.current = initialValue
       setMarkdown(initialValue)

@@ -51,7 +51,7 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 
 管理后台目前具备**管理员认证、只读状态页和隔离 Editor Lab**。实验区不连接真实文章、发布或 MCP 写入接口。
 
-编辑器正在从 CodeMirror 原型迁移到 Cherry Workbench；Cherry 已通过类型检查和生产构建，但尚未完成浏览器视觉与运行验收。最新暂停点和接手说明见 `docs/SESSION_HANDOFF.md`。
+Cherry Workbench 已通过桌面明暗主题、KaTeX、Mermaid、安全预览、文章排版对齐和无外部 CDN 验收。由于新要求是 Typora 式逐行即时渲染（IR），而 Cherry Core 没有真正 IR，下一步将在同一工作台外壳内验证 Vditor IR；尚未替换或合并主线。最新状态见 `docs/SESSION_HANDOFF.md`。
 
 ## 核心原则
 

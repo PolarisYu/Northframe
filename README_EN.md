@@ -64,9 +64,11 @@ The admin application currently provides **authentication, a read-only capabilit
 page, and an isolated Editor Lab**. The lab has no article, publication, or MCP
 write connection.
 
-The editor is transitioning from the CodeMirror prototype to Cherry Workbench.
-Cherry passes typechecking and production builds, but browser visual and runtime
-acceptance is still pending. See `docs/SESSION_HANDOFF.md` for the latest pause.
+Cherry Workbench passed desktop light/dark, KaTeX, Mermaid, sanitized preview,
+article-typography parity, and no-external-CDN acceptance. A new requirement calls
+for Typora-style line-level Instant Rendering, which Cherry Core does not provide;
+Vditor IR is the next candidate inside the same workbench shell. It is not yet
+replaced or merged into main. See `docs/SESSION_HANDOFF.md`.
 
 ## Principles
 
