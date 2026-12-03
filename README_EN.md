@@ -64,6 +64,10 @@ The admin application currently provides **authentication, a read-only capabilit
 page, and an isolated Editor Lab**. The lab has no article, publication, or MCP
 write connection.
 
+The editor is transitioning from the CodeMirror prototype to Cherry Workbench.
+Cherry passes typechecking and production builds, but browser visual and runtime
+acceptance is still pending. See `docs/SESSION_HANDOFF.md` for the latest pause.
+
 ## Principles
 
 - Markdown files are the source of truth for articles, drafts, and pages.
@@ -155,6 +159,8 @@ browser sourcemaps.
 ## Documentation
 
 - `AGENTS.md` — quick entry and hard constraints for future coding agents
+- `docs/SESSION_HANDOFF.md` — latest pause, verified state, and resume instructions
+- `docs/DESIGN_SYSTEM.md` — shared tokens, component mapping, and UI consistency gates
 - `docs/DEVELOPMENT.md` — full technical stack, architecture, feature status,
   commands, and session-handoff guide
 - `docs/AUTHENTICATION.md` — administrator setup, sessions, CSRF, and auth boundaries

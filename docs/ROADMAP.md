@@ -15,6 +15,11 @@ IME protection, mobile panes, IndexedDB recovery, and a verified 96-section /
 lazy-loaded and makes no server writes. Final editor selection and real-device
 validation remain open; article writes, upload, and publish are still closed.
 
+Cherry Markdown 0.11.14 has since been selected to replace the simple lab with a
+mature workbench. Its Core editor and Northframe token adapter compile, but visual
+and runtime acceptance is still pending. See `docs/SESSION_HANDOFF.md` before any
+further editor work; do not call Cherry complete yet.
+
 ## Phase 1 — local static vertical slice
 
 - Metro × NextMe home, archive, article, search, about, and custom tools pages

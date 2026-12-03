@@ -13,6 +13,7 @@
   --accent-ink: #ffffff;
   --accent-soft: #dceef9;
   --success: #107c10;
+  --warning: #9a6200;
   --danger: #c42b1c;
   --radius: 0;
   --content: 1120px;
@@ -44,6 +45,7 @@
   --accent-ink: #07151e;
   --accent-soft: #153247;
   --success: #6ccb5f;
+  --warning: #f2c14e;
   --danger: #f1707f;
   color-scheme: dark;
 }

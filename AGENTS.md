@@ -1,7 +1,8 @@
 # Northframe agent guide
 
-Start with `docs/DEVELOPMENT.md`; it is the canonical technical handoff.
-Also read `README.md`, `SECURITY.md`, and `docs/ROADMAP.md` before changing code.
+Start with `docs/SESSION_HANDOFF.md` for the latest pause/resume state, then
+`docs/DEVELOPMENT.md` as the canonical technical handoff. Also read `README.md`,
+`SECURITY.md`, `docs/DESIGN_SYSTEM.md`, and `docs/ROADMAP.md` before changing code.
 
 ## Non-negotiable constraints
 

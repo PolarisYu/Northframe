@@ -51,6 +51,8 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 
 管理后台目前具备**管理员认证、只读状态页和隔离 Editor Lab**。实验区不连接真实文章、发布或 MCP 写入接口。
 
+编辑器正在从 CodeMirror 原型迁移到 Cherry Workbench；Cherry 已通过类型检查和生产构建，但尚未完成浏览器视觉与运行验收。最新暂停点和接手说明见 `docs/SESSION_HANDOFF.md`。
+
 ## 核心原则
 
 - Markdown 文件是文章、草稿和页面的唯一事实源。
@@ -135,6 +137,8 @@ npm run test:production-build
 ## 文档导航
 
 - `AGENTS.md`：后续 coding agent 的快速入口与项目硬约束
+- `docs/SESSION_HANDOFF.md`：最新暂停点、已验证状态与下一步接手说明
+- `docs/DESIGN_SYSTEM.md`：统一设计 token、组件映射和 UI 一致性验收规则
 - `docs/DEVELOPMENT.md`：完整技术栈、架构、功能状态、命令与接手手册
 - `docs/AUTHENTICATION.md`：管理员初始化、Session、CSRF 与认证边界
 - `SECURITY.md`：安全边界与 alpha 安全验收要求

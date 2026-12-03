@@ -7,7 +7,8 @@
 - 当前阶段：alpha 前期基础实现，不是可上线替换 VanBlog 的完整版本
 - 最高优先级约束：**未经项目所有者明确确认，不修改、重启、替换或关停现有博客**
 
-开始工作前，同时阅读根目录 `AGENTS.md`、`README.md`、`SECURITY.md` 和
+开始工作前，先读 `docs/SESSION_HANDOFF.md` 获取最新暂停点，再同时阅读根目录
+`AGENTS.md`、`README.md`、`SECURITY.md`、`docs/DESIGN_SYSTEM.md` 和
 `docs/ROADMAP.md`。修改 `apps/web` 时还必须阅读 `apps/web/AGENTS.md` 以及
 当前安装版 Next.js 在 `node_modules/next/dist/docs/` 中的相关指南。
 
