@@ -1,0 +1,81 @@
+# Northframe agent guide
+
+Start with `docs/DEVELOPMENT.md`; it is the canonical technical handoff.
+Also read `README.md`, `SECURITY.md`, and `docs/ROADMAP.md` before changing code.
+
+## Non-negotiable constraints
+
+- VanBlog remains the only production blog. Do not restart, replace, migrate,
+  shut down, or alter it without an explicit owner-approved operation.
+- Keep real content, drafts, `.env`, credentials, SSH keys, tokens, sessions,
+  SQLite files, and uploaded media out of Git.
+- Do not represent planned editor, private-article, Mermaid, math, migration,
+  or MCP designs as completed features.
+- Admin writes must not be enabled before authentication, CSRF, safe atomic
+  writes, and relevant tests are implemented.
+- Public builds must read public-only input. Do not build combined output and
+  then attempt to hide private/draft content by deleting a few files.
+- Do not weaken Host/Origin/Fetch-Metadata, CSP, HTTPS, or trusted-proxy rules
+  to make a client, MCP integration, or preview easier.
+- Do not kill unknown Node processes or delete unfamiliar user work.
+
+## Current architecture
+
+- `apps/web`: Next.js 16.5 static public site and design previews
+- `apps/admin`: Vite no-write placeholder, not a completed editor
+- `apps/service`: Fastify static hosting and aggregate view counts
+- `packages/content`: YAML/Zod content loading
+- `packages/ui`: shared Metro design tokens/CSS
+- `examples/content`: synthetic public/private/draft canaries
+- `scripts`: build normalization and artifact/security checks
+
+Node.js 24 and npm workspaces are required. SQLite is built into Node.
+Markdown is sanitized data, not executable MDX. Current CSS is native CSS,
+not Tailwind.
+
+## Required workflows
+
+Install reproducibly with `npm ci`. Typical verification:
+
+```sh
+npm run typecheck
+npm test
+npm run test:artifacts
+npm run test:production-build
+```
+
+The last command rebuilds without design previews and verifies route, navigation,
+and asset exclusion. To restore the review build afterwards in PowerShell:
+
+```powershell
+$env:NORTHFRAME_INCLUDE_DESIGN_PREVIEWS='true'
+npm run build --workspace @northframe/web
+npm run test:artifacts
+```
+
+Development uses loopback only:
+
+- web `3000`
+- service `4100`
+- admin `5173`
+- optional static review `4200`
+
+Do not assume old-session processes are running or stop processes you did not start.
+
+## Project-specific gotchas
+
+- Read `apps/web/AGENTS.md` and installed Next.js docs before web changes.
+- Use `page.preview.tsx` / `layout.preview.tsx` for design-only routes.
+- Keep the Windows RSC normalization step until the upstream fix is verified.
+- Use `-LiteralPath` for PowerShell paths containing `[template]`.
+- Keep `apps/web/lib/routes.ts` client-safe; `lib/content.ts` is Node-only.
+- Strict Mode effects must survive setup/cleanup/re-setup.
+- Production requires HTTPS; test-only static preview is loopback-only.
+- The service uses an esbuild `createRequire` banner for YAML CommonJS interop.
+
+## Documentation and reporting
+
+After changing behavior, update both README files, `docs/DEVELOPMENT.md`, and
+relevant roadmap/security/known-issue documents. Record actual test output rather
+than copying old counts. Clearly distinguish implemented, verified, designed,
+and unverified work in owner-facing reports.

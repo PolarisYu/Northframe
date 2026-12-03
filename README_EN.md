@@ -149,6 +149,9 @@ browser sourcemaps.
 
 ## Documentation
 
+- `AGENTS.md` — quick entry and hard constraints for future coding agents
+- `docs/DEVELOPMENT.md` — full technical stack, architecture, feature status,
+  commands, and session-handoff guide
 - `SECURITY.md` — boundaries and alpha security gates
 - `docs/ROADMAP.md` — implementation phases and cutover restrictions
 - `docs/EDITING_AND_TYPOGRAPHY.md` — long-form mobile editing and layout requirements

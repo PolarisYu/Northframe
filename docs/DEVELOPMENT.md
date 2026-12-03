@@ -1,0 +1,521 @@
+# Northframe 开发手册
+
+本文是后续开发者、coding agent 和新会话的主要接手文档。
+
+- 最后核实日期：2026-12-03
+- 文档语言：简体中文为事实基准；中英文 README 提供项目摘要
+- 当前阶段：alpha 前期基础实现，不是可上线替换 VanBlog 的完整版本
+- 最高优先级约束：**未经项目所有者明确确认，不修改、重启、替换或关停现有博客**
+
+开始工作前，同时阅读根目录 `AGENTS.md`、`README.md`、`SECURITY.md` 和
+`docs/ROADMAP.md`。修改 `apps/web` 时还必须阅读 `apps/web/AGENTS.md` 以及
+当前安装版 Next.js 在 `node_modules/next/dist/docs/` 中的相关指南。
+
+---
+
+## 1. 项目身份与目标
+
+Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，两者不要混淆。
+其设计参考是 NextMe 的内容组织和轻盈交互，视觉方向是 **Metro × NextMe**：
+直角、网格、细线、强排版，同时保留阅读留白，不机械复刻 Windows 8。
+
+### 产品目标
+
+1. 公开文章尽可能静态化，阅读路径简单、快速、可缓存。
+2. Markdown 是可独立迁移的唯一内容事实源，不把文章锁进数据库。
+3. 私有后台提供桌面和移动端都可长期创作的编辑体验。
+4. 正文准确支持技术文章、公式、Mermaid、摄影集和项目日志。
+5. 不复制 VanBlog 二开版的全家桶；第一版不引入 Redis、PostgreSQL、Waline、
+   Kroki、评论或在线状态组件。
+6. 私有内容、管理员能力和发布权限从架构开始隔离，而不是上线前补救。
+7. 提供受限 MCP 接口，但默认关闭、默认只读，发布权限单独授予。
+
+### 当前非目标
+
+- 多用户协作、实时协同编辑、评论社区和复杂插件生态
+- 通用 CMS、任意主题商店或后台执行 JavaScript/MDX
+- 首版支持所有 Markdown 方言和所有 Mermaid 图类型
+- 在没有真机测试前宣称“业内顶级”移动端体验
+- 自动线上迁移或自动关停旧博客
+
+---
+
+## 2. 当前技术栈
+
+版本以根目录 `package-lock.json` 为准，不因时间推移而自动升级。
+
+| 层 | 当前实现 |
+| --- | --- |
+| 运行时 | Node.js 24（本地核实为 24.22.1） |
+| 包管理 | npm 11、npm workspaces、精确依赖版本与 lockfile |
+| 公开前台 | Next.js 16.5.0、React 19.3.1、React DOM 19.3.1 |
+| 静态导出 | Next.js `output: 'export'`，正式与评审构建分离 |
+| 管理后台 | Vite 8.4.1 + React；目前只是不可写入占位页 |
+| 服务端 | Fastify 5.12.8、`@fastify/static`、规划中的 `@fastify/cookie` |
+| 动态数据 | Node.js 内置 `node:sqlite`，没有 better-sqlite3 等原生依赖 |
+| 内容校验 | YAML 2.9.1、Zod 4.6.7 |
+| Markdown | react-markdown 10.1.0、remark-gfm、rehype-raw、rehype-sanitize |
+| 样式 | 原生 CSS、CSS 自定义属性、共享 design tokens；当前未使用 Tailwind |
+| TypeScript | 5.9.3，严格模式及额外严格选项 |
+| 服务打包 | esbuild 0.28.2，ESM 输出，含 CommonJS `createRequire` 兼容 banner |
+| 测试 | Node.js test runner、Fastify inject、ReactDOM static markup、浏览器实测 |
+
+### 明确尚未引入的依赖
+
+- CodeMirror/Vditor/Cherry Markdown：仍在选型，不是当前依赖
+- KaTeX/MathJax：尚未接入
+- `rehype-mermaid` / Playwright：候选方案，尚未接入
+- MCP TypeScript SDK：尚未接入
+- Docker：本地当前直接运行 Node 进程；生产镜像尚未实现
+
+---
+
+## 3. 仓库与运行时架构
+
+```text
+Northframe/
+├─ apps/
+│  ├─ web/                 Next.js 静态公开前台与版式实验室
+│  ├─ admin/               Vite 管理后台，当前不可写入
+│  └─ service/             Fastify 静态托管、统计和未来写作 API
+├─ packages/
+│  ├─ content/             YAML/Zod schema、Markdown 文件加载与路径限制
+│  └─ ui/                  共享颜色、字体、间距、动效与基础 CSS
+├─ examples/content/
+│  ├─ public/posts/        3 篇合成公开文章
+│  ├─ private/posts/       私有泄漏检测金丝雀，不提供公开访问
+│  └─ drafts/              草稿泄漏检测金丝雀
+├─ scripts/                构建规范化、产物隔离检查及测试
+├─ docs/                   本手册及专题文档
+├─ content/                未来真实内容；Git 忽略
+├─ storage/                本地数据库与运行状态；Git 忽略
+└─ storage-production-preview/  静态评审数据库；Git 忽略
+```
+
+### 开发模式
+
+```text
+浏览器
+├─ localhost:3000  Next.js dev（公开前台）
+│  └─ /api/* rewrite → localhost:4100
+├─ localhost:5173  Vite admin（仅占位）
+└─ localhost:4100  Fastify（统计与健康检查）
+```
+
+根命令 `npm run dev` 同时启动这三个进程。`next.config.ts` 仅在开发模式配置
+API rewrite；静态导出不支持 rewrite，正式静态页面由 Fastify 同源托管。
+
+### 静态评审模式
+
+Fastify 读取 `apps/web/out` 并托管静态文件，同时提供同源统计 API。当前人工
+评审端口为 `4200`，版式实验室地址为 `http://localhost:4200/design/`。
+
+本地 HTTP 静态验证使用 `NODE_ENV=test`，因为生产配置强制 HTTPS。此配置只允许
+回环测试，不能作为公网部署方式。
+
+### 服务端打包
+
+`apps/service/build.mjs` 将服务打包到 `dist/index.js`：
+
+- Fastify 与 Fastify 插件保持 external
+- 内容 schema 和 YAML 打包进产物
+- `createRequire` banner 用于 YAML 的 CommonJS `require('process')`
+- 不生成 sourcemap
+
+不要简单改回 `tsc` 直接运行：当前 TypeScript 源文件的扩展名解析与 npm workspace
+TS 包在 Node ESM 下并不适合未经打包的直接生产运行。
+
+---
+
+## 4. 内容与数据模型
+
+### 公开内容
+
+公开构建只读取 `NORTHFRAME_PUBLIC_CONTENT_ROOT` 指向目录中的 `posts/`。
+开发默认是 `examples/content/public`，不会递归读取其 sibling 的 private/draft
+目录。
+
+每篇文章是 `<slug>.md`，Front Matter 主要包括：
+
+- `title`、`slug`、`summary`
+- `publishedAt`、可选 `updatedAt`
+- `category`、`tags[]`
+- 可选 `cover`
+- `top`
+- `visibility: public | unlisted`
+
+文件名必须与 slug 一致。slug 只允许小写字母、数字和连字符，最长 80。
+`unlisted` 文章可生成独立页面，但不进入公开摘要、搜索、RSS 或 Sitemap。
+
+### 私有与草稿
+
+当前只建立了物理分离的测试 fixture 和 schema：
+
+- `private` 使用 `visibility: password` 与 scrypt 哈希格式
+- `drafts` 位于公开构建根之外
+- 私有文章密码验证、授权 cookie、私有构建、私有媒体访问均未实现
+
+因此，当前“隔离已验证”的准确含义是：**公开构建不包含这些 fixture**，
+而不是私有文章访问功能已完成。
+
+### 文件加载安全限制
+
+- Markdown 单文件最大 2 MiB
+- Front Matter 最大 64 KiB
+- 单个集合最多 1000 个 Markdown 文件
+- 拒绝符号链接、路径逃逸、重复 slug、文件名/slug 不一致和重复 YAML key
+- YAML 使用严格 core schema 与 alias 数量限制
+
+### SQLite
+
+当前数据库只有 `article_views`：
+
+- `slug` 主键
+- 非负 `views`
+- `updated_at`
+
+使用参数化语句、`BEGIN IMMEDIATE` 事务、WAL、外键和 busy timeout。
+统计限流键中的 IP 只存在于有界内存表，不写 SQLite；进程重启后限流状态会重置。
+历史浏览量迁移、后台统计明细和防刷策略增强尚未完成。
+
+---
+
+## 5. 当前已实现功能
+
+### 公开页面
+
+- 首页、归档、文章、搜索、关于、工具页
+- 响应式 Metro 导航；窄屏导航可横向滚动，不再直接消失
+- 本地 Unix 时间戳转换工具
+- 统一尾斜杠文章 URL：`/post/<slug>/`
+- RSS、robots.txt、sitemap.xml 与 canonical URL 使用同一路径辅助函数
+- 阅读计数通过客户端 effect 请求，统计失败不阻止正文阅读
+
+### 版式实验室
+
+| 路由 | 内容 |
+| --- | --- |
+| `/design/` | 模板总览 |
+| `/design/metro-technical/` | 技术长文、目录、代码、表格、提示块 |
+| `/design/editorial-serif/` | Serif 长文、引用、图注 |
+| `/design/swiss-research/` | 研究编号、表格、公式/图形输出区域 |
+| `/design/photo-journal/` | 混合比例摄影集、EXIF、全屏画廊 |
+| `/design/project-log/` | 里程碑、状态、问题、方案对比 |
+
+这些是当前可交互的**版式原型**，不是最终字体与渲染规范。研究页的公式和
+图形区域目前用于版式占位，不能据此宣称 KaTeX/Mermaid 已实现。
+
+画廊使用原生 `<dialog>`，已实测打开、下一张、Escape 关闭与滚动恢复。
+尚未进行真实 iOS/Android 设备验证。
+
+### 服务与安全基础
+
+- Host 允许列表和非法 Host 拒绝
+- mutation 的 Origin 与 Sec-Fetch-Site 检查
+- 有界内存限流
+- 参数化 SQLite 写入
+- `nosniff`、frame deny、Referrer-Policy、Permissions-Policy 等响应头
+- 静态 HTML 按内联脚本计算 CSP SHA-256，不依赖全局 `unsafe-inline` 脚本
+- 生产环境要求 HTTPS public origin 并启用 HSTS
+- `trustProxy` 仅接受 `false` 或明确的代理 IP 列表，拒绝 `true`
+- 原始 HTML 白名单消毒，过滤脚本、事件属性、危险 URL、iframe/object
+
+### 当前明确未完成
+
+1. 实际后台登录、Session、CSRF 和一切真实写入功能
+2. 编辑器、离线恢复、版本冲突、媒体上传、构建发布和回滚
+3. 私有文章授权访问与私有媒体交付
+4. 自定义 `:::` 指令、KaTeX/MathJax、Mermaid 正式渲染
+5. 构建期响应式图片和真实摄影作品处理
+6. VanBlog 数据迁移器
+7. MCP 服务实现
+8. 完整浏览器 XSS、真机、备份恢复与上线验收
+
+后台 `/admin` 对应 Vite 应用当前只是说明安全边界的不可写入占位页。
+
+---
+
+## 6. 版式预览与正式构建隔离
+
+预览文件命名为：
+
+- `page.preview.tsx`
+- `layout.preview.tsx`
+
+`next.config.ts` 仅在开发模式或 `NORTHFRAME_INCLUDE_DESIGN_PREVIEWS=true` 时，
+将 `preview.tsx` 加入 `pageExtensions`。
+
+正式构建不使用这些页面，并通过自动检查确认：
+
+- 没有 `out/design` 路由目录
+- 首页没有 `/design` 导航链接
+- 没有 `photo-01` 至 `photo-04` 的专用素材
+
+摄影 SVG 位于 `apps/web/assets/design`，通过 import 引用并带内容哈希；不再
+从 `public/` 无条件复制。
+
+**PowerShell 陷阱：** 操作动态目录 `[template]` 时必须使用 `-LiteralPath`，
+否则方括号会被解释为通配符。
+
+---
+
+## 7. Next.js 16 Windows RSC 临时方案
+
+上游问题：静态导出时 Windows 路径分隔符会生成嵌套 RSC 文件，而浏览器请求
+平面文件名。
+
+- Issue：https://github.com/vercel/next.js/issues/85374
+- 未合并修复 PR：https://github.com/vercel/next.js/pull/99058
+
+`apps/web` 的 build 在 `next build` 后执行：
+
+```sh
+node ../../scripts/normalize-static-export.mjs out
+```
+
+脚本将 `__next.archive/__PAGE__.txt` 规范化为
+`__next.archive.__PAGE__.txt`，并有独立 fixture 测试。官方修复发布并验证之前，
+不要删除该步骤。
+
+另一项约束：`output: 'export'` 不允许动态路由的 `generateStaticParams()` 返回
+空数组，所以预览不能使用“返回空列表”的方式关闭。
+
+---
+
+## 8. 常用命令
+
+### 安装与启动
+
+```sh
+npm ci
+npm run dev
+```
+
+依赖 lockfile 已提交，接手时优先 `npm ci` 而不是重新解析版本。
+
+npm 可能提示 esbuild 安装脚本未在 allowScripts 清单。当前已核实其平台预编译
+二进制可正常工作，**不要为了消除警告而全局放行所有安装脚本**。如未来确实
+需要脚本，先审查包与脚本内容，再单独决定。
+
+### 类型、测试与构建
+
+```sh
+npm run typecheck
+npm test
+npm run test:artifacts
+npm run test:production-build
+```
+
+当前基线：
+
+- 13 个测试通过
+- 类型检查通过
+- 评审构建 19 个静态页面/端点
+- 正式构建 13 个静态页面/端点
+- 公开产物金丝雀和 sourcemap 检查通过
+- 最近一次 `npm audit --omit=dev` 为 0 个已知漏洞
+
+这些数字是日期快照。后续必须根据真实命令输出更新，不能直接复制为永久事实。
+
+### 恢复带版式实验室的评审构建
+
+`test:production-build` 会覆盖 `apps/web/out` 并排除预览。若需要继续在 4200
+查看模板，PowerShell 中执行：
+
+```powershell
+$env:NORTHFRAME_INCLUDE_DESIGN_PREVIEWS='true'
+$env:NORTHFRAME_SITE_URL='http://localhost:4200'
+npm run build --workspace @northframe/web
+npm run test:artifacts
+```
+
+进行正式构建前清除显式评审变量：
+
+```powershell
+Remove-Item Env:NORTHFRAME_INCLUDE_DESIGN_PREVIEWS -ErrorAction SilentlyContinue
+```
+
+### 启动本地静态评审服务
+
+```powershell
+$env:NODE_ENV='test'
+$env:NORTHFRAME_SERVICE_PORT='4200'
+$env:NORTHFRAME_PUBLIC_ORIGIN='http://localhost:4200'
+$env:NORTHFRAME_STORAGE_ROOT='../../storage-production-preview'
+$env:NORTHFRAME_SITE_URL='http://localhost:4200'
+npm run start --workspace @northframe/service
+```
+
+仅用于回环测试。生产不得使用 HTTP 或 `NODE_ENV=test` 规避安全要求。
+
+---
+
+## 9. 测试与安全验收要求
+
+### 当前自动测试
+
+- 内容加载、排序、unlisted 过滤、私有 fixture 不进入公开摘要
+- 公开目录中的密码文章拒绝
+- 文件名/slug、重复 YAML key 校验
+- trust proxy、HTTPS、存储目录与 origin 配置校验
+- 健康接口安全头
+- 缺失/跨 Origin 的统计请求拒绝
+- 浏览计数去重、私有 slug 和路径字符串拒绝
+- 恶意 HTML、事件属性、javascript URL、iframe/object 清理
+- 安全图片、外链和相对路径保留
+- Windows RSC 规范化 fixture
+
+### UI 修改还需执行
+
+- 浏览器 console 无错误
+- 直接访问与客户端 Link 导航都正常
+- 首页、归档、正文与相关模板无页面级横向溢出
+- 窄屏导航仍可到达所有主页面
+- 暗色模式、键盘和 reduced-motion 不被破坏
+- 画廊改动需重测打开、切换、关闭、滚动恢复
+
+设备模拟不替代真机；alpha 验收仍要求 iOS Safari 与 Android Chrome 中文 IME
+长文编辑测试。
+
+### 后续功能的安全门槛
+
+私有文章必须增加 title/slug/body/media canary 的全产物扫描、授权隔离、
+no-store、密码轮换吊销、公开转私有的旧文件清理。后台写入必须先完成认证、
+CSRF、原子写入、路径与上传检查，再开放 UI。构建必须串行、固定参数、限制资源，
+失败保留上一份可用产物。
+
+---
+
+## 10. 路线图与推荐工作顺序
+
+详细版本见 `docs/ROADMAP.md`，实际接手顺序如下：
+
+### 下一阶段 A：编辑器与后台基础
+
+1. 用同一篇长中文技术文比较 CodeMirror、Vditor、Cherry 的编辑原型。
+2. 实测中文 IME、长文性能、移动端布局、原文保真和资源自托管。
+3. 先实现管理员密码哈希、独立 Session、过期、CSRF 和限流。
+4. 再开放草稿读写，加入 ETag/base revision，禁止 last-write-wins。
+5. 加入 IndexedDB 本地恢复与真机测试。
+
+### 下一阶段 B：发布与私有内容
+
+1. 原子内容写入和安全媒体上传。
+2. 公开内容 staging、空目录构建、canary 扫描、原子 promote。
+3. 失败回滚和公开转私有的陈旧产物清理。
+4. 私有文章独立非公开产物与 article-scoped grant。
+
+### 下一阶段 C：兼容渲染与迁移
+
+1. 统一 AST 的标题 ID/TOC、旧指令白名单。
+2. 严格 KaTeX/MathJax 选择与公式 fixtures。
+3. 用真实 Chromium 的 `rehype-mermaid` 候选方案，错误必须阻止发布。
+4. 内容哈希的构建期图片管线。
+5. 从只读 VanBlog 快照迁移，先做 dry-run 清单，不直接写生产数据库。
+
+### 下一阶段 D：MCP
+
+先做公开只读工具，再做独立 author scope，最后才考虑单独 publish scope。
+MCP 非浏览器请求需要独立 Bearer 与协议头验证，**不得为了兼容 MCP 而全局
+关闭现有 Origin/Fetch Metadata 防护**。
+
+---
+
+## 11. VanBlog 迁移已知事实
+
+本地 `I:\Backup\Vanblog` 当前有：
+
+- 20 个可读取的 Markdown 文件，对应 20 篇正式文章
+- 一个文件名以 `.json` 结尾、实际带 `VANBLOG-BACKUP-AES256-GCM-V1` 文件头的加密备份
+
+服务器只读检查曾确认：
+
+- 20 篇正式文章、8 篇草稿、4 个分类、32 个标签、1 个自定义页面
+- 静态目录约 292 个文件、329.2 MiB，不全是图片
+- 二开附加的 documents/mindmaps/moments/nav tools/pipelines 数据均为 0
+- 旧 Mongo 目录未挂载；当前主要数据在 PostgreSQL
+
+文章语法盘点：6 篇 Mermaid、11 篇原始 HTML、10 篇自定义提示块、18 篇包含
+`<!-- more -->`、2 篇含数学语法。迁移器必须保留这些语义，并处理 `/static/img/...`
+媒体路径。
+
+不要求先破解加密备份；可从只读 PostgreSQL 快照构建迁移器。用户密码、访问
+令牌、JWT、云盘凭证、数据库密钥与访问日志不进入新内容仓库。历史浏览统计优先
+只迁移累计值。生产 SSH/Token 凭据不记录在本仓库。
+
+---
+
+## 12. MCP 当前约定
+
+专题文档：`docs/MCP.md`。
+
+候选公开只读工具：`search_posts`、`list_posts`、`get_post`、`list_taxonomy`、
+`get_site_info`。文章正文必须分块，列表必须分页，不能把长文和数据库整个塞给模型。
+
+作者和发布权限分开：
+
+- `author` 才能处理草稿
+- `publish` 单独授予且默认关闭
+- MCP token 不复用后台密码、后台 Session 或文章密码
+- 只保存 token hash，支持过期和吊销
+- 文章中的指令文本永远只是数据，不能触发工具副作用
+
+目前这些只是设计约定，不存在可调用的 MCP 端点。
+
+---
+
+## 13. 代码约定与常见陷阱
+
+1. TypeScript 使用单引号、无分号风格，保持现有结构。
+2. 样式使用共享 token 与直角组件，不在新组件中随意引入圆角、弥散阴影或渐变。
+3. 客户端组件只接收精简可序列化数据，不把整篇 Markdown 或 Node-only 模块传进去。
+4. `apps/web/lib/routes.ts` 是纯路径工具，可被客户端引用；`lib/content.ts` 含
+   Node 文件系统逻辑，不能为复用路径函数而打进客户端。
+5. React effect 必须允许开发 Strict Mode 的 setup/cleanup/re-setup，不要用一次性
+   ref 让请求永远无法重新挂载。浏览计数已修复过这个问题。
+6. Next.js API 以当前安装版本文档为准，不凭旧版本经验修改。保留
+   `apps/web/AGENTS.md`，不要删除自动生成说明。
+7. `.next` 是缓存，可能被 dev 进程锁定；清理前只停止自己启动的进程，不要强杀
+   不明确的 Node 进程。
+8. 生产服务必须 HTTPS；本地静态测试使用 test 环境和回环，不增加全局 insecure 开关。
+9. 真实内容、`.env`、SQLite、媒体、访问令牌、SSH 私钥不得提交。
+10. 修改公开/私有构建行为后，必须重建产物并重新扫描，旧 `out` 不能作为证据。
+
+---
+
+## 14. Git 与文档维护
+
+- 远程：`https://git.polaristation.fun/Polaris_Yu/Northframe.git`
+- 默认分支：`main`
+- 该服务未暴露 SSH 端口，使用 HTTPS 凭据；不要在仓库或聊天中保存 PAT
+- 初始基础提交：`8db5cc9`
+- 中英文 README 提交：`1b6542c`
+
+提交信息使用清晰的 conventional commit 风格。未完成阶段可以小步提交，不把
+“设计文档”写成“功能实现”。
+
+修改功能时同步维护：
+
+1. `README.md` 与 `README_EN.md` 的状态和命令摘要
+2. 本文的技术栈、功能矩阵与接手说明
+3. `docs/ROADMAP.md` 的阶段状态
+4. 涉及安全边界时的 `SECURITY.md`
+5. 上游问题变化时的 `docs/KNOWN_ISSUES.md`
+
+测试数量、页面数量、依赖版本和完成状态只能根据真实结果更新。
+
+---
+
+## 15. 新会话/新模型接手清单
+
+1. 阅读根 `AGENTS.md`、本文、`README.md`、`SECURITY.md`、`docs/ROADMAP.md`。
+2. `git status --short --branch` 与 `git log -5 --oneline`，确认是否有用户未提交工作；
+   不要覆盖或删除不熟悉的改动。
+3. 检查 Node.js 24；依赖缺失时用 `npm ci`。
+4. 运行 `npm run typecheck` 和 `npm test` 建立基线。
+5. 需要构建时运行 `npm run test:production-build`；需要模板预览时恢复 review build。
+6. 不假设旧会话中的 3000/4100/5173/4200 进程仍在运行，也不要结束不属于自己的进程。
+7. 不接触旧 VanBlog 生产服务，除非项目所有者另行明确授权具体操作。
+8. 先完成当前阶段的最小可验证切片，不同时重写编辑器、MCP、迁移和渲染器。
+9. 修改后执行相应测试和浏览器验证，更新文档，再提交和推送。
+10. 向项目所有者报告时，明确“已验证”“仅实现”“仅设计”“尚未验证”四类状态。

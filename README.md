@@ -130,6 +130,8 @@ npm run test:production-build
 
 ## 文档导航
 
+- `AGENTS.md`：后续 coding agent 的快速入口与项目硬约束
+- `docs/DEVELOPMENT.md`：完整技术栈、架构、功能状态、命令与接手手册
 - `SECURITY.md`：安全边界与 alpha 安全验收要求
 - `docs/ROADMAP.md`：实施阶段及旧博客切换限制
 - `docs/EDITING_AND_TYPOGRAPHY.md`：长文移动编辑、渲染与模板要求
