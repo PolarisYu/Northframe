@@ -1,0 +1,27 @@
+{
+  "name": "northframe",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "description": "A sharp, content-first publishing system.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently --kill-others --names web,service,admin \"npm:dev:web\" \"npm:dev:service\" \"npm:dev:admin\"",
+    "dev:web": "npm run dev --workspace @northframe/web",
+    "dev:service": "npm run dev --workspace @northframe/service",
+    "dev:admin": "npm run dev --workspace @northframe/admin",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "node --test scripts/test/*.test.mjs && npm test --workspaces --if-present",
+    "test:artifacts": "node scripts/check-public-build.mjs",
+    "test:production-build": "npm run build && npm run test:artifacts && node scripts/check-production-design-exclusion.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "10.1.0"
+  },
+  "engines": {
+    "node": ">=24.0.0 <25"
+  }
+}

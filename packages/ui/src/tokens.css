@@ -1,0 +1,68 @@
+:root {
+  --font-sans: "Segoe UI Variable", "Segoe UI", "Noto Sans SC", "Microsoft YaHei UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  --page: #f7f7f5;
+  --surface: #ffffff;
+  --surface-subtle: #efefec;
+  --ink: #151515;
+  --muted: #6b6b66;
+  --faint: #94948d;
+  --line: #d7d7d0;
+  --line-strong: #a7a79f;
+  --accent: #0078d4;
+  --accent-ink: #ffffff;
+  --accent-soft: #dceef9;
+  --success: #107c10;
+  --danger: #c42b1c;
+  --radius: 0;
+  --content: 1120px;
+  --reading: 760px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+  --motion-fast: 140ms;
+  --motion-page: 220ms;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --page: #101010;
+  --surface: #171717;
+  --surface-subtle: #202020;
+  --ink: #f3f3f0;
+  --muted: #b0b0aa;
+  --faint: #83837d;
+  --line: #373733;
+  --line-strong: #5c5c55;
+  --accent: #4cb5f5;
+  --accent-ink: #07151e;
+  --accent-soft: #153247;
+  --success: #6ccb5f;
+  --danger: #f1707f;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: #101010;
+    --surface: #171717;
+    --surface-subtle: #202020;
+    --ink: #f3f3f0;
+    --muted: #b0b0aa;
+    --faint: #83837d;
+    --line: #373733;
+    --line-strong: #5c5c55;
+    --accent: #4cb5f5;
+    --accent-ink: #07151e;
+    --accent-soft: #153247;
+    --success: #6ccb5f;
+    --danger: #f1707f;
+    color-scheme: dark;
+  }
+}

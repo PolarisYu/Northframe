@@ -1,0 +1,58 @@
+# Northframe alpha roadmap
+
+The existing VanBlog instance remains the only production blog throughout these
+phases. No production cutover is implied by completing a phase.
+
+## Phase 1 — local static vertical slice
+
+- Metro × NextMe home, archive, article, search, about, and custom tools pages
+- Dedicated local design-lab routes for technical, editorial, research, photography, and project-log templates
+- Strict YAML/content schemas and separate public/private/draft demo stores
+- Restricted Markdown rendering and raw-HTML sanitization
+- Public-only RSS, sitemap, metadata, and search data
+- SQLite aggregate view counts with request limits and no persistent IP logs
+- Baseline service security headers and origin/Host validation
+- Public artifact private/draft canary scanning
+
+## Phase 2 — authoring and publication
+
+- Strong admin bootstrap, hashed opaque sessions, idle/absolute expiry
+- Origin/Fetch-Metadata plus per-session CSRF validation on every mutation
+- CodeMirror 6 editor with mobile-first long-form, IME, offline recovery, and conflict controls
+- Sanitized preview using the public rendering pipeline and revision/diff/restore support
+- Safe media uploads and public/private media separation
+- Fixed-argument, serialized builds with input/output limits
+- Fresh public-only staging, empty release output, atomic promotion, rollback
+- Authenticated dashboard for aggregate statistics
+
+## Phase 3 — protected articles and legacy content
+
+- Separate private rendered output with article-scoped opaque grants
+- Password rotation revokes grants; private responses and media use no-store
+- Explicit legacy directive allowlist, strict KaTeX math, pinned browser-verified Mermaid, code, tables, and raw HTML
+- Golden fixtures and visual regression tests for every imported formula/diagram style
+- AST-derived heading IDs/TOC and a build-time content-hashed image pipeline
+- Read-only VanBlog snapshot importer with dry-run inventory
+- Preserve public slugs, dates, categories, tags, aggregate views, drafts, and media
+- Unknown/private legacy data defaults to non-public; secrets/tokens are excluded
+
+## Phase 4 — optional MCP
+
+- Public read-only MCP tools with bounded pagination and article chunking
+- Independent author-scoped bearer credentials for draft operations
+- Separate default-denied publish scope and human-approved side effects
+- Protocol, scope, revocation, rate-limit, logging, and prompt-injection tests
+
+## Phase 5 — alpha acceptance
+
+- Unit, integration, artifact isolation, and browser XSS tests pass
+- Build timeout/failure preserves the previous good release
+- Full migrated-site link, media, RSS, sitemap, and private-content checks pass
+- Backup and restore drill succeeds without production write credentials
+- Desktop/mobile UI and accessibility review is accepted by the site owner
+- Long-form editing passes real iOS/Android, Chinese IME, offline recovery, and conflict tests
+- Multiple complete typography templates are reviewed on the same representative content
+- Dependency lockfile and production configuration are reviewed
+
+Only after all acceptance criteria are met may a separate, explicitly approved
+production migration plan be prepared. Shutting down VanBlog is never automatic.

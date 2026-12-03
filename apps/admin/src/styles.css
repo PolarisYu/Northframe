@@ -1,0 +1,67 @@
+.console-shell {
+  min-height: 100vh;
+  background: var(--page);
+}
+
+.console-header {
+  display: flex;
+  align-items: center;
+  min-height: 72px;
+  padding: 0 32px;
+  border-bottom: 1px solid var(--line);
+  gap: 16px;
+}
+
+.console-header > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.console-header strong {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+
+.console-header span:last-child {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+}
+
+.console-mark {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: var(--font-mono);
+}
+
+.console-main {
+  max-width: 880px;
+  padding: 12vh 32px;
+}
+
+.console-main h1 {
+  margin: 0 0 24px;
+  font-size: clamp(40px, 7vw, 72px);
+  font-weight: 300;
+  letter-spacing: -0.055em;
+}
+
+.console-main > p:not(.eyebrow) {
+  max-width: 600px;
+  color: var(--muted);
+}
+
+.console-status {
+  margin-top: 48px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
