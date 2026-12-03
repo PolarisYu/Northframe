@@ -1,0 +1,65 @@
+# Northframe security model
+
+Northframe is local-first during alpha. Do not expose it to the Internet yet.
+The existing VanBlog production deployment is outside this repository and must
+remain running until migration, security, and recovery checks pass.
+
+## Security boundaries
+
+1. **Public build input** contains public articles and public media only.
+   Private and draft titles, slugs, bodies, media, and metadata must not be staged.
+2. **Private rendered output** is stored outside the public web root and is served
+   only after article-scoped authorization with `Cache-Control: no-store`.
+3. **The authoring service** is the only component allowed to write content.
+   Builds use fixed executables/arguments and cannot receive shell fragments from
+   titles, slugs, filenames, or front matter.
+4. **The public site** never receives administrator cookies, password hashes,
+   SQLite files, source content roots, deployment secrets, or private artifacts.
+5. **Markdown is data, not executable MDX.** Raw HTML is sanitized by an explicit
+   allowlist. Custom tools are reviewed source code rather than admin JavaScript.
+
+## Required authentication controls
+
+- scrypt or Argon2id password hashing with per-password random salts
+- opaque 256-bit sessions stored only as hashes, with idle and absolute expiry
+- separate admin and article-grant cookies; no shared privilege
+- HttpOnly, SameSite, narrow Path, no Domain; Secure in production
+- per-session CSRF token plus Origin/Fetch-Metadata checks on every mutation
+- bounded login, article-password, upload, and publish rate limits
+- exact trusted-proxy configuration; never blindly trust forwarded IP headers
+
+## Storage and build rules
+
+- Parameterized SQLite statements, WAL, foreign keys, busy timeout, and bounded data.
+- No persistent IP/User-Agent storage for basic article view counts.
+- Reject symlinks/reparse points, traversal, absolute paths, Windows ADS, and device names.
+- Generate filenames server-side; verify upload magic bytes and decoded dimensions.
+- Alpha rejects SVG/HTML uploads. Unknown downloads use attachment plus nosniff.
+- Stage a fresh public-only input, build into an empty directory, scan for private
+  canaries, then atomically promote. Failure preserves the previous good release.
+- Never deploy browser sourcemaps or source content with production static files.
+
+## Local configuration
+
+Copy `.env.example` to `.env` only for local development. Never commit `.env`.
+Real content and state stay under ignored `content/` and `storage/` paths.
+Production admin setup and password-hashing commands will be added with the auth
+vertical slice; placeholder credentials must never be used on a public interface.
+
+## Alpha security gates
+
+Automated and browser tests must cover:
+
+- private/draft canary absence in every public file, including HTML/JS/JSON/XML
+- public → private rebuild removal of stale public pages and media
+- unauthorized private HTML/media denial and article-scoped grant isolation
+- password rotation revoking article grants
+- cookie flags, session fixation, expiry, CSRF, Origin, and rate limits
+- traversal, symlink/junction, MIME spoofing, SVG/HTML, and oversized uploads
+- raw HTML/event handler/javascript URL XSS in public and admin previews
+- malicious Mermaid/directive/math content once those renderers are enabled
+- build argument injection, timeout, failure rollback, and output limits
+- forged forwarding headers, SQL injection strings, and concurrent SQLite writes
+
+Security reports should not include real article passwords, admin credentials,
+session tokens, private article bodies, or server secrets.

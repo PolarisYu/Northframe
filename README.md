@@ -1,0 +1,284 @@
+<h1 align="center">Northframe</h1>
+
+<p align="center"><strong>A sharp, content-first publishing system.</strong></p>
+
+<p align="center">
+  <a href="https://blog.polaristation.fun"><img alt="Beta blog" src="https://img.shields.io/badge/beta-blog.polaristation.fun-1683c5"></a>
+  <img alt="Version" src="https://img.shields.io/badge/version-v0.1.0--beta.4-151515">
+  <img alt="License" src="https://img.shields.io/badge/license-MIT-2ea44f">
+  <img alt="Node" src="https://img.shields.io/badge/node-%3E%3D24-339933">
+  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16.5-151515">
+</p>
+
+<p align="center">
+  <a href="README_EN.md">English</a> · <strong>简体中文</strong> ·
+  <a href="https://github.com/PolarisYu/Northframe">GitHub</a> ·
+  <a href="docs/BETA_RELEASE.md">Beta 发布说明</a> ·
+  <a href="docs/ADMIN.md">后台设计</a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/readme/home.jpg" alt="Northframe public home page" width="100%">
+</p>
+
+Northframe 是 Polari_S_tation 背后的新一代博客发布系统：**Next.js 静态公开前台 +
+Vditor 写作台 + 自建 SQLite 后台服务**。视觉语言结合 NextMe 的留白和文字层级，
+以及 Metro 的直角、网格、细线与克制动效。
+
+> **Beta 公测状态：`v0.1.0-beta.4`。** Northframe 当前版本为生产切换候选版本
+> （公开入口 `blog.polaristation.fun`，管理后台 `blog-admin.polaristation.fun`），
+> 包含可选且默认关闭的 MCP 接口、以 Vditor 作为唯一编辑器、可选的像素
+> Macintosh 动态背景、首页斜线装饰与路由滚动复位，以及定时自动备份、保留策略
+> 和恢复演练手册。原有 VanBlog 在切换与观察期内保持可回滚。
+
+## 为什么是 Northframe
+
+- **Markdown 是唯一事实源**：文章、草稿和站点设置都是普通文件，可迁移、可审查。
+- **公开阅读完全静态**：文章页面不查询数据库，评论和阅读统计是独立的同源 API。
+- **写作体验接近 Typora**：Vditor IR 即时渲染、双栏源码预览、本地 IndexedDB 恢复。
+- **后台覆盖完整生命周期**：文章、媒体、评论、设置、发布、备份、审计都在控制台完成。
+- **默认安全边界**：公开/私有/草稿目录隔离，Host/路由级 Origin/Fetch-Metadata/CSRF/CSP/限流/权限分离。
+- **单机可运行**：Node.js 24 + 内置 `node:sqlite`，不需要 Redis、PostgreSQL 或外部服务。
+
+## 亮点一览
+
+### 1. 内容优先的公开前台
+
+公开前台由 Next.js 16 静态导出。首页、归档、搜索、文章、关于、工具和留言板共享
+Metro 设计系统；卡片自动读取 `cover` 或正文第一张可用图片，并优先使用 960px
+WebP 派生图，避免在列表页解码大图。
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/home.jpg" alt="首页"></td>
+    <td width="50%"><img src="docs/assets/readme/archive.jpg" alt="文章归档"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Metro × NextMe 首页与实时摘要</sub></td>
+    <td align="center"><sub>按时间排列的归档与封面缩略图</sub></td>
+  </tr>
+</table>
+
+- 五套文章版式：**Metro Technical、Editorial Serif、Swiss Research、Photo Journal、Project Log**
+- Photo Journal 摄影画廊：方向键/Escape、平铺与拍立得堆叠、直接几何 FLIP 交接
+- 白名单 `:::tip / note / info / warning / danger / success / details / gallery` 指令
+- KaTeX MathML 公式与按需加载的 Mermaid SVG
+- 代码块高亮与 OpenCode 风格顶部栏：无边框 SVG 语言 logo、语言名或可选文件名（```` ```ts title="src/app.ts" ````）、一键复制、超长自动折叠（沿用正文折叠块的 200ms 展开动画，代码块内纵向滚轮继续滚动页面）
+- 目录锚点、搜索、RSS、Sitemap、主题切换
+- 可选动态背景（`dynamicBackground`）：内置 Pixel Macintosh 像素图标墙与四组模拟窗口动画，宽屏桌面右下角固定 44×44 像素小电脑开关（开机屏幕显示 `^_^`、关机黑屏 CRT 熄灭动画；键帽/终端/极简样式与文案可配置），场景底色与页面背景一致并随浅/暗主题自动切换，浅/暗主题均带内容区加权遮罩以保证小字重可读；默认仅在主页自动开启，进入文章等内页时以同款像素淡出特效关闭，手动点击开关仍可再次打开；移动端暂不启用，reduced-motion 渲染静态帧，详见 `docs/DYNAMIC_BACKGROUND.md`
+- 完整静态 SEO：全站 canonical、Open Graph / Twitter 分享卡片与默认 1200×630 分享图（SVG 自动回退）、JSON-LD（WebSite / Person / BlogPosting / BreadcrumbList）、favicon 与搜索页 noindex
+- 有封面的文章将封面作为标题区背景，叠加随浅/深主题变化的渐变半透明遮罩；后台提供可拖动的封面裁切预览与 X/Y 滑块，以图片中心为原点保存偏移并自适应响应式标题区
+
+### 2. 写作台 Editor Lab
+
+顶栏只保留主动作：保存草稿、发布菜单、更多菜单；左侧管理文档/媒体，右侧查看
+信息/结构化预览，布局切换放在状态栏。移动端保持底部工具栏与抽屉式面板。
+
+<p align="center">
+  <img src="docs/assets/readme/admin-editor.jpg" alt="Editor Lab 写作台" width="100%">
+</p>
+
+- Vditor 4.0.1 IR，自托管资源，不使用外部 CDN
+- 移动端单栏即时渲染；宽屏自动源码 + 预览双栏
+- 保存路径使用 `serializeVditorIr()`，修复硬换行丢失与任务列表空格增长
+- IndexedDB 本地恢复、草稿 SHA-256 ETag、冲突重载
+- 编辑器内图片自动上传并转换 WebP，支持拖拽与粘贴上传
+
+### 3. 完整后台控制台
+
+<p align="center">
+  <img src="docs/assets/readme/admin-overview.jpg" alt="后台概览" width="100%">
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/admin-media.jpg" alt="媒体库"></td>
+    <td width="50%"><img src="docs/assets/readme/admin-settings.jpg" alt="站点设置"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>公开/私有媒体库、派生图、引用与孤儿扫描</sub></td>
+    <td align="center"><sub>构建期站点设置与变更预览</sub></td>
+  </tr>
+</table>
+
+- **概览**：文章/草稿/媒体/阅读/评论/线上版本，以及最近更新
+- **文章**：原地编辑、修订快照与回滚、复制为新草稿、下线、移入回收站
+- **媒体**：公开/私有双标签、60 张分批缩略图、多文件拖拽上传、复制 URL/Markdown/HTML、
+  alt/说明元数据、引用位置、孤儿扫描与批量清理
+- **评论**：待审核/已通过/已拒绝队列、批量操作、回复关系、屏蔽词
+- **设置**：身份、导航、页脚、SEO、社交链接、浅/暗强调色、动态背景（开关/内置用例/配色/默认开启/按钮样式与文案）、差异预览、保存并发布
+- **用户设置**：Windows 8 风格用户头像、用户名/密码修改、独立会话吊销
+- **发布**：构建日志、最近四个历史版本、按版本回滚
+- **备份**：`content/`、媒体与 SQLite `VACUUM INTO` 快照，SHA-256 校验与安全恢复
+- **审计**：记录 actor / action / target / 时间，不保存请求正文
+
+### 4. 自建评论与留言板
+
+文章页与 `/guestbook/` 复用同一套 SQLite 评论存储，不接第三方服务。
+
+- 公开提交默认进入 **待审核**，管理员通过后才显示
+- 支持回复已通过评论、屏蔽词、蜜罐、最短提交时间
+- 按页面/IP、全局 IP 与固定上限的待审队列限流；读取评论同样限流；只保存带盐 HMAC，不保存 IP
+- 正文按纯文本渲染，网站链接只接受 `https://` 并安全打开
+
+### 5. 发布、备份与运维
+
+- 发布构建与回滚共用单飞互斥并限流；固定参数、限时；失败保留上一个线上版本
+- 静态产物经过私有/草稿 canary 与版式预览排除扫描后原子切换
+- 备份归档包含内容、媒体与数据库快照，校验 tar 头/路径/大小，恢复前自动创建安全备份并支持失败回滚
+- 数据库快照在下次服务启动前切换，不覆盖正在使用的 WAL 数据库；恢复后未重启前拒绝写入
+- 单服务按 Host 隔离公开站与管理端，支持 Caddy 双 hostname
+
+<p align="center">
+  <img src="docs/assets/readme/admin-backups.jpg" alt="备份与恢复" width="100%">
+</p>
+
+### 6. 安全与数据边界
+
+- 管理员密码 scrypt 哈希；控制台修改凭据需要当前密码并注销所有会话
+- Session + 每会话 CSRF；管理接口仅在 Admin hostname 可达，管理 Origin 仅接受同源 `same-origin`，公共写接口仅接受公共 Origin
+- Host / 路由级 Origin / Fetch-Metadata / 带固定全局桶的有界限流 / CSP / `nosniff` / frame deny
+- 公开、草稿、私有内容根目录隔离，私有文章使用 article-scoped 授权；私有媒体只在渲染后的实际资源 URL 引用时放行
+- 真实内容、媒体、`.env`、Session 和 SQLite 不进入 Git
+- 代码中不包含任何第三方统计脚本；analytics 仅保留受限 `snippetId` 预留字段
+
+## 五套版式示例
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/template-metro.jpg" alt="Metro Technical 版式"></td>
+    <td width="50%"><img src="docs/assets/readme/template-editorial.jpg" alt="Editorial Serif 版式"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><strong>Metro Technical</strong> · 技术长文、左侧章节目录、代码与图块</sub></td>
+    <td align="center"><sub><strong>Editorial Serif</strong> · 居中单栏、衬线与慢阅读节奏</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/template-swiss.jpg" alt="Swiss Research 版式"></td>
+    <td width="50%"><img src="docs/assets/readme/template-photo.jpg" alt="Photo Journal 版式"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><strong>Swiss Research</strong> · 编号章节、研究表格、公式与折叠目录</sub></td>
+    <td align="center"><sub><strong>Photo Journal</strong> · 大图引导、宽幅照片与画廊</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="docs/assets/readme/template-log.jpg" alt="Project Log 版式" width="72%">
+      <br><sub><strong>Project Log</strong> · 进度节点、状态清单与工程开发日志</sub>
+    </td>
+  </tr>
+</table>
+
+## 特色功能
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/feature-gallery.jpg" alt="Photo Journal 摄影画廊"></td>
+    <td width="50%"><img src="docs/assets/readme/feature-structured.jpg" alt="宽表格、代码与公式渲染"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><strong>摄影画廊</strong> · 翻阅/平铺双模式、拍立得堆叠与灯箱</sub></td>
+    <td align="center"><sub><strong>研究型排版</strong> · 宽表格、代码、公式与多语言段落</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/feature-guestbook.jpg" alt="留言板"></td>
+    <td width="50%"><img src="docs/assets/readme/feature-comments-admin.jpg" alt="评论审核后台"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><strong>留言板</strong> · 纯文本评论、回复与审核后展示</sub></td>
+    <td align="center"><sub><strong>评论审核</strong> · 待审核/已通过/已拒绝、批量操作与屏蔽词</sub></td>
+  </tr>
+</table>
+
+## 项目结构
+
+```text
+apps/
+  web/        Next.js 16 静态公开站、版式预览、评论组件
+  admin/      Vite + React 管理后台、Vditor 写作台
+  service/    Fastify 5、SQLite、媒体/草稿/评论/发布/备份 API
+packages/
+  content/    Zod 内容与站点设置 schema、Markdown 加载
+  ui/         共享设计 token、组件与 Markdown 渲染
+docs/          架构、部署、后台、媒体、编辑器、交接文档
+examples/      合成公开/私有/草稿测试内容
+scripts/       构建规范化、产物隔离与安全扫描
+```
+
+`content/` 与 `storage/` 保存真实内容和运行时数据，均被 Git 忽略。
+
+## 快速开始
+
+要求 Node.js **24+**、npm **11+**。
+
+```sh
+npm install
+npm run dev
+```
+
+| 地址 | 用途 |
+| --- | --- |
+| <http://localhost:3000> | 公开前台与版式实验室 |
+| <http://127.0.0.1:5173> | 管理后台 |
+| <http://localhost:4100/api/v1/health> | 服务健康检查 |
+
+初始化管理员：
+
+```sh
+npm run hash-password --workspace @northframe/service
+```
+
+把用户名和哈希写入根目录 `.env` 中的 `NORTHFRAME_ADMIN_USERNAME` /
+`NORTHFRAME_ADMIN_PASSWORD_HASH`，然后重启服务。开发端口默认只绑定回环地址。
+
+## 验证
+
+```sh
+npm run typecheck
+npm test
+npm run test:production-build
+```
+
+当前测试覆盖（2026-12-20，`dev`）：Service **133**、Admin **57**、Web **92**、
+Content **15**、根脚本 **2**（共 **299** 项）。覆盖动态背景设置/引擎与滚动复位、代码块与
+移动目录、定时备份/保留策略等回归；生产构建会检查私有/草稿金丝雀、sourcemap 和版式预览路由/素材是否被
+正确排除；CI 会对 `dev`/`main` 执行同样的门禁。
+
+## 文档
+
+- [`docs/ADMIN.md`](docs/ADMIN.md) — 后台 A–F 阶段、决策与验收
+- [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) — 技术栈、架构与命令手册
+- [`docs/IR_EDITOR.md`](docs/IR_EDITOR.md) — Vditor 编辑器与保真规则
+- [`docs/MEDIA.md`](docs/MEDIA.md) — 上传、WebP、派生图、媒体库与恢复
+- [`docs/DRAFTS.md`](docs/DRAFTS.md) / [`docs/PUBLISH.md`](docs/PUBLISH.md) — 草稿与发布管线
+- [`docs/TEMPLATES.md`](docs/TEMPLATES.md) / [`docs/DIRECTIVES.md`](docs/DIRECTIVES.md) — 版式与指令
+- [`docs/PRIVATE.md`](docs/PRIVATE.md) / [`docs/AUTHENTICATION.md`](docs/AUTHENTICATION.md) — 私有内容与认证
+- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — Caddy、systemd 与发布部署
+- [`docs/MCP.md`](docs/MCP.md) — MCP 严格作用域、审批模型与 Streamable HTTP 协议端点（默认关闭）
+- [`SECURITY.md`](SECURITY.md) / [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md)
+
+## 已知边界
+
+- 旧博客在观察期内保留为回滚目标，后续下线需单独批准
+- MCP 已实现独立 Bearer 凭证、公开只读工具、草稿读写、人工审批发布/回滚与公开媒体元数据；默认关闭，评论审核/统计工具仍为可选项
+- 备份恢复的完整替换流程已在一次性本地副本演练通过（2026-12-20），定时备份与保留策略已实现
+- Editor Lab 仍保留独立的紧凑工具栏，真实 360px 设备体验需要继续复核
+- 私有文章运行页暂未接入站点设置
+
+## 开源协议
+
+本项目采用 [MIT License](LICENSE)。选择 MIT 的原因：
+
+- 个人博客和自托管发布工具更适合低摩擦、可学习的开源协议
+- 允许他人参考、修改和二次分发，同时保留版权与免责声明
+- 与 Next.js、Vditor、React 等依赖的 MIT 生态兼容
+- 如果你未来希望禁止闭源商用/托管服务，可以再改为 AGPL-3.0；当前阶段 MIT 更合适
+
+## 参考与致谢
+
+- [NextMe](https://github.com/hamster1963/NextMe) — 前台视觉与内容组织参考
+- [Vditor](https://github.com/Vanessa219/vditor) — 写作台 Markdown 编辑器
+- [Next.js](https://nextjs.org/) · [Fastify](https://fastify.dev/) · [sharp](https://sharp.pixelplumbing.com/)
+- 参考站点：<https://buycoffee.top/>
+
+第三方依赖声明见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
