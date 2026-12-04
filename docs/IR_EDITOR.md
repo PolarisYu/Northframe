@@ -72,6 +72,8 @@ Verified defects and mitigations:
 6. **Frontmatter without a blank line after the closing `---` gained one.**
 7. **Untouched documents are never re-serialized.** Save/export returns the exact
    original bytes until the user makes a real edit (`dirtyRef`).
+8. **Serialization is IR-only.** If the toolbar switches to WYSIWYG/SV, save falls
+   back to Vditor's public `getValue()` rather than reading a stale hidden IR DOM.
 
 Remaining byte-level canonicalization (semantics preserved, reported by the
 fidelity script): blank-line placement, table padding, list indentation, trailing
