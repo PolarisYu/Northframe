@@ -140,7 +140,6 @@
 }
 
 .vditor-workbench .vditor-ir__node[data-type="math-block"] .vditor-ir__preview,
-.vditor-workbench .vditor-ir__node[data-type="html-block"] .vditor-ir__preview,
 .vditor-workbench .vditor-ir__node[data-type="code-block"]:has(.language-mermaid) .vditor-ir__preview {
   max-width: 100%;
   margin: 2em 0;
@@ -150,6 +149,25 @@
   background: var(--surface-subtle);
   color: var(--ink);
   line-height: 1.7;
+}
+
+/* Raw HTML is part of the prose, not a code/math block. A sanitized-empty
+   <script> must not leave an unexplained bordered box behind. */
+.vditor-workbench .vditor-ir__node[data-type="html-block"] .vditor-ir__preview {
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  line-height: inherit;
+}
+
+.vditor-workbench .vditor-ir__preview .nf-safe-sample {
+  margin: 1.5em 0;
+  padding-left: var(--space-4);
+  border-left: 3px solid var(--accent);
+  color: var(--muted);
 }
 
 .vditor-workbench .vditor-reset img {
