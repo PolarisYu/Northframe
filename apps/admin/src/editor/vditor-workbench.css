@@ -1,0 +1,263 @@
+.vditor-workbench .vditor,
+.vditor-workbench .vditor * {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+.vditor-workbench .vditor {
+  height: 100%;
+  min-height: 620px;
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.vditor-workbench .vditor-toolbar {
+  min-height: 48px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.vditor-workbench .vditor-toolbar__item {
+  min-width: 36px;
+  min-height: 44px;
+}
+
+.vditor-workbench .vditor-toolbar button {
+  min-width: 36px;
+  min-height: 44px;
+  padding: 0 8px;
+  color: var(--muted);
+  transition: color var(--motion-fast), background var(--motion-fast);
+}
+
+.vditor-workbench .vditor-toolbar button:hover,
+.vditor-workbench .vditor-toolbar button:focus-visible {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.vditor-workbench .vditor-toolbar__divider {
+  border-left-color: var(--line);
+}
+
+.vditor-workbench .vditor-reset {
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.95;
+}
+
+.vditor-workbench .vditor-reset h1,
+.vditor-workbench .vditor-reset h2,
+.vditor-workbench .vditor-reset h3,
+.vditor-workbench .vditor-reset h4,
+.vditor-workbench .vditor-reset h5,
+.vditor-workbench .vditor-reset h6 {
+  color: var(--ink);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.45;
+}
+
+.vditor-workbench .vditor-reset h1 {
+  margin: 1.8em 0 0.8em;
+  font-size: 36px;
+}
+
+.vditor-workbench .vditor-reset h2 {
+  margin: 2.4em 0 0.8em;
+  padding-top: 0.65em;
+  border-top: 1px solid var(--line-strong);
+  font-size: 28px;
+}
+
+.vditor-workbench .vditor-reset h3 {
+  margin: 2em 0 0.7em;
+  font-size: 22px;
+}
+
+.vditor-workbench .vditor-reset p,
+.vditor-workbench .vditor-reset ul,
+.vditor-workbench .vditor-reset ol {
+  margin-block: 1.2em;
+}
+
+.vditor-workbench .vditor-reset a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.vditor-workbench .vditor-reset blockquote {
+  margin: 2em 0;
+  padding: 4px 0 4px var(--space-5);
+  border-left: 3px solid var(--accent);
+  background: transparent;
+  color: var(--muted);
+}
+
+.vditor-workbench .vditor-reset blockquote p {
+  margin: 0;
+}
+
+.vditor-workbench .vditor-reset code {
+  padding: 0.15em 0.35em;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+}
+
+.vditor-workbench .vditor-reset pre {
+  max-width: 100%;
+  margin: 2em 0;
+  padding: var(--space-5);
+  overflow: auto;
+  border: 1px solid var(--line);
+  background: #17191c;
+  color: #e8edf2;
+  line-height: 1.7;
+  tab-size: 2;
+}
+
+.vditor-workbench .vditor-reset pre code {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+}
+
+.vditor-workbench .vditor-reset img {
+  height: auto;
+  margin: 2em auto;
+  border: 1px solid var(--line);
+}
+
+.vditor-workbench .vditor-reset table {
+  width: 100%;
+  margin: 2em 0;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.vditor-workbench .vditor-reset th,
+.vditor-workbench .vditor-reset td {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  text-align: left;
+}
+
+.vditor-workbench .vditor-reset th {
+  background: var(--surface-subtle);
+  font-weight: 600;
+}
+
+.vditor-workbench .vditor-reset li::marker {
+  color: var(--accent);
+}
+
+.vditor-workbench .vditor-ir__marker {
+  color: var(--faint);
+}
+
+.vditor-workbench .vditor-ir__marker--pre,
+.vditor-workbench .vditor-ir__marker--bi {
+  border-color: var(--accent-soft);
+}
+
+.vditor-workbench .vditor-panel,
+.vditor-workbench .vditor-hint,
+.vditor-workbench .vditor-tip,
+.vditor-workbench .vditor-menu,
+.vditor-workbench .vditor-dialog {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.vditor-workbench .vditor-counter {
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.vditor-workbench .vditor-outline {
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.vditor-workbench .vditor-outline__item {
+  color: var(--muted);
+}
+
+.vditor-workbench .vditor-outline__item--current,
+.vditor-workbench .vditor-outline__item:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.vditor-workbench .vditor-reset svg .node rect,
+.vditor-workbench .vditor-reset svg .node polygon,
+.vditor-workbench .vditor-reset svg .node circle,
+.vditor-workbench .vditor-reset svg .node ellipse,
+.vditor-workbench .vditor-reset svg .cluster rect {
+  fill: var(--accent-soft) !important;
+  stroke: var(--accent) !important;
+  stroke-width: 1px !important;
+}
+
+.vditor-workbench .vditor-reset svg .nodeLabel,
+.vditor-workbench .vditor-reset svg .label,
+.vditor-workbench .vditor-reset svg .cluster-label text,
+.vditor-workbench .vditor-reset svg text,
+.vditor-workbench .vditor-reset svg tspan {
+  fill: var(--ink) !important;
+  color: var(--ink) !important;
+  font-family: var(--font-sans) !important;
+}
+
+.vditor-workbench .vditor-reset svg .edgePath path,
+.vditor-workbench .vditor-reset svg .flowchart-link,
+.vditor-workbench .vditor-reset svg .messageLine0,
+.vditor-workbench .vditor-reset svg .messageLine1,
+.vditor-workbench .vditor-reset svg .actor-line {
+  stroke: var(--line-strong) !important;
+}
+
+.vditor-workbench .vditor-reset svg marker path {
+  fill: var(--line-strong) !important;
+  stroke: var(--line-strong) !important;
+}
+
+.vditor-workbench .vditor-reset .katex {
+  color: var(--ink);
+  font-size: 1.05em;
+}
+
+@media (max-width: 760px) {
+  .vditor-workbench .vditor-toolbar {
+    padding-inline: 8px;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+
+  .vditor-workbench .vditor-toolbar__item {
+    flex: 0 0 auto;
+  }
+
+  .vditor-workbench .vditor-reset {
+    font-size: 16px;
+  }
+}
+
+@media (forced-colors: active) {
+  .vditor-workbench .vditor,
+  .vditor-workbench .vditor * {
+    border-color: CanvasText !important;
+  }
+}

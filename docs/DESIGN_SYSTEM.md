@@ -106,9 +106,11 @@ have passed local browser acceptance.
 
 The owner subsequently identified Typora-style Instant Rendering as a higher
 editor priority, especially for mobile. Cherry Core does not provide true line-level
-IR. Vditor's `ir` mode was confirmed to provide this behavior. Vditor IR is now the
-next candidate inside the same Northframe workbench shell; it is not yet integrated
-or accepted. If it passes source fidelity, security, typography, mobile and real-
-device tests, it should replace Cherry rather than coexist as a second visual
-language. Neither editor is allowed to bypass sanitization, revision safety,
-offline recovery, or source-of-truth Markdown requirements.
+IR. Vditor `ir` mode does, and a Vditor 4.0.1 prototype is now integrated on `dev`
+inside the same workbench shell with Northframe tokens and self-hosted assets.
+
+It is not yet accepted. Source round-trip, real-device Chinese IME/keyboard,
+remote-media policy, long-document typing performance and final Cherry removal
+remain blocking. If it passes, Vditor replaces Cherry rather than becoming a second
+visual language. Neither editor may bypass sanitization, revision safety, offline
+recovery, or Markdown source-of-truth requirements.

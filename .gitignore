@@ -15,6 +15,7 @@ coverage/
 
 # Real content and runtime state are not part of the source repository.
 /content/
+/apps/admin/public/vendor/
 /storage/
 /storage-production-preview/
 /logs/

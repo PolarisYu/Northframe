@@ -1,0 +1,307 @@
+import { useEffect, useRef, useState } from 'react'
+import Vditor from 'vditor'
+import 'vditor/dist/index.css'
+import './cherry-workbench.css'
+import './vditor-workbench.css'
+import { generateSyntheticLongDocument } from './synthetic-document'
+import { loadRecovery, saveRecovery } from './recovery'
+import { safePreviewHtml } from './vditor-security'
+
+const IR_STARTER = `# Northframe IR Workbench
+
+> Typora-style instant rendering prototype. Synthetic content only; no server writes.
+
+## 即时渲染检查
+
+已完成且合法的 Markdown 行直接显示为正文。正在编辑或未闭合的语法会保留源码。
+
+- **粗体**、*斜体*、~~删除线~~、\`行内代码\`
+- [安全链接](https://example.com)
+- 任务列表与表格
+
+| 项目 | 状态 |
+| --- | --- |
+| IR | 验证中 |
+| 服务器写入 | 关闭 |
+
+## 公式
+
+$$
+E = mc^2
+$$
+
+## Mermaid
+
+\`\`\`mermaid
+graph LR
+  A[Markdown] --> B[Vditor IR]
+  B --> C[Northframe]
+\`\`\`
+
+## 安全样例
+
+<script>window.__vditorInjected = true</script>
+`
+
+type SaveKind = 'loading' | 'pending' | 'saving' | 'saved' | 'error'
+type Panel = 'documents' | 'info' | null
+type Theme = 'system' | 'light' | 'dark'
+
+function preferredTheme() {
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
+
+function readStoredTheme(): Theme | null {
+  const stored = localStorage.getItem('nf-theme')
+  return stored === 'light' || stored === 'dark' ? stored : null
+}
+
+function readImage(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Invalid image data'))
+    reader.onerror = () => reject(reader.error ?? new Error('Unable to read image'))
+    reader.readAsDataURL(file)
+  })
+}
+
+
+export function VditorWorkbench() {
+  const vditorRef = useRef<Vditor | null>(null)
+  const initialValueRef = useRef(IR_STARTER)
+  const latestMarkdownRef = useRef(IR_STARTER)
+  const [ready, setReady] = useState(false)
+  const [markdown, setMarkdown] = useState(IR_STARTER)
+  const [saveKind, setSaveKind] = useState<SaveKind>('loading')
+  const [savedAt, setSavedAt] = useState<number | null>(null)
+  const [notice, setNotice] = useState('Initializing Vditor IR and local recovery…')
+  const [panel, setPanel] = useState<Panel>(null)
+  const [theme, setTheme] = useState<Theme>(() => readStoredTheme() ?? 'system')
+
+  useEffect(() => {
+    let active = true
+
+    loadRecovery().catch(() => null).then((recovery) => {
+      if (!active) return
+      const initialValue = recovery?.content ?? IR_STARTER
+      const storedTheme = readStoredTheme()
+      const appliedTheme = storedTheme ?? preferredTheme()
+      if (storedTheme) document.documentElement.dataset.theme = storedTheme
+      setTheme(storedTheme ?? 'system')
+      initialValueRef.current = initialValue
+      latestMarkdownRef.current = initialValue
+
+      const vditor = new Vditor('northframe-vditor-workbench', {
+        value: initialValue,
+        mode: 'ir',
+        lang: 'zh_CN',
+        height: '100%',
+        minHeight: 620,
+        placeholder: '开始写作。已完成且合法的 Markdown 会自动渲染为正文。',
+        theme: appliedTheme === 'dark' ? 'dark' : 'classic',
+        icon: 'ant',
+        cdn: '/vendor/vditor',
+        cache: { enable: false },
+        typewriterMode: false,
+        toolbarConfig: { pin: true },
+        counter: {
+          enable: true,
+          type: 'text',
+        },
+        outline: { enable: false, position: 'left' },
+        toolbar: [
+          'headings', 'bold', 'italic', 'strike', '|',
+          'list', 'ordered-list', 'check', 'quote', '|',
+          'code', 'inline-code', 'link', 'upload', 'table', '|',
+          'undo', 'redo', '|',
+          'edit-mode', 'both', 'preview', 'fullscreen',
+        ],
+        preview: {
+          delay: 250,
+          maxWidth: 760,
+          mode: 'editor',
+          theme: { current: appliedTheme, path: '/vendor/vditor/dist/css/content-theme' },
+          hljs: { enable: true, lineNumber: true, style: 'github' },
+          markdown: {
+            sanitize: true,
+            inlineMath: true,
+            codeBlockPreview: true,
+            mathBlockPreview: true,
+            toc: true,
+            footnotes: true,
+          },
+          math: { engine: 'KaTeX' },
+          transform: safePreviewHtml,
+        },
+        link: { isOpen: false },
+        image: { isPreview: false },
+        upload: {
+          max: 8 * 1024 * 1024,
+          accept: 'image/jpeg,image/png,image/webp,image/gif',
+          multiple: false,
+          filename: (name) => name.replace(/[^a-zA-Z0-9._-]/g, '_'),
+          validate: (files) => {
+            const file = files[0]
+            if (!file || !/^image\/(jpeg|png|webp|gif)$/.test(file.type)) return 'Only JPEG, PNG, WebP, or GIF images are allowed.'
+            if (file.size > 8 * 1024 * 1024) return 'Image must be 8 MiB or smaller.'
+            return true
+          },
+          handler: async (files) => {
+            const file = files[0]
+            if (!file) throw new Error('No image selected')
+            setNotice(`Local image simulation only: ${file.name}. No file was uploaded.`)
+            return readImage(file)
+          },
+        },
+        after: () => {
+          if (!active) return
+          vditorRef.current = vditor
+          setMarkdown(initialValue)
+          setReady(true)
+          setNotice(
+            recovery
+              ? 'Recovered the browser-only IR draft. Server drafts and publishing remain disabled.'
+              : 'Started a synthetic IR document. No real article was loaded.',
+          )
+        },
+        input: (value) => {
+          latestMarkdownRef.current = value
+          setMarkdown(value)
+        },
+      })
+    }).catch(() => {
+      if (active) {
+        setSaveKind('error')
+        setNotice('Vditor IR could not be initialized. No content was sent to a server.')
+      }
+    })
+
+    return () => {
+      active = false
+      vditorRef.current?.destroy()
+      vditorRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!ready) return
+    let cancelled = false
+    setSaveKind('pending')
+    const timer = window.setTimeout(() => {
+      if (cancelled) return
+      const updatedAt = Date.now()
+      setSaveKind('saving')
+      saveRecovery(latestMarkdownRef.current, updatedAt).then(() => {
+        if (cancelled) return
+        setSavedAt(updatedAt)
+        setSaveKind('saved')
+      }).catch(() => {
+        if (!cancelled) setSaveKind('error')
+      })
+    }, 650)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [ready, markdown])
+
+  useEffect(() => () => {
+    void saveRecovery(latestMarkdownRef.current).catch(() => undefined)
+  }, [])
+
+  function generateDocument() {
+    const content = generateSyntheticLongDocument()
+    latestMarkdownRef.current = content
+    setMarkdown(content)
+    vditorRef.current?.setValue(content)
+    setNotice('Generated a synthetic 96-section IR document. No real content was used.')
+  }
+
+  function exportMarkdown() {
+    if (!vditorRef.current) return
+    const content = vditorRef.current.getValue()
+    const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = 'northframe-ir-draft.md'
+    anchor.click()
+    URL.revokeObjectURL(url)
+    setNotice('Exported the local Markdown source. No server request was made.')
+  }
+
+  function cycleTheme() {
+    const next: Theme = theme === 'system' ? 'dark' : theme === 'dark' ? 'light' : 'system'
+    setTheme(next)
+    const applied = next === 'system' ? preferredTheme() : next
+    if (next === 'system') {
+      localStorage.removeItem('nf-theme')
+      delete document.documentElement.dataset.theme
+    } else {
+      localStorage.setItem('nf-theme', next)
+      document.documentElement.dataset.theme = next
+    }
+    vditorRef.current?.setTheme(applied === 'dark' ? 'dark' : 'classic', applied)
+    setNotice(`Theme changed to ${next === 'system' ? 'system preference' : applied}.`)
+  }
+
+  return (
+    <section className="cherry-workbench vditor-workbench" aria-label="Vditor instant-rendering workbench">
+      <div className="workbench-bar">
+        <div className="workbench-document">
+          <span className="workbench-kicker">EDITOR WORKBENCH / INSTANT RENDERING LAB</span>
+          <h1>即时渲染写作台</h1>
+        </div>
+        <div className="workbench-actions">
+          <button type="button" onClick={() => setPanel(panel === 'documents' ? null : 'documents')} aria-pressed={panel === 'documents'}>文档</button>
+          <button type="button" onClick={() => setPanel(panel === 'info' ? null : 'info')} aria-pressed={panel === 'info'}>信息</button>
+          <button type="button" onClick={generateDocument} disabled={!ready}>生成长文</button>
+          <button type="button" onClick={exportMarkdown} disabled={!ready}>导出 MD</button>
+          <button type="button" onClick={cycleTheme}>主题：{theme === 'system' ? '系统' : theme === 'dark' ? '深色' : '浅色'}</button>
+        </div>
+      </div>
+
+      <div className="workbench-layout">
+        {panel ? <button className="workbench-backdrop" type="button" aria-label="关闭面板" onClick={() => setPanel(null)} /> : null}
+        <aside className="workbench-navigation" data-open={panel === 'documents'}>
+          <div className="panel-heading"><strong>文档</strong><span>01</span></div>
+          <button className="document-row is-active" type="button" onClick={() => setPanel(null)}>
+            <span>IR 实验草稿</span>
+            <small>Markdown · Instant Rendering</small>
+          </button>
+          <div className="panel-note">真实文章列表将在草稿 API 完成后接入，当前没有隐藏的服务器文档。</div>
+        </aside>
+
+        <div className="workbench-editor" data-ready={ready}>
+          {!ready ? <div className="editor-loading" role="status">正在加载 Vditor IR…</div> : null}
+          <div id="northframe-vditor-workbench" />
+        </div>
+
+        <aside className="workbench-context" data-open={panel === 'info'}>
+          <div className="panel-heading"><strong>工作区信息</strong><span>IR</span></div>
+          <dl>
+            <div><dt>编辑核心</dt><dd>Vditor 4.0.1</dd></div>
+            <div><dt>编辑模式</dt><dd>Instant Rendering</dd></div>
+            <div><dt>本地恢复</dt><dd>IndexedDB</dd></div>
+            <div><dt>服务器草稿</dt><dd>未启用</dd></div>
+            <div><dt>发布</dt><dd>未启用</dd></div>
+          </dl>
+          <div className="panel-note">已完成语法直接显示正文；未完成语法保留源码。UI 使用 Northframe tokens。</div>
+        </aside>
+      </div>
+
+      <footer className="workbench-statusbar">
+        <span data-save-state={saveKind}>
+          {saveKind === 'loading' ? '本地恢复 · 加载中' :
+            saveKind === 'pending' ? '本地恢复 · 等待保存' :
+            saveKind === 'saving' ? '本地恢复 · 保存中' :
+            saveKind === 'error' ? '本地恢复 · 保存失败' :
+            `本地恢复 · 已保存${savedAt ? ` ${new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(savedAt)}` : ''}`}
+        </span>
+        <span>{markdown.length.toLocaleString('zh-CN')} 字符</span>
+        <span>服务器草稿 · 未保存</span>
+      </footer>
+      <p className="workbench-notice" role="status" aria-live="polite">{notice}</p>
+    </section>
+  )
+}
