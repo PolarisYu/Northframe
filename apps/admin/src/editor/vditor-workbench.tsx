@@ -317,26 +317,44 @@ export function VditorWorkbench() {
       const range = selection.getRangeAt(0)
       if (!editorElement.contains(range.startContainer)) return
 
+      const container = range.startContainer
+      const element = container.nodeType === Node.ELEMENT_NODE
+        ? container as Element
+        : container.parentElement
+      const block = element?.closest('p,li,h1,h2,h3,h4,h5,h6,blockquote,td,th,pre,div') ?? element
       const caret = range.getBoundingClientRect()
-      let target = caret
-      if (!caret || (caret.width === 0 && caret.height === 0)) {
-        const container = range.startContainer
-        const element = container.nodeType === Node.ELEMENT_NODE
-          ? container as Element
-          : container.parentElement
-        const block = element?.closest('p,li,h1,h2,h3,h4,h5,h6,blockquote,td,th,pre,div') ?? element
-        target = block?.getBoundingClientRect() ?? caret
-      }
+      const target = caret && (caret.width > 0 || caret.height > 0)
+        ? caret
+        : block?.getBoundingClientRect() ?? caret
       if (!target) return
 
+      // In normal mobile mode the page scrolls; Vditor fullscreen turns the IR
+      // <pre> into its own scroll container, so window.scrollBy does nothing.
+      let scrollContainer: HTMLElement | null = null
+      let ancestor = block?.parentElement ?? null
+      while (ancestor && ancestor !== document.body) {
+        const style = getComputedStyle(ancestor)
+        if (/(auto|scroll)/.test(style.overflowY) && ancestor.scrollHeight > ancestor.clientHeight + 1) {
+          scrollContainer = ancestor
+          break
+        }
+        ancestor = ancestor.parentElement
+      }
+
       const viewport = window.visualViewport
-      const top = viewport?.offsetTop ?? 0
-      const height = viewport?.height ?? window.innerHeight
+      const viewportTop = viewport?.offsetTop ?? 0
+      const viewportBottom = viewportTop + (viewport?.height ?? window.innerHeight)
       const toolbarHeight = document.querySelector<HTMLElement>('.vditor-toolbar')
         ?.getBoundingClientRect().height ?? 0
-      const bounds = { top, bottom: top + height - toolbarHeight, height: height - toolbarHeight }
+      const containerRect = scrollContainer?.getBoundingClientRect()
+      const top = Math.max(viewportTop, containerRect?.top ?? viewportTop)
+      const bottom = Math.min(viewportBottom - toolbarHeight, containerRect?.bottom ?? viewportBottom)
+      const bounds = { top, bottom, height: Math.max(bottom - top, 1) }
       const delta = caretScrollDelta(target, bounds, 12)
-      if (Math.abs(delta) > 2) window.scrollBy(0, delta)
+      if (Math.abs(delta) > 2) {
+        if (scrollContainer) scrollContainer.scrollBy(0, delta)
+        else window.scrollBy(0, delta)
+      }
     }
 
     function scheduleBurst() {
@@ -365,9 +383,12 @@ export function VditorWorkbench() {
       }, 120)
     }
 
+    const toolbar = document.querySelector<HTMLElement>('.vditor-toolbar')
+
     editable.addEventListener('focus', scheduleBurst)
     editable.addEventListener('click', scheduleBurst)
     editable.addEventListener('input', onInput)
+    toolbar?.addEventListener('click', scheduleBurst)
     document.addEventListener('selectionchange', onSelectionChange)
     window.addEventListener('orientationchange', scheduleBurst)
     window.visualViewport?.addEventListener('resize', scheduleBurst)
@@ -380,6 +401,7 @@ export function VditorWorkbench() {
       editable.removeEventListener('focus', scheduleBurst)
       editable.removeEventListener('click', scheduleBurst)
       editable.removeEventListener('input', onInput)
+      toolbar?.removeEventListener('click', scheduleBurst)
       document.removeEventListener('selectionchange', onSelectionChange)
       window.removeEventListener('orientationchange', scheduleBurst)
       window.visualViewport?.removeEventListener('resize', scheduleBurst)

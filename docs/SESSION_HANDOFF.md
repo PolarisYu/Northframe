@@ -255,6 +255,10 @@ different-hostname `NORTHFRAME_ADMIN_ORIGIN`.
   unit tests rather than hard-coding another media query.
 - Mobile caret scrolling depends on `visualViewport` and the fixed toolbar height;
   test it with a real soft keyboard, not desktop emulation.
+- Vditor fullscreen makes `.vditor-ir > pre.vditor-reset` the scroll container;
+  caret scrolling must use the nearest scrollable ancestor, not `window.scrollBy`.
+- Compact toolbar dropdowns (`.vditor-hint`, `.vditor-menu`) are fixed bottom
+  sheets above the toolbar; do not let the toolbar's `overflow-x: auto` clip them.
 - `npm run test:production-build` excludes design previews and overwrites `out`.
   Restore review build afterward using `NORTHFRAME_INCLUDE_DESIGN_PREVIEWS=true`.
 - Windows RSC export normalization must remain until the Next.js upstream fix is

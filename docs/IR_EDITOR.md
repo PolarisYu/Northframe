@@ -70,6 +70,11 @@ Vditor's sticky toolbar can follow the document). Touch/narrow devices pin the
 toolbar to the bottom of the viewport above the safe-area inset, with horizontal
 scrolling and matching page padding.
 
+Dropdown panels inside the fixed toolbar (heading levels, lists, etc.) are shown
+as a scrollable bottom sheet directly above the toolbar. Without this they were
+clipped inside the toolbar's 48px scroll box and required scrolling the toolbar
+itself to reach the options.
+
 Vditor's built-in `both` mode shows an SV source column as well as preview. The
 workbench is IR-only, so the SV textarea is always hidden, `edit-mode`/`both`
 toolbar buttons are removed, and split mode is IR + preview. The preview is
@@ -89,6 +94,9 @@ scrolls the caret's block above the fixed toolbar and soft keyboard:
 - scrolling is retried at 60/280/650 ms because keyboard animation is asynchronous
 - browsers without `visualViewport` fall back to `innerHeight`
 - selections (non-collapsed ranges) are left alone
+- the nearest scrollable ancestor is used: normal mobile mode scrolls the page,
+  Vditor fullscreen scrolls its internal `pre.vditor-reset` container instead of
+  calling `window.scrollBy` uselessly
 
 This covers Chromium-based Android browsers (Via, Chrome, WebView) and iOS Safari
 where `visualViewport` is available. Real keyboard/caret behavior still needs
