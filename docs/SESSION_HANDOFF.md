@@ -52,6 +52,23 @@ was never enabled. Any future real-device session needs a new explicit approval.
   `NORTHFRAME_ADMIN_ORIGIN`; tests prove no cross-host asset leakage
 - Existing VanBlog has never been modified by this project
 
+## Staging deployment (2026-12-04)
+
+A real staging instance now runs on `staging server` (`<staging-host>`):
+
+- Public: `alpha.polaristation.fun`
+- Admin: `alpha-admin.polaristation.fun`
+- App: `/srv/northframe`
+- Service: `systemd --user northframe-alpha`, enabled with linger
+- Port: `127.0.0.1:4100`
+- Caddy routes are inside the existing `*.polaristation.fun` block; backup at
+  `/etc/caddy/Caddyfile.pre-northframe-20261204`
+- VanBlog, its Caddy host block and `caddy.env` were not modified
+- HTTPS via `curl --resolve` passes: public/admin 200, admin asset/API on public
+  404, login with `__Host-` cookies, media upload and `/media` WebP serving
+- Pending: Aliyun A records for both names to `<staging-host>`
+- Staging admin credentials are managed outside Git; do not commit them
+
 ## Production deployment files
 
 - `deploy/Caddyfile.example` — HTTPS reverse proxy for both hostnames

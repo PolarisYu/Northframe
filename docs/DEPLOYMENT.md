@@ -162,6 +162,37 @@ For rollback, check out the previous commit, run `npm ci && npm run build`, and
 restart. Keep the previous database/media backup; schema migrations are not yet
 implemented.
 
+## Current staging deployment (2026-12-04)
+
+- Host: `staging server` / `<staging-host>` (Fedora 43, Node 24.15)
+- App: `/srv/northframe`
+- Process: `systemd --user` unit `northframe-alpha`, enabled with lingering
+- Port: `127.0.0.1:4100`
+- Public hostname: `alpha.polaristation.fun`
+- Admin hostname: `alpha-admin.polaristation.fun`
+- Caddy: routes added inside the existing `*.polaristation.fun` block; the
+  previous file is backed up as `/etc/caddy/Caddyfile.pre-northframe-20261204`
+- The existing VanBlog block and `caddy.env` were not modified
+
+Verified with Caddy TLS and `curl --resolve`:
+
+- public and admin return HTTP 200 over HTTPS
+- admin assets on the public host return 404
+- admin APIs on the public host return 404
+- login returns `__Host-` Secure cookies; session and overview return 200
+- media upload returns WebP and `/media` serves `image/webp` with immutable caching
+
+Pending: add Aliyun DNS A records:
+
+```text
+alpha.polaristation.fun        -> <staging-host>
+alpha-admin.polaristation.fun  -> <staging-host>
+```
+
+Until those records exist, access from normal clients requires `--resolve` or a
+hosts entry. This is staging only; VanBlog remains production and must not be
+repointed without a separate approved migration.
+
 ## Alpha limitations
 
 - One host, one SQLite writer, no build queue or atomic release promotion
