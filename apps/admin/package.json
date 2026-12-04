@@ -4,7 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "stage-assets": "node ../../scripts/stage-vditor-assets.mjs",
+    "predev": "npm run stage-assets",
     "dev": "vite --host 127.0.0.1 --port 5173",
+    "prebuild": "npm run stage-assets",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "test": "node --test src/editor/*.test.mjs"
@@ -19,6 +22,7 @@
     "cherry-markdown": "0.11.14",
     "katex": "0.19.1",
     "react": "19.3.1",
+    "vditor": "4.0.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {

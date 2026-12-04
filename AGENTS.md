@@ -23,7 +23,7 @@ Start with `docs/SESSION_HANDOFF.md` for the latest pause/resume state, then
 ## Current architecture
 
 - `apps/web`: Next.js 16.5 static public site and design previews
-- `apps/admin`: authenticated console plus an isolated editor lab (Cherry accepted on desktop; Vditor IR evaluation next); no article write API
+- `apps/admin`: authenticated console plus a Vditor IR editor prototype on `dev`; Cherry retained only as fallback during evaluation. No article write API.
 - `apps/service`: Fastify static hosting, aggregate view counts, and admin authentication
 - `packages/content`: YAML/Zod content loading
 - `packages/ui`: shared Metro design tokens/CSS

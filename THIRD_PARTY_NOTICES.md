@@ -22,4 +22,5 @@ License 2.0 text, copyright notices, and modification notices must accompany it.
 - **Vditor** — https://github.com/Vanessa219/vditor
   - Copyright the Vditor contributors.
   - Licensed under the MIT License.
-  - Used only as an editor behavior/reference comparison unless later adopted.
+  - Used in the current `dev` Instant Rendering prototype with self-hosted runtime
+    assets and a Northframe-owned workbench/theme. Final adoption is pending.

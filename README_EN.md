@@ -40,7 +40,7 @@ restrained motion.
 
 Current verification results:
 
-- 36 unit, integration, and security tests passing
+- 37 unit, integration, and security tests passing
 - Type checking and production builds passing
 - 19 static pages/endpoints in the review build and 13 in the production build
 - Public-artifact scans contain no private/draft canaries
@@ -66,9 +66,11 @@ write connection.
 
 Cherry Workbench passed desktop light/dark, KaTeX, Mermaid, sanitized preview,
 article-typography parity, and no-external-CDN acceptance. A new requirement calls
-for Typora-style line-level Instant Rendering, which Cherry Core does not provide;
-Vditor IR is the next candidate inside the same workbench shell. It is not yet
-replaced or merged into main. See `docs/SESSION_HANDOFF.md`.
+for Typora-style line-level Instant Rendering, which Cherry Core does not provide.
+A Vditor 4.0.1 IR prototype is now integrated on `dev` with self-hosted assets,
+in-place Markdown rendering, formulas/Mermaid, long-document and narrow-layout
+checks. Real-device Chinese IME, Markdown round-trip fidelity, and final editor
+replacement are not yet accepted; `main` is untouched. See `docs/IR_EDITOR.md`.
 
 ## Principles
 
@@ -163,6 +165,7 @@ browser sourcemaps.
 - `AGENTS.md` — quick entry and hard constraints for future coding agents
 - `docs/SESSION_HANDOFF.md` — latest pause, verified state, and resume instructions
 - `docs/DESIGN_SYSTEM.md` — shared tokens, component mapping, and UI consistency gates
+- `docs/IR_EDITOR.md` — Typora-style IR prototype, verification, and acceptance gates
 - `docs/DEVELOPMENT.md` — full technical stack, architecture, feature status,
   commands, and session-handoff guide
 - `docs/AUTHENTICATION.md` — administrator setup, sessions, CSRF, and auth boundaries

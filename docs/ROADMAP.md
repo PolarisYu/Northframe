@@ -15,13 +15,14 @@ IME protection, mobile panes, IndexedDB recovery, and a verified 96-section /
 lazy-loaded and makes no server writes. Final editor selection and real-device
 validation remain open; article writes, upload, and publish are still closed.
 
-Cherry Markdown 0.11.14 was integrated as a mature workbench and passed desktop
-light/dark, KaTeX, Mermaid, sanitization, typography parity, and no-CDN browser
-acceptance. The owner then prioritized Typora-style line-level Instant Rendering,
-which Cherry Core does not provide. Vditor IR has been behaviorally confirmed and
-is the next isolated candidate in the same workbench shell. Do not call the final
-editor settled or merge `dev` to `main` before source round-trip, security, mobile,
-and real-device checks pass. See `docs/SESSION_HANDOFF.md`.
+Cherry Markdown 0.11.14 was integrated and passed desktop light/dark, KaTeX,
+Mermaid, sanitization, typography parity and no-CDN browser acceptance. The owner
+then prioritized Typora-style line-level Instant Rendering, which Cherry Core does
+not provide. A Vditor 4.0.1 IR prototype is now integrated on `dev` with
+self-hosted assets, in-place Markdown/KaTeX/Mermaid rendering, long-document and
+narrow-layout checks. Real-device IME/keyboard, legacy Markdown round-trip,
+remote-media policy and final editor replacement remain open. Do not merge `dev`
+to `main` or call the editor settled yet. See `docs/IR_EDITOR.md`.
 
 ## Phase 1 — local static vertical slice
 

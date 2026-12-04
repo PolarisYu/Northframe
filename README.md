@@ -32,7 +32,7 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 
 当前验证结果：
 
-- 36 个单元/接口/安全测试通过
+- 37 个单元/接口/安全测试通过
 - 类型检查与生产构建通过
 - 评审构建包含 19 个静态页面/端点；正式构建包含 13 个
 - 公开产物私有/草稿金丝雀扫描通过
@@ -51,7 +51,7 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 
 管理后台目前具备**管理员认证、只读状态页和隔离 Editor Lab**。实验区不连接真实文章、发布或 MCP 写入接口。
 
-Cherry Workbench 已通过桌面明暗主题、KaTeX、Mermaid、安全预览、文章排版对齐和无外部 CDN 验收。由于新要求是 Typora 式逐行即时渲染（IR），而 Cherry Core 没有真正 IR，下一步将在同一工作台外壳内验证 Vditor IR；尚未替换或合并主线。最新状态见 `docs/SESSION_HANDOFF.md`。
+Cherry Workbench 已通过桌面明暗主题、KaTeX、Mermaid、安全预览、文章排版对齐和无外部 CDN 验收。由于新要求是 Typora 式逐行即时渲染（IR），而 Cherry Core 没有真正 IR，`dev` 分支现已实现 Vditor 4.0.1 IR 原型：合法 Markdown 原位渲染，自托管资源、公式/Mermaid、长文和窄屏结构均已初步验证。真机中文 IME、Markdown 往返与最终编辑器替换仍未验收，`main` 未合并。详见 `docs/IR_EDITOR.md` 与 `docs/SESSION_HANDOFF.md`。
 
 ## 核心原则
 
@@ -139,6 +139,7 @@ npm run test:production-build
 - `AGENTS.md`：后续 coding agent 的快速入口与项目硬约束
 - `docs/SESSION_HANDOFF.md`：最新暂停点、已验证状态与下一步接手说明
 - `docs/DESIGN_SYSTEM.md`：统一设计 token、组件映射和 UI 一致性验收规则
+- `docs/IR_EDITOR.md`：Typora 式 IR 编辑器原型、验证结果与验收门槛
 - `docs/DEVELOPMENT.md`：完整技术栈、架构、功能状态、命令与接手手册
 - `docs/AUTHENTICATION.md`：管理员初始化、Session、CSRF 与认证边界
 - `SECURITY.md`：安全边界与 alpha 安全验收要求

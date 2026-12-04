@@ -1,4 +1,4 @@
-# Northframe session handoff — 2026-12-05
+# Northframe session handoff — 2026-12-05 (Vditor IR update)
 
 Read this file first, then `AGENTS.md` and `docs/DEVELOPMENT.md`.
 This snapshot is written during a deliberate pause to preserve context. It records
@@ -35,7 +35,7 @@ Verified before this pause:
 - Real browser login/logout and two-tab session synchronization
 - CodeMirror editor lab: 96-section, 78,951-character synthetic document,
   IndexedDB reload recovery, safe raw-HTML preview, lazy loading
-- 36 tests passed, typecheck passed, artifact isolation passed, npm audit 0
+- 37 tests passed, typecheck passed, artifact isolation passed, npm audit 0
 
 ## 2.1 Branching policy
 
@@ -118,15 +118,22 @@ valid/completed Markdown becomes rendered prose in place, while unfinished synta
 stays source. Cherry Core has no true IR mode; CSS hiding Markdown markers would
 break editing semantics and is not acceptable.
 
-Vditor's official `ir` mode was exercised and does provide the requested behavior.
-The next editor candidate is therefore **Vditor IR inside the existing Northframe
-workbench shell**, not a separate mobile client. This is a recommendation/evaluation
-decision, not a completed replacement. Cherry remains the current integrated
-editor until the Vditor prototype passes Markdown round-trip, IME, formula,
-Mermaid, long-document, mobile and real-device verification.
+Vditor's official `ir` mode was exercised and provides the requested behavior.
+An isolated **Vditor 4.0.1 IR prototype** is now integrated as the current Editor
+Lab on `dev`, still inside the same Northframe workbench shell and without server
+writes. See `docs/IR_EDITOR.md`.
 
-Do not keep two production editors long-term. If Vditor IR passes, it should
-replace Cherry rather than becoming a second parallel visual language.
+Verified: in-place H1/H2/table/formula/Mermaid rendering, full-width IR, dark
+tokens, raw-script non-execution, no external CDN, self-hosted Vditor assets,
+96-section long document (96 H2 / 769 IR nodes), 390px single-column layout and
+zero known dependency vulnerabilities. The production editor chunk is about
+302 KB JS / 64 KB CSS.
+
+Not yet accepted: exact Markdown round-trip of the legacy corpus, real iOS/Android
+Chinese IME and keyboard behavior, remote-image policy, typing latency/memory and
+final Cherry removal. Do not merge to `main` or call the editor final until those
+gates pass. Do not maintain Cherry and Vditor as two production visual languages;
+Cherry stays only as the fallback source during evaluation.
 
 ## 5. Immediate next steps for the next session
 
