@@ -31,6 +31,8 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
   选择单栏或 IR+预览双栏、手机底部工具栏
 - 认证媒体上传：sharp 自动旋转、限制长边 2560、压缩为 WebP、内容寻址存储，
   并通过 `/media` 以一年 immutable 缓存提供
+- 静态构建预生成 Brotli/Gzip 副本，哈希资源一年 immutable 缓存；本地生产首页
+  首屏约 162 KB（Brotli）
 - Windows 下 Next.js 16 RSC 静态导出路径问题的构建期规范化及回归测试
 - 正式构建排除版式实验室的路由、导航入口和演示素材
 

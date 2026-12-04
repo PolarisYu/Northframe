@@ -39,6 +39,8 @@ restrained motion.
   bottom toolbar
 - Authenticated media upload with sharp auto-rotate, a 2560 px long-edge cap,
   WebP conversion, content-addressed storage, and immutable `/media` caching
+- Precompressed Brotli/Gzip static output with immutable hashed-asset caching;
+  the production home page is about 162 KB on first load locally
 - A tested build-time workaround for the Next.js 16 Windows RSC export path bug
 - Production exclusion of design-preview routes, navigation, and demo assets
 

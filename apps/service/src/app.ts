@@ -202,7 +202,18 @@ export async function buildApp(
       index: ['index.html'],
       redirect: true,
       wildcard: true,
+      preCompressed: true,
       setHeaders(reply, filePath) {
+        const relative = path.relative(config.webOutputRoot, filePath)
+          .split(path.sep).join('/')
+          .replace(/\.(br|gz)$/i, '')
+        if (relative.startsWith('_next/static/')) {
+          reply.header('cache-control', 'public, max-age=31536000, immutable')
+        } else if (relative.endsWith('.html')) {
+          reply.header('cache-control', 'public, max-age=0, must-revalidate')
+        } else {
+          reply.header('cache-control', 'public, max-age=3600')
+        }
         // Security hooks supply common headers; this adds per-document script hashes.
         const contentSecurityPolicy = staticContentSecurityPolicy(filePath)
         if (contentSecurityPolicy) {

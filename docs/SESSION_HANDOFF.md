@@ -49,6 +49,38 @@ was never enabled. Any future real-device session needs a new explicit approval.
   strips metadata, content-addresses files and serves them with immutable caching
 - Existing VanBlog has never been modified by this project
 
+## Performance snapshot (local, 2026-12-05)
+
+Public production build:
+
+- `out`: 865 KiB raw / 269 KiB gzip across 56 source files; precompression adds
+  43 Brotli/Gzip siblings (862 KiB raw → 223 KiB Brotli total)
+- Home first load with Brotli: ~161.6 KB total (HTML 3.3 KB, JS ~154.7 KB,
+  CSS 3.6 KB)
+- Largest JS asset: 229.5 KB raw → 61.4 KB Brotli
+- `_next/static/**` is now `max-age=31536000, immutable`; HTML is
+  `max-age=0, must-revalidate`
+- Without precompression the same home page transferred ~555 KB; this was the
+  largest easy performance win
+
+Admin/editor build:
+
+- Initial admin JS 229.9 KB raw / 72.6 KB gzip
+- Lazy editor JS 312.5 KB raw / 79.4 KB gzip; editor CSS 66.7 KB / 12.1 KB gzip
+- Vditor runtime: Lute 3.6 MB raw / 581 KB gzip; Mermaid 3.5 MB raw / 961 KB gzip;
+  KaTeX 271 KB / 74 KB gzip. Lute is required for IR; Mermaid/KaTeX load on demand,
+  but the starter document contains both, so the first editor open is heavy.
+- Dev process working sets: Next dev ~127 MB, Vite ~280 MB, service ~102 MB.
+  Vite CPU time is dominated by long-running HMR/watchers and is not representative
+  of production.
+- Disk: node_modules ~734 MB, `.next` ~59 MB, `out` ~0.8 MB before precompressed
+  siblings, storage ~0.6 MB.
+
+Caveats: timings are localhost, not network/CPU/device benchmarks. The available
+Lighthouse tool does not run the performance category. The current `out` is the
+production build from this measurement; restore the design review build with
+`NORTHFRAME_INCLUDE_DESIGN_PREVIEWS=true` when the template gallery is needed.
+
 ## Current editor state
 
 `apps/admin/src/editor/index.ts` currently exports `VditorWorkbench as EditorLab`.

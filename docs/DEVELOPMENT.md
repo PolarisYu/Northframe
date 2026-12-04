@@ -342,6 +342,20 @@ npm run test:production-build
 
 这些数字是日期快照。后续必须根据真实命令输出更新，不能直接复制为永久事实。
 
+### 静态资源压缩与缓存
+
+`apps/web` 的构建在 Next.js 导出后运行 `scripts/precompress-static.mjs`，为
+HTML/JS/CSS/JSON/XML/SVG 等文本资源生成 `.br` 和 `.gz` 副本。服务端静态插件
+开启 `preCompressed: true`，按 `Accept-Encoding` 直接返回预压缩文件，不在请求时
+临时压缩。
+
+缓存策略：
+
+- `/_next/static/**`：`public, max-age=31536000, immutable`
+- HTML：`public, max-age=0, must-revalidate`
+- 其他静态文件：`public, max-age=3600`
+- `/media/**`：`public, max-age=31536000, immutable`
+
 ### 恢复带版式实验室的评审构建
 
 `test:production-build` 会覆盖 `apps/web/out` 并排除预览。若需要继续在 4200

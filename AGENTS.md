@@ -89,6 +89,9 @@ Do not assume old-session processes are running or stop processes you did not st
   manually after IR changes.
 - `sharp` is the only native dependency. Keep the 12 MiB upload, 40 MP input and
   2560 px long-edge limits unless a tested product decision changes them.
+- Web builds generate `.br`/`.gz` siblings and the service serves them via
+  `preCompressed: true`; keep hashed `_next/static` assets immutable and HTML
+  revalidating. Do not commit the generated `out` tree.
 
 ## Documentation and reporting
 
