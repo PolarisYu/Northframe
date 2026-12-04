@@ -162,7 +162,7 @@ For rollback, check out the previous commit, run `npm ci && npm run build`, and
 restart. Keep the previous database/media backup; schema migrations are not yet
 implemented.
 
-## Current staging deployment (2026-12-04)
+## Current staging deployment (2026-12-05)
 
 - Host: `staging server` / `<staging-host>` (Fedora 43, Node 24.15)
 - App: `/srv/northframe`
@@ -181,17 +181,22 @@ Verified with Caddy TLS and `curl --resolve`:
 - admin APIs on the public host return 404
 - login returns `__Host-` Secure cookies; session and overview return 200
 - media upload returns WebP and `/media` serves `image/webp` with immutable caching
+- desktop split uses Markdown source + preview; switching to single IR preserves
+  the document; preview uses the same Northframe prose typography
+- browser console is clean after loading the Vditor icon sprite externally
+- VanBlog remains HTTP 200 throughout
 
-Pending: add Aliyun DNS A records:
+DNS is provided by <router> static records:
 
 ```text
-alpha.polaristation.fun        -> <staging-host>
-alpha-admin.polaristation.fun  -> <staging-host>
+alpha.polaristation.fun        A <staging-host>
+alpha-admin.polaristation.fun  A <staging-host>
 ```
 
-Until those records exist, access from normal clients requires `--resolve` or a
-hosts entry. This is staging only; VanBlog remains production and must not be
-repointed without a separate approved migration.
+Normal LAN resolution and HTTPS access were verified without `--resolve`. The
+staging admin plaintext credential is not in Git; the username is `polaris` and the
+hash is in the host-only `.env.production`. This is staging only; VanBlog remains
+production and must not be repointed without a separate approved migration.
 
 ## Alpha limitations
 

@@ -1,6 +1,7 @@
 # Alpha release checklist
 
-Status: release candidate, not yet tagged or merged to `main`.
+Status: staging is deployed and exercised over real DNS/HTTPS. Not yet tagged or
+merged to `main`; waiting for owner approval.
 
 ## Scope of the first Alpha
 
@@ -44,7 +45,17 @@ and the dependency audit.
 
 ## Staging deployment
 
-Follow `docs/DEPLOYMENT.md` with two real hostnames. Then verify:
+The current staging instance is live:
+
+```text
+https://alpha.polaristation.fun
+https://alpha-admin.polaristation.fun
+```
+
+It has passed public/admin Host isolation, login with `__Host-` cookies, desktop
+source+preview, mobile IR, WebP upload, and VanBlog-still-200 checks. A future
+production rollout should still follow `docs/DEPLOYMENT.md`. Remaining staging
+verification:
 
 1. `https://blog.example.com/` loads and uses immutable static caching
 2. `https://admin.example.com/` serves the admin console, not the public site
