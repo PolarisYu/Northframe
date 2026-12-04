@@ -162,11 +162,12 @@ export function App() {
           </nav>
           {view === 'overview' ? (
             <section className="console-main">
-              <p className="eyebrow">AUTHENTICATED / READ-ONLY ALPHA</p>
+              <p className="eyebrow">AUTHENTICATED / CONTROLLED ALPHA</p>
               <h1>安全边界已就绪。</h1>
-              <p>当前会话有效。文章编辑、发布和 MCP 写入仍保持关闭，下一阶段会在同一认证边界内开放。</p>
+              <p>当前会话有效。媒体上传已开放并自动压缩为 WebP；文章写入、发布和 MCP 写入仍保持关闭。</p>
               <div className="capability-grid">
                 <Capability label="公开文章" value={overview ? String(overview.publicArticleCount) : '—'} enabled />
+                <Capability label="媒体上传" value={overview?.capabilities.mediaUpload ? 'ENABLED' : 'DISABLED'} enabled={overview?.capabilities.mediaUpload === true} />
                 <Capability label="文章写入" value="DISABLED" />
                 <Capability label="发布" value="DISABLED" />
                 <Capability label="MCP" value="DESIGN ONLY" />
@@ -175,7 +176,7 @@ export function App() {
             </section>
           ) : (
             <Suspense fallback={<div className="editor-loading" role="status">正在按需加载编辑器…</div>}>
-              <EditorLab />
+              <EditorLab csrfToken={authentication.csrfToken} />
             </Suspense>
           )}
         </>

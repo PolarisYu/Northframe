@@ -17,5 +17,7 @@ await build({
     'fastify',
     '@fastify/static',
     '@fastify/cookie',
+    '@fastify/multipart',
+    'sharp',
   ],
 })

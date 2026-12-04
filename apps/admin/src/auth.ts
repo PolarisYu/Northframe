@@ -19,6 +19,7 @@ export interface SessionState {
 export interface AdminOverview {
   capabilities: {
     editorWrite: boolean
+    mediaUpload: boolean
     publish: boolean
     mcp: boolean
   }
@@ -59,6 +60,35 @@ export async function login(username: string, password: string) {
     throw new Error('Invalid login response')
   }
   return { user, csrfToken: body.csrfToken }
+}
+
+export interface UploadedMedia {
+  url: string
+  width: number
+  height: number
+  bytes: number
+  originalBytes: number
+  sourceFormat: string
+}
+
+export async function uploadMedia(file: File, csrfToken: string): Promise<UploadedMedia> {
+  const body = new FormData()
+  body.append('file', file, file.name || 'image')
+  const response = await fetch('/api/v1/admin/media', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      accept: 'application/json',
+      'x-csrf-token': csrfToken,
+    },
+    body,
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, 'Image upload failed'), response.status)
+  const value = await json(response)
+  if (typeof value.url !== 'string' || typeof value.width !== 'number' || typeof value.height !== 'number') {
+    throw new Error('Invalid upload response')
+  }
+  return value as unknown as UploadedMedia
 }
 
 export async function logout(csrfToken: string) {

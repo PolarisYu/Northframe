@@ -120,7 +120,12 @@ test('login, protected session, CSRF logout, and cookie attributes form a comple
   assert.equal(current.headers['cache-control'], 'no-store')
   const protectedOverview = await overview(app, cookiePairs)
   assert.equal(protectedOverview.statusCode, 200)
-  assert.deepEqual(protectedOverview.json().capabilities, { editorWrite: false, publish: false, mcp: false })
+  assert.deepEqual(protectedOverview.json().capabilities, {
+    editorWrite: false,
+    mediaUpload: true,
+    publish: false,
+    mcp: false,
+  })
 
   const rawSessionToken = cookiePairs.find((value) => value.startsWith('nf_admin='))?.split('=')[1] ?? ''
   const database = new DatabaseSync(path.join(storageRoot, 'northframe.db'))

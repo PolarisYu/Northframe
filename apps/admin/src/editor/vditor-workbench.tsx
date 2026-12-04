@@ -4,6 +4,7 @@ import 'vditor/dist/index.css'
 import './cherry-workbench.css'
 import './vditor-workbench.css'
 import { generateSyntheticLongDocument } from './synthetic-document'
+import { uploadMedia } from '../auth'
 import { loadRecovery, saveRecovery } from './recovery'
 import { safePreviewHtml } from './vditor-security'
 import {
@@ -102,23 +103,16 @@ function readStoredLayout(): LayoutPreference {
   return stored === 'single' || stored === 'split' ? stored : 'auto'
 }
 
-function readImage(file: File) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Invalid image data'))
-    reader.onerror = () => reject(reader.error ?? new Error('Unable to read image'))
-    reader.readAsDataURL(file)
-  })
-}
 
 
-export function VditorWorkbench() {
+export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
   const vditorRef = useRef<Vditor | null>(null)
   const initialValueRef = useRef(IR_STARTER)
   const latestMarkdownRef = useRef(IR_STARTER)
   const dirtyRef = useRef(false)
   const previewTimerRef = useRef<number | null>(null)
   const observerRef = useRef<MutationObserver | null>(null)
+  const selectionRangeRef = useRef<Range | null>(null)
   const [ready, setReady] = useState(false)
   const [markdown, setMarkdown] = useState(IR_STARTER)
   const [saveKind, setSaveKind] = useState<SaveKind>('loading')
@@ -194,21 +188,77 @@ export function VditorWorkbench() {
         link: { isOpen: false },
         image: { isPreview: false },
         upload: {
-          max: 8 * 1024 * 1024,
-          accept: 'image/jpeg,image/png,image/webp,image/gif',
+          max: 12 * 1024 * 1024,
+          accept: 'image/jpeg,image/png,image/webp,image/avif,image/gif',
           multiple: false,
           filename: (name) => name.replace(/[^a-zA-Z0-9._-]/g, '_'),
           validate: (files) => {
             const file = files[0]
-            if (!file || !/^image\/(jpeg|png|webp|gif)$/.test(file.type)) return 'Only JPEG, PNG, WebP, or GIF images are allowed.'
-            if (file.size > 8 * 1024 * 1024) return 'Image must be 8 MiB or smaller.'
+            if (!file || !/^image\/(jpeg|png|webp|avif|gif)$/.test(file.type)) {
+              return 'Only JPEG, PNG, WebP, AVIF, or static GIF images are allowed.'
+            }
+            if (file.size > 12 * 1024 * 1024) return 'Image must be 12 MiB or smaller.'
             return true
           },
           handler: async (files) => {
             const file = files[0]
-            if (!file) throw new Error('No image selected')
-            setNotice(`Local image simulation only: ${file.name}. No file was uploaded.`)
-            return readImage(file)
+            if (!file) return 'No image selected'
+            if (!/^image\/(jpeg|png|webp|avif|gif)$/.test(file.type)) {
+              return 'Only JPEG, PNG, WebP, AVIF, or static GIF images are allowed.'
+            }
+            if (file.size > 12 * 1024 * 1024) return 'Image must be 12 MiB or smaller.'
+
+            setNotice(`正在压缩并上传 ${file.name}…`)
+            try {
+              const uploaded = await uploadMedia(file, csrfToken)
+              const editor = document.querySelector<HTMLElement>('#northframe-vditor-workbench .vditor-ir > pre.vditor-reset')
+              const selection = window.getSelection()
+              const saved = selectionRangeRef.current
+              const savedContainer = saved?.startContainer
+              const savedElement = savedContainer
+                ? savedContainer.nodeType === Node.ELEMENT_NODE
+                  ? savedContainer as Element
+                  : savedContainer.parentElement
+                : null
+              const savedIsProse = Boolean(
+                saved &&
+                editor?.contains(saved.startContainer) &&
+                !savedElement?.closest('code, [data-type="code-block"], [data-type="math-block"], [data-type="html-block"]'),
+              )
+              if (editor && selection) {
+                if (saved && savedIsProse) {
+                  selection.removeAllRanges()
+                  selection.addRange(saved)
+                } else {
+                  const range = document.createRange()
+                  range.selectNodeContents(editor)
+                  range.collapse(false)
+                  selection.removeAllRanges()
+                  selection.addRange(range)
+                }
+                editor.focus()
+              }
+              const alt = file.name.replace(/[[\]]/g, '')
+              vditorRef.current?.insertMD(`\n![${alt}](${uploaded.url})\n`)
+              dirtyRef.current = true
+              const current = vditorRef.current?.getValue()
+              if (current) {
+                latestMarkdownRef.current = normaliseVditorMarkdown(current)
+                setMarkdown(latestMarkdownRef.current)
+              }
+              schedulePreview()
+
+              const ratioSaved = Math.round((1 - uploaded.bytes / Math.max(uploaded.originalBytes, 1)) * 100)
+              setNotice(
+                `已转换为 WebP：${uploaded.width}×${uploaded.height}，` +
+                `${(uploaded.bytes / 1024).toFixed(0)} KB（原 ${(uploaded.originalBytes / 1024).toFixed(0)} KB，节省 ${ratioSaved}%）`,
+              )
+              return ''
+            } catch (error) {
+              const message = error instanceof Error ? error.message : 'Image upload failed.'
+              setNotice(message)
+              return message
+            }
           },
         },
         after: () => {
@@ -292,6 +342,24 @@ export function VditorWorkbench() {
       window.removeEventListener('orientationchange', applyLayout)
     }
   }, [layoutPreference])
+
+  useEffect(() => {
+    if (!ready) return
+    const editor = document.querySelector<HTMLElement>('#northframe-vditor-workbench .vditor-ir > pre.vditor-reset')
+    if (!editor) return
+    const editorElement: HTMLElement = editor
+
+    function rememberSelection() {
+      const selection = window.getSelection()
+      if (!selection || selection.rangeCount === 0) return
+      const range = selection.getRangeAt(0)
+      if (!editorElement.contains(range.startContainer)) return
+      selectionRangeRef.current = range.cloneRange()
+    }
+
+    document.addEventListener('selectionchange', rememberSelection)
+    return () => document.removeEventListener('selectionchange', rememberSelection)
+  }, [ready])
 
   useEffect(() => {
     if (!ready || chrome !== 'compact') return

@@ -16,11 +16,21 @@ License 2.0 text, copyright notices, and modification notices must accompany it.
   - Copyright Tencent and the Cherry Markdown contributors.
   - Licensed under Apache License 2.0, with additional third-party notices in the
     upstream LICENSE file.
-  - Used as the editor workbench core with a Northframe-owned theme, security
-    configuration, upload adapter, and publishing integration.
+  - Retained as fallback editor source with a Northframe-owned theme; not wired
+    into the current workbench UI.
 
 - **Vditor** — https://github.com/Vanessa219/vditor
   - Copyright the Vditor contributors.
   - Licensed under the MIT License.
   - Used in the current `dev` Instant Rendering prototype with self-hosted runtime
     assets and a Northframe-owned workbench/theme. Final adoption is pending.
+
+- **sharp** — https://github.com/lovell/sharp
+  - Copyright the sharp contributors.
+  - Licensed under the Apache License 2.0.
+  - Used server-side to decode, rotate, resize and encode uploaded images as WebP.
+
+- **@fastify/multipart** — https://github.com/fastify/fastify-multipart
+  - Copyright the Fastify contributors.
+  - Licensed under the MIT License.
+  - Used for bounded multipart upload parsing on the admin media endpoint.
