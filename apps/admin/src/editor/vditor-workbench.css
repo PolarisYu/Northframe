@@ -107,7 +107,9 @@
 
 .vditor-workbench .vditor-reset code {
   padding: 0.15em 0.35em;
-  background: var(--accent-soft);
+  /* Vditor ships a translucent blue inline-code background; override it so the
+     accent foreground keeps a passing contrast ratio in both themes. */
+  background-color: var(--accent-soft) !important;
   color: var(--accent);
   font-family: var(--font-mono);
   font-size: 0.86em;
@@ -181,9 +183,14 @@
 }
 
 .vditor-workbench .vditor-counter {
-  color: var(--faint);
+  color: var(--muted);
   font-family: var(--font-mono);
   font-size: 11px;
+}
+
+.vditor-workbench .vditor-ir__link {
+  color: var(--accent);
+  text-decoration: underline;
 }
 
 .vditor-workbench .vditor-outline {
