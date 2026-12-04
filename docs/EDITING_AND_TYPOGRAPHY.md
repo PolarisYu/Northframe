@@ -6,10 +6,11 @@ acceptable authoring experience.
 
 ## Editor architecture
 
-Use CodeMirror 6 with Markdown as the only canonical article representation.
-Monaco is unnecessarily heavy for this use case and is not the mobile target.
-Do not round-trip content through a rich-text object model or execute MDX from
-the editor.
+Use Vditor IR (currently 4.0.1) with Markdown as the only canonical article
+representation, while final acceptance is still pending. Monaco is unnecessarily
+heavy for this use case and is not the mobile target. Do not round-trip content
+through a rich-text object model or execute MDX from the editor. The exact source
+must survive editing, formatting, and save unchanged except for intended edits.
 
 ### Responsive interaction
 
@@ -28,8 +29,8 @@ the editor.
 
 ### Long-document responsiveness
 
-- Keep the CodeMirror instance stable; do not replace its document from React on
-  each keystroke or interrupt active IME composition.
+- Keep the editor instance stable; do not replace its document from React on each
+  keystroke or interrupt active IME composition.
 - Use incremental syntax parsing and viewport-oriented rendering.
 - Debounce preview work, cancel stale work, and render only changed blocks where
   practical. Avoid running Mermaid/KaTeX for the entire document per keystroke.

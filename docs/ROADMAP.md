@@ -9,11 +9,13 @@ Phase 1's static vertical slice is implemented and verified. Phase 2 now include
 administrator scrypt hashes, independent hashed sessions, CSRF, login limits,
 idle/absolute expiry, credential-rotation and disabled-auth revocation, separate
 public/admin hostnames, fail-closed rate-limit capacities, and real browser-tested
-login/logout plus two-tab synchronization. An isolated CodeMirror 6 Editor Lab is also integrated:
-IME protection, mobile panes, IndexedDB recovery, and a verified 96-section /
-78,951-character synthetic document have passed local browser checks. The lab is
-lazy-loaded and makes no server writes. Final editor selection and real-device
-validation remain open; article writes, upload, and publish are still closed.
+login/logout plus two-tab synchronization. An isolated editor lab has evolved from
+CodeMirror 6 to Cherry 0.11.14 and now to a Vditor 4.0.1 IR prototype on `dev`:
+in-place Markdown/KaTeX/Mermaid rendering, IndexedDB recovery, and a verified
+96-section / 78,951-character synthetic document have passed local browser checks.
+The lab is lazy-loaded and makes no server writes. Real-device validation and
+Markdown round-trip fidelity remain open; article writes, upload, and publish are
+still closed.
 
 Cherry Markdown 0.11.14 was integrated and passed desktop light/dark, KaTeX,
 Mermaid, sanitization, typography parity and no-CDN browser acceptance. The owner
@@ -39,7 +41,7 @@ to `main` or call the editor settled yet. See `docs/IR_EDITOR.md`.
 
 - Strong admin bootstrap, hashed opaque sessions, idle/absolute expiry
 - Origin/Fetch-Metadata plus per-session CSRF validation on every mutation
-- CodeMirror 6 editor with mobile-first long-form, IME, offline recovery, and conflict controls
+- Vditor IR editor with mobile-first long-form, IME, offline recovery, and conflict controls
 - Sanitized preview using the public rendering pipeline and revision/diff/restore support
 - Safe media uploads and public/private media separation
 - Fixed-argument, serialized builds with input/output limits

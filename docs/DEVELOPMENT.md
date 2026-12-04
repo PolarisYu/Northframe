@@ -51,8 +51,8 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 | 包管理 | npm 11、npm workspaces、精确依赖版本与 lockfile |
 | 公开前台 | Next.js 16.5.0、React 19.3.1、React DOM 19.3.1 |
 | 静态导出 | Next.js `output: 'export'`，正式与评审构建分离 |
-| 管理后台 | Vite 8.4.1 + React；认证控制台与隔离 CodeMirror 6 Editor Lab |
-| 编辑器原型 | CodeMirror commands 6.11.2、lang-markdown 6.5.3、language 6.13.1、state 6.7.6、view 6.44.2 |
+| 管理后台 | Vite 8.4.1 + React；认证控制台与隔离 Vditor IR Editor Lab |
+| 编辑器原型 | Vditor 4.0.1 IR 为当前原型；Cherry 0.11.14 和 CodeMirror 6 保留为对照/回退 |
 | 服务端 | Fastify 5.12.8、`@fastify/static`、`@fastify/cookie` |
 | 动态数据 | Node.js 内置 `node:sqlite`，没有 better-sqlite3 等原生依赖 |
 | 内容校验 | YAML 2.9.1、Zod 4.6.7 |
@@ -62,10 +62,13 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 | 服务打包 | esbuild 0.28.2，ESM 输出，含 CommonJS `createRequire` 兼容 banner |
 | 测试 | Node.js test runner、Fastify inject、ReactDOM static markup、浏览器实测 |
 
-### 明确尚未引入的依赖
+### 编辑器相关当前状态
 
-- CodeMirror/Vditor/Cherry Markdown：仍在选型，不是当前依赖
-- KaTeX/MathJax：尚未接入
+- Vditor 4.0.1 IR 是当前 Editor Lab 原型，尚未通过最终验收
+- Cherry 0.11.14 是已验证的桌面工作台参考，暂留作回退
+- CodeMirror 6 是更早的实验/回退代码，不参与当前生产 bundle
+- Cherry 直接使用 KaTeX 0.19.1；Vditor 的公式/Mermaid 资源从其固定版本
+  自托管 dist 按需加载
 - `rehype-mermaid` / Playwright：候选方案，尚未接入
 - MCP TypeScript SDK：尚未接入
 - Docker：本地当前直接运行 Node 进程；生产镜像尚未实现
@@ -241,9 +244,10 @@ TS 包在 Node ESM 下并不适合未经打包的直接生产运行。
 8. 完整浏览器 XSS、真机、备份恢复与上线验收
 
 后台 Vite 应用当前提供管理员登录、注销、只读状态页和隔离 Editor Lab。
-实验区使用 CodeMirror 6，支持稳定 IME、桌面/移动双模式、IndexedDB 本地恢复和
-96 节合成长文测试；它通过 React.lazy 按需加载，不连接真实文章或发布接口。
-详细说明见 `apps/admin/src/editor/README.md`。
+实验区当前使用 Vditor 4.0.1 IR，支持合法 Markdown 原位渲染、自托管公式/Mermaid
+资源、IndexedDB 本地恢复和 96 节合成长文测试；它通过 React.lazy 按需加载，不连接
+真实文章或发布接口。Cherry 与 CodeMirror 实现仅保留为对照/回退，不参与当前导出。
+详细状态与验收门槛见 `docs/IR_EDITOR.md`。
 
 ---
 
@@ -411,8 +415,9 @@ CSRF、原子写入、路径与上传检查，再开放 UI。构建必须串行�
 管理员密码哈希、独立 Session、过期、CSRF、限流与凭据轮换吊销已经完成，
 并通过接口及真实本地浏览器登录/注销验证。
 
-1. 用同一篇长中文技术文比较 CodeMirror、Vditor、Cherry 的编辑原型。
-2. 实测中文 IME、长文性能、移动端布局、原文保真和资源自托管。
+1. Vditor IR 已选定为当前原型；完成旧文章 Markdown 往返保真验收，不再并行维护
+   多套生产编辑器。
+2. 实测真机中文 IME、持续输入性能、移动端键盘/安全区、原文保真和资源自托管。
 3. 在现有认证边界内开放草稿读写，加入 ETag/base revision，禁止 last-write-wins。
 4. 加入 IndexedDB 本地恢复与真机测试。
 

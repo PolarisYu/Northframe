@@ -1,231 +1,172 @@
-# Northframe session handoff — 2026-12-05 (Vditor IR update)
+# Northframe session handoff — 2026-12-05
 
-Read this file first, then `AGENTS.md` and `docs/DEVELOPMENT.md`.
-This snapshot is written during a deliberate pause to preserve context. It records
-actual implementation status, not an alpha completion claim.
+This is the canonical resume point. It is written because the prior conversation is
+near its context limit. Do not rely on old chat history; use this file, `AGENTS.md`,
+`docs/DEVELOPMENT.md`, `docs/IR_EDITOR.md`, and `docs/DESIGN_SYSTEM.md`.
 
-## 1. Hard constraints
+## Branch and repository
 
-- VanBlog remains the only production blog. Do not restart, replace, migrate, or
-  shut it down without explicit owner approval.
-- Do not expose the current alpha admin service to the LAN or Internet.
-- Never commit `.env`, real articles/drafts, SQLite, cookies, tokens, passwords,
+- Git branch: `dev` (tracking `origin/dev`)
+- Latest pushed commit: `dc42862 feat: add Vditor instant-rendering editor prototype`
+- `main` remains at the earlier accepted baseline and must **not** be merged until
+  the owner explicitly confirms the milestone.
+- Remote: `https://git.polaristation.fun/Polaris_Yu/Northframe.git` (HTTPS; push
+  may intermittently fail authentication and succeed on an immediate retry).
+- Working tree was clean at the time of this snapshot.
+
+## Non-negotiable constraints
+
+- VanBlog remains the only production blog. Do not restart, replace, migrate,
+  expose, or shut it down without explicit owner approval.
+- Alpha admin is local-only (`127.0.0.1`). Do not expose it to LAN/Internet.
+- Never commit `.env`, real content/drafts, SQLite, cookies, tokens, passwords,
   SSH keys, uploaded media, or server secrets.
-- Do not claim the new Cherry editor is visually or functionally accepted yet.
-- Do not open article writes, upload, publish, or MCP mutation before their own
-  security tests are complete.
+- No article write, media upload, publish, or MCP mutation API is enabled yet.
+- Do not claim the editor is final or the project is ready for cutover.
+- Preserve one visual language; do not let a third-party editor bring its own
+  independent brand/theme.
 
-## 2. Verified milestones already pushed
+## Verified baseline
 
-Remote: `https://git.polaristation.fun/Polaris_Yu/Northframe.git` (`main`, HTTPS only).
+- Static public frontend, five interactive design previews, RSS/sitemap/search
+- Public/draft/private canary isolation and production design-preview exclusion
+- Admin scrypt auth, hashed sessions, CSRF, rate limiting, expiry/rotation,
+  disabled-auth revocation, and public/admin hostname isolation
+- Real login/logout and two-tab session synchronization
+- 37 project tests pass; typecheck passes; public artifact isolation passes;
+  `npm audit --omit=dev` reports 0 known vulnerabilities
+- Existing VanBlog has never been modified by this project
 
-- `8db5cc9` — static publishing foundation
-- `1b6542c` — bilingual README/progress
-- `53629d1` — comprehensive developer handoff
-- `39509c7` — administrator authentication and CodeMirror editor lab
+## Current editor state
 
-Verified before this pause:
+`apps/admin/src/editor/index.ts` currently exports `VditorWorkbench as EditorLab`.
+The visible Editor Lab is now **Vditor 4.0.1 IR**, not Cherry or CodeMirror.
 
-- Static public site, five interactive design previews, production/review build isolation
-- Admin scrypt authentication, hashed sessions, CSRF, login limits, expiry,
-  credential rotation and disabled-auth revocation
-- Separate public/admin hostnames; local public is `localhost`, admin is `127.0.0.1`
-- Public-host and percent-encoded admin paths return 404 with no-store
-- Fail-closed login/view rate limiters; blocked IP creates no account-limit keys
-- Real browser login/logout and two-tab session synchronization
-- CodeMirror editor lab: 96-section, 78,951-character synthetic document,
-  IndexedDB reload recovery, safe raw-HTML preview, lazy loading
-- 37 tests passed, typecheck passed, artifact isolation passed, npm audit 0
+Retained comparison/fallback code:
 
-## 2.1 Branching policy
+- `vditor-workbench.tsx` / `vditor-workbench.css` — current prototype
+- `cherry-workbench.tsx` / `cherry-workbench.css` — accepted desktop reference,
+  no longer exported; its CSS also contains the shared workbench shell layout
+- `codemirror-editor.tsx`, `editor-lab.*` — earlier CodeMirror reference
+- `synthetic-document.ts` and `recovery.ts` are shared by the prototypes
 
-All development after the owner's instruction must happen on the tracked `dev`
-branch. Do not merge `dev` into `main` until the owner explicitly confirms the
-milestone. Create focused commits on `dev`, push them, and document verification
-results. `main` remains the previously accepted baseline.
+Do not maintain multiple production editors. Cherry/CodeMirror are fallbacks until
+Vditor passes all acceptance gates, then remove the unused implementations and
+extract the shared workbench shell CSS into a neutral file.
 
-## 3. Cherry decision and current uncommitted-then-preserved work
+## Vditor IR: verified facts
 
-The owner found the CodeMirror lab too simple and chose **Cherry Markdown** for a
-more mature workbench, with a strict requirement that every component share one
-visual identity rather than looking like independent plugins.
+- Version: `vditor@4.0.1`
+- Mode: `ir` (Instant Rendering)
+- CDN option: `/vendor/vditor`
+- Runtime assets are staged from the exact npm package into ignored
+  `apps/admin/public/vendor/vditor/dist` by `scripts/stage-vditor-assets.mjs`,
+  invoked by admin `predev` and `prebuild`
+- No external CDN/network resource was requested in browser verification
+- Valid H1/H2, table, KaTeX formula, and Mermaid render in place in the editor
+- Incomplete/source syntax markers remain part of Vditor's IR editing model
+- Workbench content width is fixed by removing duplicate CSS width/padding;
+  Vditor itself centers content using `preview.maxWidth`
+- Editor occupies full remaining width when side panels are closed
+- Dark mode follows Northframe tokens; Mermaid node fill/stroke are Northframe
+  blue/light-blue, not Vditor defaults
+- Raw `<script>` generated zero script nodes and did not execute
+- Browser console had no errors
+- 96-section / 78,951-character fixture rendered 96 H2 blocks and 769 IR nodes
+- 390px same-origin iframe: single-column full-width editor, responsive top bar,
+  hidden side panels, no horizontal page overflow
+- Admin production build: initial JS ~229 KB; lazy editor JS ~302 KB; editor CSS
+  ~64 KB; formula/Mermaid runtime assets are self-hosted/lazy
+- 37 total tests pass, including Vditor remote-image-source regression test
 
-Newly documented decision:
+An automated `fill`/`press` sequence cannot faithfully exercise Vditor's keyboard
+pipeline. It is not evidence of Chinese IME or cursor-level IR behavior. Real-device
+testing is still required.
 
-- `docs/DESIGN_SYSTEM.md` defines the single token source, layout roles, Cherry
-  adapter rules, template consistency, and review checklist.
-- `THIRD_PARTY_NOTICES.md` now includes Cherry (Apache-2.0) and Vditor references.
-- `packages/ui/src/tokens.css` adds a shared `--warning` token.
+## Vditor IR: blocking acceptance gates
 
-New implementation files:
+1. **Markdown source fidelity** — round-trip the legacy corpus and compare exact
+   source. Cover raw HTML, `:::tip`, `<!-- more -->`, frontmatter, tables, math,
+   Mermaid, comments, links and code. Reject any silent source rewrite.
+2. **Real Chinese IME** — iPhone Safari and Android Chrome composition,
+   candidates, selection, undo, autocorrect and long sessions.
+3. **Mobile keyboard** — visualViewport, toolbar placement, safe area, focus and
+   orientation. The 390px iframe test is layout smoke only.
+4. **Remote images** — IR must not fetch arbitrary external images. Current preview
+   transform strips remote `<img>` sources; IR contenteditable behavior still needs
+   explicit verification/custom renderer if necessary.
+5. **Security corpus** — hostile HTML, event attributes, unsafe URLs, Mermaid
+   settings and formulas in IR and preview.
+6. **Typing performance** — sustained input, memory, undo and autosave on the
+   96-section fixture, not only initial render.
+7. **Accessibility and theme** — toolbar keyboard navigation, focus, forced-colors,
+   dark/light, no independent Vditor skin or rounded visual language.
+8. **Final selection** — if accepted, make Vditor the only editor, remove Cherry and
+   CodeMirror production code, then connect real drafts.
 
-- `apps/admin/src/editor/cherry-workbench.tsx`
-- `apps/admin/src/editor/cherry-workbench.css`
-- `apps/admin/src/editor/index.ts` now exports `CherryWorkbench as EditorLab`
+## Immediate next work order
 
-Dependency added to `apps/admin/package.json`:
+1. Run `git status --short --branch`, `npm run typecheck`, `npm test`.
+2. Implement a source-fidelity harness using the current Vditor/Lute parser and the
+   representative legacy Markdown. Compare `setValue -> getValue` and editing
+   round-trips byte-for-byte where semantic preservation is expected.
+3. Fix only concrete fidelity/security failures, documenting exceptions.
+4. Run real-device Chinese IME/mobile keyboard tests; do not infer from iframe.
+5. Connect the accepted editor to real versioned draft APIs (next implementation
+   milestone): separate `content/drafts/`, atomic writes, path/symlink guards,
+   SHA-256 revision/ETag, `If-Match`, 409 conflicts, admin-only no-store APIs.
+6. Only after editor acceptance: remove unused editor variants, extract shared shell
+   CSS, update docs/tests, and consider merging `dev` to `main` only with owner approval.
 
-- `cherry-markdown@0.11.14`
-
-Current build facts:
-
-- Admin TypeScript check passes.
-- Admin production build passes.
-- Initial admin JS chunk is about 230 KB; the lazy Cherry editor chunk is about
-  1.90 MB. Mermaid, KaTeX, ELK, etc. are separate async chunks.
-- Editor CSS is about 261 KB before gzip. Vite large-chunk warnings remain visible.
-- Do not hide those warnings or increase the limit without an explicit decision.
-
-## 4. Cherry implementation details, not yet browser-accepted
-
-The new component uses:
-
-- `cherry-markdown.core.esm.js`, not the much larger full build
-- Dynamic Mermaid plugin + Mermaid imports, registered once
-- Cherry toolbar, outline, search/replace, tables, formula, export, fullscreen,
-  document/info side panels, bottom save/status bar
-- `IndexedDB` through the existing `recovery.ts`
-- Synthetic 96-section long-document generation
-- A simulated data-URI upload only; no server upload or article writes
-- A token adapter covering Cherry colors, spacing, fonts, border radius, shadows,
-  toolbar/dropdown/bubble/TOC/table/code/mermaid and dark mode
-- `border-radius: 0` and `box-shadow: none` throughout the workbench
-- A three-state system/light/dark theme button
-
-Cherry has now been visually and functionally accepted on desktop in light and
-dark themes after a clean dev-server restart:
-
-- Workbench is visible instead of the stale CodeMirror lab
-- Toolbar typography, radius, colors, borders and shadows follow Northframe tokens
-- Typography adapter matches the public `.prose` rules (17px/1.95, headings,
-  tables, code, blockquotes, images)
-- KaTeX 0.19.1 is self-hosted and injected through `externals.katex`; real formula
-  output replaced the async placeholder
-- Mermaid renders a real SVG with Northframe blue/light-blue node colors
-- Raw `<script>` remains text, executes nothing, and generates no script node
-- Browser showed zero external CDN resources
-- Cherry toolbar items were upgraded with role/tabindex/keyboard activation
-- CodeMirror line numbers are enabled
-- No console errors and no page-level horizontal overflow
-
-The floating TOC overlap matches upstream behavior; the owner explicitly said it
-is not a blocking issue. Keep it unless the owner later requests a custom outline.
-
-### New editor-direction requirement: Typora-style IR
-
-The owner now prioritizes Typora-like Instant Rendering, especially on mobile:
-valid/completed Markdown becomes rendered prose in place, while unfinished syntax
-stays source. Cherry Core has no true IR mode; CSS hiding Markdown markers would
-break editing semantics and is not acceptable.
-
-Vditor's official `ir` mode was exercised and provides the requested behavior.
-An isolated **Vditor 4.0.1 IR prototype** is now integrated as the current Editor
-Lab on `dev`, still inside the same Northframe workbench shell and without server
-writes. See `docs/IR_EDITOR.md`.
-
-Verified: in-place H1/H2/table/formula/Mermaid rendering, full-width IR, dark
-tokens, raw-script non-execution, no external CDN, self-hosted Vditor assets,
-96-section long document (96 H2 / 769 IR nodes), 390px single-column layout and
-zero known dependency vulnerabilities. The production editor chunk is about
-302 KB JS / 64 KB CSS.
-
-Not yet accepted: exact Markdown round-trip of the legacy corpus, real iOS/Android
-Chinese IME and keyboard behavior, remote-image policy, typing latency/memory and
-final Cherry removal. Do not merge to `main` or call the editor final until those
-gates pass. Do not maintain Cherry and Vditor as two production visual languages;
-Cherry stays only as the fallback source during evaluation.
-
-## 5. Immediate next steps for the next session
-
-1. Run `git status --short --branch` and `git log -5 --oneline`; confirm branch is
-   `dev`. Read this file, `AGENTS.md`, and `docs/DESIGN_SYSTEM.md`.
-2. Run `npm run typecheck` and `npm test` to re-establish the baseline.
-3. Build an isolated Vditor IR lab under `apps/admin/src/editor/` using the same
-   workbench shell, design tokens, synthetic long document, IndexedDB recovery and
-   admin authentication. Do not open server writes.
-4. Configure `mode: 'ir'`, self-host all Vditor runtime assets (no CDN), and verify
-   formulas/Mermaid/security under the same pinned versions.
-5. Verify Markdown round-trip on the legacy corpus: raw HTML, `:::tip`, `<!-- more -->`,
-   frontmatter, math/Mermaid, tables, lists and comments. Reject the candidate if
-   source changes unexpectedly.
-6. Verify Chinese IME, long-document responsiveness and keyboard/mobile layout.
-   Review the official `sweet-mobile` behavior but apply Northframe UI and
-   `visualViewport` keyboard handling.
-7. Compare the Vditor IR experience against the accepted Cherry desktop workbench.
-   If it passes, replace Cherry in the same workbench shell; do not maintain two
-   editor products.
-8. After editor direction is settled, integrate real drafts with revision/ETag,
-   atomic writes and conflict tests.
-
-## 6. Specific implementation items to review before calling Cherry complete
-
-- Verify `Cherry.usePlugin` registration and Mermaid rendering actually work.
-- Verify `beforeImageMounted` / `urlProcessor` behavior and lazy-image handling;
-  current code intentionally allows only local/demo image paths.
-- The upload callback is explicitly simulated and must not be mistaken for an
-  authenticated media upload implementation.
-- Initial theme logic currently uses system preference; ensure saved `nf-theme`
-  is also applied on mount, not just after pressing the theme button.
-- Review the full token adapter on actual DOM. It must not leave orange/dark
-  Cherry themes, pill buttons, arbitrary shadows, or unrelated fonts behind.
-- Keep the old CodeMirror files as fallback until the Cherry experience passes.
-- Consider deferring Mermaid loading for documents without Mermaid to reduce the
-  initial workbench payload.
-- Preserve revision/conflict security; do not turn local recovery into a pretend
-  server save.
-
-## 7. Draft work that follows Cherry acceptance
-
-The next production-facing vertical slice is real draft read/write:
-
-- separate ignored `content/drafts/`
-- slug/path/junction/symlink/ADS/UNC validation
-- atomic file replacement with the previous file preserved on failure
-- content-derived revision/ETag and `If-Match`; 409 on conflicts
-- admin-only, no-store draft list/detail/update APIs
-- no public/publish/delete/upload endpoints initially
-- IndexedDB remains recovery, with real server save states and conflict UI
-- private/draft canary scans on every public build
-
-After that: media/revision history, atomic publish/rollback, KaTeX/MathJax and
-Mermaid compatibility, private articles/media, VanBlog migration, then read-only MCP.
-
-## 8. Useful commands and addresses
+## Development commands
 
 ```sh
 npm ci
 npm run dev
 npm run typecheck
 npm test
-npm run test:production-build
+npm run build --workspace @northframe/admin
+npm audit --omit=dev
 ```
 
-After the last command, restore the review build if needed:
+- Public: `http://localhost:3000`
+- Admin: `http://127.0.0.1:5173` → Editor Lab
+- Static design review: `http://localhost:4200/design/`
+- Service: `http://127.0.0.1:4100/api/v1/health`
 
-```powershell
-$env:NORTHFRAME_INCLUDE_DESIGN_PREVIEWS='true'
-$env:NORTHFRAME_SITE_URL='http://localhost:4200'
-npm run build --workspace @northframe/web
-npm run test:artifacts
+Admin credentials are in ignored local `.env`, not in documentation. Recreate with:
+
+```sh
+npm run hash-password --workspace @northframe/service
 ```
 
-- Public dev: `http://localhost:3000`
-- Admin dev: `http://127.0.0.1:5173`
-- Design lab: `http://localhost:4200/design/`
-- Service health: `http://localhost:4100/api/v1/health`
+Use both `NORTHFRAME_ADMIN_USERNAME`, `NORTHFRAME_ADMIN_PASSWORD_HASH`, and a
+different-hostname `NORTHFRAME_ADMIN_ORIGIN`.
 
-Admin credentials are in the ignored local `.env`; they are intentionally not
-recorded here. If authentication needs to be recreated, use
-`npm run hash-password --workspace @northframe/service` and configure both
-`NORTHFRAME_ADMIN_USERNAME` and `NORTHFRAME_ADMIN_PASSWORD_HASH` plus
-`NORTHFRAME_ADMIN_ORIGIN`.
+## Known tooling gotchas
 
-## 9. Reporting discipline
+- Vite may serve stale transformed modules/CSS after dependency or large CSS edits.
+  Verify the served source before debugging component code; fully restart only the
+  Northframe dev process if needed. Never kill unknown processes.
+- Vditor runtime paths require staging at `public/vendor/vditor/dist`; it requests
+  `${cdn}/dist/...`.
+- Vditor IR centers content via JavaScript inline padding; do not reapply a fixed
+  width/padding wrapper or content collapses to zero width.
+- `npm run test:production-build` excludes design previews and overwrites `out`.
+  Restore review build afterward using `NORTHFRAME_INCLUDE_DESIGN_PREVIEWS=true`.
+- Windows RSC export normalization must remain until the Next.js upstream fix is
+  verified.
+- The existing remote push intermittently fails authentication once; retry once as
+  the owner confirmed.
 
-When resuming, report only what is re-verified. Use these distinctions:
+## Documentation map
 
-- Implemented and verified: items in section 2
-- Implemented but awaiting visual verification: Cherry Workbench and token adapter
-- Design only: production renderer parity, real drafts, publishing, private articles,
-  migration, and MCP
-- Not allowed yet: public exposure, real writes/publish, production cutover
+- `AGENTS.md` — coding-agent hard rules and current architecture
+- `docs/DEVELOPMENT.md` — full technical stack/architecture/handoff
+- `docs/IR_EDITOR.md` — Vditor IR prototype and acceptance gates
+- `docs/DESIGN_SYSTEM.md` — unified UI rules and editor adapter constraints
+- `docs/AUTHENTICATION.md` — admin auth model
+- `docs/ROADMAP.md` — phases and cutover restriction
+- `docs/EDITING_AND_TYPOGRAPHY.md` — long-form editing/rendering requirements
+- `docs/MCP.md` — future read-only/author/publish MCP scopes
+- `docs/OPEN_SOURCE_REFERENCES.md` — evaluated upstream projects
