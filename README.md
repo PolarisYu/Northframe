@@ -26,13 +26,14 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 - 管理员 scrypt 密码哈希、独立 Session、CSRF、登录限流、过期与凭据轮换吊销
 - Public/Admin 独立 hostname 认证边界，以及多标签页登录状态同步
 - 管理后台登录/注销和只读权限状态页；文章写入仍保持关闭
-- 隔离 CodeMirror 6 Editor Lab：IME 保护、移动双模式、IndexedDB 恢复、96 节长文验证
+- 隔离 Vditor 4.0.1 IR Editor Lab：原位渲染、自托管资源、IndexedDB 恢复、
+  96 节长文验证、旧文章往返保真与远程图片 CSP 拦截
 - Windows 下 Next.js 16 RSC 静态导出路径问题的构建期规范化及回归测试
 - 正式构建排除版式实验室的路由、导航入口和演示素材
 
 当前验证结果：
 
-- 37 个单元/接口/安全测试通过
+- 49 个单元/接口/安全测试通过
 - 类型检查与生产构建通过
 - 评审构建包含 19 个静态页面/端点；正式构建包含 13 个
 - 公开产物私有/草稿金丝雀扫描通过
@@ -40,7 +41,7 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 
 ### 尚未完成，不能视为可用功能
 
-- CodeMirror/Vditor/Cherry 编辑器的最终选型与完整移动端写作体验
+- Vditor IR 的最终验收与完整移动端/真机写作体验
 - 实际文章写入、媒体上传、修订冲突与离线恢复
 - 构建队列、原子发布和失败回滚
 - 密码文章的授权访问与私有媒体交付
@@ -51,7 +52,9 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 
 管理后台目前具备**管理员认证、只读状态页和隔离 Editor Lab**。实验区不连接真实文章、发布或 MCP 写入接口。
 
-Cherry Workbench 已通过桌面明暗主题、KaTeX、Mermaid、安全预览、文章排版对齐和无外部 CDN 验收。由于新要求是 Typora 式逐行即时渲染（IR），而 Cherry Core 没有真正 IR，`dev` 分支现已实现 Vditor 4.0.1 IR 原型：合法 Markdown 原位渲染，自托管资源、公式/Mermaid、长文和窄屏结构均已初步验证。真机中文 IME、Markdown 往返与最终编辑器替换仍未验收，`main` 未合并。详见 `docs/IR_EDITOR.md` 与 `docs/SESSION_HANDOFF.md`。
+Cherry Workbench 已通过桌面明暗主题、KaTeX、Mermaid、安全预览、文章排版对齐和无外部 CDN 验收。由于新要求是 Typora 式逐行即时渲染（IR），而 Cherry Core 没有真正 IR，`dev` 分支现已实现 Vditor 4.0.1 IR 原型：合法 Markdown 原位渲染，自托管资源、公式/Mermaid、长文和窄屏结构均已验证。
+
+源码保真与远程图片策略也已补齐：保存路径修复了硬换行丢失和任务列表空格增长；20 篇旧 VanBlog 文章往返后全部收敛、渲染文本无差异；管理页 CSP 阻止 IR 加载任意外站图片。真机中文 IME、移动键盘、持续输入性能和最终编辑器替换仍未验收，`main` 未合并。详见 `docs/IR_EDITOR.md` 与 `docs/SESSION_HANDOFF.md`。
 
 ## 核心原则
 

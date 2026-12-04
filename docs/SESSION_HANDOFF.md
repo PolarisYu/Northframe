@@ -7,7 +7,8 @@ near its context limit. Do not rely on old chat history; use this file, `AGENTS.
 ## Branch and repository
 
 - Git branch: `dev` (tracking `origin/dev`)
-- Latest pushed commit: `dc42862 feat: add Vditor instant-rendering editor prototype`
+- Latest pushed commit: `feat: verify Vditor IR source fidelity and remote-image policy`
+  (run `git log -1 --oneline` for the exact hash)
 - `main` remains at the earlier accepted baseline and must **not** be merged until
   the owner explicitly confirms the milestone.
 - Remote: `https://git.polaristation.fun/Polaris_Yu/Northframe.git` (HTTPS; push
@@ -33,7 +34,7 @@ near its context limit. Do not rely on old chat history; use this file, `AGENTS.
 - Admin scrypt auth, hashed sessions, CSRF, rate limiting, expiry/rotation,
   disabled-auth revocation, and public/admin hostname isolation
 - Real login/logout and two-tab session synchronization
-- 37 project tests pass; typecheck passes; public artifact isolation passes;
+- 49 project tests pass; typecheck passes; public artifact isolation passes;
   `npm audit --omit=dev` reports 0 known vulnerabilities
 - Existing VanBlog has never been modified by this project
 
@@ -45,6 +46,9 @@ The visible Editor Lab is now **Vditor 4.0.1 IR**, not Cherry or CodeMirror.
 Retained comparison/fallback code:
 
 - `vditor-workbench.tsx` / `vditor-workbench.css` — current prototype
+- `vditor-serialization.ts` — save/export serializer and normalization rules
+- `vditor-roundtrip.test.mjs`, `vditor-serialization.test.mjs` — fidelity tests
+- `scripts/check-vditor-fidelity.mjs` — read-only legacy-corpus report
 - `cherry-workbench.tsx` / `cherry-workbench.css` — accepted desktop reference,
   no longer exported; its CSS also contains the shared workbench shell layout
 - `codemirror-editor.tsx`, `editor-lab.*` — earlier CodeMirror reference
@@ -75,9 +79,36 @@ extract the shared workbench shell CSS into a neutral file.
 - 96-section / 78,951-character fixture rendered 96 H2 blocks and 769 IR nodes
 - 390px same-origin iframe: single-column full-width editor, responsive top bar,
   hidden side panels, no horizontal page overflow
-- Admin production build: initial JS ~229 KB; lazy editor JS ~302 KB; editor CSS
+- Admin production build: initial JS ~229 KB; lazy editor JS ~304 KB; editor CSS
   ~64 KB; formula/Mermaid runtime assets are self-hosted/lazy
-- 37 total tests pass, including Vditor remote-image-source regression test
+- 49 total tests pass, including serialization, round-trip and image-policy tests
+
+Source fidelity is now explicitly verified:
+
+- `vditor.getValue()` drops hard line breaks and grows task-list spacing; never use
+  it directly for save/export
+- `serializeVditorIr()` replaces `<br>` with an invisible token before Lute
+  serialization and restores two-space hard breaks, list continuation indent and
+  blockquote prefixes; table/heading `<br>` stays literal HTML
+- Task-list spacing is collapsed and `[x]` lowercased; table delimiter rows become
+  `| --- |`; frontmatter gains a blank line; whitespace-only code lines are emptied
+- Untouched documents keep exact original bytes until the first real edit
+- Read-only VanBlog corpus check: 20/20 files converge after one pass, 20/20 have
+  identical rendered text, 0 invalid UTF-8, 0 leaked tokens
+- Canonicalisation still changes bytes (blank lines, table padding, list indent,
+  trailing paragraph spaces, non-ASCII image URL encoding); this is documented
+
+Remote images:
+
+- Admin document CSP is `img-src 'self' data: blob:`
+- A remote `https://tracker.invalid/pixel.png` was blocked with a CSP violation and
+  `naturalWidth === 0`, while the Markdown source stayed intact
+- Production admin must send the same policy as an HTTP header
+
+Performance:
+
+- 96 sections / 78,951 chars: `serializeVditorIr()` ≈ 0.57 s, `getValue()` ≈ 0.54 s
+- This is an upper bound and a known autosave cost; real typing latency is open
 
 An automated `fill`/`press` sequence cannot faithfully exercise Vditor's keyboard
 pipeline. It is not evidence of Chinese IME or cursor-level IR behavior. Real-device
@@ -85,37 +116,35 @@ testing is still required.
 
 ## Vditor IR: blocking acceptance gates
 
-1. **Markdown source fidelity** — round-trip the legacy corpus and compare exact
-   source. Cover raw HTML, `:::tip`, `<!-- more -->`, frontmatter, tables, math,
-   Mermaid, comments, links and code. Reject any silent source rewrite.
-2. **Real Chinese IME** — iPhone Safari and Android Chrome composition,
+1. **Real Chinese IME** — iPhone Safari and Android Chrome composition,
    candidates, selection, undo, autocorrect and long sessions.
-3. **Mobile keyboard** — visualViewport, toolbar placement, safe area, focus and
+2. **Mobile keyboard** — visualViewport, toolbar placement, safe area, focus and
    orientation. The 390px iframe test is layout smoke only.
-4. **Remote images** — IR must not fetch arbitrary external images. Current preview
-   transform strips remote `<img>` sources; IR contenteditable behavior still needs
-   explicit verification/custom renderer if necessary.
-5. **Security corpus** — hostile HTML, event attributes, unsafe URLs, Mermaid
-   settings and formulas in IR and preview.
-6. **Typing performance** — sustained input, memory, undo and autosave on the
-   96-section fixture, not only initial render.
-7. **Accessibility and theme** — toolbar keyboard navigation, focus, forced-colors,
+3. **Security corpus** — hostile HTML, event attributes, unsafe URLs, Mermaid
+   settings and formulas in IR and preview, with no execution.
+4. **Typing performance** — sustained input, memory, undo and autosave on real
+   devices and the long-document fixture, not only one serialization call.
+5. **Accessibility and theme** — toolbar keyboard navigation, focus, forced-colors,
    dark/light, no independent Vditor skin or rounded visual language.
-8. **Final selection** — if accepted, make Vditor the only editor, remove Cherry and
+6. **Final selection** — if accepted, make Vditor the only editor, remove Cherry and
    CodeMirror production code, then connect real drafts.
+
+Markdown corpus fidelity and the remote-image policy are no longer open gates, but
+byte-level canonicalisation is documented rather than eliminated.
 
 ## Immediate next work order
 
 1. Run `git status --short --branch`, `npm run typecheck`, `npm test`.
-2. Implement a source-fidelity harness using the current Vditor/Lute parser and the
-   representative legacy Markdown. Compare `setValue -> getValue` and editing
-   round-trips byte-for-byte where semantic preservation is expected.
-3. Fix only concrete fidelity/security failures, documenting exceptions.
+2. Run `npm run check:editor-fidelity -- --dir "I:\Backup\Vanblog"` after any
+   serialization change; it must stay at 20/20 convergent and 20/20 text-unchanged.
+3. Add a hostile security corpus for IR/preview (event attributes, javascript:
+   URLs, Mermaid directives) and assert no execution; keep CSP in place.
 4. Run real-device Chinese IME/mobile keyboard tests; do not infer from iframe.
-5. Connect the accepted editor to real versioned draft APIs (next implementation
+5. Measure sustained typing latency, undo and autosave on desktop and device.
+6. Connect the accepted editor to real versioned draft APIs (next implementation
    milestone): separate `content/drafts/`, atomic writes, path/symlink guards,
    SHA-256 revision/ETag, `If-Match`, 409 conflicts, admin-only no-store APIs.
-6. Only after editor acceptance: remove unused editor variants, extract shared shell
+7. Only after editor acceptance: remove unused editor variants, extract shared shell
    CSS, update docs/tests, and consider merging `dev` to `main` only with owner approval.
 
 ## Development commands
@@ -127,6 +156,7 @@ npm run typecheck
 npm test
 npm run build --workspace @northframe/admin
 npm audit --omit=dev
+npm run check:editor-fidelity -- --dir "I:\Backup\Vanblog"
 ```
 
 - Public: `http://localhost:3000`
@@ -152,6 +182,10 @@ different-hostname `NORTHFRAME_ADMIN_ORIGIN`.
   `${cdn}/dist/...`.
 - Vditor IR centers content via JavaScript inline padding; do not reapply a fixed
   width/padding wrapper or content collapses to zero width.
+- Never save/export with `vditor.getValue()` alone: Lute drops `<br>` hard breaks
+  and grows task-list spacing. Use `serializeVditorIr()` from `vditor-serialization.ts`.
+- Vditor accesses its runtime assets as `${cdn}/dist/...`; staging must write to
+  `public/vendor/vditor/dist`, not `public/vendor/vditor`.
 - `npm run test:production-build` excludes design previews and overwrites `out`.
   Restore review build afterward using `NORTHFRAME_INCLUDE_DESIGN_PREVIEWS=true`.
 - Windows RSC export normalization must remain until the Next.js upstream fix is

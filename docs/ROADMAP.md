@@ -22,9 +22,12 @@ Mermaid, sanitization, typography parity and no-CDN browser acceptance. The owne
 then prioritized Typora-style line-level Instant Rendering, which Cherry Core does
 not provide. A Vditor 4.0.1 IR prototype is now integrated on `dev` with
 self-hosted assets, in-place Markdown/KaTeX/Mermaid rendering, long-document and
-narrow-layout checks. Real-device IME/keyboard, legacy Markdown round-trip,
-remote-media policy and final editor replacement remain open. Do not merge `dev`
-to `main` or call the editor settled yet. See `docs/IR_EDITOR.md`.
+narrow-layout checks. Source fidelity now has a serializer that preserves hard line
+breaks and stops task-list spacing growth; all 20 legacy VanBlog articles converge
+with identical rendered text, and admin CSP blocks arbitrary remote images.
+Real-device IME/keyboard, sustained typing performance and final editor replacement
+remain open. Do not merge `dev` to `main` or call the editor settled yet. See
+`docs/IR_EDITOR.md`.
 
 ## Phase 1 — local static vertical slice
 

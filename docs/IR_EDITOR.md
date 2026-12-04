@@ -1,7 +1,8 @@
 # Typora-style Instant Rendering editor evaluation
 
-Status: isolated Vditor IR prototype implemented on `dev`; not accepted as the
-final editor and not merged to `main`.
+Status: Vditor 4.0.1 IR prototype on `dev`. Source fidelity and remote-image
+policy now have explicit verification. It is still **not** the accepted final
+editor and `main` is unchanged.
 
 ## Why the editor direction changed
 
@@ -16,48 +17,127 @@ CSS-only marker hiding is forbidden because it breaks selection, cursor mapping
 and IME.
 
 Vditor 4.0.1 `mode: 'ir'` was selected for a focused prototype in the existing
-Northframe workbench shell. Cherry remains a fallback until Vditor passes the
-evaluation gates.
+Northframe workbench shell. Cherry remains a fallback until Vditor passes every
+acceptance gate.
 
 ## Current implementation
 
-Files:
-
-- `apps/admin/src/editor/vditor-workbench.tsx`
-- `apps/admin/src/editor/vditor-workbench.css`
-- `scripts/stage-vditor-assets.mjs`
+- `apps/admin/src/editor/vditor-workbench.tsx` — editor integration
+- `apps/admin/src/editor/vditor-workbench.css` — token/typography adaptation
+- `apps/admin/src/editor/vditor-serialization.ts` — save/export serialization
+- `apps/admin/src/editor/vditor-security.ts` — preview image-source policy
+- `scripts/stage-vditor-assets.mjs` — self-hosted runtime assets
+- `scripts/check-vditor-fidelity.mjs` — read-only legacy-corpus fidelity report
+- `apps/admin/index.html` — admin document CSP for images
 
 The shared workbench shell remains in `cherry-workbench.css` for now; it is reused
-as the common layout while the editor core is being evaluated.
+as the common layout while the editor core is being evaluated. If Vditor is
+accepted, extract that shell into a neutral file and remove Cherry.
 
 Runtime configuration:
 
 - Vditor `4.0.1`, exact dependency
 - `mode: 'ir'`
-- `cdn: '/vendor/vditor'`
-- Self-hosted Vditor assets staged from the exact npm package before dev/build
+- `cdn: '/vendor/vditor'`, assets staged into ignored
+  `apps/admin/public/vendor/vditor/dist` before dev/build
 - No external CDN requests
-- Cherry-style preview pane disabled (`preview.mode: 'editor'`); IR is full width
+- IR is full width (`preview.mode: 'editor'`)
 - IndexedDB local recovery and the deterministic 96-section synthetic fixture
 - Simulated local image upload only; no server upload or article writes
 - Existing admin authentication and public/admin hostname boundary unchanged
 
+## Serialization and source fidelity
+
+Vditor writes Markdown by serializing its live IR DOM through Lute. Reading that
+DOM and calling Lute directly is not optional: `getValue()` alone loses data.
+
+Verified defects and mitigations:
+
+1. **Hard line breaks were silently removed.** Lute outputs `<br>` paragraphs
+   without the trailing two spaces or backslash. The legacy corpus contains 113
+   two-space hard breaks. `serializeVditorIr()` replaces real `<br>` elements with
+   an invisible private-use token, serializes, then restores:
+   - paragraphs and list items → two-space hard break
+   - list continuations → indentation preserved
+   - blockquotes → `>` prefix repeated on the next line
+   - headings, table cells and link text → literal `<br>` (valid HTML)
+2. **Task-list checkbox spacing grew on every save** (`- [ ] ` → `- [ ]  ` →
+   `- [ ]   `). Normalization collapses to one space and lowercases `[x]`.
+3. **Whitespace-only lines inside fenced code were re-indented on every pass.**
+   They are emptied once so repeated saves converge; code text is untouched.
+4. **Bare URLs were rewritten to `[url](url)`.** `gfmAutoLink` is disabled in the
+   editor so source stays unchanged. The public renderer still auto-links.
+5. **Table delimiter rows and cell padding were canonicalized.** Delimiters become
+   `| --- |` while preserving alignment colons; padded cells remain padded.
+6. **Frontmatter without a blank line after the closing `---` gained one.**
+7. **Untouched documents are never re-serialized.** Save/export returns the exact
+   original bytes until the user makes a real edit (`dirtyRef`).
+
+Remaining byte-level canonicalization (semantics preserved, reported by the
+fidelity script): blank-line placement, table padding, list indentation, trailing
+spaces at paragraph ends, and percent-encoding of non-ASCII image URLs.
+
+### Corpus verification
+
+`npm run check:editor-fidelity -- --dir <markdown-directory>` reads Markdown
+read-only, never copies it into the repository, and reports per-file line diffs
+plus rendered-text equality.
+
+Result against the 20-article VanBlog backup corpus:
+
+- 20/20 files converge after the first normalized serialization
+- 20/20 files have identical rendered text (no visible content loss)
+- 0 invalid UTF-8 inputs
+- 0 tokens leaked into output
+
+The synthetic fixture in `vditor-roundtrip.test.mjs` covers frontmatter,
+`:::tip`, `<!-- more -->`, task lists, tables, inline/block math, Mermaid, fenced
+Markdown examples, raw HTML, footnotes, hard breaks and unsafe-looking text. It
+asserts semantic retention and idempotence.
+
+## Remote media policy
+
+The admin document has `img-src 'self' data: blob:` via `<meta
+http-equiv="Content-Security-Policy">`. Browser verification with a remote
+`https://tracker.invalid/pixel.png` image produced:
+
+- CSP violation in the console
+- `naturalWidth === 0`; the image was not loaded
+- source still preserved for save (the policy blocks loading, not the Markdown)
+
+The preview transform additionally blanks remote `<img src>` values. Legacy
+remote images will show as broken in the editor until migration copies them into
+local media. Production admin deployment must send the same `img-src` policy in
+an HTTP header, not rely on the meta tag alone.
+
+## Performance measured in the browser
+
+On the 96-section / 78,951-character synthetic document:
+
+- 769 IR nodes, 20,208 DOM elements
+- `serializeVditorIr()` ≈ 0.57 s; Vditor `getValue()` ≈ 0.54 s
+- serialization is stable and does not leak the token
+
+This is a large-document upper bound. Typical articles are much shorter. The
+autosave path serializes once per debounce, so a long document can block briefly
+after typing pauses. Real typing latency and memory still need measurement on
+devices; do not claim this gate passed.
+
 ## Browser verification completed
 
-- IR rendered H1/H2, table, KaTeX formula and Mermaid in place
-- Mermaid uses Northframe blue/light-blue nodes rather than Vditor defaults
+- In-place H1/H2, table, KaTeX and Mermaid rendering
+- Mermaid uses Northframe blue/light-blue nodes, not Vditor defaults
 - Dark theme uses Northframe tokens
-- No console errors, no external resources, no page-level horizontal overflow
-- Raw `<script>` created no script nodes and did not execute
+- Raw `<script>` creates no script nodes and does not execute
 - Workbench editor occupies all remaining width with panels closed
-- 96-section / 78,951-character synthetic document rendered 96 H2 blocks and 769
-  IR nodes
-- Vditor production build: approximately 302 KB editor JS and 64 KB editor CSS;
-  formula/Mermaid runtime assets are self-hosted and lazily loaded
-- 390px iframe check: single-column full-width editor, responsive top bar,
-  hidden side panels, no horizontal overflow
+- 96-section document renders 96 H2 blocks / 769 IR nodes
+- 390px same-origin iframe: single column, full-width editor, responsive top bar,
+  hidden side panels, no page-level horizontal overflow
+- No external CDN requests; runtime assets are self-hosted
+- Production admin build: ~229 KB initial JS, ~304 KB lazy editor JS, ~64 KB
+  editor CSS; formula/Mermaid assets remain self-hosted/lazily loaded
 - `npm audit --omit=dev`: 0 known vulnerabilities
-- 37 total project tests pass, including a Vditor remote-image policy regression test
+- 49 total project tests pass
 
 An automated contenteditable fill/key sequence cannot faithfully exercise
 Vditor's keyboard pipeline. It is not treated as proof of cursor-level IR behavior
@@ -65,24 +145,18 @@ or Chinese IME support.
 
 ## Blocking acceptance gates
 
-1. **Markdown source fidelity**: round-trip the representative legacy corpus with
-   raw HTML, custom directives, `<!-- more -->`, frontmatter, tables, comments,
-   math and Mermaid. Compare exact source before/after editing and formatting.
-2. **Real Chinese IME**: iOS Safari and Android Chrome composition, candidates,
-   selection, undo, autocorrect and long typing sessions.
-3. **Mobile keyboard**: visual viewport, toolbar placement, safe areas, focus
-   scroll and orientation changes.
-4. **Remote media policy**: confirm Vditor's IR image rendering cannot fetch
-   arbitrary external image URLs. If it can, add a custom renderer/URL policy
-   before accepting.
-5. **Security corpus**: raw HTML/event attributes/unsafe URLs/Mermaid config in
-   both IR and preview, with no script execution.
-6. **Long-document performance**: typing latency, memory, undo and local-save
-   behavior on the 96-section fixture, not only initial render.
-7. **Workbench integration**: accessible toolbar, keyboard navigation, focus,
-   dark/forced-colors, loading and error states.
-8. **Final choice**: if Vditor passes, replace Cherry in the shell and remove the
-   unused editor rather than maintaining two visual languages.
+1. **Real Chinese IME** — iPhone Safari and Android Chrome composition,
+   candidates, selection, undo, autocorrect and long sessions.
+2. **Mobile keyboard** — visual viewport, toolbar placement, safe areas, focus and
+   orientation. The 390px iframe test is layout smoke only.
+3. **Security corpus** — hostile HTML, event attributes, unsafe URLs, Mermaid
+   settings and formulas in both IR and preview, with no script execution.
+4. **Typing performance and memory** — sustained input, undo and autosave on real
+   devices and the long-document fixture, not only one serialization call.
+5. **Accessibility and theme** — toolbar keyboard navigation, focus,
+   forced-colors, dark/light, no independent Vditor skin or rounded language.
+6. **Final selection** — if accepted, make Vditor the only editor, remove Cherry
+   and CodeMirror production code, and connect real versioned drafts.
 
 ## Commands
 
@@ -92,10 +166,11 @@ npm run typecheck
 npm test
 npm run build --workspace @northframe/admin
 npm audit --omit=dev
+npm run check:editor-fidelity -- --dir "I:\Backup\Vanblog"
 ```
 
 Admin: `http://127.0.0.1:5173/`, then Editor Lab.
 
-Vditor runtime assets are staged into ignored
-`apps/admin/public/vendor/vditor/dist` by `predev`/`prebuild`. They must never be
-loaded from a CDN. No server write API exists for this editor prototype.
+Vditor runtime assets must never load from a CDN. No server write API exists for
+this editor prototype. Never call `vditor.getValue()` directly for save/export;
+use `serializeVditorIr()` so hard breaks survive.

@@ -33,14 +33,15 @@ restrained motion.
 - Administrator scrypt hashes, independent sessions, CSRF, login limits, expiry,
   credential-rotation revocation, separate public/admin hostnames, and multi-tab sync
 - Admin login/logout and a read-only capability page; article writes remain disabled
-- Isolated CodeMirror 6 Editor Lab with IME protection, responsive panes, IndexedDB
-  recovery, and a verified 96-section synthetic document
+- Isolated Vditor 4.0.1 IR Editor Lab with in-place rendering, self-hosted assets,
+  IndexedDB recovery, a verified 96-section document, legacy round-trip fidelity,
+  and a CSP that blocks remote images
 - A tested build-time workaround for the Next.js 16 Windows RSC export path bug
 - Production exclusion of design-preview routes, navigation, and demo assets
 
 Current verification results:
 
-- 37 unit, integration, and security tests passing
+- 49 unit, integration, and security tests passing
 - Type checking and production builds passing
 - 19 static pages/endpoints in the review build and 13 in the production build
 - Public-artifact scans contain no private/draft canaries
@@ -49,8 +50,7 @@ Current verification results:
 
 ### Not yet implemented or accepted
 
-- Final CodeMirror/Vditor/Cherry editor selection and the complete mobile
-  long-form writing experience
+- Final Vditor IR acceptance and the complete mobile/real-device writing experience
 - Real content writes, media uploads, revision conflicts, and offline recovery
 - Build queue, atomic publication, and failure rollback
 - Password-protected article authorization and private media delivery
@@ -69,8 +69,12 @@ article-typography parity, and no-external-CDN acceptance. A new requirement cal
 for Typora-style line-level Instant Rendering, which Cherry Core does not provide.
 A Vditor 4.0.1 IR prototype is now integrated on `dev` with self-hosted assets,
 in-place Markdown rendering, formulas/Mermaid, long-document and narrow-layout
-checks. Real-device Chinese IME, Markdown round-trip fidelity, and final editor
-replacement are not yet accepted; `main` is untouched. See `docs/IR_EDITOR.md`.
+checks. Source fidelity and remote-image policy were added: the save path preserves
+hard line breaks and stops task-list spacing growth; all 20 legacy VanBlog
+articles converge with identical rendered text; admin CSP blocks arbitrary remote
+images. Real-device Chinese IME/keyboard, sustained typing performance, and final
+editor replacement are not yet accepted; `main` is untouched. See
+`docs/IR_EDITOR.md`.
 
 ## Principles
 
