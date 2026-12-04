@@ -6,6 +6,12 @@ import './vditor-workbench.css'
 import { generateSyntheticLongDocument } from './synthetic-document'
 import { loadRecovery, saveRecovery } from './recovery'
 import { safePreviewHtml } from './vditor-security'
+import {
+  detectEol,
+  normaliseVditorMarkdown,
+  serializeVditorIr,
+  type LuteLike,
+} from './vditor-serialization'
 
 const IR_STARTER = `# Northframe IR Workbench
 
@@ -70,6 +76,7 @@ export function VditorWorkbench() {
   const vditorRef = useRef<Vditor | null>(null)
   const initialValueRef = useRef(IR_STARTER)
   const latestMarkdownRef = useRef(IR_STARTER)
+  const dirtyRef = useRef(false)
   const [ready, setReady] = useState(false)
   const [markdown, setMarkdown] = useState(IR_STARTER)
   const [saveKind, setSaveKind] = useState<SaveKind>('loading')
@@ -125,6 +132,7 @@ export function VditorWorkbench() {
           markdown: {
             sanitize: true,
             inlineMath: true,
+            gfmAutoLink: false,
             codeBlockPreview: true,
             mathBlockPreview: true,
             toc: true,
@@ -156,7 +164,16 @@ export function VditorWorkbench() {
         after: () => {
           if (!active) return
           vditorRef.current = vditor
-          setMarkdown(initialValue)
+          dirtyRef.current = false
+          if (import.meta.env.DEV) {
+            const debugWindow = window as Window & {
+              __nfVditor?: Vditor
+              __nfSerialize?: () => string
+            }
+            debugWindow.__nfVditor = vditor
+            debugWindow.__nfSerialize = serialiseEditor
+          }
+          setMarkdown(normaliseVditorMarkdown(initialValue))
           setReady(true)
           setNotice(
             recovery
@@ -165,8 +182,10 @@ export function VditorWorkbench() {
           )
         },
         input: (value) => {
-          latestMarkdownRef.current = value
-          setMarkdown(value)
+          dirtyRef.current = true
+          const normalised = normaliseVditorMarkdown(value)
+          latestMarkdownRef.current = normalised
+          setMarkdown(normalised)
         },
       })
     }).catch(() => {
@@ -178,6 +197,9 @@ export function VditorWorkbench() {
 
     return () => {
       active = false
+      if (vditorRef.current && dirtyRef.current) {
+        void saveRecovery(serialiseEditor()).catch(() => undefined)
+      }
       vditorRef.current?.destroy()
       vditorRef.current = null
     }
@@ -190,8 +212,10 @@ export function VditorWorkbench() {
     const timer = window.setTimeout(() => {
       if (cancelled) return
       const updatedAt = Date.now()
+      const content = serialiseEditor()
+      latestMarkdownRef.current = content
       setSaveKind('saving')
-      saveRecovery(latestMarkdownRef.current, updatedAt).then(() => {
+      saveRecovery(content, updatedAt).then(() => {
         if (cancelled) return
         setSavedAt(updatedAt)
         setSaveKind('saved')
@@ -205,9 +229,26 @@ export function VditorWorkbench() {
     }
   }, [ready, markdown])
 
-  useEffect(() => () => {
-    void saveRecovery(latestMarkdownRef.current).catch(() => undefined)
-  }, [])
+  function serialiseEditor() {
+    const internals = vditorRef.current as unknown as {
+      vditor?: { lute?: LuteLike; ir?: { element?: HTMLPreElement } }
+    } | null
+    const element = internals?.vditor?.ir?.element
+    const lute = internals?.vditor?.lute
+    let content: string
+    if (element && lute) {
+      try {
+        content = serializeVditorIr(element.innerHTML, lute)
+      } catch {
+        // Fall through to Vditor's public serialiser.
+        content = normaliseVditorMarkdown(vditorRef.current?.getValue() ?? latestMarkdownRef.current)
+      }
+    } else {
+      content = normaliseVditorMarkdown(vditorRef.current?.getValue() ?? latestMarkdownRef.current)
+    }
+    const eol = detectEol(initialValueRef.current)
+    return eol === '\n' ? content : content.replace(/\n/g, eol)
+  }
 
   function generateDocument() {
     const content = generateSyntheticLongDocument()
@@ -219,7 +260,9 @@ export function VditorWorkbench() {
 
   function exportMarkdown() {
     if (!vditorRef.current) return
-    const content = vditorRef.current.getValue()
+    // Untouched documents keep their exact original bytes; Vditor's Lute
+    // serialiser only runs after a real edit.
+    const content = dirtyRef.current ? serialiseEditor() : initialValueRef.current
     const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const anchor = document.createElement('a')
