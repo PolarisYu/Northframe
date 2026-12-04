@@ -105,7 +105,7 @@
   margin: 0;
 }
 
-.vditor-workbench .vditor-reset code {
+.vditor-workbench .vditor-reset code:not(.vditor-ir__marker):not(.vditor-ir__marker--pre) {
   padding: 0.15em 0.35em;
   /* Vditor ships a translucent blue inline-code background; override it so the
      accent foreground keeps a passing contrast ratio in both themes. */
@@ -115,7 +115,11 @@
   font-size: 0.86em;
 }
 
-.vditor-workbench .vditor-reset pre {
+/* Only real code blocks get the dark code surface. IR preview containers for
+   math, Mermaid and raw HTML are separate <pre> elements and must follow the
+   active page theme. */
+.vditor-workbench .vditor-ir__node[data-type="code-block"]:not(:has(.language-mermaid)) .vditor-ir__preview,
+.vditor-workbench .vditor-preview pre {
   max-width: 100%;
   margin: 2em 0;
   padding: var(--space-5);
@@ -127,11 +131,25 @@
   tab-size: 2;
 }
 
-.vditor-workbench .vditor-reset pre code {
+.vditor-workbench .vditor-ir__node[data-type="code-block"] .vditor-ir__preview code,
+.vditor-workbench .vditor-preview pre code {
   padding: 0;
-  background: transparent;
+  background: transparent !important;
   color: inherit;
   font-size: 13px;
+}
+
+.vditor-workbench .vditor-ir__node[data-type="math-block"] .vditor-ir__preview,
+.vditor-workbench .vditor-ir__node[data-type="html-block"] .vditor-ir__preview,
+.vditor-workbench .vditor-ir__node[data-type="code-block"]:has(.language-mermaid) .vditor-ir__preview {
+  max-width: 100%;
+  margin: 2em 0;
+  padding: var(--space-5);
+  overflow: auto;
+  border: 1px solid var(--line);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  line-height: 1.7;
 }
 
 .vditor-workbench .vditor-reset img {
@@ -165,11 +183,14 @@
 
 .vditor-workbench .vditor-ir__marker {
   color: var(--faint);
+  background: transparent !important;
+  box-shadow: none !important;
 }
 
 .vditor-workbench .vditor-ir__marker--pre,
 .vditor-workbench .vditor-ir__marker--bi {
   border-color: var(--accent-soft);
+  background: transparent !important;
 }
 
 .vditor-workbench .vditor-panel,

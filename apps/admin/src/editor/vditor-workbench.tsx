@@ -151,7 +151,7 @@ export function VditorWorkbench() {
           maxWidth: 760,
           mode: 'editor',
           theme: { current: appliedTheme, path: '/vendor/vditor/dist/css/content-theme' },
-          hljs: { enable: true, lineNumber: true, style: 'github' },
+          hljs: { enable: true, lineNumber: true, style: 'github-dark' },
           markdown: {
             sanitize: true,
             inlineMath: true,
