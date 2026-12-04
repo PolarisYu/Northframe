@@ -62,4 +62,7 @@ test('public and admin static roots are isolated by Host', async (t) => {
 
   const adminAssetOnPublic = await app.inject({ method: 'GET', url: '/assets/app.js', headers: { host: 'public.example' } })
   assert.equal(adminAssetOnPublic.statusCode, 404)
+
+  const publicAssetOnAdmin = await app.inject({ method: 'GET', url: '/_next/static/chunk.js', headers: { host: 'admin.example' } })
+  assert.equal(publicAssetOnAdmin.statusCode, 404)
 })
