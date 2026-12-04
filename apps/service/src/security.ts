@@ -84,7 +84,7 @@ function allowedHost(host: string, allowedHosts: Set<string>) {
   }
 }
 
-export function staticContentSecurityPolicy(filePath: string) {
+export function staticContentSecurityPolicy(filePath: string, extraScriptHashes: string[] = []) {
   if (!filePath.endsWith('.html')) return null
   const html = readFileSync(filePath, 'utf8')
   const hashes = new Set<string>()
@@ -95,6 +95,7 @@ export function staticContentSecurityPolicy(filePath: string) {
     const digest = createHash('sha256').update(body).digest('base64')
     hashes.add(`'sha256-${digest}'`)
   }
+  for (const hash of extraScriptHashes) hashes.add(`'sha256-${hash}'`)
   return `${BASE_CSP}; script-src 'self' ${[...hashes].join(' ')}`
 }
 

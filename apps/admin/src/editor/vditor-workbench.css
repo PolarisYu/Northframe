@@ -343,10 +343,44 @@
   top: 0;
 }
 
-/* Vditor keeps an SV source textarea in the DOM and can re-show it when the
-   preview mode changes. Northframe is an IR editor, so it always stays hidden. */
+/* Single-column mode is IR; desktop split is raw Markdown source + preview. */
 .vditor-workbench .vditor-sv {
   display: none !important;
+}
+
+.vditor-workbench[data-editor-layout='split'] .vditor-ir {
+  display: none !important;
+}
+
+.vditor-workbench[data-editor-layout='split'] .vditor-sv {
+  display: block !important;
+  width: 100%;
+  height: 100%;
+  min-height: 620px;
+  padding: var(--space-6);
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.8;
+  resize: none;
+  tab-size: 2;
+}
+
+/* Keep the rendered preview on the same Northframe prose scale as IR. */
+.vditor-workbench .vditor-preview {
+  background: var(--surface);
+  color: var(--ink);
+  padding: var(--space-6);
+  overflow: auto;
+}
+
+.vditor-workbench .vditor-preview .vditor-reset {
+  max-width: none !important;
+  padding: 0 !important;
+  font-size: 17px;
+  line-height: 1.95;
 }
 
 /* Vditor centers content with inline padding computed for the full width. In a

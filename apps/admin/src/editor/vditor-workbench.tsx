@@ -125,23 +125,33 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
   const [layout, setLayout] = useState<ResolvedLayout>(initialDecision.layout)
   const [chrome, setChrome] = useState<EditorChrome>(initialDecision.chrome)
   const layoutRef = useRef<ResolvedLayout>(initialDecision.layout)
+  const editorMode = layout === 'split' ? 'sv' : 'ir'
+  const mountedRef = useRef(false)
 
   useEffect(() => {
     let active = true
+    const firstMount = !mountedRef.current
+    setReady(false)
 
-    loadRecovery().catch(() => null).then((recovery) => {
+    async function startEditor() {
+      let recovery: Awaited<ReturnType<typeof loadRecovery>> = null
+      let initialValue = latestMarkdownRef.current
+      if (firstMount) {
+        recovery = await loadRecovery().catch(() => null)
+        initialValue = recovery?.content ?? IR_STARTER
+        initialValueRef.current = initialValue
+        latestMarkdownRef.current = initialValue
+      }
       if (!active) return
-      const initialValue = recovery?.content ?? IR_STARTER
+
       const storedTheme = readStoredTheme()
       const appliedTheme = storedTheme ?? preferredTheme()
       if (storedTheme) document.documentElement.dataset.theme = storedTheme
       setTheme(storedTheme ?? 'system')
-      initialValueRef.current = initialValue
-      latestMarkdownRef.current = initialValue
 
       const vditor = new Vditor('northframe-vditor-workbench', {
         value: initialValue,
-        mode: 'ir',
+        mode: editorMode,
         lang: 'zh_CN',
         height: '100%',
         minHeight: 620,
@@ -264,9 +274,10 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
         after: () => {
           if (!active) return
           vditorRef.current = vditor
-          dirtyRef.current = false
-          vditor.setPreviewMode(layoutRef.current === 'split' ? 'both' : 'editor')
-          if (layoutRef.current === 'split') vditor.renderPreview()
+          if (!mountedRef.current) dirtyRef.current = false
+          mountedRef.current = true
+          vditor.setPreviewMode(editorMode === 'sv' ? 'both' : 'editor')
+          if (editorMode === 'sv') vditor.renderPreview()
           if (import.meta.env.DEV) {
             const debugWindow = window as Window & {
               __nfVditor?: Vditor
@@ -275,24 +286,28 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
             debugWindow.__nfVditor = vditor
             debugWindow.__nfSerialize = serialiseEditor
           }
-          const irElement = (vditor as unknown as {
-            vditor?: { ir?: { element?: HTMLPreElement } }
-          }).vditor?.ir?.element
-          if (irElement) {
-            observerRef.current = new MutationObserver(() => schedulePreview())
-            observerRef.current.observe(irElement, {
-              subtree: true,
-              childList: true,
-              characterData: true,
-            })
+          if (editorMode === 'ir') {
+            const irElement = (vditor as unknown as {
+              vditor?: { ir?: { element?: HTMLPreElement } }
+            }).vditor?.ir?.element
+            if (irElement) {
+              observerRef.current = new MutationObserver(() => schedulePreview())
+              observerRef.current.observe(irElement, {
+                subtree: true,
+                childList: true,
+                characterData: true,
+              })
+            }
           }
           setMarkdown(normaliseVditorMarkdown(initialValue))
           improveEditorAccessibility()
           setReady(true)
           setNotice(
-            recovery
-              ? 'Recovered the browser-only IR draft. Server drafts and publishing remain disabled.'
-              : 'Started a synthetic IR document. No real article was loaded.',
+            firstMount
+              ? recovery
+                ? 'Recovered the browser-only draft. Server drafts and publishing remain disabled.'
+                : 'Started a synthetic document. No real article was loaded.'
+              : 'Editor layout changed; the current Markdown was preserved.',
           )
         },
         input: (value) => {
@@ -303,10 +318,12 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
           schedulePreview()
         },
       })
-    }).catch(() => {
+    }
+
+    startEditor().catch(() => {
       if (active) {
         setSaveKind('error')
-        setNotice('Vditor IR could not be initialized. No content was sent to a server.')
+        setNotice('The editor could not be initialized. No content was sent to a server.')
       }
     })
 
@@ -315,13 +332,17 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
       observerRef.current?.disconnect()
       observerRef.current = null
       if (previewTimerRef.current) window.clearTimeout(previewTimerRef.current)
-      if (vditorRef.current && dirtyRef.current) {
-        void saveRecovery(serialiseEditor()).catch(() => undefined)
+      if (vditorRef.current) {
+        // Capture the current source before switching between IR and SV modes.
+        latestMarkdownRef.current = serialiseEditor()
+        if (dirtyRef.current) {
+          void saveRecovery(latestMarkdownRef.current).catch(() => undefined)
+        }
       }
       vditorRef.current?.destroy()
       vditorRef.current = null
     }
-  }, [])
+  }, [editorMode])
 
   useEffect(() => {
     function applyLayout() {
@@ -330,8 +351,6 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
       if (decision.layout === layoutRef.current) return
       layoutRef.current = decision.layout
       setLayout(decision.layout)
-      vditorRef.current?.setPreviewMode(decision.layout === 'split' ? 'both' : 'editor')
-      if (decision.layout === 'split') vditorRef.current?.renderPreview()
     }
 
     applyLayout()
@@ -575,8 +594,6 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
     layoutRef.current = decision.layout
     setLayout(decision.layout)
     setChrome(decision.chrome)
-    vditorRef.current?.setPreviewMode(decision.layout === 'split' ? 'both' : 'editor')
-    if (decision.layout === 'split') vditorRef.current?.renderPreview()
 
     if (next === 'split' && decision.mobile) {
       setNotice('已选择双栏，但此设备保持单栏以保证可读性。')
