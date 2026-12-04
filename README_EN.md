@@ -42,7 +42,7 @@ restrained motion.
 
 Current verification results:
 
-- 62 unit, integration, and security tests passing
+- 67 unit, integration, and security tests passing
 - Type checking and production builds passing
 - 19 static pages/endpoints in the review build and 13 in the production build
 - Public-artifact scans contain no private/draft canaries

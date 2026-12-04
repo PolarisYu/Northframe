@@ -63,7 +63,7 @@ testing. This is an exception, not a change to the local-only default.
 - Admin scrypt auth, hashed sessions, CSRF, rate limiting, expiry/rotation,
   disabled-auth revocation, and public/admin hostname isolation
 - Real login/logout and two-tab session synchronization
-- 62 project tests pass; typecheck passes; public artifact isolation passes;
+- 67 project tests pass; typecheck passes; public artifact isolation passes;
   `npm audit --omit=dev` reports 0 known vulnerabilities
 - Existing VanBlog has never been modified by this project
 
@@ -77,6 +77,7 @@ Retained comparison/fallback code:
 - `vditor-workbench.tsx` / `vditor-workbench.css` — current prototype
 - `vditor-serialization.ts` — save/export serializer and normalization rules
 - `editor-layout.ts` / `editor-layout.test.mjs` — auto single/split resolver
+- `caret-scroll.ts` / `caret-scroll.test.mjs` — mobile keyboard/caret visibility
 - `vditor-roundtrip.test.mjs`, `vditor-serialization.test.mjs` — fidelity tests
 - `scripts/check-vditor-fidelity.mjs` — read-only legacy-corpus report
 - `cherry-workbench.tsx` / `cherry-workbench.css` — accepted desktop reference,
@@ -109,6 +110,8 @@ file.
   preview pane shows heading, KaTeX and Mermaid in both themes
 - Desktop toolbar is sticky at the top; compact toolbar is fixed at the viewport
   bottom with safe-area padding
+- Compact-mode caret scrolling uses `visualViewport` plus the toolbar height on
+  focus/tap/selection/input/resize, with retries for keyboard animation
 - Vditor's SV source column and WeChat preview switcher are hidden; the workbench
   is IR-only
 - Dark mode follows Northframe tokens; Mermaid node fill/stroke are Northframe
@@ -122,8 +125,8 @@ file.
   emulation or a real device.
 - Admin production build: initial JS ~229 KB; lazy editor JS ~304 KB; editor CSS
   ~64 KB; formula/Mermaid runtime assets are self-hosted/lazy
-- 62 total tests pass (35 in admin), including serialization, round-trip,
-  image-policy, hostile-corpus and layout-resolver tests
+- 67 total tests pass (40 in admin), including serialization, round-trip,
+  image-policy, hostile-corpus, layout-resolver and caret-scroll tests
 
 Source fidelity is now explicitly verified:
 
@@ -250,6 +253,8 @@ different-hostname `NORTHFRAME_ADMIN_ORIGIN`.
   the preview is refreshed manually after IR changes.
 - Layout decisions come from `editor-layout.ts`; change rules there and extend the
   unit tests rather than hard-coding another media query.
+- Mobile caret scrolling depends on `visualViewport` and the fixed toolbar height;
+  test it with a real soft keyboard, not desktop emulation.
 - `npm run test:production-build` excludes design previews and overwrites `out`.
   Restore review build afterward using `NORTHFRAME_INCLUDE_DESIGN_PREVIEWS=true`.
 - Windows RSC export normalization must remain until the Next.js upstream fix is

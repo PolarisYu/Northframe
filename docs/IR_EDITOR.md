@@ -76,6 +76,24 @@ toolbar buttons are removed, and split mode is IR + preview. The preview is
 refreshed from a debounced MutationObserver plus the input callback, because
 Vditor does not auto-render the preview while forced into IR split.
 
+### Mobile caret visibility
+
+`caret-scroll.ts` computes the scroll delta needed to keep the collapsed caret
+inside a safe area. On compact devices the editor listens to focus, tap,
+`selectionchange`, `input`, orientation and `visualViewport.resize` events, then
+scrolls the caret's block above the fixed toolbar and soft keyboard:
+
+- `visualViewport.offsetTop` / `height` provide the keyboard-reduced viewport
+- the fixed toolbar height is subtracted from the safe bottom edge
+- a collapsed zero-size caret falls back to its paragraph/heading/list/cell block
+- scrolling is retried at 60/280/650 ms because keyboard animation is asynchronous
+- browsers without `visualViewport` fall back to `innerHeight`
+- selections (non-collapsed ranges) are left alone
+
+This covers Chromium-based Android browsers (Via, Chrome, WebView) and iOS Safari
+where `visualViewport` is available. Real keyboard/caret behavior still needs
+verification on physical devices.
+
 Runtime configuration:
 
 - Vditor `4.0.1`, exact dependency
@@ -240,7 +258,7 @@ Forced-colors rules exist but still need real-device/assistive-technology checks
 - Production admin build: ~229 KB initial JS, ~304 KB lazy editor JS, ~64 KB
   editor CSS; formula/Mermaid assets remain self-hosted/lazily loaded
 - `npm audit --omit=dev`: 0 known vulnerabilities
-- 62 total project tests pass (35 in admin, including the layout resolver)
+- 67 total project tests pass (40 in admin, including layout and caret-scroll)
 
 An automated contenteditable fill/key sequence cannot faithfully exercise
 Vditor's keyboard pipeline. It is not treated as proof of cursor-level IR behavior

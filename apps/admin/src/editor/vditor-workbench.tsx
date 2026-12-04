@@ -19,6 +19,7 @@ import {
   type LayoutPreference,
   type ResolvedLayout,
 } from './editor-layout'
+import { caretScrollDelta } from './caret-scroll'
 
 const IR_STARTER = `# Northframe IR Workbench
 
@@ -291,6 +292,99 @@ export function VditorWorkbench() {
       window.removeEventListener('orientationchange', applyLayout)
     }
   }, [layoutPreference])
+
+  useEffect(() => {
+    if (!ready || chrome !== 'compact') return
+    const root = document.getElementById('northframe-vditor-workbench')
+    const editable = root?.querySelector<HTMLElement>('.vditor-ir > pre.vditor-reset')
+    if (!editable) return
+    const editorElement: HTMLElement = editable
+
+    let cancelled = false
+    const burstTimers: number[] = []
+    let selectionTimer: number | null = null
+    let inputTimer: number | null = null
+
+    function clearBurst() {
+      for (const id of burstTimers) window.clearTimeout(id)
+      burstTimers.length = 0
+    }
+
+    function ensureCaretVisible() {
+      if (cancelled) return
+      const selection = window.getSelection()
+      if (!selection || selection.rangeCount === 0 || !selection.isCollapsed) return
+      const range = selection.getRangeAt(0)
+      if (!editorElement.contains(range.startContainer)) return
+
+      const caret = range.getBoundingClientRect()
+      let target = caret
+      if (!caret || (caret.width === 0 && caret.height === 0)) {
+        const container = range.startContainer
+        const element = container.nodeType === Node.ELEMENT_NODE
+          ? container as Element
+          : container.parentElement
+        const block = element?.closest('p,li,h1,h2,h3,h4,h5,h6,blockquote,td,th,pre,div') ?? element
+        target = block?.getBoundingClientRect() ?? caret
+      }
+      if (!target) return
+
+      const viewport = window.visualViewport
+      const top = viewport?.offsetTop ?? 0
+      const height = viewport?.height ?? window.innerHeight
+      const toolbarHeight = document.querySelector<HTMLElement>('.vditor-toolbar')
+        ?.getBoundingClientRect().height ?? 0
+      const bounds = { top, bottom: top + height - toolbarHeight, height: height - toolbarHeight }
+      const delta = caretScrollDelta(target, bounds, 12)
+      if (Math.abs(delta) > 2) window.scrollBy(0, delta)
+    }
+
+    function scheduleBurst() {
+      clearBurst()
+      // The soft keyboard animates in over several hundred milliseconds.
+      for (const delay of [60, 280, 650]) {
+        burstTimers.push(window.setTimeout(() => {
+          window.requestAnimationFrame(ensureCaretVisible)
+        }, delay))
+      }
+    }
+
+    function onSelectionChange() {
+      if (selectionTimer) window.clearTimeout(selectionTimer)
+      selectionTimer = window.setTimeout(() => {
+        selectionTimer = null
+        window.requestAnimationFrame(ensureCaretVisible)
+      }, 80)
+    }
+
+    function onInput() {
+      if (inputTimer) window.clearTimeout(inputTimer)
+      inputTimer = window.setTimeout(() => {
+        inputTimer = null
+        window.requestAnimationFrame(ensureCaretVisible)
+      }, 120)
+    }
+
+    editable.addEventListener('focus', scheduleBurst)
+    editable.addEventListener('click', scheduleBurst)
+    editable.addEventListener('input', onInput)
+    document.addEventListener('selectionchange', onSelectionChange)
+    window.addEventListener('orientationchange', scheduleBurst)
+    window.visualViewport?.addEventListener('resize', scheduleBurst)
+
+    return () => {
+      cancelled = true
+      clearBurst()
+      if (selectionTimer) window.clearTimeout(selectionTimer)
+      if (inputTimer) window.clearTimeout(inputTimer)
+      editable.removeEventListener('focus', scheduleBurst)
+      editable.removeEventListener('click', scheduleBurst)
+      editable.removeEventListener('input', onInput)
+      document.removeEventListener('selectionchange', onSelectionChange)
+      window.removeEventListener('orientationchange', scheduleBurst)
+      window.visualViewport?.removeEventListener('resize', scheduleBurst)
+    }
+  }, [ready, chrome])
 
   useEffect(() => {
     if (!ready) return
