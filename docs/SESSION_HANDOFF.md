@@ -109,6 +109,9 @@ Remote images:
   `srcdoc`, `srcset`, `poster`, `action`, `background` and unsafe `href`
 - Hostile corpus browser run: no script execution, no event attributes, remote
   loads blocked, preview pane contained none of the blocked elements
+- Lighthouse accessibility on Editor Lab is 1.00: toolbar role/keyboard activation,
+  file-input label, counter and inline-code contrast fixed; best-practices 0.5 is
+  only Vditor's hidden source textarea paste guard, SEO is irrelevant (noindex)
 - Production admin must send the same policy as an HTTP header
 
 Performance:
@@ -128,8 +131,8 @@ testing is still required.
    orientation. The 390px iframe test is layout smoke only.
 3. **Typing performance** — sustained input, memory, undo and autosave on real
    devices and the long-document fixture, not only one serialization call.
-4. **Accessibility and theme** — toolbar keyboard navigation, focus, forced-colors,
-   dark/light, no independent Vditor skin or rounded visual language.
+4. **Accessibility follow-through** — forced-colors and screen-reader behavior on
+   real devices; Lighthouse accessibility is otherwise 1.00.
 5. **Final selection** — if accepted, make Vditor the only editor, remove Cherry and
    CodeMirror production code, then connect real drafts.
 

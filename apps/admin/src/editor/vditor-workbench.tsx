@@ -53,6 +53,29 @@ type SaveKind = 'loading' | 'pending' | 'saving' | 'saved' | 'error'
 type Panel = 'documents' | 'info' | null
 type Theme = 'system' | 'light' | 'dark'
 
+function improveEditorAccessibility() {
+  const root = document.getElementById('northframe-vditor-workbench')
+  if (!root) return
+
+  // Vditor renders some toolbar controls as bare divs with aria-label, which is
+  // prohibited on a role-less element and not keyboard operable.
+  root.querySelectorAll<HTMLElement>('.vditor-toolbar [data-type]').forEach((element) => {
+    if (element.tagName === 'BUTTON') return
+    element.setAttribute('role', 'button')
+    if (!element.hasAttribute('tabindex')) element.tabIndex = 0
+    if (element.dataset.nfKeyboard === 'true') return
+    element.dataset.nfKeyboard = 'true'
+    element.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return
+      event.preventDefault()
+      element.click()
+    })
+  })
+
+  root.querySelector<HTMLInputElement>('input[type="file"]')
+    ?.setAttribute('aria-label', '插入本地图片')
+}
+
 function preferredTheme() {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
@@ -174,6 +197,7 @@ export function VditorWorkbench() {
             debugWindow.__nfSerialize = serialiseEditor
           }
           setMarkdown(normaliseVditorMarkdown(initialValue))
+          improveEditorAccessibility()
           setReady(true)
           setNotice(
             recovery

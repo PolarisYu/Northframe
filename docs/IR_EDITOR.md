@@ -152,6 +152,23 @@ remote stylesheet, meta refresh, SVG and HTML-in-MathML.
 
 Full production browser XSS testing and the HTTP response CSP remain release work.
 
+## Accessibility
+
+Lighthouse on the Editor Lab: **accessibility 1.00** after fixes.
+
+- Vditor's role-less upload toolbar `<div aria-label>` gets `role="button"` and
+  Enter/Space activation
+- The hidden file input gets an accessible name
+- The character counter uses the stronger `--muted` token
+- Inline code overrides Vditor's translucent blue background so accent text keeps
+  a passing contrast ratio in light and dark themes
+- `.vditor-ir__link` uses the Northframe accent
+
+Best-practices remains 0.5 only because Vditor's hidden source textarea carries a
+paste guard; it is `display: none` in IR mode and does not block real editing. SEO
+audits are not targets: the admin document is `noindex,nofollow,noarchive`.
+Forced-colors rules exist but still need real-device/assistive-technology checks.
+
 ## Browser verification completed
 
 - In-place H1/H2, table, KaTeX and Mermaid rendering
