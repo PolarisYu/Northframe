@@ -99,7 +99,8 @@ asserts semantic retention and idempotence.
 
 ## Remote media and preview security policy
 
-The admin document CSP restricts loads from article source:
+The admin document CSP restricts loads from article source and also blocks the
+admin itself from being framed (`frame-src 'none'`, clickjacking defence):
 
 ```text
 img-src 'self' data: blob:; media-src 'self' data: blob:;
@@ -179,8 +180,10 @@ Forced-colors rules exist but still need real-device/assistive-technology checks
 - Raw `<script>` creates no script nodes and does not execute
 - Workbench editor occupies all remaining width with panels closed
 - 96-section document renders 96 H2 blocks / 769 IR nodes
-- 390px same-origin iframe: single column, full-width editor, responsive top bar,
-  hidden side panels, no page-level horizontal overflow
+- 390px layout smoke was completed before the CSP was added (single column,
+  full-width editor, responsive top bar, hidden side panels, no overflow). The
+  current `frame-src 'none'` policy intentionally blocks embedding the admin, so
+  mobile layout must now be checked with device emulation or a real device.
 - No external CDN requests; runtime assets are self-hosted
 - Production admin build: ~229 KB initial JS, ~304 KB lazy editor JS, ~64 KB
   editor CSS; formula/Mermaid assets remain self-hosted/lazily loaded

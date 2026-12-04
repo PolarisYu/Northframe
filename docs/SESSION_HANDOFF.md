@@ -7,8 +7,8 @@ near its context limit. Do not rely on old chat history; use this file, `AGENTS.
 ## Branch and repository
 
 - Git branch: `dev` (tracking `origin/dev`)
-- Latest pushed commit: `feat: verify Vditor IR source fidelity and remote-image policy`
-  (run `git log -1 --oneline` for the exact hash)
+- Latest pushed checkpoint: `79aae67 fix: only serialize live IR DOM in IR mode`
+  plus the documentation commit that follows it; run `git log -1 --oneline`.
 - `main` remains at the earlier accepted baseline and must **not** be merged until
   the owner explicitly confirms the milestone.
 - Remote: `https://git.polaristation.fun/Polaris_Yu/Northframe.git` (HTTPS; push
@@ -77,8 +77,10 @@ extract the shared workbench shell CSS into a neutral file.
 - Raw `<script>` generated zero script nodes and did not execute
 - Browser console had no errors
 - 96-section / 78,951-character fixture rendered 96 H2 blocks and 769 IR nodes
-- 390px same-origin iframe: single-column full-width editor, responsive top bar,
-  hidden side panels, no horizontal page overflow
+- Earlier 390px same-origin iframe smoke: single-column full-width editor,
+  responsive top bar, hidden side panels, no horizontal overflow. The new
+  `frame-src 'none'` policy blocks embedding, so future mobile checks use device
+  emulation or a real device.
 - Admin production build: initial JS ~229 KB; lazy editor JS ~304 KB; editor CSS
   ~64 KB; formula/Mermaid runtime assets are self-hosted/lazy
 - 53 total tests pass, including serialization, round-trip, image-policy and
@@ -128,7 +130,8 @@ testing is still required.
 1. **Real Chinese IME** — iPhone Safari and Android Chrome composition,
    candidates, selection, undo, autocorrect and long sessions.
 2. **Mobile keyboard** — visualViewport, toolbar placement, safe area, focus and
-   orientation. The 390px iframe test is layout smoke only.
+   orientation. The earlier 390px iframe smoke is superseded: `frame-src 'none'`
+   now blocks embedding the admin, so use device emulation or a real device.
 3. **Typing performance** — sustained input, memory, undo and autosave on real
    devices and the long-document fixture, not only one serialization call.
 4. **Accessibility follow-through** — forced-colors and screen-reader behavior on
