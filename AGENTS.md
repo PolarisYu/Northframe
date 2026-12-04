@@ -2,7 +2,7 @@
 
 Start with `docs/SESSION_HANDOFF.md` for the latest pause/resume state, then
 `docs/DEVELOPMENT.md` as the canonical technical handoff. Also read `README.md`,
-`SECURITY.md`, `docs/DESIGN_SYSTEM.md`, and `docs/ROADMAP.md` before changing code.
+`SECURITY.md`, `docs/DESIGN_SYSTEM.md`, `docs/MEDIA.md`, and `docs/ROADMAP.md` before changing code.
 
 ## Non-negotiable constraints
 
@@ -10,6 +10,9 @@ Start with `docs/SESSION_HANDOFF.md` for the latest pause/resume state, then
   shut down, or alter it without an explicit owner-approved operation.
 - Keep real content, drafts, `.env`, credentials, SSH keys, tokens, sessions,
   SQLite files, and uploaded media out of Git.
+- Media uploads must stay authenticated + CSRF-protected, decode real image bytes
+  through sharp, write only under `NORTHFRAME_MEDIA_ROOT`, and use the
+  content-addressed atomic writer. Never trust client filenames or MIME types.
 - Do not represent planned editor, private-article, Mermaid, math, migration,
   or MCP designs as completed features.
 - Admin writes must not be enabled before authentication, CSRF, safe atomic
@@ -24,7 +27,7 @@ Start with `docs/SESSION_HANDOFF.md` for the latest pause/resume state, then
 
 - `apps/web`: Next.js 16.5 static public site and design previews
 - `apps/admin`: authenticated console plus a Vditor IR editor prototype on `dev`; Cherry retained only as fallback during evaluation. No article write API.
-- `apps/service`: Fastify static hosting, aggregate view counts, and admin authentication
+- `apps/service`: Fastify static hosting, aggregate view counts, admin authentication, and authenticated WebP media upload
 - `packages/content`: YAML/Zod content loading
 - `packages/ui`: shared Metro design tokens/CSS
 - `examples/content`: synthetic public/private/draft canaries
@@ -84,6 +87,8 @@ Do not assume old-session processes are running or stop processes you did not st
   instead of adding new ad-hoc media queries. Vditor's SV source textarea must stay
   hidden because the workbench is IR-only, and desktop split refreshes the preview
   manually after IR changes.
+- `sharp` is the only native dependency. Keep the 12 MiB upload, 40 MP input and
+  2560 px long-edge limits unless a tested product decision changes them.
 
 ## Documentation and reporting
 

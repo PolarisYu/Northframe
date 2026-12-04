@@ -18,6 +18,7 @@ const environmentSchema = z.object({
   NORTHFRAME_SERVICE_PORT: port.default(4100),
   NORTHFRAME_PUBLIC_CONTENT_ROOT: z.string().optional(),
   NORTHFRAME_STORAGE_ROOT: z.string().optional(),
+  NORTHFRAME_MEDIA_ROOT: z.string().optional(),
   NORTHFRAME_WEB_OUTPUT_ROOT: z.string().optional(),
   NORTHFRAME_PUBLIC_ORIGIN: z.url().default('http://localhost:3000'),
   NORTHFRAME_ADMIN_ORIGIN: z.url().optional(),
@@ -95,10 +96,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   }
 
   const storageRoot = absoluteFromWorkspace(parsed.NORTHFRAME_STORAGE_ROOT, path.join('..', '..', 'storage'))
+  const mediaRoot = parsed.NORTHFRAME_MEDIA_ROOT
+    ? path.resolve(parsed.NORTHFRAME_MEDIA_ROOT)
+    : path.join(storageRoot, 'media')
   const webOutputRoot = absoluteFromWorkspace(parsed.NORTHFRAME_WEB_OUTPUT_ROOT, path.join('..', 'web', 'out'))
-  const storageRelativeToWeb = path.relative(webOutputRoot, storageRoot)
-  if (!storageRelativeToWeb.startsWith('..') && !path.isAbsolute(storageRelativeToWeb)) {
-    throw new Error('NORTHFRAME_STORAGE_ROOT must be outside NORTHFRAME_WEB_OUTPUT_ROOT')
+  for (const [label, root] of [['NORTHFRAME_STORAGE_ROOT', storageRoot], ['NORTHFRAME_MEDIA_ROOT', mediaRoot]] as const) {
+    const relativeToWeb = path.relative(webOutputRoot, root)
+    if (!relativeToWeb.startsWith('..') && !path.isAbsolute(relativeToWeb)) {
+      throw new Error(`${label} must be outside NORTHFRAME_WEB_OUTPUT_ROOT`)
+    }
   }
 
   return {
@@ -122,6 +128,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       path.join('..', '..', 'examples', 'content', 'public'),
     ),
     storageRoot,
+    mediaRoot,
     webOutputRoot,
   }
 }

@@ -53,8 +53,9 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 | 静态导出 | Next.js `output: 'export'`，正式与评审构建分离 |
 | 管理后台 | Vite 8.4.1 + React；认证控制台与隔离 Vditor IR Editor Lab |
 | 编辑器原型 | Vditor 4.0.1 IR 为当前原型；Cherry 0.11.14 和 CodeMirror 6 保留为对照/回退 |
-| 服务端 | Fastify 5.12.8、`@fastify/static`、`@fastify/cookie` |
-| 动态数据 | Node.js 内置 `node:sqlite`，没有 better-sqlite3 等原生依赖 |
+| 服务端 | Fastify 5.12.8、`@fastify/static`、`@fastify/cookie`、`@fastify/multipart` |
+| 媒体处理 | sharp 0.35.6：解码、自动旋转、尺寸限制、WebP 编码 |
+| 动态数据 | Node.js 内置 `node:sqlite`；唯一原生依赖为 sharp |
 | 内容校验 | YAML 2.9.1、Zod 4.6.7 |
 | Markdown | react-markdown 10.1.0、remark-gfm、rehype-raw、rehype-sanitize |
 | 样式 | 原生 CSS、CSS 自定义属性、共享 design tokens；当前未使用 Tailwind |
@@ -69,6 +70,8 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 - CodeMirror 6 是更早的实验/回退代码，不参与当前生产 bundle
 - Cherry 直接使用 KaTeX 0.19.1；Vditor 的公式/Mermaid 资源从其固定版本
   自托管 dist 按需加载
+- 认证媒体上传已接入：sharp 转 WebP、长边 2560、内容寻址、`/media` immutable
+  缓存；详见 `docs/MEDIA.md`
 - `rehype-mermaid` / Playwright：候选方案，尚未接入
 - MCP TypeScript SDK：尚未接入
 - Docker：本地当前直接运行 Node 进程；生产镜像尚未实现
@@ -243,7 +246,7 @@ TS 包在 Node ESM 下并不适合未经打包的直接生产运行。
 7. MCP 服务实现
 8. 完整浏览器 XSS、真机、备份恢复与上线验收
 
-后台 Vite 应用当前提供管理员登录、注销、只读状态页和隔离 Editor Lab。
+后台 Vite 应用当前提供管理员登录、注销、权限状态页、隔离 Editor Lab 和认证媒体上传。
 实验区当前使用 Vditor 4.0.1 IR，支持合法 Markdown 原位渲染、自托管公式/Mermaid
 资源、IndexedDB 本地恢复和 96 节合成长文测试；它通过 React.lazy 按需加载，不连接
 真实文章或发布接口。`editor-layout.ts` 会根据 UA、指针类型、窗口尺寸与长宽比选择
@@ -251,8 +254,9 @@ TS 包在 Node ESM 下并不适合未经打包的直接生产运行。
 必须经过 `vditor-serialization.ts`：`getValue()` 会丢失硬换行并放大任务列表空格。
 旧文章语料校验脚本为 `scripts/check-vditor-fidelity.mjs`，管理页通过
 `img-src 'self' data: blob:` CSP 阻止 IR 加载任意远程图片。Cherry 与 CodeMirror
-实现按当前决定保留为回退源码，但未接入界面。详细状态与验收门槛见
-`docs/IR_EDITOR.md`。
+实现按当前决定保留为回退源码，但未接入界面。图片上传经 sharp 转为 WebP 并按
+内容哈希存储，静态服务使用一年 immutable 缓存；详细状态与验收门槛见
+`docs/IR_EDITOR.md` 与 `docs/MEDIA.md`。
 
 ---
 
@@ -329,7 +333,7 @@ npm run test:production-build
 
 当前基线：
 
-- 67 个测试通过
+- 72 个测试通过
 - 类型检查通过
 - 评审构建 19 个静态页面/端点
 - 正式构建 13 个静态页面/端点

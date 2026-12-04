@@ -2,13 +2,14 @@
 
 This is the canonical resume point. It is written because the prior conversation is
 near its context limit. Do not rely on old chat history; use this file, `AGENTS.md`,
-`docs/DEVELOPMENT.md`, `docs/IR_EDITOR.md`, and `docs/DESIGN_SYSTEM.md`.
+`docs/DEVELOPMENT.md`, `docs/IR_EDITOR.md`, `docs/MEDIA.md`, and
+`docs/DESIGN_SYSTEM.md`.
 
 ## Branch and repository
 
 - Git branch: `dev` (tracking `origin/dev`)
-- Latest pushed checkpoint: adaptive single/split editor layout on `dev`;
-  run `git log -1 --oneline` for the exact hash.
+- Latest pushed checkpoint: adaptive editor layout plus authenticated WebP media
+  upload on `dev`; run `git log -1 --oneline` for the exact hash.
 - `main` remains at the earlier accepted baseline and must **not** be merged until
   the owner explicitly confirms the milestone.
 - Remote: `https://git.polaristation.fun/Polaris_Yu/Northframe.git` (HTTPS; push
@@ -22,39 +23,18 @@ near its context limit. Do not rely on old chat history; use this file, `AGENTS.
 - Alpha admin is local-only (`127.0.0.1`). Do not expose it to LAN/Internet.
 - Never commit `.env`, real content/drafts, SQLite, cookies, tokens, passwords,
   SSH keys, uploaded media, or server secrets.
-- No article write, media upload, publish, or MCP mutation API is enabled yet.
+- No article write, publish, or MCP mutation API is enabled. Authenticated media
+  upload is enabled at `/api/v1/admin/media` and stores only optimized WebP.
 - Do not claim the editor is final or the project is ready for cutover.
 - Preserve one visual language; do not let a third-party editor bring its own
   independent brand/theme.
 
-## Temporary Tailscale test access (owner-approved, 2026-12-05)
+## Tailscale test access (reverted)
 
-The owner is off-LAN and approved a temporary tailnet-only path for real-device
-testing. This is an exception, not a change to the local-only default.
-
-- Admin binds only to the Tailscale IP `100.65.228.39:5173`; it does **not** listen
-  on `0.0.0.0` or the LAN address.
-- Service stays on `127.0.0.1:4100`; Vite proxies `/api` and preserves the browser
-  Host (`changeOrigin: false`) so admin hostname isolation still applies.
-- Service was started with
-  `NORTHFRAME_ADMIN_ORIGIN=http://100.65.228.39:5173` for this session only.
-  `.env` was not modified.
-- Login, session, CSRF and Editor Lab were verified end-to-end at
-  `http://100.65.228.39:5173`.
-- Windows Firewall may still block inbound. If the phone times out, run in an
-  elevated PowerShell:
-
-  ```powershell
-  New-NetFirewallRule -DisplayName "Northframe admin (Tailscale only)" `
-    -Direction Inbound -Action Allow -Protocol TCP -LocalPort 5173 `
-    -RemoteAddress 100.64.0.0/10 -Profile Any
-  ```
-
-  Or enable "Allow incoming connections" in the Tailscale tray. `tailscale serve`
-  is not enabled on this tailnet, so direct tailnet IP is the only path.
-- Revert after testing: stop the Tailscale-bound admin, restart service without
-  the origin override, start admin with `--host 127.0.0.1`, and remove the
-  firewall rule. Do not leave the admin reachable from the tailnet.
+The owner-approved tailnet test performed on 2026-12-05 is closed. Admin is back
+on `127.0.0.1:5173`, the service uses the `.env` admin origin, and the dev stack
+was restarted normally. No Windows firewall rule was created and `tailscale serve`
+was never enabled. Any future real-device session needs a new explicit approval.
 
 ## Verified baseline
 
@@ -63,8 +43,10 @@ testing. This is an exception, not a change to the local-only default.
 - Admin scrypt auth, hashed sessions, CSRF, rate limiting, expiry/rotation,
   disabled-auth revocation, and public/admin hostname isolation
 - Real login/logout and two-tab session synchronization
-- 67 project tests pass; typecheck passes; public artifact isolation passes;
+- 72 project tests pass; typecheck passes; public artifact isolation passes;
   `npm audit --omit=dev` reports 0 known vulnerabilities
+- Authenticated media upload converts images to WebP, caps the long edge at 2560,
+  strips metadata, content-addresses files and serves them with immutable caching
 - Existing VanBlog has never been modified by this project
 
 ## Current editor state
@@ -78,6 +60,8 @@ Retained comparison/fallback code:
 - `vditor-serialization.ts` — save/export serializer and normalization rules
 - `editor-layout.ts` / `editor-layout.test.mjs` — auto single/split resolver
 - `caret-scroll.ts` / `caret-scroll.test.mjs` — mobile keyboard/caret visibility
+- `apps/service/src/media.ts` / `apps/service/test/media.test.ts` — WebP pipeline
+- `docs/MEDIA.md` — upload contract, storage, serving and limits
 - `vditor-roundtrip.test.mjs`, `vditor-serialization.test.mjs` — fidelity tests
 - `scripts/check-vditor-fidelity.mjs` — read-only legacy-corpus report
 - `cherry-workbench.tsx` / `cherry-workbench.css` — accepted desktop reference,
@@ -125,8 +109,8 @@ file.
   emulation or a real device.
 - Admin production build: initial JS ~229 KB; lazy editor JS ~304 KB; editor CSS
   ~64 KB; formula/Mermaid runtime assets are self-hosted/lazy
-- 67 total tests pass (40 in admin), including serialization, round-trip,
-  image-policy, hostile-corpus, layout-resolver and caret-scroll tests
+- 72 total tests pass (40 admin, 25 service), including serialization, round-trip,
+  image-policy, hostile-corpus, layout-resolver, caret-scroll and media tests
 
 Source fidelity is now explicitly verified:
 
@@ -271,6 +255,7 @@ different-hostname `NORTHFRAME_ADMIN_ORIGIN`.
 - `AGENTS.md` — coding-agent hard rules and current architecture
 - `docs/DEVELOPMENT.md` — full technical stack/architecture/handoff
 - `docs/IR_EDITOR.md` — Vditor IR prototype and acceptance gates
+- `docs/MEDIA.md` — upload contract, WebP pipeline, storage and serving
 - `docs/DESIGN_SYSTEM.md` — unified UI rules and editor adapter constraints
 - `docs/AUTHENTICATION.md` — admin auth model
 - `docs/ROADMAP.md` — phases and cutover restriction

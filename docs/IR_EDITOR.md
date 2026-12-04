@@ -111,7 +111,9 @@ Runtime configuration:
 - No external CDN requests
 - Preview starts hidden and is enabled only when the resolved layout is `split`
 - IndexedDB local recovery and the deterministic 96-section synthetic fixture
-- Simulated local image upload only; no server upload or article writes
+- Authenticated image upload is enabled: the server compresses to WebP, caps the
+  long edge at 2560, strips metadata and stores content-addressed files under
+  `storage/media`; article writes remain disabled. See `docs/MEDIA.md`
 - Existing admin authentication and public/admin hostname boundary unchanged
 
 ## Serialization and source fidelity
@@ -266,7 +268,8 @@ Forced-colors rules exist but still need real-device/assistive-technology checks
 - Production admin build: ~229 KB initial JS, ~304 KB lazy editor JS, ~64 KB
   editor CSS; formula/Mermaid assets remain self-hosted/lazily loaded
 - `npm audit --omit=dev`: 0 known vulnerabilities
-- 67 total project tests pass (40 in admin, including layout and caret-scroll)
+- 72 total project tests pass (40 admin, 25 service), including layout, caret and
+  media upload tests
 
 An automated contenteditable fill/key sequence cannot faithfully exercise
 Vditor's keyboard pipeline. It is not treated as proof of cursor-level IR behavior

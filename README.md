@@ -25,16 +25,18 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 - 公开 RSS、Sitemap、搜索与文章 URL 统一生成
 - 管理员 scrypt 密码哈希、独立 Session、CSRF、登录限流、过期与凭据轮换吊销
 - Public/Admin 独立 hostname 认证边界，以及多标签页登录状态同步
-- 管理后台登录/注销和只读权限状态页；文章写入仍保持关闭
+- 管理后台登录/注销和权限状态页；媒体上传已开放，文章写入仍保持关闭
 - 隔离 Vditor 4.0.1 IR Editor Lab：原位渲染、自托管资源、IndexedDB 恢复、
   96 节长文验证、旧文章往返保真、远程图片 CSP 拦截，以及按设备/窗口自动
   选择单栏或 IR+预览双栏、手机底部工具栏
+- 认证媒体上传：sharp 自动旋转、限制长边 2560、压缩为 WebP、内容寻址存储，
+  并通过 `/media` 以一年 immutable 缓存提供
 - Windows 下 Next.js 16 RSC 静态导出路径问题的构建期规范化及回归测试
 - 正式构建排除版式实验室的路由、导航入口和演示素材
 
 当前验证结果：
 
-- 67 个单元/接口/安全测试通过
+- 72 个单元/接口/安全测试通过
 - 类型检查与生产构建通过
 - 评审构建包含 19 个静态页面/端点；正式构建包含 13 个
 - 公开产物私有/草稿金丝雀扫描通过
@@ -43,7 +45,7 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 ### 尚未完成，不能视为可用功能
 
 - Vditor IR 的最终验收与完整移动端/真机写作体验
-- 实际文章写入、媒体上传、修订冲突与离线恢复
+- 实际文章写入、媒体删除/私有媒体、修订冲突与离线恢复
 - 构建队列、原子发布和失败回滚
 - 密码文章的授权访问与私有媒体交付
 - KaTeX/MathJax 公式和 Mermaid 的正式渲染管线及视觉回归
@@ -51,11 +53,11 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 - MCP 服务实现；目前只有权限和协议设计文档
 - 真机 iOS/Android、完整 XSS 浏览器测试、备份恢复演练及上线切换
 
-管理后台目前具备**管理员认证、只读状态页和隔离 Editor Lab**。实验区不连接真实文章、发布或 MCP 写入接口。
+管理后台目前具备**管理员认证、权限状态页、隔离 Editor Lab 和 WebP 媒体上传**。实验区不连接真实文章、发布或 MCP 写入接口。
 
 Cherry Workbench 已通过桌面明暗主题、KaTeX、Mermaid、安全预览、文章排版对齐和无外部 CDN 验收。由于新要求是 Typora 式逐行即时渲染（IR），而 Cherry Core 没有真正 IR，`dev` 分支现已实现 Vditor 4.0.1 IR 原型：合法 Markdown 原位渲染，自托管资源、公式/Mermaid、长文和窄屏结构均已验证。编辑器会综合 UA、指针类型、窗口宽度与长宽比自动选择布局：宽屏桌面为 IR + 预览双栏，手机/触屏为单栏并把工具栏固定到底部；用户也可以手动切换自动/单栏/双栏。Cherry 和 CodeMirror 源码按当前决定保留为回退，但未接入界面。
 
-源码保真与远程图片策略也已补齐：保存路径修复了硬换行丢失和任务列表空格增长；20 篇旧 VanBlog 文章往返后全部收敛、渲染文本无差异；管理页 CSP 阻止 IR 加载任意外站图片。真机中文 IME、移动键盘、持续输入性能和最终编辑器替换仍未验收，`main` 未合并。详见 `docs/IR_EDITOR.md` 与 `docs/SESSION_HANDOFF.md`。
+源码保真与远程图片策略也已补齐：保存路径修复了硬换行丢失和任务列表空格增长；20 篇旧 VanBlog 文章往返后全部收敛、渲染文本无差异；管理页 CSP 阻止 IR 加载任意外站图片。图片上传会在服务端经 sharp 自动旋转、限制长边 2560 并转为 WebP，按内容哈希去重，静态文件使用一年 immutable 缓存。真机中文 IME、移动键盘、持续输入性能和最终编辑器替换仍未验收，`main` 未合并。详见 `docs/IR_EDITOR.md`、`docs/MEDIA.md` 与 `docs/SESSION_HANDOFF.md`。
 
 ## 核心原则
 
@@ -144,6 +146,7 @@ npm run test:production-build
 - `docs/SESSION_HANDOFF.md`：最新暂停点、已验证状态与下一步接手说明
 - `docs/DESIGN_SYSTEM.md`：统一设计 token、组件映射和 UI 一致性验收规则
 - `docs/IR_EDITOR.md`：Typora 式 IR 编辑器原型、验证结果与验收门槛
+- `docs/MEDIA.md`：媒体上传、WebP 压缩、存储与静态服务
 - `docs/DEVELOPMENT.md`：完整技术栈、架构、功能状态、命令与接手手册
 - `docs/AUTHENTICATION.md`：管理员初始化、Session、CSRF 与认证边界
 - `SECURITY.md`：安全边界与 alpha 安全验收要求

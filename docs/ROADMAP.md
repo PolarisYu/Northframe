@@ -25,8 +25,10 @@ self-hosted assets, in-place Markdown/KaTeX/Mermaid rendering, long-document and
 narrow-layout checks. Source fidelity now has a serializer that preserves hard line
 breaks and stops task-list spacing growth; all 20 legacy VanBlog articles converge
 with identical rendered text, and admin CSP blocks arbitrary remote images.
-Real-device IME/keyboard, sustained typing performance and final editor replacement
-remain open. Do not merge `dev` to `main` or call the editor settled yet. See
+Authenticated media upload now converts images to content-addressed WebP under
+`storage/media` and serves them with immutable caching. Real-device IME/keyboard,
+sustained typing performance and final editor replacement remain open. Do not merge
+`dev` to `main` or call the editor settled yet. See
 `docs/IR_EDITOR.md`.
 
 ## Phase 1 — local static vertical slice
@@ -46,7 +48,7 @@ remain open. Do not merge `dev` to `main` or call the editor settled yet. See
 - Origin/Fetch-Metadata plus per-session CSRF validation on every mutation
 - Vditor IR editor with mobile-first long-form, IME, offline recovery, and conflict controls
 - Sanitized preview using the public rendering pipeline and revision/diff/restore support
-- Safe media uploads and public/private media separation
+- Authenticated WebP media uploads are implemented; private media separation and deletion are still pending
 - Fixed-argument, serialized builds with input/output limits
 - Fresh public-only staging, empty release output, atomic promotion, rollback
 - Authenticated dashboard for aggregate statistics

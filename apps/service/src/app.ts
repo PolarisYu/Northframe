@@ -1,12 +1,15 @@
 import { existsSync } from 'node:fs'
+import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import Fastify, { LogController, type FastifyError, type FastifyReply, type FastifyRequest } from 'fastify'
 import fastifyCookie from '@fastify/cookie'
+import fastifyMultipart from '@fastify/multipart'
 import fastifyStatic from '@fastify/static'
 import { loadPublicPosts, slugSchema } from '@northframe/content'
 import { loadConfig } from './config'
 import { AuthService } from './auth'
 import { openDatabase } from './database'
+import { processImage, storeProcessedImage, MAX_UPLOAD_BYTES, MediaError } from './media'
 import { BoundedRateLimiter } from './rate-limit'
 import { installSecurityHooks, isPublicClientRequest, staticContentSecurityPolicy } from './security'
 
@@ -29,9 +32,19 @@ export async function buildApp(
   const publicSlugs = new Set(posts.map((post) => post.metadata.slug))
   const authLimiter = new BoundedRateLimiter(2_000)
   const viewLimiter = new BoundedRateLimiter(10_000)
+  const mediaLimiter = new BoundedRateLimiter(500)
   const auth = new AuthService(config, database, authLimiter, options.now)
 
   await app.register(fastifyCookie)
+  await app.register(fastifyMultipart, {
+    limits: {
+      fileSize: MAX_UPLOAD_BYTES,
+      files: 1,
+      fields: 0,
+      parts: 2,
+      headerPairs: 100,
+    },
+  })
   installSecurityHooks(app, config)
 
   async function requireAdmin(request: FastifyRequest, reply: FastifyReply) {
@@ -87,11 +100,58 @@ export async function buildApp(
   }, async () => ({
     capabilities: {
       editorWrite: false,
+      mediaUpload: true,
       publish: false,
       mcp: false,
     },
     publicArticleCount: posts.length,
   }))
+
+  app.post('/api/v1/admin/media', {
+    preHandler: [requireAdmin, requireCsrf],
+  }, async (request, reply) => {
+    if (!request.isMultipart()) {
+      return reply.code(415).send({ error: 'Expected multipart/form-data' })
+    }
+
+    const identity = request.adminIdentity!
+    const rate = mediaLimiter.consume(`media:${identity.username}:${request.ip}`, 30, 10 * 60 * 1000)
+    if (!rate.allowed) {
+      return reply.code(429).header('retry-after', rate.retryAfterSeconds).send({
+        error: 'Upload rate limit exceeded',
+      })
+    }
+
+    const upload = await request.file()
+    if (!upload) {
+      return reply.code(400).send({ error: 'No image file was provided' })
+    }
+    if (upload.fieldname !== 'file') {
+      upload.file.resume()
+      return reply.code(400).send({ error: 'Use the "file" field' })
+    }
+
+    let input: Buffer
+    try {
+      input = await upload.toBuffer()
+    } catch (error) {
+      const statusCode = (error as { statusCode?: number }).statusCode
+      if (statusCode === 413) return reply.code(413).send({ error: 'Image exceeds the 12 MiB limit' })
+      throw error
+    }
+
+    const processed = await processImage(input)
+    const stored = await storeProcessedImage(config.mediaRoot, processed.data)
+    reply.header('cache-control', 'no-store')
+    return reply.send({
+      url: stored.url,
+      width: processed.width,
+      height: processed.height,
+      bytes: processed.bytes,
+      originalBytes: processed.originalBytes,
+      sourceFormat: processed.sourceFormat,
+    })
+  })
 
   app.post<{ Params: { slug: string } }>('/api/v1/views/:slug', {
     schema: {
@@ -120,6 +180,19 @@ export async function buildApp(
 
     const views = database.recordView(parsed.data)
     return reply.send({ views })
+  })
+
+  await mkdir(config.mediaRoot, { recursive: true, mode: 0o755 })
+  await app.register(fastifyStatic, {
+    root: config.mediaRoot,
+    prefix: '/media/',
+    decorateReply: false,
+    index: false,
+    wildcard: true,
+    setHeaders(reply) {
+      reply.header('cache-control', 'public, max-age=31536000, immutable')
+      reply.header('x-content-type-options', 'nosniff')
+    },
   })
 
   if (existsSync(path.join(config.webOutputRoot, 'index.html'))) {
