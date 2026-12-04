@@ -1,0 +1,172 @@
+# Production deployment (initial Alpha)
+
+Status: the service can host the public export and the admin SPA on two separate
+hostnames. Caddy terminates TLS and forwards requests to the loopback service.
+This is an initial single-host deployment, not a zero-downtime release system.
+
+## Topology
+
+```text
+Internet
+  │
+  ├── https://blog.example.com  ─┐
+  └── https://admin.example.com ─┤ Caddy (TLS, HTTP/2/3)
+                                 │
+                                 ▼
+                       127.0.0.1:4100 Fastify
+                       ├── public host  → apps/web/out, /api, /media
+                       ├── admin host   → apps/admin/dist, /api, /media
+                       └── SQLite + storage/media
+```
+
+The same Fastify process serves both hostnames. A host-constrained static route
+serves the admin build only for `NORTHFRAME_ADMIN_ORIGIN`; requesting admin assets
+on the public hostname returns 404.
+
+## Prerequisites
+
+- Linux host with Node.js 24 and npm 11
+- Caddy 2 (or an equivalent HTTPS reverse proxy)
+- DNS for both hostnames pointing at the host
+- A dedicated `northframe` user
+- `npm ci` with the committed lockfile
+
+## 1. Install and build
+
+```sh
+sudo useradd --system --create-home --home-dir /srv/northframe northframe
+sudo -u northframe git clone <repository> /srv/northframe
+cd /srv/northframe
+npm ci
+npm run build
+```
+
+`npm run build` produces:
+
+- `apps/web/out` — public static export with `.br`/`.gz` siblings
+- `apps/admin/dist` — admin SPA and self-hosted Vditor assets with `.br`/`.gz`
+- `apps/service/dist` — bundled Fastify service
+
+Do not set `NORTHFRAME_INCLUDE_DESIGN_PREVIEWS` in production.
+
+## 2. Configure secrets
+
+```sh
+cd /srv/northframe
+cp deploy/env.production.example .env.production
+chmod 600 .env.production
+```
+
+Replace hostnames, paths and admin credentials. Generate the password hash on the
+server:
+
+```sh
+npm run hash-password --workspace @northframe/service
+```
+
+Required production values:
+
+```text
+NODE_ENV=production
+NORTHFRAME_PUBLIC_ORIGIN=https://blog.example.com
+NORTHFRAME_ADMIN_ORIGIN=https://admin.example.com
+NORTHFRAME_SERVICE_HOST=127.0.0.1
+NORTHFRAME_TRUST_PROXY=127.0.0.1
+NORTHFRAME_SERVE_ADMIN_STATIC=true
+```
+
+Production requires HTTPS for both origins and rejects equal hostnames. Never
+commit `.env.production`.
+
+## 3. Directories and permissions
+
+```sh
+sudo mkdir -p /srv/northframe/storage/media /srv/northframe/content/public
+sudo chown -R northframe:northframe /srv/northframe/storage /srv/northframe/content
+```
+
+`storage/` is runtime state (SQLite and media) and is never copied from Git.
+`content/public` is the public Markdown source tree; draft/private stores must stay
+outside the public build.
+
+## 4. Caddy
+
+```sh
+sudo cp deploy/Caddyfile.example /etc/caddy/Caddyfile
+sudo sed -i 's/blog.example.com/YOUR_PUBLIC_DOMAIN/g; s/admin.example.com/YOUR_ADMIN_DOMAIN/g' /etc/caddy/Caddyfile
+sudo systemctl reload caddy
+```
+
+Caddy must preserve the original `Host` header (the default) so the service can
+apply public/admin isolation. It supplies `X-Forwarded-For` and
+`X-Forwarded-Proto`; `NORTHFRAME_TRUST_PROXY` must list Caddy's exact source IP
+(`127.0.0.1` for a local Caddy).
+
+## 5. systemd
+
+```sh
+sudo cp deploy/northframe.service /etc/systemd/system/northframe.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now northframe
+sudo systemctl status northframe
+```
+
+The unit runs the prebuilt service as `northframe`, with a read-only system and
+write access only to `storage/`.
+
+## 6. Verification
+
+```sh
+curl -I https://blog.example.com/
+curl -I https://admin.example.com/
+curl https://blog.example.com/api/v1/health
+```
+
+Expected:
+
+- public and admin return 200 over HTTPS
+- `/_next/static/**` and admin `assets/**` return
+  `cache-control: public, max-age=31536000, immutable`
+- HTML returns `max-age=0, must-revalidate`
+- admin assets requested on the public hostname return 404
+- admin login works, then Editor Lab opens and media upload succeeds
+- the public hostname rejects `/api/v1/admin/overview` with 404
+
+Useful checks:
+
+```sh
+curl -sI https://blog.example.com/ | grep -i -E 'content-encoding|cache-control'
+curl -sI https://admin.example.com/assets/ | head
+journalctl -u northframe -n 100
+```
+
+## Update and rollback
+
+Initial Alpha uses a single checkout:
+
+```sh
+cd /srv/northframe
+git fetch && git checkout <tag-or-commit>
+npm ci
+npm run build
+sudo systemctl restart northframe
+```
+
+Before deploying, back up:
+
+- `storage/` (SQLite and media)
+- `.env.production`
+- `content/` if it is hosted on the same machine
+
+For rollback, check out the previous commit, run `npm ci && npm run build`, and
+restart. Keep the previous database/media backup; schema migrations are not yet
+implemented.
+
+## Alpha limitations
+
+- One host, one SQLite writer, no build queue or atomic release promotion
+- No media deletion, private media, or image variants
+- No automatic database migrations
+- No zero-downtime restart
+- VanBlog is still the production blog; do not cut over DNS without a separate
+  owner-approved migration and rollback rehearsal

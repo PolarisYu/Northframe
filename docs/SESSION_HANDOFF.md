@@ -43,11 +43,27 @@ was never enabled. Any future real-device session needs a new explicit approval.
 - Admin scrypt auth, hashed sessions, CSRF, rate limiting, expiry/rotation,
   disabled-auth revocation, and public/admin hostname isolation
 - Real login/logout and two-tab session synchronization
-- 72 project tests pass; typecheck passes; public artifact isolation passes;
+- 73 project tests pass; typecheck passes; public artifact isolation passes;
   `npm audit --omit=dev` reports 0 known vulnerabilities
 - Authenticated media upload converts images to WebP, caps the long edge at 2560,
   strips metadata, content-addresses files and serves them with immutable caching
+- Production topology is implemented: the same service serves public and admin
+  static roots on separate hostnames, with admin assets constrained to
+  `NORTHFRAME_ADMIN_ORIGIN`; tests prove no cross-host asset leakage
 - Existing VanBlog has never been modified by this project
+
+## Production deployment files
+
+- `deploy/Caddyfile.example` — HTTPS reverse proxy for both hostnames
+- `deploy/northframe.service` — systemd unit, loopback service, storage-only writes
+- `deploy/env.production.example` — production environment template
+- `docs/DEPLOYMENT.md` — install, build, permissions, verification, rollback
+- Admin static hosting is enabled automatically in production, or explicitly with
+  `NORTHFRAME_SERVE_ADMIN_STATIC=true`; it is off by default in local dev
+- Admin assets are served only when the request Host matches the admin origin
+- Real-build check passed: public and admin titles differ, admin JS is Brotli
+  61.5 KB with immutable caching, and the same admin asset on the public host is 404
+- Admin static assets are precompressed by the admin build as well
 
 ## Performance snapshot (local, 2026-12-05)
 
@@ -65,6 +81,8 @@ Public production build:
 
 Admin/editor build:
 
+- Admin build precompresses `assets/**` and the self-hosted Vditor tree; the
+  initial admin asset is served Brotli-compressed with immutable caching
 - Initial admin JS 229.9 KB raw / 72.6 KB gzip
 - Lazy editor JS 312.5 KB raw / 79.4 KB gzip; editor CSS 66.7 KB / 12.1 KB gzip
 - Vditor runtime: Lute 3.6 MB raw / 581 KB gzip; Mermaid 3.5 MB raw / 961 KB gzip;
@@ -141,8 +159,9 @@ file.
   emulation or a real device.
 - Admin production build: initial JS ~229 KB; lazy editor JS ~304 KB; editor CSS
   ~64 KB; formula/Mermaid runtime assets are self-hosted/lazy
-- 72 total tests pass (40 admin, 25 service), including serialization, round-trip,
-  image-policy, hostile-corpus, layout-resolver, caret-scroll and media tests
+- 73 total tests pass (40 admin, 26 service), including serialization, round-trip,
+  image-policy, hostile-corpus, layout-resolver, caret-scroll, media and
+  static-host-isolation tests
 
 Source fidelity is now explicitly verified:
 
@@ -209,11 +228,14 @@ eliminated, and production HTTP CSP/XSS testing is still release work.
    serialization change; it must stay at 20/20 convergent and 20/20 text-unchanged.
 3. Run real-device Chinese IME/mobile keyboard tests; do not infer from iframe.
 4. Measure sustained typing latency, undo and autosave on desktop and device.
-5. Connect the accepted editor to real versioned draft APIs (next implementation
-   milestone): separate `content/drafts/`, atomic writes, path/symlink guards,
-   SHA-256 revision/ETag, `If-Match`, 409 conflicts, admin-only no-store APIs.
-6. Only after editor acceptance: remove unused editor variants, extract shared shell
-   CSS, update docs/tests, and consider merging `dev` to `main` only with owner approval.
+5. Deploy to a staging host using `docs/DEPLOYMENT.md`; verify HTTPS, dual-host
+   isolation, admin login/editor, media upload and public caching. This is the
+   Alpha gate, not a VanBlog cutover.
+6. Connect the accepted editor to real versioned draft APIs: separate
+   `content/drafts/`, atomic writes, path/symlink guards, SHA-256 revision/ETag,
+   `If-Match`, 409 conflicts, admin-only no-store APIs.
+7. Keep Cherry/CodeMirror retained unless the owner asks to delete them; do not
+   merge `dev` to `main` without explicit approval.
 
 ## Development commands
 
@@ -288,6 +310,7 @@ different-hostname `NORTHFRAME_ADMIN_ORIGIN`.
 - `docs/DEVELOPMENT.md` — full technical stack/architecture/handoff
 - `docs/IR_EDITOR.md` — Vditor IR prototype and acceptance gates
 - `docs/MEDIA.md` — upload contract, WebP pipeline, storage and serving
+- `docs/DEPLOYMENT.md` — production topology, Caddy, systemd, verification, rollback
 - `docs/DESIGN_SYSTEM.md` — unified UI rules and editor adapter constraints
 - `docs/AUTHENTICATION.md` — admin auth model
 - `docs/ROADMAP.md` — phases and cutover restriction

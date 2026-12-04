@@ -1,0 +1,19 @@
+{
+  email {$ACME_EMAIL}
+}
+
+blog.example.com {
+  encode zstd br gzip
+
+  # Caddy preserves the original Host header. The service serves the public
+  # static export, /api and /media on this hostname.
+  reverse_proxy 127.0.0.1:4100
+}
+
+admin.example.com {
+  encode zstd br gzip
+
+  # The service only serves the admin build for NORTHFRAME_ADMIN_ORIGIN.
+  # Admin APIs remain unavailable on the public hostname.
+  reverse_proxy 127.0.0.1:4100
+}

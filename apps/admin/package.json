@@ -8,7 +8,7 @@
     "predev": "npm run stage-assets",
     "dev": "vite --host 127.0.0.1 --port 5173",
     "prebuild": "npm run stage-assets",
-    "build": "vite build",
+    "build": "vite build && node ../../scripts/precompress-static.mjs dist",
     "typecheck": "tsc --noEmit",
     "test": "node --test src/editor/*.test.mjs"
   },

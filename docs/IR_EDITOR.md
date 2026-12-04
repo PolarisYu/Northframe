@@ -268,8 +268,8 @@ Forced-colors rules exist but still need real-device/assistive-technology checks
 - Production admin build: ~229 KB initial JS, ~304 KB lazy editor JS, ~64 KB
   editor CSS; formula/Mermaid assets remain self-hosted/lazily loaded
 - `npm audit --omit=dev`: 0 known vulnerabilities
-- 72 total project tests pass (40 admin, 25 service), including layout, caret and
-  media upload tests
+- 73 total project tests pass (40 admin, 26 service), including layout, caret,
+  media upload and host-isolation tests
 
 An automated contenteditable fill/key sequence cannot faithfully exercise
 Vditor's keyboard pipeline. It is not treated as proof of cursor-level IR behavior

@@ -2,7 +2,8 @@
 
 Start with `docs/SESSION_HANDOFF.md` for the latest pause/resume state, then
 `docs/DEVELOPMENT.md` as the canonical technical handoff. Also read `README.md`,
-`SECURITY.md`, `docs/DESIGN_SYSTEM.md`, `docs/MEDIA.md`, and `docs/ROADMAP.md` before changing code.
+`SECURITY.md`, `docs/DESIGN_SYSTEM.md`, `docs/MEDIA.md`, `docs/DEPLOYMENT.md`, and
+`docs/ROADMAP.md` before changing code.
 
 ## Non-negotiable constraints
 
@@ -89,9 +90,12 @@ Do not assume old-session processes are running or stop processes you did not st
   manually after IR changes.
 - `sharp` is the only native dependency. Keep the 12 MiB upload, 40 MP input and
   2560 px long-edge limits unless a tested product decision changes them.
-- Web builds generate `.br`/`.gz` siblings and the service serves them via
-  `preCompressed: true`; keep hashed `_next/static` assets immutable and HTML
-  revalidating. Do not commit the generated `out` tree.
+- Web and admin builds generate `.br`/`.gz` siblings and the service serves them
+  via `preCompressed: true`; keep hashed `_next/static`/admin `assets` immutable
+  and HTML revalidating. Do not commit the generated `out` tree.
+- Production serves the admin SPA only for the configured admin hostname via a
+  host-constrained static route. Keep `NORTHFRAME_SERVE_ADMIN_STATIC` off in local
+  dev unless specifically testing deployment.
 
 ## Documentation and reporting
 

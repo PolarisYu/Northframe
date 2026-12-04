@@ -31,6 +31,8 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
   选择单栏或 IR+预览双栏、手机底部工具栏
 - 认证媒体上传：sharp 自动旋转、限制长边 2560、压缩为 WebP、内容寻址存储，
   并通过 `/media` 以一年 immutable 缓存提供
+- 初步生产部署：同一 Fastify 服务按 Host 隔离公开站与 Admin 静态资源，附
+  Caddy 双 hostname、systemd 与环境模板
 - 静态构建预生成 Brotli/Gzip 副本，哈希资源一年 immutable 缓存；本地生产首页
   首屏约 162 KB（Brotli）
 - Windows 下 Next.js 16 RSC 静态导出路径问题的构建期规范化及回归测试
@@ -38,7 +40,7 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 
 当前验证结果：
 
-- 72 个单元/接口/安全测试通过
+- 73 个单元/接口/安全测试通过
 - 类型检查与生产构建通过
 - 评审构建包含 19 个静态页面/端点；正式构建包含 13 个
 - 公开产物私有/草稿金丝雀扫描通过
@@ -149,6 +151,7 @@ npm run test:production-build
 - `docs/DESIGN_SYSTEM.md`：统一设计 token、组件映射和 UI 一致性验收规则
 - `docs/IR_EDITOR.md`：Typora 式 IR 编辑器原型、验证结果与验收门槛
 - `docs/MEDIA.md`：媒体上传、WebP 压缩、存储与静态服务
+- `docs/DEPLOYMENT.md`：生产部署、Caddy、systemd、验证与回滚
 - `docs/DEVELOPMENT.md`：完整技术栈、架构、功能状态、命令与接手手册
 - `docs/AUTHENTICATION.md`：管理员初始化、Session、CSRF 与认证边界
 - `SECURITY.md`：安全边界与 alpha 安全验收要求

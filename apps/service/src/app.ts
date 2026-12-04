@@ -13,6 +13,31 @@ import { processImage, storeProcessedImage, MAX_UPLOAD_BYTES, MediaError } from 
 import { BoundedRateLimiter } from './rate-limit'
 import { installSecurityHooks, isPublicClientRequest, staticContentSecurityPolicy } from './security'
 
+function hostPattern(origin: string) {
+  const hostname = new URL(origin).hostname.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(`^${hostname}(?::\\d{1,5})?$`, 'i')
+}
+
+function applyStaticHeaders(
+  reply: FastifyReply,
+  filePath: string,
+  root: string,
+  immutablePrefix: string,
+) {
+  const relative = path.relative(root, filePath)
+    .split(path.sep).join('/')
+    .replace(/\.(br|gz)$/i, '')
+  if (relative.startsWith(immutablePrefix)) {
+    reply.header('cache-control', 'public, max-age=31536000, immutable')
+  } else if (relative.endsWith('.html')) {
+    reply.header('cache-control', 'public, max-age=0, must-revalidate')
+  } else {
+    reply.header('cache-control', 'public, max-age=3600')
+  }
+  const contentSecurityPolicy = staticContentSecurityPolicy(filePath)
+  if (contentSecurityPolicy) reply.header('content-security-policy', contentSecurityPolicy)
+}
+
 export async function buildApp(
   env: NodeJS.ProcessEnv = process.env,
   options: { now?: () => number } = {},
@@ -204,21 +229,23 @@ export async function buildApp(
       wildcard: true,
       preCompressed: true,
       setHeaders(reply, filePath) {
-        const relative = path.relative(config.webOutputRoot, filePath)
-          .split(path.sep).join('/')
-          .replace(/\.(br|gz)$/i, '')
-        if (relative.startsWith('_next/static/')) {
-          reply.header('cache-control', 'public, max-age=31536000, immutable')
-        } else if (relative.endsWith('.html')) {
-          reply.header('cache-control', 'public, max-age=0, must-revalidate')
-        } else {
-          reply.header('cache-control', 'public, max-age=3600')
-        }
-        // Security hooks supply common headers; this adds per-document script hashes.
-        const contentSecurityPolicy = staticContentSecurityPolicy(filePath)
-        if (contentSecurityPolicy) {
-          reply.header('content-security-policy', contentSecurityPolicy)
-        }
+        applyStaticHeaders(reply, filePath, config.webOutputRoot, '_next/static/')
+      },
+    })
+  }
+
+  if (config.serveAdminStatic && config.adminOrigin && existsSync(path.join(config.adminOutputRoot, 'index.html'))) {
+    await app.register(fastifyStatic, {
+      root: config.adminOutputRoot,
+      prefix: '/',
+      decorateReply: false,
+      index: ['index.html'],
+      redirect: true,
+      wildcard: true,
+      preCompressed: true,
+      constraints: { host: hostPattern(config.adminOrigin) },
+      setHeaders(reply, filePath) {
+        applyStaticHeaders(reply, filePath, config.adminOutputRoot, 'assets/')
       },
     })
   }

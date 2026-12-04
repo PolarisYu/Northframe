@@ -39,6 +39,8 @@ restrained motion.
   bottom toolbar
 - Authenticated media upload with sharp auto-rotate, a 2560 px long-edge cap,
   WebP conversion, content-addressed storage, and immutable `/media` caching
+- Initial production topology: one Fastify service isolates public and admin static
+  roots by Host, with a Caddy dual-hostname example, systemd unit, and env template
 - Precompressed Brotli/Gzip static output with immutable hashed-asset caching;
   the production home page is about 162 KB on first load locally
 - A tested build-time workaround for the Next.js 16 Windows RSC export path bug
@@ -46,7 +48,7 @@ restrained motion.
 
 Current verification results:
 
-- 72 unit, integration, and security tests passing
+- 73 unit, integration, and security tests passing
 - Type checking and production builds passing
 - 19 static pages/endpoints in the review build and 13 in the production build
 - Public-artifact scans contain no private/draft canaries
@@ -179,6 +181,7 @@ browser sourcemaps.
 - `docs/DESIGN_SYSTEM.md` — shared tokens, component mapping, and UI consistency gates
 - `docs/IR_EDITOR.md` — Typora-style IR prototype, verification, and acceptance gates
 - `docs/MEDIA.md` — upload contract, WebP pipeline, storage, and serving
+- `docs/DEPLOYMENT.md` — production topology, Caddy, systemd, verification, rollback
 - `docs/DEVELOPMENT.md` — full technical stack, architecture, feature status,
   commands, and session-handoff guide
 - `docs/AUTHENTICATION.md` — administrator setup, sessions, CSRF, and auth boundaries
