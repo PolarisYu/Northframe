@@ -259,8 +259,9 @@ export function VditorWorkbench() {
     } | null
     const element = internals?.vditor?.ir?.element
     const lute = internals?.vditor?.lute
+    const mode = vditorRef.current?.getCurrentMode()
     let content: string
-    if (element && lute) {
+    if (mode === 'ir' && element && lute) {
       try {
         content = serializeVditorIr(element.innerHTML, lute)
       } catch {
