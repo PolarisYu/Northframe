@@ -50,6 +50,15 @@ light theme and left Mermaid/HTML as black blocks. Styling is now scoped:
 This was reported from a Xiaomi 14 Ultra / Via browser session and verified in
 both light and dark themes.
 
+### Mobile toolbar
+
+Vditor's toolbar is `position: sticky`, but the editor shell uses
+`overflow: hidden`, so it scrolled away with the page on phones. At `760px` and
+below the toolbar is pinned to the bottom of the viewport, above the safe-area
+inset, with horizontal scrolling for the full tool set. The workbench gets matching
+bottom padding so the last lines and status bar can scroll clear of it. Desktop
+keeps the normal toolbar at the top of the editor.
+
 Runtime configuration:
 
 - Vditor `4.0.1`, exact dependency

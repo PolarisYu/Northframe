@@ -286,8 +286,21 @@
 }
 
 @media (max-width: 760px) {
+  /* Keep formatting controls reachable while the document scrolls. The editor
+     parent uses overflow: hidden, so Vditor's own sticky toolbar cannot follow
+     the page; pin it to the bottom of the visual viewport instead. */
   .vditor-workbench .vditor-toolbar {
-    padding-inline: 8px;
+    position: fixed;
+    z-index: 70;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    padding: 0 8px env(safe-area-inset-bottom);
+    border-top: 1px solid var(--line);
+    border-bottom: 0;
+    background: var(--surface);
     overflow-x: auto;
     flex-wrap: nowrap;
   }
@@ -298,6 +311,15 @@
 
   .vditor-workbench .vditor-reset {
     font-size: 16px;
+  }
+
+  /* Let the last lines and status bar scroll clear of the fixed toolbar. */
+  .cherry-workbench {
+    padding-bottom: calc(56px + env(safe-area-inset-bottom));
+  }
+
+  html {
+    scroll-padding-bottom: calc(56px + env(safe-area-inset-bottom));
   }
 }
 

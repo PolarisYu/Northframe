@@ -231,6 +231,9 @@ different-hostname `NORTHFRAME_ADMIN_ORIGIN`.
   stray blocks around the caret on mobile.
 - Code highlighting is `github-dark` because code blocks keep a dark surface in
   both themes.
+- On mobile the Vditor toolbar is `position: fixed` at the viewport bottom because
+  the editor shell's `overflow: hidden` defeats Vditor's sticky toolbar. Keep the
+  56px workbench bottom padding and safe-area inset in sync with it.
 - `npm run test:production-build` excludes design previews and overwrites `out`.
   Restore review build afterward using `NORTHFRAME_INCLUDE_DESIGN_PREVIEWS=true`.
 - Windows RSC export normalization must remain until the Next.js upstream fix is
