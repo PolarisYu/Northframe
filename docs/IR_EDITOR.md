@@ -50,14 +50,31 @@ light theme and left Mermaid/HTML as black blocks. Styling is now scoped:
 This was reported from a Xiaomi 14 Ultra / Via browser session and verified in
 both light and dark themes.
 
-### Mobile toolbar
+### Adaptive layout and toolbar
 
-Vditor's toolbar is `position: sticky`, but the editor shell uses
-`overflow: hidden`, so it scrolled away with the page on phones. At `760px` and
-below the toolbar is pinned to the bottom of the viewport, above the safe-area
-inset, with horizontal scrolling for the full tool set. The workbench gets matching
-bottom padding so the last lines and status bar can scroll clear of it. Desktop
-keeps the normal toolbar at the top of the editor.
+`editor-layout.ts` resolves the editor layout from user agent, pointer type,
+viewport width and aspect ratio, plus an explicit preference stored in
+`localStorage` (`nf-editor-layout`):
+
+- `auto` (default): narrow/touch/portrait devices use single-column IR; a wide
+  landscape desktop uses IR + rendered preview in two columns
+- `single`: always single-column IR
+- `split`: dual-column on desktop; phones still stay single-column for readability
+
+The layout button in the workbench cycles `自动 → 单栏 → 双栏`. The resolver is
+unit-tested for phones, phone landscape, portrait/landscape tablets, small desktop
+windows and tall monitors.
+
+Desktop uses a sticky top toolbar (the shell switches to `overflow: visible` so
+Vditor's sticky toolbar can follow the document). Touch/narrow devices pin the
+toolbar to the bottom of the viewport above the safe-area inset, with horizontal
+scrolling and matching page padding.
+
+Vditor's built-in `both` mode shows an SV source column as well as preview. The
+workbench is IR-only, so the SV textarea is always hidden, `edit-mode`/`both`
+toolbar buttons are removed, and split mode is IR + preview. The preview is
+refreshed from a debounced MutationObserver plus the input callback, because
+Vditor does not auto-render the preview while forced into IR split.
 
 Runtime configuration:
 
@@ -66,7 +83,7 @@ Runtime configuration:
 - `cdn: '/vendor/vditor'`, assets staged into ignored
   `apps/admin/public/vendor/vditor/dist` before dev/build
 - No external CDN requests
-- IR is full width (`preview.mode: 'editor'`)
+- Preview starts hidden and is enabled only when the resolved layout is `split`
 - IndexedDB local recovery and the deterministic 96-section synthetic fixture
 - Simulated local image upload only; no server upload or article writes
 - Existing admin authentication and public/admin hostname boundary unchanged
@@ -207,6 +224,12 @@ Forced-colors rules exist but still need real-device/assistive-technology checks
 - Mermaid uses Northframe blue/light-blue nodes, not Vditor defaults
 - Dark theme uses Northframe tokens
 - Raw `<script>` creates no script nodes and does not execute
+- Desktop auto layout renders 763 px IR + 763 px preview on the 1525 px workbench;
+  preview shows the heading, KaTeX and Mermaid, and updates after document changes
+- Layout button cycles auto → single (full-width 1525 px) → split; preference is
+  persisted in `localStorage`
+- Compact chrome simulation: toolbar `position: fixed`, bottom gap 0, section
+  padding 56 px
 - Workbench editor occupies all remaining width with panels closed
 - 96-section document renders 96 H2 blocks / 769 IR nodes
 - 390px layout smoke was completed before the CSP was added (single column,
@@ -217,7 +240,7 @@ Forced-colors rules exist but still need real-device/assistive-technology checks
 - Production admin build: ~229 KB initial JS, ~304 KB lazy editor JS, ~64 KB
   editor CSS; formula/Mermaid assets remain self-hosted/lazily loaded
 - `npm audit --omit=dev`: 0 known vulnerabilities
-- 53 total project tests pass
+- 62 total project tests pass (35 in admin, including the layout resolver)
 
 An automated contenteditable fill/key sequence cannot faithfully exercise
 Vditor's keyboard pipeline. It is not treated as proof of cursor-level IR behavior
@@ -233,8 +256,9 @@ or Chinese IME support.
    devices and the long-document fixture, not only one serialization call.
 4. **Accessibility and theme** — toolbar keyboard navigation, focus,
    forced-colors, dark/light, no independent Vditor skin or rounded language.
-5. **Final selection** — if accepted, make Vditor the only editor, remove Cherry
-   and CodeMirror production code, and connect real versioned drafts.
+5. **Final selection** — if accepted, keep Vditor as the only wired editor and
+   connect real versioned drafts. The owner explicitly asked to retain the Cherry
+   and CodeMirror source as fallback; do not delete them without a new decision.
 
 ## Commands
 

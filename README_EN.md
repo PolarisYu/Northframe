@@ -35,13 +35,14 @@ restrained motion.
 - Admin login/logout and a read-only capability page; article writes remain disabled
 - Isolated Vditor 4.0.1 IR Editor Lab with in-place rendering, self-hosted assets,
   IndexedDB recovery, a verified 96-section document, legacy round-trip fidelity,
-  and a CSP that blocks remote images
+  a CSP that blocks remote images, adaptive single/split layout, and a mobile
+  bottom toolbar
 - A tested build-time workaround for the Next.js 16 Windows RSC export path bug
 - Production exclusion of design-preview routes, navigation, and demo assets
 
 Current verification results:
 
-- 53 unit, integration, and security tests passing
+- 62 unit, integration, and security tests passing
 - Type checking and production builds passing
 - 19 static pages/endpoints in the review build and 13 in the production build
 - Public-artifact scans contain no private/draft canaries
@@ -72,9 +73,12 @@ in-place Markdown rendering, formulas/Mermaid, long-document and narrow-layout
 checks. Source fidelity and remote-image policy were added: the save path preserves
 hard line breaks and stops task-list spacing growth; all 20 legacy VanBlog
 articles converge with identical rendered text; admin CSP blocks arbitrary remote
-images. Real-device Chinese IME/keyboard, sustained typing performance, and final
-editor replacement are not yet accepted; `main` is untouched. See
-`docs/IR_EDITOR.md`.
+images. The editor now resolves its layout from UA, pointer type, viewport size and
+aspect ratio: wide desktops get IR + preview, phones/tablets get single-column IR
+with a fixed bottom toolbar; users can override auto/single/split. Cherry and
+CodeMirror stay in the repository as retained fallbacks but are not wired into the
+UI. Real-device Chinese IME/keyboard, sustained typing performance, and final
+editor acceptance are still open; `main` is untouched. See `docs/IR_EDITOR.md`.
 
 ## Principles
 

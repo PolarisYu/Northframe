@@ -7,8 +7,8 @@ near its context limit. Do not rely on old chat history; use this file, `AGENTS.
 ## Branch and repository
 
 - Git branch: `dev` (tracking `origin/dev`)
-- Latest pushed checkpoint: `79aae67 fix: only serialize live IR DOM in IR mode`
-  plus the documentation commit that follows it; run `git log -1 --oneline`.
+- Latest pushed checkpoint: adaptive single/split editor layout on `dev`;
+  run `git log -1 --oneline` for the exact hash.
 - `main` remains at the earlier accepted baseline and must **not** be merged until
   the owner explicitly confirms the milestone.
 - Remote: `https://git.polaristation.fun/Polaris_Yu/Northframe.git` (HTTPS; push
@@ -63,7 +63,7 @@ testing. This is an exception, not a change to the local-only default.
 - Admin scrypt auth, hashed sessions, CSRF, rate limiting, expiry/rotation,
   disabled-auth revocation, and public/admin hostname isolation
 - Real login/logout and two-tab session synchronization
-- 53 project tests pass; typecheck passes; public artifact isolation passes;
+- 62 project tests pass; typecheck passes; public artifact isolation passes;
   `npm audit --omit=dev` reports 0 known vulnerabilities
 - Existing VanBlog has never been modified by this project
 
@@ -76,6 +76,7 @@ Retained comparison/fallback code:
 
 - `vditor-workbench.tsx` / `vditor-workbench.css` — current prototype
 - `vditor-serialization.ts` — save/export serializer and normalization rules
+- `editor-layout.ts` / `editor-layout.test.mjs` — auto single/split resolver
 - `vditor-roundtrip.test.mjs`, `vditor-serialization.test.mjs` — fidelity tests
 - `scripts/check-vditor-fidelity.mjs` — read-only legacy-corpus report
 - `cherry-workbench.tsx` / `cherry-workbench.css` — accepted desktop reference,
@@ -83,9 +84,10 @@ Retained comparison/fallback code:
 - `codemirror-editor.tsx`, `editor-lab.*` — earlier CodeMirror reference
 - `synthetic-document.ts` and `recovery.ts` are shared by the prototypes
 
-Do not maintain multiple production editors. Cherry/CodeMirror are fallbacks until
-Vditor passes all acceptance gates, then remove the unused implementations and
-extract the shared workbench shell CSS into a neutral file.
+Do not wire multiple production editors. Cherry/CodeMirror remain as fallback
+source by explicit owner request; do not delete them without a new decision. If
+the editor is finalized, extract the shared workbench shell CSS into a neutral
+file.
 
 ## Vditor IR: verified facts
 
@@ -100,7 +102,15 @@ extract the shared workbench shell CSS into a neutral file.
 - Incomplete/source syntax markers remain part of Vditor's IR editing model
 - Workbench content width is fixed by removing duplicate CSS width/padding;
   Vditor itself centers content using `preview.maxWidth`
-- Editor occupies full remaining width when side panels are closed
+- Adaptive layout: wide desktop resolves to IR + preview (763/763 px), narrow or
+  touch devices resolve to single-column IR with a fixed bottom toolbar
+- Layout preference is `nf-editor-layout` in localStorage: `auto`, `single`, `split`
+- Preview updates after document changes via a debounced MutationObserver; the
+  preview pane shows heading, KaTeX and Mermaid in both themes
+- Desktop toolbar is sticky at the top; compact toolbar is fixed at the viewport
+  bottom with safe-area padding
+- Vditor's SV source column and WeChat preview switcher are hidden; the workbench
+  is IR-only
 - Dark mode follows Northframe tokens; Mermaid node fill/stroke are Northframe
   blue/light-blue, not Vditor defaults
 - Raw `<script>` generated zero script nodes and did not execute
@@ -112,8 +122,8 @@ extract the shared workbench shell CSS into a neutral file.
   emulation or a real device.
 - Admin production build: initial JS ~229 KB; lazy editor JS ~304 KB; editor CSS
   ~64 KB; formula/Mermaid runtime assets are self-hosted/lazy
-- 53 total tests pass, including serialization, round-trip, image-policy and
-  hostile-corpus tests
+- 62 total tests pass (35 in admin), including serialization, round-trip,
+  image-policy, hostile-corpus and layout-resolver tests
 
 Source fidelity is now explicitly verified:
 
@@ -165,8 +175,9 @@ testing is still required.
    devices and the long-document fixture, not only one serialization call.
 4. **Accessibility follow-through** — forced-colors and screen-reader behavior on
    real devices; Lighthouse accessibility is otherwise 1.00.
-5. **Final selection** — if accepted, make Vditor the only editor, remove Cherry and
-   CodeMirror production code, then connect real drafts.
+5. **Final selection** — keep Vditor as the only wired editor and connect real
+   drafts. Cherry/CodeMirror source stays retained unless the owner later asks to
+   delete it.
 
 Markdown corpus fidelity, remote-image policy and the editor security corpus are no
 longer open gates, but byte-level canonicalisation is documented rather than
@@ -234,6 +245,11 @@ different-hostname `NORTHFRAME_ADMIN_ORIGIN`.
 - On mobile the Vditor toolbar is `position: fixed` at the viewport bottom because
   the editor shell's `overflow: hidden` defeats Vditor's sticky toolbar. Keep the
   56px workbench bottom padding and safe-area inset in sync with it.
+- Desktop sticky toolbar requires `overflow: visible` on `.workbench-editor`.
+- Vditor's `setPreviewMode('both')` also shows the SV textarea; it stays hidden and
+  the preview is refreshed manually after IR changes.
+- Layout decisions come from `editor-layout.ts`; change rules there and extend the
+  unit tests rather than hard-coding another media query.
 - `npm run test:production-build` excludes design previews and overwrites `out`.
   Restore review build afterward using `NORTHFRAME_INCLUDE_DESIGN_PREVIEWS=true`.
 - Windows RSC export normalization must remain until the Next.js upstream fix is

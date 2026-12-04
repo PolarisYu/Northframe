@@ -80,6 +80,10 @@ Do not assume old-session processes are running or stop processes you did not st
 - Keep the admin CSP (`img-src`/`media-src` self/data/blob, frame/object-src none,
   inline styles only) and `safePreviewHtml()` element removal; production must send
   the same policy as an HTTP header, not only the meta tag.
+- Editor layout decisions belong in `editor-layout.ts`; extend its unit tests
+  instead of adding new ad-hoc media queries. Vditor's SV source textarea must stay
+  hidden because the workbench is IR-only, and desktop split refreshes the preview
+  manually after IR changes.
 
 ## Documentation and reporting
 

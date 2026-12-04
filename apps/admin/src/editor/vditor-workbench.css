@@ -285,37 +285,68 @@
   font-size: 1.05em;
 }
 
+/* Touch/narrow devices pin formatting controls to the bottom of the visual
+   viewport. The editor shell uses overflow: hidden, so Vditor's own sticky
+   toolbar cannot follow the page. */
+.vditor-workbench[data-editor-chrome='compact'] .vditor-toolbar {
+  position: fixed;
+  z-index: 70;
+  top: auto;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  padding: 0 8px env(safe-area-inset-bottom);
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  background: var(--surface);
+  overflow-x: auto;
+  flex-wrap: nowrap;
+}
+
+.vditor-workbench[data-editor-chrome='compact'] .vditor-toolbar__item {
+  flex: 0 0 auto;
+}
+
+/* Let the last lines and status bar scroll clear of the fixed toolbar. */
+.vditor-workbench[data-editor-chrome='compact'] {
+  padding-bottom: calc(56px + env(safe-area-inset-bottom));
+}
+
+/* Desktop keeps the toolbar at the top of the editor. The shell must allow
+   overflow for Vditor's sticky toolbar to follow the document. */
+.vditor-workbench[data-editor-chrome='desktop'] .workbench-editor {
+  overflow: visible;
+}
+
+.vditor-workbench[data-editor-chrome='desktop'] .vditor-toolbar {
+  position: sticky;
+  z-index: 30;
+  top: 0;
+}
+
+/* Vditor keeps an SV source textarea in the DOM and can re-show it when the
+   preview mode changes. Northframe is an IR editor, so it always stays hidden. */
+.vditor-workbench .vditor-sv {
+  display: none !important;
+}
+
+/* Vditor centers content with inline padding computed for the full width. In a
+   split pane that padding collapses the IR column to zero width, so use a normal
+   pane gutter instead. */
+.vditor-workbench[data-editor-layout='split'] .vditor-ir > pre.vditor-reset {
+  /* x-axis room for Vditor's floating heading markers (margin-left: -29px). */
+  padding: var(--space-6) var(--space-6) var(--space-5) !important;
+}
+
+/* Vditor's WeChat preview device switcher is unrelated to Northframe prose. */
+.vditor-workbench .vditor-preview__action {
+  display: none !important;
+}
+
 @media (max-width: 760px) {
-  /* Keep formatting controls reachable while the document scrolls. The editor
-     parent uses overflow: hidden, so Vditor's own sticky toolbar cannot follow
-     the page; pin it to the bottom of the visual viewport instead. */
-  .vditor-workbench .vditor-toolbar {
-    position: fixed;
-    z-index: 70;
-    top: auto;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    padding: 0 8px env(safe-area-inset-bottom);
-    border-top: 1px solid var(--line);
-    border-bottom: 0;
-    background: var(--surface);
-    overflow-x: auto;
-    flex-wrap: nowrap;
-  }
-
-  .vditor-workbench .vditor-toolbar__item {
-    flex: 0 0 auto;
-  }
-
   .vditor-workbench .vditor-reset {
     font-size: 16px;
-  }
-
-  /* Let the last lines and status bar scroll clear of the fixed toolbar. */
-  .cherry-workbench {
-    padding-bottom: calc(56px + env(safe-area-inset-bottom));
   }
 
   html {

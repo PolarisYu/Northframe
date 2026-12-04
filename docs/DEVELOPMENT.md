@@ -246,11 +246,13 @@ TS 包在 Node ESM 下并不适合未经打包的直接生产运行。
 后台 Vite 应用当前提供管理员登录、注销、只读状态页和隔离 Editor Lab。
 实验区当前使用 Vditor 4.0.1 IR，支持合法 Markdown 原位渲染、自托管公式/Mermaid
 资源、IndexedDB 本地恢复和 96 节合成长文测试；它通过 React.lazy 按需加载，不连接
-真实文章或发布接口。保存与导出必须经过 `vditor-serialization.ts`：`getValue()`
-会丢失硬换行并放大任务列表空格。旧文章语料校验脚本为
-`scripts/check-vditor-fidelity.mjs`，管理页通过 `img-src 'self' data: blob:` CSP
-阻止 IR 加载任意远程图片。Cherry 与 CodeMirror 实现仅保留为对照/回退，不参与当前
-导出。详细状态与验收门槛见 `docs/IR_EDITOR.md`。
+真实文章或发布接口。`editor-layout.ts` 会根据 UA、指针类型、窗口尺寸与长宽比选择
+单栏或 IR+预览双栏，可在界面切换自动/单栏/双栏；手机工具栏固定到底部。保存与导出
+必须经过 `vditor-serialization.ts`：`getValue()` 会丢失硬换行并放大任务列表空格。
+旧文章语料校验脚本为 `scripts/check-vditor-fidelity.mjs`，管理页通过
+`img-src 'self' data: blob:` CSP 阻止 IR 加载任意远程图片。Cherry 与 CodeMirror
+实现按当前决定保留为回退源码，但未接入界面。详细状态与验收门槛见
+`docs/IR_EDITOR.md`。
 
 ---
 
@@ -327,7 +329,7 @@ npm run test:production-build
 
 当前基线：
 
-- 53 个测试通过
+- 62 个测试通过
 - 类型检查通过
 - 评审构建 19 个静态页面/端点
 - 正式构建 13 个静态页面/端点
