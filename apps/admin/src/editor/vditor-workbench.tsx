@@ -12,6 +12,13 @@ import {
   serializeVditorIr,
   type LuteLike,
 } from './vditor-serialization'
+import {
+  readLayoutEnvironment,
+  resolveEditorLayout,
+  type EditorChrome,
+  type LayoutPreference,
+  type ResolvedLayout,
+} from './editor-layout'
 
 const IR_STARTER = `# Northframe IR Workbench
 
@@ -89,6 +96,11 @@ function readStoredTheme(): Theme | null {
   return stored === 'light' || stored === 'dark' ? stored : null
 }
 
+function readStoredLayout(): LayoutPreference {
+  const stored = localStorage.getItem('nf-editor-layout')
+  return stored === 'single' || stored === 'split' ? stored : 'auto'
+}
+
 function readImage(file: File) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
@@ -104,6 +116,8 @@ export function VditorWorkbench() {
   const initialValueRef = useRef(IR_STARTER)
   const latestMarkdownRef = useRef(IR_STARTER)
   const dirtyRef = useRef(false)
+  const previewTimerRef = useRef<number | null>(null)
+  const observerRef = useRef<MutationObserver | null>(null)
   const [ready, setReady] = useState(false)
   const [markdown, setMarkdown] = useState(IR_STARTER)
   const [saveKind, setSaveKind] = useState<SaveKind>('loading')
@@ -111,6 +125,11 @@ export function VditorWorkbench() {
   const [notice, setNotice] = useState('Initializing Vditor IR and local recovery…')
   const [panel, setPanel] = useState<Panel>(null)
   const [theme, setTheme] = useState<Theme>(() => readStoredTheme() ?? 'system')
+  const [initialDecision] = useState(() => resolveEditorLayout(readLayoutEnvironment(readStoredLayout())))
+  const [layoutPreference, setLayoutPreference] = useState<LayoutPreference>(() => readStoredLayout())
+  const [layout, setLayout] = useState<ResolvedLayout>(initialDecision.layout)
+  const [chrome, setChrome] = useState<EditorChrome>(initialDecision.chrome)
+  const layoutRef = useRef<ResolvedLayout>(initialDecision.layout)
 
   useEffect(() => {
     let active = true
@@ -148,11 +167,14 @@ export function VditorWorkbench() {
           'list', 'ordered-list', 'check', 'quote', '|',
           'code', 'inline-code', 'link', 'upload', 'table', '|',
           'undo', 'redo', '|',
-          'edit-mode', 'both', 'preview', 'fullscreen',
+          'preview', 'fullscreen',
         ],
         preview: {
           delay: 250,
           maxWidth: 760,
+          // Start hidden; `after` switches to split when the resolved layout
+          // calls for it. Keeping the initial option at "editor" avoids
+          // setPreviewMode() returning early without showing the pane.
           mode: 'editor',
           theme: { current: appliedTheme, path: '/vendor/vditor/dist/css/content-theme' },
           hljs: { enable: true, lineNumber: true, style: 'github-dark' },
@@ -192,6 +214,8 @@ export function VditorWorkbench() {
           if (!active) return
           vditorRef.current = vditor
           dirtyRef.current = false
+          vditor.setPreviewMode(layoutRef.current === 'split' ? 'both' : 'editor')
+          if (layoutRef.current === 'split') vditor.renderPreview()
           if (import.meta.env.DEV) {
             const debugWindow = window as Window & {
               __nfVditor?: Vditor
@@ -199,6 +223,17 @@ export function VditorWorkbench() {
             }
             debugWindow.__nfVditor = vditor
             debugWindow.__nfSerialize = serialiseEditor
+          }
+          const irElement = (vditor as unknown as {
+            vditor?: { ir?: { element?: HTMLPreElement } }
+          }).vditor?.ir?.element
+          if (irElement) {
+            observerRef.current = new MutationObserver(() => schedulePreview())
+            observerRef.current.observe(irElement, {
+              subtree: true,
+              childList: true,
+              characterData: true,
+            })
           }
           setMarkdown(normaliseVditorMarkdown(initialValue))
           improveEditorAccessibility()
@@ -214,6 +249,7 @@ export function VditorWorkbench() {
           const normalised = normaliseVditorMarkdown(value)
           latestMarkdownRef.current = normalised
           setMarkdown(normalised)
+          schedulePreview()
         },
       })
     }).catch(() => {
@@ -225,6 +261,9 @@ export function VditorWorkbench() {
 
     return () => {
       active = false
+      observerRef.current?.disconnect()
+      observerRef.current = null
+      if (previewTimerRef.current) window.clearTimeout(previewTimerRef.current)
       if (vditorRef.current && dirtyRef.current) {
         void saveRecovery(serialiseEditor()).catch(() => undefined)
       }
@@ -232,6 +271,26 @@ export function VditorWorkbench() {
       vditorRef.current = null
     }
   }, [])
+
+  useEffect(() => {
+    function applyLayout() {
+      const decision = resolveEditorLayout(readLayoutEnvironment(layoutPreference))
+      setChrome(decision.chrome)
+      if (decision.layout === layoutRef.current) return
+      layoutRef.current = decision.layout
+      setLayout(decision.layout)
+      vditorRef.current?.setPreviewMode(decision.layout === 'split' ? 'both' : 'editor')
+      if (decision.layout === 'split') vditorRef.current?.renderPreview()
+    }
+
+    applyLayout()
+    window.addEventListener('resize', applyLayout)
+    window.addEventListener('orientationchange', applyLayout)
+    return () => {
+      window.removeEventListener('resize', applyLayout)
+      window.removeEventListener('orientationchange', applyLayout)
+    }
+  }, [layoutPreference])
 
   useEffect(() => {
     if (!ready) return
@@ -256,6 +315,15 @@ export function VditorWorkbench() {
       window.clearTimeout(timer)
     }
   }, [ready, markdown])
+
+  function schedulePreview() {
+    if (layoutRef.current !== 'split') return
+    if (previewTimerRef.current) window.clearTimeout(previewTimerRef.current)
+    previewTimerRef.current = window.setTimeout(() => {
+      previewTimerRef.current = null
+      vditorRef.current?.renderPreview()
+    }, 300)
+  }
 
   function serialiseEditor() {
     const internals = vditorRef.current as unknown as {
@@ -285,6 +353,7 @@ export function VditorWorkbench() {
     dirtyRef.current = false
     setMarkdown(IR_STARTER)
     vditorRef.current?.setValue(IR_STARTER)
+    if (layoutRef.current === 'split') vditorRef.current?.renderPreview()
     setNotice('Restored the synthetic starter document. No real article was loaded.')
   }
 
@@ -293,6 +362,7 @@ export function VditorWorkbench() {
     latestMarkdownRef.current = content
     setMarkdown(content)
     vditorRef.current?.setValue(content)
+    if (layoutRef.current === 'split') vditorRef.current?.renderPreview()
     setNotice('Generated a synthetic 96-section IR document. No real content was used.')
   }
 
@@ -311,6 +381,26 @@ export function VditorWorkbench() {
     setNotice('Exported the local Markdown source. No server request was made.')
   }
 
+  function cycleLayout() {
+    const next: LayoutPreference =
+      layoutPreference === 'auto' ? 'single' : layoutPreference === 'single' ? 'split' : 'auto'
+    localStorage.setItem('nf-editor-layout', next)
+    setLayoutPreference(next)
+
+    const decision = resolveEditorLayout(readLayoutEnvironment(next))
+    layoutRef.current = decision.layout
+    setLayout(decision.layout)
+    setChrome(decision.chrome)
+    vditorRef.current?.setPreviewMode(decision.layout === 'split' ? 'both' : 'editor')
+    if (decision.layout === 'split') vditorRef.current?.renderPreview()
+
+    if (next === 'split' && decision.mobile) {
+      setNotice('已选择双栏，但此设备保持单栏以保证可读性。')
+    } else {
+      setNotice(`布局已切换：${decision.layout === 'split' ? '双栏（IR + 预览）' : '单栏（即时渲染）'}。`)
+    }
+  }
+
   function cycleTheme() {
     const next: Theme = theme === 'system' ? 'dark' : theme === 'dark' ? 'light' : 'system'
     setTheme(next)
@@ -323,11 +413,17 @@ export function VditorWorkbench() {
       document.documentElement.dataset.theme = next
     }
     vditorRef.current?.setTheme(applied === 'dark' ? 'dark' : 'classic', applied)
+    if (layoutRef.current === 'split') vditorRef.current?.renderPreview()
     setNotice(`Theme changed to ${next === 'system' ? 'system preference' : applied}.`)
   }
 
   return (
-    <section className="cherry-workbench vditor-workbench" aria-label="Vditor instant-rendering workbench">
+    <section
+      className="cherry-workbench vditor-workbench"
+      data-editor-chrome={chrome}
+      data-editor-layout={layout}
+      aria-label="Vditor instant-rendering workbench"
+    >
       <div className="workbench-bar">
         <div className="workbench-document">
           <span className="workbench-kicker">EDITOR WORKBENCH / INSTANT RENDERING LAB</span>
@@ -340,6 +436,9 @@ export function VditorWorkbench() {
           <button type="button" onClick={resetStarter} disabled={!ready}>重置样例</button>
           <button type="button" onClick={exportMarkdown} disabled={!ready}>导出 MD</button>
           <button type="button" onClick={cycleTheme}>主题：{theme === 'system' ? '系统' : theme === 'dark' ? '深色' : '浅色'}</button>
+          <button type="button" onClick={cycleLayout} aria-label={`编辑器布局：${layoutPreference === 'auto' ? '自动' : layoutPreference === 'single' ? '单栏' : '双栏'}`}>
+            布局：{layoutPreference === 'auto' ? '自动' : layoutPreference === 'single' ? '单栏' : '双栏'}
+          </button>
         </div>
       </div>
 
