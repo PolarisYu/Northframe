@@ -77,8 +77,9 @@ Do not assume old-session processes are running or stop processes you did not st
 - Never save/export Vditor IR with `getValue()` alone: Lute drops `<br>` hard breaks
   and grows task-list spacing. Use `serializeVditorIr()` and rerun
   `npm run check:editor-fidelity -- --dir "I:\Backup\Vanblog"` after serializer changes.
-- Keep the admin `img-src 'self' data: blob:` policy; production must send it as an
-  HTTP header, not only the meta tag.
+- Keep the admin CSP (`img-src`/`media-src` self/data/blob, frame/object-src none,
+  inline styles only) and `safePreviewHtml()` element removal; production must send
+  the same policy as an HTTP header, not only the meta tag.
 
 ## Documentation and reporting
 

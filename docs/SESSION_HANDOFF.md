@@ -34,7 +34,7 @@ near its context limit. Do not rely on old chat history; use this file, `AGENTS.
 - Admin scrypt auth, hashed sessions, CSRF, rate limiting, expiry/rotation,
   disabled-auth revocation, and public/admin hostname isolation
 - Real login/logout and two-tab session synchronization
-- 49 project tests pass; typecheck passes; public artifact isolation passes;
+- 53 project tests pass; typecheck passes; public artifact isolation passes;
   `npm audit --omit=dev` reports 0 known vulnerabilities
 - Existing VanBlog has never been modified by this project
 
@@ -81,7 +81,8 @@ extract the shared workbench shell CSS into a neutral file.
   hidden side panels, no horizontal page overflow
 - Admin production build: initial JS ~229 KB; lazy editor JS ~304 KB; editor CSS
   ~64 KB; formula/Mermaid runtime assets are self-hosted/lazy
-- 49 total tests pass, including serialization, round-trip and image-policy tests
+- 53 total tests pass, including serialization, round-trip, image-policy and
+  hostile-corpus tests
 
 Source fidelity is now explicitly verified:
 
@@ -100,9 +101,14 @@ Source fidelity is now explicitly verified:
 
 Remote images:
 
-- Admin document CSP is `img-src 'self' data: blob:`
+- Admin CSP restricts `img-src`, `media-src`, `frame-src`, `child-src`,
+  `object-src`, `base-uri`, `form-action` and remote stylesheets
 - A remote `https://tracker.invalid/pixel.png` was blocked with a CSP violation and
   `naturalWidth === 0`, while the Markdown source stayed intact
+- `safePreviewHtml()` removes iframe/object/embed/link/meta/video/audio/SVG,
+  `srcdoc`, `srcset`, `poster`, `action`, `background` and unsafe `href`
+- Hostile corpus browser run: no script execution, no event attributes, remote
+  loads blocked, preview pane contained none of the blocked elements
 - Production admin must send the same policy as an HTTP header
 
 Performance:
@@ -120,31 +126,28 @@ testing is still required.
    candidates, selection, undo, autocorrect and long sessions.
 2. **Mobile keyboard** — visualViewport, toolbar placement, safe area, focus and
    orientation. The 390px iframe test is layout smoke only.
-3. **Security corpus** — hostile HTML, event attributes, unsafe URLs, Mermaid
-   settings and formulas in IR and preview, with no execution.
-4. **Typing performance** — sustained input, memory, undo and autosave on real
+3. **Typing performance** — sustained input, memory, undo and autosave on real
    devices and the long-document fixture, not only one serialization call.
-5. **Accessibility and theme** — toolbar keyboard navigation, focus, forced-colors,
+4. **Accessibility and theme** — toolbar keyboard navigation, focus, forced-colors,
    dark/light, no independent Vditor skin or rounded visual language.
-6. **Final selection** — if accepted, make Vditor the only editor, remove Cherry and
+5. **Final selection** — if accepted, make Vditor the only editor, remove Cherry and
    CodeMirror production code, then connect real drafts.
 
-Markdown corpus fidelity and the remote-image policy are no longer open gates, but
-byte-level canonicalisation is documented rather than eliminated.
+Markdown corpus fidelity, remote-image policy and the editor security corpus are no
+longer open gates, but byte-level canonicalisation is documented rather than
+eliminated, and production HTTP CSP/XSS testing is still release work.
 
 ## Immediate next work order
 
 1. Run `git status --short --branch`, `npm run typecheck`, `npm test`.
 2. Run `npm run check:editor-fidelity -- --dir "I:\Backup\Vanblog"` after any
    serialization change; it must stay at 20/20 convergent and 20/20 text-unchanged.
-3. Add a hostile security corpus for IR/preview (event attributes, javascript:
-   URLs, Mermaid directives) and assert no execution; keep CSP in place.
-4. Run real-device Chinese IME/mobile keyboard tests; do not infer from iframe.
-5. Measure sustained typing latency, undo and autosave on desktop and device.
-6. Connect the accepted editor to real versioned draft APIs (next implementation
+3. Run real-device Chinese IME/mobile keyboard tests; do not infer from iframe.
+4. Measure sustained typing latency, undo and autosave on desktop and device.
+5. Connect the accepted editor to real versioned draft APIs (next implementation
    milestone): separate `content/drafts/`, atomic writes, path/symlink guards,
    SHA-256 revision/ETag, `If-Match`, 409 conflicts, admin-only no-store APIs.
-7. Only after editor acceptance: remove unused editor variants, extract shared shell
+6. Only after editor acceptance: remove unused editor variants, extract shared shell
    CSS, update docs/tests, and consider merging `dev` to `main` only with owner approval.
 
 ## Development commands

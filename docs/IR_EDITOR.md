@@ -95,20 +95,32 @@ The synthetic fixture in `vditor-roundtrip.test.mjs` covers frontmatter,
 Markdown examples, raw HTML, footnotes, hard breaks and unsafe-looking text. It
 asserts semantic retention and idempotence.
 
-## Remote media policy
+## Remote media and preview security policy
 
-The admin document has `img-src 'self' data: blob:` via `<meta
-http-equiv="Content-Security-Policy">`. Browser verification with a remote
-`https://tracker.invalid/pixel.png` image produced:
+The admin document CSP restricts loads from article source:
 
-- CSP violation in the console
-- `naturalWidth === 0`; the image was not loaded
-- source still preserved for save (the policy blocks loading, not the Markdown)
+```text
+img-src 'self' data: blob:; media-src 'self' data: blob:;
+frame-src 'none'; child-src 'none'; object-src 'none';
+base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'
+```
 
-The preview transform additionally blanks remote `<img src>` values. Legacy
-remote images will show as broken in the editor until migration copies them into
-local media. Production admin deployment must send the same `img-src` policy in
-an HTTP header, not rely on the meta tag alone.
+Browser verification with remote images, iframes, media and CSS produced CSP
+violation messages and no execution: `naturalWidth === 0` for the remote image,
+framing/plugin/media loads blocked, remote stylesheet blocked. The Markdown source
+is preserved; the policy blocks loading, not editing.
+
+Lute's sanitizer removes event handlers and `javascript:` attributes but still
+keeps elements such as `<iframe src>`, `<embed src>`, remote `<video>/<audio>` and
+`<link rel=stylesheet>`. `safePreviewHtml()` therefore removes frame/plugin/media/
+link/meta/base/form elements and inline SVG from preview HTML, strips `srcdoc`,
+`srcset`, `poster`, `action`, `background`, blanks remote image sources and unsafe
+`href` values. The IR DOM keeps raw HTML as escaped source markers; any inert
+element it renders is blocked by CSP.
+
+Legacy remote images will show as broken in the editor until migration copies them
+into local media. Production admin deployment must send the same policy in an HTTP
+header, not rely on the meta tag alone.
 
 ## Performance measured in the browser
 
@@ -122,6 +134,23 @@ This is a large-document upper bound. Typical articles are much shorter. The
 autosave path serializes once per debounce, so a long document can block briefly
 after typing pauses. Real typing latency and memory still need measurement on
 devices; do not claim this gate passed.
+
+## Security corpus
+
+`vditor-hostile-corpus.test.mjs` covers raw `<script>`, `onerror`/`onload`/
+`ontoggle`, `javascript:` links, iframe/srcdoc, object/embed, remote media,
+remote stylesheet, meta refresh, SVG and HTML-in-MathML.
+
+- IR DOM contains no real script nodes or event-handler attributes; raw HTML stays
+  escaped source text
+- Sanitized preview plus `safePreviewHtml()` contains no script, iframe, object,
+  embed, link, meta, video, audio or inline SVG
+- Remote image `src`/`srcset`, `srcdoc`, `action`, `background` and unsafe `href`
+  are removed or neutralised
+- Browser run of the corpus: `window.__pwned` stayed undefined, dangerous loads
+  were blocked by CSP, and the preview pane contained none of the blocked elements
+
+Full production browser XSS testing and the HTTP response CSP remain release work.
 
 ## Browser verification completed
 
@@ -137,7 +166,7 @@ devices; do not claim this gate passed.
 - Production admin build: ~229 KB initial JS, ~304 KB lazy editor JS, ~64 KB
   editor CSS; formula/Mermaid assets remain self-hosted/lazily loaded
 - `npm audit --omit=dev`: 0 known vulnerabilities
-- 49 total project tests pass
+- 53 total project tests pass
 
 An automated contenteditable fill/key sequence cannot faithfully exercise
 Vditor's keyboard pipeline. It is not treated as proof of cursor-level IR behavior
@@ -149,13 +178,11 @@ or Chinese IME support.
    candidates, selection, undo, autocorrect and long sessions.
 2. **Mobile keyboard** — visual viewport, toolbar placement, safe areas, focus and
    orientation. The 390px iframe test is layout smoke only.
-3. **Security corpus** — hostile HTML, event attributes, unsafe URLs, Mermaid
-   settings and formulas in both IR and preview, with no script execution.
-4. **Typing performance and memory** — sustained input, undo and autosave on real
+3. **Typing performance and memory** — sustained input, undo and autosave on real
    devices and the long-document fixture, not only one serialization call.
-5. **Accessibility and theme** — toolbar keyboard navigation, focus,
+4. **Accessibility and theme** — toolbar keyboard navigation, focus,
    forced-colors, dark/light, no independent Vditor skin or rounded language.
-6. **Final selection** — if accepted, make Vditor the only editor, remove Cherry
+5. **Final selection** — if accepted, make Vditor the only editor, remove Cherry
    and CodeMirror production code, and connect real versioned drafts.
 
 ## Commands
