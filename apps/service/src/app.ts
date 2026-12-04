@@ -6,7 +6,7 @@ import fastifyCookie from '@fastify/cookie'
 import fastifyMultipart from '@fastify/multipart'
 import fastifyStatic from '@fastify/static'
 import { loadPublicPosts, slugSchema } from '@northframe/content'
-import { loadConfig } from './config'
+import { loadConfig, type AppConfig } from './config'
 import { AuthService } from './auth'
 import { openDatabase } from './database'
 import { processImage, storeProcessedImage, MAX_UPLOAD_BYTES, MediaError } from './media'
@@ -16,6 +16,13 @@ import { installSecurityHooks, isPublicClientRequest, staticContentSecurityPolic
 function hostPattern(origin: string) {
   const hostname = new URL(origin).hostname.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   return new RegExp(`^${hostname}(?::\\d{1,5})?$`, 'i')
+}
+
+function publicHostPattern(config: AppConfig) {
+  const hosts = [new URL(config.publicOrigin).hostname]
+  if (!config.production) hosts.push('localhost', '127.0.0.1', '::1')
+  const escaped = hosts.map((host) => host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  return new RegExp(`^(?:${escaped.join('|')})(?::\\d{1,5})?$`, 'i')
 }
 
 function applyStaticHeaders(
@@ -228,10 +235,16 @@ export async function buildApp(
       redirect: true,
       wildcard: true,
       preCompressed: true,
+      constraints: { host: publicHostPattern(config) },
       setHeaders(reply, filePath) {
         applyStaticHeaders(reply, filePath, config.webOutputRoot, '_next/static/')
       },
     })
+  }
+
+  if (config.serveAdminStatic && config.adminOrigin
+    && !existsSync(path.join(config.adminOutputRoot, 'index.html'))) {
+    app.log.warn('Admin static hosting is enabled but the admin build index is missing')
   }
 
   if (config.serveAdminStatic && config.adminOrigin && existsSync(path.join(config.adminOutputRoot, 'index.html'))) {

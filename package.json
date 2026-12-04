@@ -17,7 +17,8 @@
     "test": "node --test scripts/test/*.test.mjs && npm test --workspaces --if-present",
     "check:editor-fidelity": "node scripts/check-vditor-fidelity.mjs",
     "test:artifacts": "node scripts/check-public-build.mjs",
-    "test:production-build": "npm run build && npm run test:artifacts && node scripts/check-production-design-exclusion.mjs"
+    "test:production-build": "npm run build && npm run test:artifacts && node scripts/check-production-design-exclusion.mjs",
+    "verify:alpha": "npm run typecheck && npm test && npm run test:production-build && npm audit --omit=dev"
   },
   "devDependencies": {
     "concurrently": "10.1.0"

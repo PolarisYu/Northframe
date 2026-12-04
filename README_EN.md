@@ -182,6 +182,7 @@ browser sourcemaps.
 - `docs/IR_EDITOR.md` — Typora-style IR prototype, verification, and acceptance gates
 - `docs/MEDIA.md` — upload contract, WebP pipeline, storage, and serving
 - `docs/DEPLOYMENT.md` — production topology, Caddy, systemd, verification, rollback
+- `docs/ALPHA_RELEASE.md` — first Alpha scope, release gate, and staging checklist
 - `docs/DEVELOPMENT.md` — full technical stack, architecture, feature status,
   commands, and session-handoff guide
 - `docs/AUTHENTICATION.md` — administrator setup, sessions, CSRF, and auth boundaries

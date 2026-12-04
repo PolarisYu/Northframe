@@ -64,6 +64,9 @@ was never enabled. Any future real-device session needs a new explicit approval.
 - Real-build check passed: public and admin titles differ, admin JS is Brotli
   61.5 KB with immutable caching, and the same admin asset on the public host is 404
 - Admin static assets are precompressed by the admin build as well
+- Public static routes are constrained to the public hostname (plus localhost in
+  dev), so an admin host without a build fails closed instead of showing the site
+- Release gate: `npm run verify:alpha`; checklist is `docs/ALPHA_RELEASE.md`
 
 ## Performance snapshot (local, 2026-12-05)
 
@@ -310,6 +313,8 @@ different-hostname `NORTHFRAME_ADMIN_ORIGIN`.
 - `docs/DEVELOPMENT.md` — full technical stack/architecture/handoff
 - `docs/IR_EDITOR.md` — Vditor IR prototype and acceptance gates
 - `docs/MEDIA.md` — upload contract, WebP pipeline, storage and serving
+- `docs/DEPLOYMENT.md` — production topology, Caddy, systemd, verification, rollback
+- `docs/ALPHA_RELEASE.md` — first Alpha scope, gate, and staging checklist
 - `docs/DEPLOYMENT.md` — production topology, Caddy, systemd, verification, rollback
 - `docs/DESIGN_SYSTEM.md` — unified UI rules and editor adapter constraints
 - `docs/AUTHENTICATION.md` — admin auth model

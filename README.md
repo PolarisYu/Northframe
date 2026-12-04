@@ -152,6 +152,7 @@ npm run test:production-build
 - `docs/IR_EDITOR.md`：Typora 式 IR 编辑器原型、验证结果与验收门槛
 - `docs/MEDIA.md`：媒体上传、WebP 压缩、存储与静态服务
 - `docs/DEPLOYMENT.md`：生产部署、Caddy、systemd、验证与回滚
+- `docs/ALPHA_RELEASE.md`：首个 Alpha 的范围、发布门禁与 staging 清单
 - `docs/DEVELOPMENT.md`：完整技术栈、架构、功能状态、命令与接手手册
 - `docs/AUTHENTICATION.md`：管理员初始化、Session、CSRF 与认证边界
 - `SECURITY.md`：安全边界与 alpha 安全验收要求
