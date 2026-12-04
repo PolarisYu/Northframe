@@ -168,6 +168,10 @@ remote stylesheet, meta refresh, SVG and HTML-in-MathML.
   are removed or neutralised
 - Browser run of the corpus: `window.__pwned` stayed undefined, dangerous loads
   were blocked by CSP, and the preview pane contained none of the blocked elements
+- Raw HTML previews use the prose surface, not the code/math/mermaid box. An
+  inert `<script>` block therefore renders nothing and leaves no empty box. The
+  starter document shows a visible safe `<div>` note next to the inert script;
+  "重置样例" restores it.
 
 Full production browser XSS testing and the HTTP response CSP remain release work.
 

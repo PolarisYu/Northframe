@@ -46,6 +46,8 @@ graph LR
 
 ## 安全样例
 
+<div class="nf-safe-sample">原始 HTML 会正常显示；下面的脚本不会执行，也不会留下空框。</div>
+
 <script>window.__vditorInjected = true</script>
 `
 
@@ -275,6 +277,15 @@ export function VditorWorkbench() {
     return eol === '\n' ? content : content.replace(/\n/g, eol)
   }
 
+  function resetStarter() {
+    initialValueRef.current = IR_STARTER
+    latestMarkdownRef.current = IR_STARTER
+    dirtyRef.current = false
+    setMarkdown(IR_STARTER)
+    vditorRef.current?.setValue(IR_STARTER)
+    setNotice('Restored the synthetic starter document. No real article was loaded.')
+  }
+
   function generateDocument() {
     const content = generateSyntheticLongDocument()
     latestMarkdownRef.current = content
@@ -324,6 +335,7 @@ export function VditorWorkbench() {
           <button type="button" onClick={() => setPanel(panel === 'documents' ? null : 'documents')} aria-pressed={panel === 'documents'}>文档</button>
           <button type="button" onClick={() => setPanel(panel === 'info' ? null : 'info')} aria-pressed={panel === 'info'}>信息</button>
           <button type="button" onClick={generateDocument} disabled={!ready}>生成长文</button>
+          <button type="button" onClick={resetStarter} disabled={!ready}>重置样例</button>
           <button type="button" onClick={exportMarkdown} disabled={!ready}>导出 MD</button>
           <button type="button" onClick={cycleTheme}>主题：{theme === 'system' ? '系统' : theme === 'dark' ? '深色' : '浅色'}</button>
         </div>
