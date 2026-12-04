@@ -57,9 +57,9 @@ viewport width and aspect ratio, plus an explicit preference stored in
 `localStorage` (`nf-editor-layout`):
 
 - `auto` (default): narrow/touch/portrait devices use single-column IR; a wide
-  landscape desktop uses IR + rendered preview in two columns
+  landscape desktop uses raw Markdown source + rendered preview in two columns
 - `single`: always single-column IR
-- `split`: dual-column on desktop; phones still stay single-column for readability
+- `split`: source + preview on desktop; phones still stay single-column IR
 
 The layout button in the workbench cycles `自动 → 单栏 → 双栏`. The resolver is
 unit-tested for phones, phone landscape, portrait/landscape tablets, small desktop
@@ -75,11 +75,16 @@ as a scrollable bottom sheet directly above the toolbar. Without this they were
 clipped inside the toolbar's 48px scroll box and required scrolling the toolbar
 itself to reach the options.
 
-Vditor's built-in `both` mode shows an SV source column as well as preview. The
-workbench is IR-only, so the SV textarea is always hidden, `edit-mode`/`both`
-toolbar buttons are removed, and split mode is IR + preview. The preview is
-refreshed from a debounced MutationObserver plus the input callback, because
-Vditor does not auto-render the preview while forced into IR split.
+Desktop split uses Vditor's SV source column plus the rendered preview. The SV
+textarea is shown only in split mode; single-column mode keeps IR and hides SV.
+Switching layouts reinitializes Vditor with the current Markdown, preserving
+unsaved content. The `edit-mode`/`both` toolbar buttons stay removed because the
+layout control owns mode selection.
+
+Preview typography shares the Northframe prose rules with IR: headings, body,
+links, inline code, code blocks, tables, math and Mermaid use the same font,
+scale, colors and spacing. Preview HTML is refreshed from the input callback and
+a debounced render; Vditor's WeChat device switcher remains hidden.
 
 ### Mobile caret visibility
 
@@ -142,8 +147,9 @@ Verified defects and mitigations:
 6. **Frontmatter without a blank line after the closing `---` gained one.**
 7. **Untouched documents are never re-serialized.** Save/export returns the exact
    original bytes until the user makes a real edit (`dirtyRef`).
-8. **Serialization is IR-only.** If the toolbar switches to WYSIWYG/SV, save falls
-   back to Vditor's public `getValue()` rather than reading a stale hidden IR DOM.
+8. **Serialization follows the live mode.** Single-column IR reads the IR DOM
+   through `serializeVditorIr()`; desktop source mode reads the SV textarea through
+   Vditor's public `getValue()`. Never read a hidden/stale pane.
 
 Remaining byte-level canonicalization (semantics preserved, reported by the
 fidelity script): blank-line placement, table padding, list indentation, trailing
@@ -252,8 +258,10 @@ Forced-colors rules exist but still need real-device/assistive-technology checks
 - Mermaid uses Northframe blue/light-blue nodes, not Vditor defaults
 - Dark theme uses Northframe tokens
 - Raw `<script>` creates no script nodes and does not execute
-- Desktop auto layout renders 763 px IR + 763 px preview on the 1525 px workbench;
-  preview shows the heading, KaTeX and Mermaid, and updates after document changes
+- Desktop auto layout renders 763 px Markdown source + 763 px preview on the
+  1525 px workbench; preview shows the heading, KaTeX and Mermaid and updates from
+  the source textarea. Switching to single-column restores IR, and back to split
+  reinitializes SV without losing the current Markdown.
 - Layout button cycles auto → single (full-width 1525 px) → split; preference is
   persisted in `localStorage`
 - Compact chrome simulation: toolbar `position: fixed`, bottom gap 0, section

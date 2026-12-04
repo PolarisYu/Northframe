@@ -1,4 +1,5 @@
-import { existsSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import Fastify, { LogController, type FastifyError, type FastifyReply, type FastifyRequest } from 'fastify'
@@ -30,6 +31,8 @@ function applyStaticHeaders(
   filePath: string,
   root: string,
   immutablePrefix: string,
+  extraScriptHashes: string[] = [],
+  noStoreHtml = false,
 ) {
   const relative = path.relative(root, filePath)
     .split(path.sep).join('/')
@@ -37,11 +40,11 @@ function applyStaticHeaders(
   if (relative.startsWith(immutablePrefix)) {
     reply.header('cache-control', 'public, max-age=31536000, immutable')
   } else if (relative.endsWith('.html')) {
-    reply.header('cache-control', 'public, max-age=0, must-revalidate')
+    reply.header('cache-control', noStoreHtml ? 'no-store' : 'public, max-age=0, must-revalidate')
   } else {
     reply.header('cache-control', 'public, max-age=3600')
   }
-  const contentSecurityPolicy = staticContentSecurityPolicy(filePath)
+  const contentSecurityPolicy = staticContentSecurityPolicy(filePath, extraScriptHashes)
   if (contentSecurityPolicy) reply.header('content-security-policy', contentSecurityPolicy)
 }
 
@@ -248,6 +251,14 @@ export async function buildApp(
   }
 
   if (config.serveAdminStatic && config.adminOrigin && existsSync(path.join(config.adminOutputRoot, 'index.html'))) {
+    // Vditor injects its icon sprite as an inline script; allow exactly that
+    // pinned build by content hash instead of enabling unsafe-inline.
+    const iconScript = path.join(
+      config.adminOutputRoot, 'vendor', 'vditor', 'dist', 'js', 'icons', 'ant.js',
+    )
+    const adminInlineHashes = existsSync(iconScript)
+      ? [createHash('sha256').update(readFileSync(iconScript)).digest('base64')]
+      : []
     await app.register(fastifyStatic, {
       root: config.adminOutputRoot,
       prefix: '/',
@@ -258,7 +269,7 @@ export async function buildApp(
       preCompressed: true,
       constraints: { host: hostPattern(config.adminOrigin) },
       setHeaders(reply, filePath) {
-        applyStaticHeaders(reply, filePath, config.adminOutputRoot, 'assets/')
+        applyStaticHeaders(reply, filePath, config.adminOutputRoot, 'assets/', adminInlineHashes, true)
       },
     })
   }

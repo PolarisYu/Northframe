@@ -85,9 +85,9 @@ Do not assume old-session processes are running or stop processes you did not st
   inline styles only) and `safePreviewHtml()` element removal; production must send
   the same policy as an HTTP header, not only the meta tag.
 - Editor layout decisions belong in `editor-layout.ts`; extend its unit tests
-  instead of adding new ad-hoc media queries. Vditor's SV source textarea must stay
-  hidden because the workbench is IR-only, and desktop split refreshes the preview
-  manually after IR changes.
+  instead of adding new ad-hoc media queries. Desktop split uses Vditor SV source +
+  preview; single-column mobile uses IR. Do not let both SV and IR panes render at
+  once, and switch modes by reinitializing with the current Markdown.
 - `sharp` is the only native dependency. Keep the 12 MiB upload, 40 MP input and
   2560 px long-edge limits unless a tested product decision changes them.
 - Web and admin builds generate `.br`/`.gz` siblings and the service serves them

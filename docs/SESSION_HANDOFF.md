@@ -157,8 +157,11 @@ file.
 - Incomplete/source syntax markers remain part of Vditor's IR editing model
 - Workbench content width is fixed by removing duplicate CSS width/padding;
   Vditor itself centers content using `preview.maxWidth`
-- Adaptive layout: wide desktop resolves to IR + preview (763/763 px), narrow or
-  touch devices resolve to single-column IR with a fixed bottom toolbar
+- Adaptive layout: wide desktop resolves to raw Markdown source + preview
+  (763/763 px), narrow or touch devices resolve to single-column IR with a fixed
+  bottom toolbar
+- Switching layouts reinitializes Vditor in `sv` or `ir` mode and preserves the
+  current Markdown, including unsaved edits
 - Layout preference is `nf-editor-layout` in localStorage: `auto`, `single`, `split`
 - Preview updates after document changes via a debounced MutationObserver; the
   preview pane shows heading, KaTeX and Mermaid in both themes
@@ -166,8 +169,8 @@ file.
   bottom with safe-area padding
 - Compact-mode caret scrolling uses `visualViewport` plus the toolbar height on
   focus/tap/selection/input/resize, with retries for keyboard animation
-- Vditor's SV source column and WeChat preview switcher are hidden; the workbench
-  is IR-only
+- In single-column mode the SV source column is hidden; in desktop split it is the
+  left editor. The WeChat preview switcher stays hidden.
 - Dark mode follows Northframe tokens; Mermaid node fill/stroke are Northframe
   blue/light-blue, not Vditor defaults
 - Raw `<script>` generated zero script nodes and did not execute

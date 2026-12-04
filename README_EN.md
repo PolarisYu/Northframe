@@ -80,8 +80,8 @@ checks. Source fidelity and remote-image policy were added: the save path preser
 hard line breaks and stops task-list spacing growth; all 20 legacy VanBlog
 articles converge with identical rendered text; admin CSP blocks arbitrary remote
 images. The editor now resolves its layout from UA, pointer type, viewport size and
-aspect ratio: wide desktops get IR + preview, phones/tablets get single-column IR
-with a fixed bottom toolbar; users can override auto/single/split. Cherry and
+aspect ratio: wide desktops get raw Markdown source + preview, phones/tablets get
+single-column IR with a fixed bottom toolbar; users can override auto/single/split. Cherry and
 CodeMirror stay in the repository as retained fallbacks but are not wired into the
 UI. Real-device Chinese IME/keyboard, sustained typing performance, and final
 editor acceptance are still open; `main` is untouched. See `docs/IR_EDITOR.md`.
