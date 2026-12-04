@@ -224,6 +224,13 @@ different-hostname `NORTHFRAME_ADMIN_ORIGIN`.
   and grows task-list spacing. Use `serializeVditorIr()` from `vditor-serialization.ts`.
 - Vditor accesses its runtime assets as `${cdn}/dist/...`; staging must write to
   `public/vendor/vditor/dist`, not `public/vendor/vditor`.
+- Never style all `.vditor-reset pre`: math, Mermaid, HTML and code previews are
+  all `<pre>` elements. Scope the dark code surface to real code blocks and use
+  `--surface-subtle` for the others.
+- Keep IR markers (`vditor-ir__marker*`) transparent; a background there shows as
+  stray blocks around the caret on mobile.
+- Code highlighting is `github-dark` because code blocks keep a dark surface in
+  both themes.
 - `npm run test:production-build` excludes design previews and overwrites `out`.
   Restore review build afterward using `NORTHFRAME_INCLUDE_DESIGN_PREVIEWS=true`.
 - Windows RSC export normalization must remain until the Next.js upstream fix is

@@ -34,6 +34,22 @@ The shared workbench shell remains in `cherry-workbench.css` for now; it is reus
 as the common layout while the editor core is being evaluated. If Vditor is
 accepted, extract that shell into a neutral file and remove Cherry.
 
+### IR preview surfaces
+
+Vditor wraps math, Mermaid, HTML blocks and code blocks in `<pre>` preview
+elements. A broad `pre` rule made all of them dark, which hid formula text in the
+light theme and left Mermaid/HTML as black blocks. Styling is now scoped:
+
+- only `[data-type="code-block"]` without Mermaid gets the dark code surface and
+  the `github-dark` highlight theme
+- math, HTML and Mermaid previews use `--surface-subtle` / `--ink`
+- IR source markers are transparent, so the caret no longer shows stray dark
+  blocks at its corners
+- `:has(.language-mermaid)` distinguishes Mermaid code blocks from normal code
+
+This was reported from a Xiaomi 14 Ultra / Via browser session and verified in
+both light and dark themes.
+
 Runtime configuration:
 
 - Vditor `4.0.1`, exact dependency
