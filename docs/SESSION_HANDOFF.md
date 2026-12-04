@@ -27,6 +27,35 @@ near its context limit. Do not rely on old chat history; use this file, `AGENTS.
 - Preserve one visual language; do not let a third-party editor bring its own
   independent brand/theme.
 
+## Temporary Tailscale test access (owner-approved, 2026-12-05)
+
+The owner is off-LAN and approved a temporary tailnet-only path for real-device
+testing. This is an exception, not a change to the local-only default.
+
+- Admin binds only to the Tailscale IP `100.65.228.39:5173`; it does **not** listen
+  on `0.0.0.0` or the LAN address.
+- Service stays on `127.0.0.1:4100`; Vite proxies `/api` and preserves the browser
+  Host (`changeOrigin: false`) so admin hostname isolation still applies.
+- Service was started with
+  `NORTHFRAME_ADMIN_ORIGIN=http://100.65.228.39:5173` for this session only.
+  `.env` was not modified.
+- Login, session, CSRF and Editor Lab were verified end-to-end at
+  `http://100.65.228.39:5173`.
+- Windows Firewall may still block inbound. If the phone times out, run in an
+  elevated PowerShell:
+
+  ```powershell
+  New-NetFirewallRule -DisplayName "Northframe admin (Tailscale only)" `
+    -Direction Inbound -Action Allow -Protocol TCP -LocalPort 5173 `
+    -RemoteAddress 100.64.0.0/10 -Profile Any
+  ```
+
+  Or enable "Allow incoming connections" in the Tailscale tray. `tailscale serve`
+  is not enabled on this tailnet, so direct tailnet IP is the only path.
+- Revert after testing: stop the Tailscale-bound admin, restart service without
+  the origin override, start admin with `--host 127.0.0.1`, and remove the
+  firewall rule. Do not leave the admin reachable from the tailnet.
+
 ## Verified baseline
 
 - Static public frontend, five interactive design previews, RSS/sitemap/search

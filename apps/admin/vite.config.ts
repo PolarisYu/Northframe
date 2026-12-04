@@ -7,7 +7,9 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5173,
     proxy: {
-      '/api': 'http://127.0.0.1:4100',
+      // Keep the browser's Host so the service's admin-hostname isolation still
+      // applies when the admin is reachable through a non-loopback address.
+      '/api': { target: 'http://127.0.0.1:4100', changeOrigin: false },
     },
   },
   build: {
