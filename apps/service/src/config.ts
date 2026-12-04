@@ -20,6 +20,8 @@ const environmentSchema = z.object({
   NORTHFRAME_STORAGE_ROOT: z.string().optional(),
   NORTHFRAME_MEDIA_ROOT: z.string().optional(),
   NORTHFRAME_WEB_OUTPUT_ROOT: z.string().optional(),
+  NORTHFRAME_ADMIN_OUTPUT_ROOT: z.string().optional(),
+  NORTHFRAME_SERVE_ADMIN_STATIC: z.enum(['true', 'false']).optional(),
   NORTHFRAME_PUBLIC_ORIGIN: z.url().default('http://localhost:3000'),
   NORTHFRAME_ADMIN_ORIGIN: z.url().optional(),
   NORTHFRAME_ALLOWED_ORIGINS: z.string().optional(),
@@ -100,6 +102,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     ? path.resolve(parsed.NORTHFRAME_MEDIA_ROOT)
     : path.join(storageRoot, 'media')
   const webOutputRoot = absoluteFromWorkspace(parsed.NORTHFRAME_WEB_OUTPUT_ROOT, path.join('..', 'web', 'out'))
+  const adminOutputRoot = absoluteFromWorkspace(parsed.NORTHFRAME_ADMIN_OUTPUT_ROOT, path.join('..', 'admin', 'dist'))
   for (const [label, root] of [['NORTHFRAME_STORAGE_ROOT', storageRoot], ['NORTHFRAME_MEDIA_ROOT', mediaRoot]] as const) {
     const relativeToWeb = path.relative(webOutputRoot, root)
     if (!relativeToWeb.startsWith('..') && !path.isAbsolute(relativeToWeb)) {
@@ -130,6 +133,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     storageRoot,
     mediaRoot,
     webOutputRoot,
+    adminOutputRoot,
+    serveAdminStatic: parsed.NORTHFRAME_SERVE_ADMIN_STATIC
+      ? parsed.NORTHFRAME_SERVE_ADMIN_STATIC === 'true'
+      : production,
   }
 }
 

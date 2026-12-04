@@ -3,7 +3,7 @@ import path from 'node:path'
 import { buildApp } from './app'
 import { loadConfig } from './config'
 
-const environmentFile = path.resolve(process.cwd(), '..', '..', '.env')
+const environmentFile = path.resolve(import.meta.dirname, '..', '..', '..', '.env')
 if (existsSync(environmentFile)) process.loadEnvFile(environmentFile)
 
 const config = loadConfig()

@@ -1,0 +1,23 @@
+[Unit]
+Description=Northframe alpha service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=northframe
+Group=northframe
+WorkingDirectory=/srv/northframe
+EnvironmentFile=/srv/northframe/.env.production
+ExecStart=/usr/bin/node /srv/northframe/apps/service/dist/index.js
+Restart=on-failure
+RestartSec=5
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/northframe/storage
+
+[Install]
+WantedBy=multi-user.target
