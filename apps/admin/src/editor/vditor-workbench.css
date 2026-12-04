@@ -310,7 +310,25 @@
 
 /* Let the last lines and status bar scroll clear of the fixed toolbar. */
 .vditor-workbench[data-editor-chrome='compact'] {
-  padding-bottom: calc(56px + env(safe-area-inset-bottom));
+  --nf-compact-toolbar: calc(56px + env(safe-area-inset-bottom));
+  padding-bottom: var(--nf-compact-toolbar);
+}
+
+/* Dropdowns inside the fixed toolbar would otherwise open inside its 48px
+   scroll box. Present them as a bottom sheet above the toolbar instead. */
+.vditor-workbench[data-editor-chrome='compact'] .vditor-toolbar .vditor-hint,
+.vditor-workbench[data-editor-chrome='compact'] .vditor-toolbar .vditor-menu {
+  position: fixed !important;
+  z-index: 10;
+  top: auto !important;
+  right: 8px !important;
+  bottom: calc(var(--nf-compact-toolbar) + 8px) !important;
+  left: 8px !important;
+  width: auto !important;
+  max-height: min(50dvh, 360px);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  background: var(--surface);
 }
 
 /* Desktop keeps the toolbar at the top of the editor. The shell must allow
