@@ -180,8 +180,37 @@ export async function writeDraft(
   })
 }
 
-export async function deleteDraft(root: string, slug: string, expectedDigest: string): Promise<void> {
-  return serialized(`${root}:${slug}`, async () => {
+/**
+ * Copy a validated draft into the public content store. The draft itself stays
+ * in place as the working copy; a same-slug public post is an intentional update.
+ */
+export async function promoteDraftToPublic(
+  publicContentRoot: string,
+  slug: string,
+  content: string,
+): Promise<DraftContent> {
+  if (content.includes('\uFFFD')) throw new DraftError('Draft is not valid UTF-8 text')
+  const data = Buffer.from(content, 'utf8')
+  if (data.length > MAX_DRAFT_BYTES) throw new DraftError('Draft exceeds the 2 MiB limit', 413)
+  return serialized(`public:${publicContentRoot}:${slug}`, async () => {
+    const postsRoot = path.join(publicContentRoot, 'posts')
+    await mkdir(postsRoot, { recursive: true, mode: 0o755 })
+    const directory = await realpath(postsRoot)
+    const target = path.join(directory, `${slug}.md`)
+    const info = await lstatOrNull(target)
+    if (info) assertRegularDraftFile(info)
+    const temporary = path.join(directory, `.${slug}.${randomUUID()}.tmp`)
+    try {
+      await writeFile(temporary, data, { flag: 'wx', mode: 0o644 })
+      await rename(temporary, target)
+    } finally {
+      await rm(temporary, { force: true })
+    }
+    return { content, digest: digestOf(data) }
+  })
+}
+
+export async function deleteDraft(root: string, slug: string, expectedDigest: string): Promise<void> {  return serialized(`${root}:${slug}`, async () => {
     const directory = await ensureRoot(root)
     const target = path.join(directory, `${slug}.md`)
     const info = await lstatOrNull(target)
