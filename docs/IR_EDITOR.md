@@ -118,7 +118,8 @@ Runtime configuration:
 - IndexedDB local recovery and the deterministic 96-section synthetic fixture
 - Authenticated image upload is enabled: the server compresses to WebP, caps the
   long edge at 2560, strips metadata and stores content-addressed files under
-  `storage/media`; article writes remain disabled. See `docs/MEDIA.md`
+  `storage/media`; article writes remain disabled. See `docs/MEDIA.md`. Versioned
+  server drafts are enabled separately (`docs/DRAFTS.md`).
 - Existing admin authentication and public/admin hostname boundary unchanged
 
 ## Serialization and source fidelity
@@ -310,6 +311,7 @@ npm run check:editor-fidelity -- --dir "I:\Backup\Vanblog"
 
 Admin: `http://127.0.0.1:5173/`, then Editor Lab.
 
-Vditor runtime assets must never load from a CDN. No server write API exists for
-this editor prototype. Never call `vditor.getValue()` directly for save/export;
-use `serializeVditorIr()` so hard breaks survive.
+Vditor runtime assets must never load from a CDN. The workbench reads and writes
+versioned server drafts (`docs/DRAFTS.md`); no publish API exists. Never call
+`vditor.getValue()` directly for save/export; use `serializeVditorIr()` so hard
+breaks survive.

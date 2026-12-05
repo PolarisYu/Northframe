@@ -78,5 +78,7 @@ verification:
 
 ## After Alpha
 
-The next milestone is versioned draft read/write, then media deletion/private
-media and the publication pipeline. VanBlog stays untouched throughout Alpha.
+Versioned draft read/write is now implemented on `dev` (after the staging
+checkpoint); see `docs/DRAFTS.md`. The next milestones are media
+deletion/private media and the publication pipeline. VanBlog stays untouched
+throughout Alpha.

@@ -31,6 +31,11 @@ sustained typing performance and final editor replacement remain open. Do not me
 `dev` to `main` or call the editor settled yet. See
 `docs/IR_EDITOR.md`.
 
+Update (2026-12-05): versioned draft read/write is implemented on `dev` —
+SHA-256 ETag/`If-Match`, atomic writes, 409 conflicts, admin-only no-store APIs,
+and a connected workbench documents panel. Staging still runs the pre-drafts
+build. See `docs/DRAFTS.md`.
+
 ## Phase 1 — local static vertical slice
 
 - Metro × NextMe home, archive, article, search, about, and custom tools pages
@@ -48,6 +53,9 @@ sustained typing performance and final editor replacement remain open. Do not me
 - Origin/Fetch-Metadata plus per-session CSRF validation on every mutation
 - Vditor IR editor with mobile-first long-form, IME, offline recovery, and conflict controls
 - Sanitized preview using the public rendering pipeline and revision/diff/restore support
+- Versioned draft read/write with SHA-256 ETag/`If-Match`, atomic writes, 409
+  conflicts, and a connected workbench documents panel is implemented on `dev`
+  (after the staging checkpoint); see `docs/DRAFTS.md`
 - Authenticated WebP media uploads are implemented; private media separation and deletion are still pending
 - Fixed-argument, serialized builds with input/output limits
 - Fresh public-only staging, empty release output, atomic promotion, rollback

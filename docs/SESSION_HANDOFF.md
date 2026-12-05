@@ -1,14 +1,14 @@
-# Northframe session handoff — 2026-12-05
+# Northframe session handoff — 2026-12-05 (drafts update)
 
 Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.md`,
-`docs/DEVELOPMENT.md`, `docs/IR_EDITOR.md`, `docs/MEDIA.md`,
+`docs/DEVELOPMENT.md`, `docs/IR_EDITOR.md`, `docs/DRAFTS.md`, `docs/MEDIA.md`,
 `docs/DEPLOYMENT.md`, `docs/ALPHA_RELEASE.md`, and `docs/DESIGN_SYSTEM.md`.
 
 ## Branch and repository
 
 - Local repo: `D:\Code\OpenSource\Northframe`
 - Branch: `dev`, tracking `origin/dev`
-- Latest code commit: `fac1d7b feat: use Markdown source plus preview on desktop`
+- Latest code commit: `780366a feat: connect the editor workbench to server drafts`
   (a documentation checkpoint may follow; run `git log -1 --oneline`)
 - `main` is untouched and must not be merged without explicit owner approval.
 - Remote: `https://git.polaristation.fun/Polaris_Yu/Northframe.git`
@@ -19,12 +19,16 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 
 - Public frontend: Next.js 16.5 static export
 - Admin: Vite + React authenticated console
-- Service: Fastify 5, SQLite, WebP media upload
+- Service: Fastify 5, SQLite, WebP media upload, versioned draft read/write
 - Editor: Vditor 4.0.1
   - Mobile/narrow: single-column Instant Rendering (IR)
   - Desktop split: raw Markdown source (SV) + rendered preview
-- Staging is deployed on the Fedora host and reachable on the private LAN.
-- Real article writing/publishing is **not implemented**. VanBlog remains the only
+- Versioned drafts are implemented: `content/drafts/`, atomic writes,
+  SHA-256 ETag/`If-Match`, 409 conflicts, admin-only no-store APIs, and the
+  workbench documents panel is connected end-to-end (`docs/DRAFTS.md`).
+- Staging is deployed on the Fedora host and reachable on the private LAN, but
+  it runs the pre-drafts build; redeploy before verifying drafts there.
+- Publishing to the public site is **not implemented**. VanBlog remains the only
   production blog.
 
 ## Hard constraints
@@ -36,8 +40,8 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 - Local development stays loopback-only. The earlier Tailscale test access is closed.
 - Never commit `.env*`, real content/drafts, SQLite, cookies, tokens, passwords, SSH
   keys, uploaded media, or server secrets.
-- No article write, publish, private-media, or MCP mutation API exists yet. Media
-  upload is the only write path.
+- No publish, private-media, or MCP mutation API exists yet. Draft read/write and
+  media upload are the only write paths.
 - Preserve one visual language; do not wire Cherry/CodeMirror back in without an
   explicit decision.
 - Do not merge `dev` into `main` or tag an Alpha release without owner confirmation.
@@ -116,6 +120,21 @@ password or `.env.production` into the repository.
 - Admin HTML is `no-store`; hashed assets are immutable. Public HTML revalidates.
 - Vite proxies `/api` and `/media` to 4100 and preserves Host.
 
+## Server drafts
+
+- `GET/PUT/DELETE /api/v1/admin/drafts[/:slug]`, admin host only, session +
+  CSRF on mutations, no-store, 120 writes/10 min per admin/IP.
+- `content/drafts/<slug>.md`, atomic temp+rename, symlink guard, 2 MiB/1000
+  file limits; drafts root is rejected inside the public content or web roots.
+- SHA-256 ETag + `If-Match`; create-only without `If-Match`; 409 returns
+  `currentDigest`; per-slug serialized check-then-write (no last-write-wins).
+- Workbench: real draft list, create/open/save, persistent conflict state with
+  reload, IndexedDB stores slug + base digest for reload recovery.
+- Custom Fastify error/not-found handlers must register **before**
+  `await app.register(...)`; registering them afterwards left them inert and
+  is covered by a 404-body regression test.
+- Docs: `docs/DRAFTS.md`
+
 ## Media
 
 - `POST /api/v1/admin/media`, authenticated + CSRF, admin host only
@@ -129,21 +148,22 @@ password or `.env.production` into the repository.
 
 ## Test and build baseline
 
-- 73 total tests: 40 admin, 26 service, 2 web, 4 content, 1 script
+- 78 total tests: 40 admin, 31 service, 2 web, 4 content, 1 script
 - `npm run typecheck` passes
 - `npm run test:production-build` passes
 - `npm run verify:alpha` is the release gate
 - `npm audit --omit=dev` reports 0 known vulnerabilities
-- Public production home first-load ~161.6 KB Brotli; admin initial JS ~61.5 KB
-  Brotli; source/admin builds are precompressed
+- Public production home first-load ~161.6 KB Brotli; admin initial JS ~231 KB
+  raw (~73 KB gzip); source/admin builds are precompressed
 - Vditor runtime remains heavy: Lute ~581 KB gzip, Mermaid ~961 KB gzip, KaTeX
   ~74 KB gzip; first editor open with Mermaid is the main loading cost
 
 ## Not implemented / open
 
-- Real versioned draft read/write and publishing
+- Publishing drafts (staging build, canary scan, atomic promote, rollback)
 - Private/password-protected media and article delivery
-- Media deletion, variants, quotas
+- Media deletion, variants, quotas; draft deletion in the workbench UI
+- Revision history/diff/restore for drafts
 - VanBlog content/media migration
 - MCP server (design only)
 - Real-device Chinese IME/keyboard and sustained typing benchmarks
@@ -158,8 +178,9 @@ password or `.env.production` into the repository.
    `npm test`.
 2. If local dev is needed, start it deliberately and verify ports; it was stopped
    because of abnormal Node CPU.
-3. Implement versioned drafts: separate `content/drafts/`, atomic writes,
-   SHA-256/ETag, `If-Match`, 409 conflicts, admin-only no-store APIs.
+3. Redeploy staging with the drafts build and re-run the smoke checks (draft
+   create/save/conflict over real HTTPS). The service unit on staging must be
+   allowed to write `content/drafts`.
 4. Then media deletion/private separation and the publish pipeline.
 5. Only after owner confirmation: tag `v0.1.0-alpha.1` and consider `main`.
 
@@ -186,6 +207,7 @@ ssh -i <ssh-key> <deploy-user>@<staging-host> \
 ## Documentation map
 
 - `docs/IR_EDITOR.md` — editor modes, fidelity, mobile caret, security
+- `docs/DRAFTS.md` — versioned draft API, storage, conflict model, workbench
 - `docs/MEDIA.md` — WebP upload, storage, serving
 - `docs/DEPLOYMENT.md` — production topology, Caddy, systemd, staging
 - `docs/ALPHA_RELEASE.md` — Alpha scope and release checklist

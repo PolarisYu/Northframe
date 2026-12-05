@@ -17,7 +17,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/srv/northframe/storage
+ReadWritePaths=/srv/northframe/storage /srv/northframe/content
 
 [Install]
 WantedBy=multi-user.target

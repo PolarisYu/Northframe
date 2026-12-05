@@ -17,7 +17,8 @@ Start with `docs/SESSION_HANDOFF.md` for the latest pause/resume state, then
 - Do not represent planned editor, private-article, Mermaid, math, migration,
   or MCP designs as completed features.
 - Admin writes must not be enabled before authentication, CSRF, safe atomic
-  writes, and relevant tests are implemented.
+  writes, and relevant tests are implemented. Draft writes follow this rule;
+  publishing is still disabled.
 - Public builds must read public-only input. Do not build combined output and
   then attempt to hide private/draft content by deleting a few files.
 - Do not weaken Host/Origin/Fetch-Metadata, CSP, HTTPS, or trusted-proxy rules
@@ -27,8 +28,8 @@ Start with `docs/SESSION_HANDOFF.md` for the latest pause/resume state, then
 ## Current architecture
 
 - `apps/web`: Next.js 16.5 static public site and design previews
-- `apps/admin`: authenticated console plus a Vditor IR editor prototype on `dev`; Cherry retained only as fallback during evaluation. No article write API.
-- `apps/service`: Fastify static hosting, aggregate view counts, admin authentication, and authenticated WebP media upload
+- `apps/admin`: authenticated console plus a Vditor IR editor prototype on `dev`; Cherry retained only as fallback during evaluation. Versioned draft read/write is connected; no publish API.
+- `apps/service`: Fastify static hosting, aggregate view counts, admin authentication, authenticated WebP media upload, and versioned draft read/write
 - `packages/content`: YAML/Zod content loading
 - `packages/ui`: shared Metro design tokens/CSS
 - `examples/content`: synthetic public/private/draft canaries

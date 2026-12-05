@@ -157,10 +157,15 @@ TS 包在 Node ESM 下并不适合未经打包的直接生产运行。
 
 ### 私有与草稿
 
-当前只建立了物理分离的测试 fixture 和 schema：
+版本化草稿读写已在 `dev` 实现：真实草稿位于 Git 忽略的 `content/drafts/`
+（默认，可用 `NORTHFRAME_DRAFTS_ROOT` 覆盖），公开构建根之外；支持原子写入、
+SHA-256 ETag/`If-Match`、409 冲突和 admin-only no-store API，详见
+`docs/DRAFTS.md`。`examples/content/drafts` 仍是公开产物泄漏检测金丝雀，
+不是真实草稿存储。草稿 front matter 允许不完整，严格 schema 校验属于发布管线。
+
+私有文章目前只建立了物理分离的测试 fixture 和 schema：
 
 - `private` 使用 `visibility: password` 与 scrypt 哈希格式
-- `drafts` 位于公开构建根之外
 - 私有文章密码验证、授权 cookie、私有构建、私有媒体访问均未实现
 
 因此，当前“隔离已验证”的准确含义是：**公开构建不包含这些 fixture**，
@@ -235,21 +240,24 @@ TS 包在 Node ESM 下并不适合未经打包的直接生产运行。
 管理员认证细节见 `docs/AUTHENTICATION.md`。当前认证开放只读状态接口和认证
 媒体上传（`mediaUpload: true`），`editorWrite`、`publish` 和 `mcp` 均明确返回 false。
 
+- 版本化草稿读写：`content/drafts/`、原子写入、SHA-256 ETag/`If-Match`、
+  409 冲突（含 `currentDigest`）、per-slug 串行化 check-then-write、
+  admin-only no-store API 与写入限流；详见 `docs/DRAFTS.md`
+
 ### 当前明确未完成
 
-1. 实际文章、草稿、媒体等一切真实写入功能
-2. 编辑器、离线恢复、版本冲突、媒体上传、构建发布和回滚
-3. 私有文章授权访问与私有媒体交付
-4. 自定义 `:::` 指令、KaTeX/MathJax、Mermaid 正式渲染
-5. 构建期响应式图片和真实摄影作品处理
-6. VanBlog 数据迁移器
-7. MCP 服务实现
-8. 完整浏览器 XSS、真机、备份恢复与上线验收
+1. 公开发布管线（staging 构建、canary 扫描、原子 promote、失败回滚）
+2. 草稿修订历史/diff/恢复、媒体删除、私有媒体与私有文章交付
+3. 自定义 `:::` 指令、KaTeX/MathJax、Mermaid 正式渲染
+4. 构建期响应式图片和真实摄影作品处理
+5. VanBlog 数据迁移器
+6. MCP 服务实现
+7. 完整浏览器 XSS、真机、备份恢复与上线验收
 
-后台 Vite 应用当前提供管理员登录、注销、权限状态页、隔离 Editor Lab 和认证媒体上传。
+后台 Vite 应用当前提供管理员登录、注销、权限状态页、隔离 Editor Lab、认证媒体上传和版本化草稿读写。
 实验区当前使用 Vditor 4.0.1 IR，支持合法 Markdown 原位渲染、自托管公式/Mermaid
-资源、IndexedDB 本地恢复和 96 节合成长文测试；它通过 React.lazy 按需加载，不连接
-真实文章或发布接口。`editor-layout.ts` 会根据 UA、指针类型、窗口尺寸与长宽比选择
+资源、IndexedDB 本地恢复和 96 节合成长文测试；它通过 React.lazy 按需加载，文档面板
+连接真实服务器草稿（不连接发布或 MCP 接口）。草稿 API 契约与冲突模型见 `docs/DRAFTS.md`。`editor-layout.ts` 会根据 UA、指针类型、窗口尺寸与长宽比选择
 单栏 IR 或桌面源码+预览双栏，可在界面切换自动/单栏/双栏；手机工具栏固定到底部。保存与导出
 必须经过 `vditor-serialization.ts`：`getValue()` 会丢失硬换行并放大任务列表空格。
 旧文章语料校验脚本为 `scripts/check-vditor-fidelity.mjs`，管理页通过
@@ -333,7 +341,7 @@ npm run test:production-build
 
 当前基线：
 
-- 73 个测试通过
+- 78 个测试通过
 - 类型检查通过
 - 评审构建 19 个静态页面/端点
 - 正式构建 13 个静态页面/端点
@@ -441,8 +449,9 @@ CSRF、原子写入、路径与上传检查，再开放 UI。构建必须串行�
 1. Vditor IR 已选定为当前原型；完成旧文章 Markdown 往返保真验收，不再并行维护
    多套生产编辑器。
 2. 实测真机中文 IME、持续输入性能、移动端键盘/安全区、原文保真和资源自托管。
-3. 在现有认证边界内开放草稿读写，加入 ETag/base revision，禁止 last-write-wins。
-4. 加入 IndexedDB 本地恢复与真机测试。
+3. ~~在现有认证边界内开放草稿读写，加入 ETag/base revision，禁止 last-write-wins~~
+   **已完成**：版本化草稿 API、原子写入与冲突模型见 `docs/DRAFTS.md`，工作台已接入。
+4. IndexedDB 本地恢复已接入（含草稿 slug/base digest）；真机测试仍待完成。
 
 ### 下一阶段 B：发布与私有内容
 

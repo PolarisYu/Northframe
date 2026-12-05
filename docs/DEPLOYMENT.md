@@ -81,13 +81,15 @@ commit `.env.production`.
 ## 3. Directories and permissions
 
 ```sh
-sudo mkdir -p /srv/northframe/storage/media /srv/northframe/content/public
+sudo mkdir -p /srv/northframe/storage/media /srv/northframe/content/public /srv/northframe/content/drafts
 sudo chown -R northframe:northframe /srv/northframe/storage /srv/northframe/content
 ```
 
 `storage/` is runtime state (SQLite and media) and is never copied from Git.
-`content/public` is the public Markdown source tree; draft/private stores must stay
-outside the public build.
+`content/public` is the public Markdown source tree; `content/drafts` holds
+versioned server drafts. Both content roots are writable by the service (see
+`ReadWritePaths` in the unit), and the drafts root is rejected at startup if
+it ever points inside the public content or web output roots.
 
 ## 4. Caddy
 

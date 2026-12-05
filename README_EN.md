@@ -14,7 +14,7 @@ restrained motion.
 > production blog: it has not been restarted, replaced, or shut down. Future
 > architecture and MCP documentation does not imply completed functionality.
 
-## Current progress (2026-12-04)
+## Current progress (2026-12-05, including versioned drafts)
 
 ### Implemented and verified
 
@@ -32,13 +32,17 @@ restrained motion.
 - Public-only RSS, sitemap, search, and a single canonical article URL helper
 - Administrator scrypt hashes, independent sessions, CSRF, login limits, expiry,
   credential-rotation revocation, separate public/admin hostnames, and multi-tab sync
-- Admin login/logout and a capability page; media upload is enabled, article writes remain disabled
+- Admin login/logout and a capability page; media upload and versioned draft writes are enabled, publishing remains disabled
 - Isolated Vditor 4.0.1 IR Editor Lab with in-place rendering, self-hosted assets,
   IndexedDB recovery, a verified 96-section document, legacy round-trip fidelity,
   a CSP that blocks remote images, adaptive single/split layout, and a mobile
   bottom toolbar
 - Authenticated media upload with sharp auto-rotate, a 2560 px long-edge cap,
   WebP conversion, content-addressed storage, and immutable `/media` caching
+- Versioned server drafts: separate `content/drafts/`, atomic writes, SHA-256
+  ETag/`If-Match`, 409 conflict protection, and admin-only no-store APIs; the
+  workbench documents panel supports create/open/save, conflict reload and
+  IndexedDB association recovery (`docs/DRAFTS.md`)
 - Initial production topology: one Fastify service isolates public and admin static
   roots by Host, with a Caddy dual-hostname example, systemd unit, and env template
 - Precompressed Brotli/Gzip static output with immutable hashed-asset caching;
@@ -48,7 +52,7 @@ restrained motion.
 
 Current verification results:
 
-- 73 unit, integration, and security tests passing
+- 78 unit, integration, and security tests passing
 - Type checking and production builds passing
 - 19 static pages/endpoints in the review build and 13 in the production build
 - Public-artifact scans contain no private/draft canaries
@@ -58,7 +62,7 @@ Current verification results:
 ### Not yet implemented or accepted
 
 - Final Vditor IR acceptance and the complete mobile/real-device writing experience
-- Real content writes, media deletion/private media, revision conflicts, and offline recovery
+- The publication pipeline, media deletion/private media, and draft revision history/diffs
 - Build queue, atomic publication, and failure rollback
 - Password-protected article authorization and private media delivery
 - The production KaTeX/MathJax and Mermaid pipelines with visual regression tests
@@ -68,8 +72,8 @@ Current verification results:
   any production cutover
 
 The admin application currently provides **authentication, a capability page, an
-isolated Editor Lab, and WebP media upload**. The lab has no article, publication,
-or MCP write connection.
+isolated Editor Lab, WebP media upload, and versioned draft read/write**. The lab
+has no publication or MCP write connection.
 
 Cherry Workbench passed desktop light/dark, KaTeX, Mermaid, sanitized preview,
 article-typography parity, and no-external-CDN acceptance. A new requirement calls
@@ -100,7 +104,7 @@ editor acceptance are still open; `main` is untouched. See `docs/IR_EDITOR.md`.
 ## Workspace
 
 - `apps/web` — static public Next.js frontend and interactive design lab
-- `apps/admin` — authenticated console and isolated Vditor Editor Lab; media upload is enabled, article writes remain disabled
+- `apps/admin` — authenticated console and isolated Vditor Editor Lab; media upload and versioned drafts are enabled, publishing remains disabled
 - `apps/service` — Fastify static hosting, statistics, and future authoring APIs
 - `packages/content` — validated content schemas and Markdown loading
 - `packages/ui` — shared Metro design tokens and components
@@ -180,6 +184,7 @@ browser sourcemaps.
 - `docs/SESSION_HANDOFF.md` — latest pause, verified state, and resume instructions
 - `docs/DESIGN_SYSTEM.md` — shared tokens, component mapping, and UI consistency gates
 - `docs/IR_EDITOR.md` — Typora-style IR prototype, verification, and acceptance gates
+- `docs/DRAFTS.md` — versioned draft API, storage, conflict model, and workbench integration
 - `docs/MEDIA.md` — upload contract, WebP pipeline, storage, and serving
 - `docs/DEPLOYMENT.md` — production topology, Caddy, systemd, verification, rollback
 - `docs/ALPHA_RELEASE.md` — first Alpha scope, release gate, and staging checklist
