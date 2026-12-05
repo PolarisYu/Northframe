@@ -88,12 +88,14 @@ opened to compensate.
 | `POST /api/v1/auth/logout` | Session + CSRF | Revoke the current session and clear cookies |
 | `GET /api/v1/admin/overview` | Valid session | Read-only capability/status information |
 | `POST /api/v1/admin/media` | Session + CSRF + bounded rate limit | Convert an uploaded image to content-addressed WebP |
+| `GET/PUT/DELETE /api/v1/admin/drafts[/:slug]` | Session (+ CSRF on mutations) + bounded write rate limit | Versioned draft read/write with `If-Match` revisions; see `docs/DRAFTS.md` |
 
 Auth/admin responses use `Cache-Control: no-store` and
 `X-Robots-Tag: noindex, nofollow, noarchive`.
 
-The overview explicitly reports `editorWrite: false`, `publish: false`, and
-`mcp: false`. It is a test of the authentication boundary, not a hidden write API.
+The overview explicitly reports `editorWrite: true` (versioned drafts),
+`mediaUpload: true`, `publish: false`, and `mcp: false`. It is a test of the
+authentication boundary, not a hidden publish API.
 
 ## Rate limits
 
