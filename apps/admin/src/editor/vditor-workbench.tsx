@@ -4,7 +4,14 @@ import 'vditor/dist/index.css'
 import './cherry-workbench.css'
 import './vditor-workbench.css'
 import { generateSyntheticLongDocument } from './synthetic-document'
-import { uploadMedia } from '../auth'
+import {
+  DraftSaveConflict,
+  getDraft,
+  listDrafts,
+  putDraft,
+  uploadMedia,
+  type DraftSummary,
+} from '../auth'
 import { loadRecovery, saveRecovery } from './recovery'
 import { safePreviewHtml } from './vditor-security'
 import {
@@ -129,6 +136,27 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
   const layoutRef = useRef<ResolvedLayout>(initialDecision.layout)
   const editorMode = layout === 'split' ? 'sv' : 'ir'
   const mountedRef = useRef(false)
+  const [drafts, setDrafts] = useState<DraftSummary[]>([])
+  const [currentSlug, setCurrentSlug] = useState<string | null>(null)
+  const currentSlugRef = useRef<string | null>(null)
+  const baseDigestRef = useRef<string | null>(null)
+  const [serverSaveKind, setServerSaveKind] = useState<'idle' | 'saving' | 'saved' | 'conflict' | 'error'>('idle')
+  const [serverSavedAt, setServerSavedAt] = useState<number | null>(null)
+  const [newSlug, setNewSlug] = useState('')
+
+  function setAssociation(slug: string | null, baseDigest: string | null) {
+    currentSlugRef.current = slug
+    baseDigestRef.current = baseDigest
+    setCurrentSlug(slug)
+  }
+
+  async function refreshDrafts() {
+    try {
+      setDrafts(await listDrafts())
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : '无法加载服务器草稿列表。')
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -143,6 +171,7 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
         initialValue = recovery?.content ?? IR_STARTER
         initialValueRef.current = initialValue
         latestMarkdownRef.current = initialValue
+        setAssociation(recovery?.slug ?? null, recovery?.baseDigest ?? null)
       }
       if (!active) return
 
@@ -314,6 +343,11 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
         },
         input: (value) => {
           dirtyRef.current = true
+          if (currentSlugRef.current) {
+            // Keep conflict/saving visible until an explicit reload or a
+            // successful save; Vditor can emit input while re-rendering.
+            setServerSaveKind((previous) => previous === 'conflict' || previous === 'saving' ? previous : 'idle')
+          }
           const normalised = normaliseVditorMarkdown(value)
           latestMarkdownRef.current = normalised
           setMarkdown(normalised)
@@ -338,7 +372,10 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
         // Capture the current source before switching between IR and SV modes.
         latestMarkdownRef.current = serialiseEditor()
         if (dirtyRef.current) {
-          void saveRecovery(latestMarkdownRef.current).catch(() => undefined)
+          void saveRecovery(latestMarkdownRef.current, Date.now(), {
+            slug: currentSlugRef.current,
+            baseDigest: baseDigestRef.current,
+          }).catch(() => undefined)
         }
       }
       vditorRef.current?.destroy()
@@ -507,7 +544,10 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
       const content = serialiseEditor()
       latestMarkdownRef.current = content
       setSaveKind('saving')
-      saveRecovery(content, updatedAt).then(() => {
+      saveRecovery(content, updatedAt, {
+        slug: currentSlugRef.current,
+        baseDigest: baseDigestRef.current,
+      }).then(() => {
         if (cancelled) return
         setSavedAt(updatedAt)
         setSaveKind('saved')
@@ -520,6 +560,10 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
       window.clearTimeout(timer)
     }
   }, [ready, markdown])
+
+  useEffect(() => {
+    void refreshDrafts()
+  }, [])
 
   function schedulePreview() {
     if (layoutRef.current !== 'split') return
@@ -552,10 +596,96 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
     return eol === '\n' ? content : content.replace(/\n/g, eol)
   }
 
+  async function openDraft(slug: string, force = false) {
+    if (!force && dirtyRef.current) {
+      setNotice('当前文档有未保存修改。请先保存草稿或导出 MD，再切换文档。')
+      return
+    }
+    try {
+      const document = await getDraft(slug)
+      initialValueRef.current = document.content
+      latestMarkdownRef.current = document.content
+      dirtyRef.current = false
+      setAssociation(document.slug, document.digest)
+      setMarkdown(normaliseVditorMarkdown(document.content))
+      vditorRef.current?.setValue(document.content)
+      if (layoutRef.current === 'split') vditorRef.current?.renderPreview()
+      setServerSaveKind('saved')
+      setServerSavedAt(null)
+      void saveRecovery(document.content, Date.now(), {
+        slug: document.slug,
+        baseDigest: document.digest,
+      }).catch(() => undefined)
+      setNotice(`已打开服务器草稿 ${document.slug}。`)
+      setPanel(null)
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : '无法打开草稿。')
+    }
+  }
+
+  async function createDraft() {
+    const slug = newSlug.trim()
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(slug) || slug.length > 80) {
+      setNotice('slug 需以小写字母或数字开头，只含小写字母、数字和连字符，最长 80。')
+      return
+    }
+    if (dirtyRef.current) {
+      setNotice('当前文档有未保存修改。请先保存草稿或导出 MD，再新建草稿。')
+      return
+    }
+    try {
+      const content = `---\ntitle: ${slug}\n---\n\n# ${slug}\n\n`
+      await putDraft(slug, content, null, csrfToken)
+      setNewSlug('')
+      await refreshDrafts()
+      await openDraft(slug, true)
+    } catch (error) {
+      if (error instanceof DraftSaveConflict) {
+        setNotice('同名草稿已存在。请更换 slug，或直接从列表打开它。')
+      } else {
+        setNotice(error instanceof Error ? error.message : '无法创建草稿。')
+      }
+    }
+  }
+
+  async function saveCurrentDraft() {
+    const slug = currentSlugRef.current
+    if (!slug) {
+      setNotice('当前是本地实验文档。请先在文档面板新建或选择一个服务器草稿。')
+      return
+    }
+    if (!vditorRef.current) return
+    setServerSaveKind('saving')
+    try {
+      const content = serialiseEditor()
+      const saved = await putDraft(slug, content, baseDigestRef.current, csrfToken)
+      baseDigestRef.current = saved.digest
+      initialValueRef.current = content
+      latestMarkdownRef.current = content
+      dirtyRef.current = false
+      setMarkdown(content)
+      setServerSaveKind('saved')
+      setServerSavedAt(Date.now())
+      setNotice(`草稿 ${slug} 已保存到服务器。`)
+      void refreshDrafts()
+    } catch (error) {
+      if (error instanceof DraftSaveConflict) {
+        setServerSaveKind('conflict')
+        setNotice('保存冲突：服务器上的草稿已被修改。可先导出 MD 保留本地版本，再点击“重新加载”获取服务器版本。')
+      } else {
+        setServerSaveKind('error')
+        setNotice(error instanceof Error ? error.message : '保存失败。')
+      }
+    }
+  }
+
   function resetStarter() {
     initialValueRef.current = IR_STARTER
     latestMarkdownRef.current = IR_STARTER
     dirtyRef.current = false
+    // Lab documents are never associated with a real server draft.
+    setAssociation(null, null)
+    setServerSaveKind('idle')
     setMarkdown(IR_STARTER)
     vditorRef.current?.setValue(IR_STARTER)
     if (layoutRef.current === 'split') vditorRef.current?.renderPreview()
@@ -567,6 +697,8 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
     // setValue() does not fire Vditor's input callback, so mark the document
     // dirty explicitly; otherwise "导出 MD" would export the stale starter.
     dirtyRef.current = true
+    setAssociation(null, null)
+    setServerSaveKind('idle')
     latestMarkdownRef.current = content
     setMarkdown(content)
     vditorRef.current?.setValue(content)
@@ -641,6 +773,12 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
           <button type="button" onClick={generateDocument} disabled={!ready}>生成长文</button>
           <button type="button" onClick={resetStarter} disabled={!ready}>重置样例</button>
           <button type="button" onClick={exportMarkdown} disabled={!ready}>导出 MD</button>
+          <button type="button" onClick={() => void saveCurrentDraft()} disabled={!ready || serverSaveKind === 'saving'}>
+            {serverSaveKind === 'saving' ? '保存中…' : '保存草稿'}
+          </button>
+          {serverSaveKind === 'conflict' && currentSlug ? (
+            <button type="button" onClick={() => void openDraft(currentSlug, true)}>重新加载</button>
+          ) : null}
           <button type="button" onClick={cycleTheme}>主题：{theme === 'system' ? '系统' : theme === 'dark' ? '深色' : '浅色'}</button>
           <button type="button" onClick={cycleLayout} aria-label={`编辑器布局：${layoutPreference === 'auto' ? '自动' : layoutPreference === 'single' ? '单栏' : '双栏'}`}>
             布局：{layoutPreference === 'auto' ? '自动' : layoutPreference === 'single' ? '单栏' : '双栏'}
@@ -651,12 +789,35 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
       <div className="workbench-layout">
         {panel ? <button className="workbench-backdrop" type="button" aria-label="关闭面板" onClick={() => setPanel(null)} /> : null}
         <aside className="workbench-navigation" data-open={panel === 'documents'}>
-          <div className="panel-heading"><strong>文档</strong><span>01</span></div>
-          <button className="document-row is-active" type="button" onClick={() => setPanel(null)}>
-            <span>IR 实验草稿</span>
-            <small>Markdown · Instant Rendering</small>
-          </button>
-          <div className="panel-note">真实文章列表将在草稿 API 完成后接入，当前没有隐藏的服务器文档。</div>
+          <div className="panel-heading"><strong>服务器草稿</strong><span>{String(drafts.length).padStart(2, '0')}</span></div>
+          <div className="draft-create">
+            <input
+              value={newSlug}
+              onChange={(event) => setNewSlug(event.target.value)}
+              placeholder="new-draft-slug"
+              aria-label="新草稿 slug"
+              spellCheck={false}
+            />
+            <button type="button" onClick={() => void createDraft()}>新建</button>
+          </div>
+          {!currentSlug ? (
+            <button className="document-row is-active" type="button">
+              <span>本地实验文档</span>
+              <small>Markdown · 未关联服务器草稿</small>
+            </button>
+          ) : null}
+          {drafts.map((draft) => (
+            <button
+              key={draft.slug}
+              className={`document-row${currentSlug === draft.slug ? ' is-active' : ''}`}
+              type="button"
+              onClick={() => void openDraft(draft.slug)}
+            >
+              <span>{draft.title ?? draft.slug}</span>
+              <small>{draft.slug} · {new Date(draft.modifiedAt).toLocaleDateString('zh-CN')}</small>
+            </button>
+          ))}
+          <div className="panel-note">草稿保存在服务器 content/drafts，发布仍关闭。未保存修改会先写入浏览器本地恢复。</div>
         </aside>
 
         <div className="workbench-editor" data-ready={ready}>
@@ -670,7 +831,7 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
             <div><dt>编辑核心</dt><dd>Vditor 4.0.1</dd></div>
             <div><dt>编辑模式</dt><dd>Instant Rendering</dd></div>
             <div><dt>本地恢复</dt><dd>IndexedDB</dd></div>
-            <div><dt>服务器草稿</dt><dd>未启用</dd></div>
+            <div><dt>服务器草稿</dt><dd>版本化 · If-Match</dd></div>
             <div><dt>发布</dt><dd>未启用</dd></div>
           </dl>
           <div className="panel-note">已完成语法直接显示正文；未完成语法保留源码。UI 使用 Northframe tokens。</div>
@@ -686,7 +847,15 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
             `本地恢复 · 已保存${savedAt ? ` ${new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(savedAt)}` : ''}`}
         </span>
         <span>{markdown.length.toLocaleString('zh-CN')} 字符</span>
-        <span>服务器草稿 · 未保存</span>
+        <span>
+          {currentSlug
+            ? `草稿 ${currentSlug} · ${serverSaveKind === 'saving' ? '保存中' :
+              serverSaveKind === 'conflict' ? '保存冲突' :
+              serverSaveKind === 'error' ? '保存失败' :
+              serverSaveKind === 'idle' ? '有未保存修改' :
+              serverSavedAt ? `已保存 ${new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(serverSavedAt)}` : '已同步'}`
+            : '服务器草稿 · 本地实验文档'}
+        </span>
       </footer>
       <p className="workbench-notice" role="status" aria-live="polite">{notice}</p>
     </section>
