@@ -51,6 +51,9 @@ export function openDatabase(storageRoot: string) {
     RETURNING views
   `)
   const getStatement = database.prepare('SELECT views FROM article_views WHERE slug = ?')
+  const listViewsStatement = database.prepare(
+    'SELECT slug, views, updated_at FROM article_views ORDER BY views DESC, slug ASC LIMIT ?',
+  )
   const createSessionStatement = database.prepare(`
     INSERT INTO admin_sessions (
       token_hash, csrf_hash, username, created_at, last_seen_at,
@@ -105,6 +108,8 @@ export function openDatabase(storageRoot: string) {
       const row = getStatement.get(slug) as { views: number } | undefined
       return row?.views ?? 0
     },
+    listViews: (limit = 1000) =>
+      listViewsStatement.all(limit) as Array<{ slug: string; views: number; updated_at: string }>,
     createSession: (input: {
       tokenHash: string
       csrfHash: string

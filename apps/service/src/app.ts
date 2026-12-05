@@ -293,6 +293,30 @@ export async function buildApp(
     return reply.send({ slug, digest: promoted.digest, promoted: true })
   })
 
+  app.get('/api/v1/admin/stats', {
+    preHandler: requireAdmin,
+  }, async () => {
+    // Aggregate counters only: no IPs, user agents or per-visitor records exist.
+    const counts = new Map(database.listViews().map((row) => [row.slug, row]))
+    for (const post of posts) {
+      if (!counts.has(post.metadata.slug)) {
+        counts.set(post.metadata.slug, { slug: post.metadata.slug, views: 0, updated_at: '' })
+      }
+    }
+    const articles = [...counts.values()].map((row) => ({
+      slug: row.slug,
+      title: posts.find((post) => post.metadata.slug === row.slug)?.metadata.title ?? null,
+      views: row.views,
+      updatedAt: row.updated_at || null,
+    }))
+    articles.sort((a, b) => b.views - a.views || a.slug.localeCompare(b.slug))
+    return {
+      totalViews: articles.reduce((sum, article) => sum + article.views, 0),
+      publicArticleCount: posts.length,
+      articles,
+    }
+  })
+
   app.get('/api/v1/admin/publish/status', {
     preHandler: requireAdmin,
   }, async () => publish.getStatus())

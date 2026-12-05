@@ -11,6 +11,7 @@ import {
 import { notifyAuthenticationChanged, onAuthenticationChanged } from './auth-events'
 import { LoginForm } from './login-form'
 import { PublishPanel } from './publish-panel'
+import { StatsPanel } from './stats-panel'
 
 const EditorLab = lazy(() => import('./editor').then((module) => ({ default: module.EditorLab })))
 
@@ -174,6 +175,7 @@ export function App() {
                 <Capability label="MCP" value="DESIGN ONLY" />
               </div>
               {logoutError ? <p className="form-error" role="alert">{logoutError}</p> : null}
+              {authentication.status === 'authenticated' ? <StatsPanel /> : null}
               {authentication.status === 'authenticated' ? <PublishPanel csrfToken={authentication.csrfToken} /> : null}
             </section>
           ) : (
