@@ -17,6 +17,7 @@ const environmentSchema = z.object({
   NORTHFRAME_SERVICE_HOST: z.string().min(1).default('127.0.0.1'),
   NORTHFRAME_SERVICE_PORT: port.default(4100),
   NORTHFRAME_PUBLIC_CONTENT_ROOT: z.string().optional(),
+  NORTHFRAME_PRIVATE_CONTENT_ROOT: z.string().optional(),
   NORTHFRAME_DRAFTS_ROOT: z.string().optional(),
   NORTHFRAME_STORAGE_ROOT: z.string().optional(),
   NORTHFRAME_MEDIA_ROOT: z.string().optional(),
@@ -111,12 +112,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   // Drafts default to the ignored real-content tree, never the synthetic
   // examples/content/drafts canary fixtures.
   const draftsRoot = absoluteFromWorkspace(parsed.NORTHFRAME_DRAFTS_ROOT, path.join('..', '..', 'content', 'drafts'))
+  const privateContentRoot = absoluteFromWorkspace(parsed.NORTHFRAME_PRIVATE_CONTENT_ROOT, path.join('..', '..', 'content', 'private'))
   const webOutputRoot = absoluteFromWorkspace(parsed.NORTHFRAME_WEB_OUTPUT_ROOT, path.join('..', 'web', 'out'))
   const adminOutputRoot = absoluteFromWorkspace(parsed.NORTHFRAME_ADMIN_OUTPUT_ROOT, path.join('..', 'admin', 'dist'))
   for (const [label, root] of [
     ['NORTHFRAME_STORAGE_ROOT', storageRoot],
     ['NORTHFRAME_MEDIA_ROOT', mediaRoot],
     ['NORTHFRAME_DRAFTS_ROOT', draftsRoot],
+    ['NORTHFRAME_PRIVATE_CONTENT_ROOT', privateContentRoot],
   ] as const) {
     const relativeToWeb = path.relative(webOutputRoot, root)
     if (!relativeToWeb.startsWith('..') && !path.isAbsolute(relativeToWeb)) {
@@ -127,6 +130,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   const draftsRelativeToPublic = path.relative(publicContentRoot, draftsRoot)
   if (!draftsRelativeToPublic.startsWith('..') && !path.isAbsolute(draftsRelativeToPublic)) {
     throw new Error('NORTHFRAME_DRAFTS_ROOT must be outside NORTHFRAME_PUBLIC_CONTENT_ROOT')
+  }
+  const privateRelativeToPublic = path.relative(publicContentRoot, privateContentRoot)
+  if (!privateRelativeToPublic.startsWith('..') && !path.isAbsolute(privateRelativeToPublic)) {
+    throw new Error('NORTHFRAME_PRIVATE_CONTENT_ROOT must be outside NORTHFRAME_PUBLIC_CONTENT_ROOT')
   }
 
   return {
@@ -148,6 +155,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     allowedHosts,
     publicContentRoot,
     draftsRoot,
+    privateContentRoot,
     storageRoot,
     mediaRoot,
     webOutputRoot,

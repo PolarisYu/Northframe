@@ -52,6 +52,32 @@ export function tokenDigest(token: string) {
   return createHash('sha256').update(token, 'utf8').digest('hex')
 }
 
+// Article passwords use the schema shape `scrypt$<base64 salt>$<hex key>` with
+// the same fixed scrypt work factors as the administrator hash.
+export async function hashArticlePassword(password: string) {
+  if (typeof password !== 'string' || password.length < 8 || password.length > 256) {
+    throw new Error('Article password must contain 8-256 characters')
+  }
+  const salt = randomBytes(16)
+  const digest = await derive(password, salt, N, R, P)
+  return `scrypt$${salt.toString('base64')}$${digest.toString('hex')}`
+}
+
+export async function verifyArticlePassword(password: string, encoded: string) {
+  if (typeof password !== 'string' || password.length === 0 || password.length > 256) return false
+  const parts = encoded.split('$')
+  if (parts.length !== 3 || parts[0] !== 'scrypt') return false
+  try {
+    const salt = decodeBase64(parts[1], 16, 64)
+    const expected = parts[2] ?? ''
+    if (!/^[a-f0-9]{128}$/.test(expected)) return false
+    const digest = await derive(password, salt, N, R, P)
+    return timingSafeEqual(digest, Buffer.from(expected, 'hex'))
+  } catch {
+    return false
+  }
+}
+
 export function randomToken() {
   return randomBytes(32).toString('base64url')
 }

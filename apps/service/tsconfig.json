@@ -6,7 +6,9 @@
     "types": ["node"],
     "noEmit": false,
     "sourceMap": false,
-    "declaration": false
+    "declaration": false,
+    "jsx": "react-jsx",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"]
   },
   "include": ["src"],
   "exclude": ["test", "dist"]
