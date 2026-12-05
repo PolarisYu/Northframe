@@ -262,6 +262,21 @@ export async function rollbackPublish(csrfToken: string): Promise<PublishStatus>
   return response.json() as Promise<PublishStatus>
 }
 
+export interface AdminStats {
+  totalViews: number
+  publicArticleCount: number
+  articles: Array<{ slug: string; title: string | null; views: number; updatedAt: string | null }>
+}
+
+export async function getStats(): Promise<AdminStats> {
+  const response = await fetch('/api/v1/admin/stats', {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, 'Unable to load statistics'), response.status)
+  return response.json() as Promise<AdminStats>
+}
+
 export async function logout(csrfToken: string) {  const response = await fetch('/api/v1/auth/logout', {
     method: 'POST',
     credentials: 'same-origin',
