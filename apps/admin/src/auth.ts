@@ -206,8 +206,17 @@ export async function deleteMedia(digest: string, csrfToken: string): Promise<vo
   if (!response.ok) throw new ApiError(await errorMessage(response, 'Unable to delete the media'), response.status)
 }
 
-export async function promoteDraft(slug: string, csrfToken: string): Promise<{ digest: string }> {
-  const response = await fetch(`/api/v1/admin/drafts/${encodeURIComponent(slug)}/promote`, {
+export async function promoteDraftPrivate(slug: string, password: string, csrfToken: string): Promise<void> {
+  const response = await fetch(`/api/v1/admin/drafts/${encodeURIComponent(slug)}/promote-private`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', 'x-csrf-token': csrfToken, accept: 'application/json' },
+    body: JSON.stringify({ password }),
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, 'Private promotion failed'), response.status)
+}
+
+export async function promoteDraft(slug: string, csrfToken: string): Promise<{ digest: string }> {  const response = await fetch(`/api/v1/admin/drafts/${encodeURIComponent(slug)}/promote`, {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'x-csrf-token': csrfToken, accept: 'application/json' },

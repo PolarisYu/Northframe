@@ -12,6 +12,7 @@ import {
   deleteMedia,
   MediaReferencedError,
   promoteDraft,
+  promoteDraftPrivate,
   putDraft,
   uploadMedia,
   type DraftSummary,
@@ -152,6 +153,36 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
   const [mediaError, setMediaError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
   const [confirmPromote, setConfirmPromote] = useState(false)
+  const [showPrivateForm, setShowPrivateForm] = useState(false)
+  const [privatePassword, setPrivatePassword] = useState('')
+
+  async function promoteCurrentPrivate() {
+    const slug = currentSlugRef.current
+    if (!slug) {
+      setNotice('当前是本地实验文档。请先新建或选择一个服务器草稿。')
+      return
+    }
+    if (dirtyRef.current) {
+      setNotice('请先保存草稿，再转为私密。')
+      return
+    }
+    if (!showPrivateForm) {
+      setShowPrivateForm(true)
+      return
+    }
+    if (privatePassword.length < 8 || privatePassword.length > 256) {
+      setNotice('读者密码需要 8–256 个字符。')
+      return
+    }
+    try {
+      await promoteDraftPrivate(slug, privatePassword, csrfToken)
+      setShowPrivateForm(false)
+      setPrivatePassword('')
+      setNotice(`已生成私密文章（旧授权已吊销）。读者访问 /private/${slug}/ 并输入密码即可阅读。`)
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : '私密发布失败。')
+    }
+  }
 
   async function promoteCurrentDraft() {
     const slug = currentSlugRef.current
@@ -855,6 +886,11 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
               {confirmPromote ? '确认公开？' : '转为公开'}
             </button>
           ) : null}
+          {currentSlug ? (
+            <button type="button" onClick={() => void promoteCurrentPrivate()} disabled={!ready}>
+              {showPrivateForm ? '确认私密？' : '转为私密'}
+            </button>
+          ) : null}
           <button type="button" onClick={cycleTheme}>主题：{theme === 'system' ? '系统' : theme === 'dark' ? '深色' : '浅色'}</button>
           <button type="button" onClick={cycleLayout} aria-label={`编辑器布局：${layoutPreference === 'auto' ? '自动' : layoutPreference === 'single' ? '单栏' : '双栏'}`}>
             布局：{layoutPreference === 'auto' ? '自动' : layoutPreference === 'single' ? '单栏' : '双栏'}
@@ -862,8 +898,22 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
         </div>
       </div>
 
-      <div className="workbench-layout">
-        {panel ? <button className="workbench-backdrop" type="button" aria-label="关闭面板" onClick={() => setPanel(null)} /> : null}
+      {showPrivateForm && currentSlug ? (
+        <div className="private-promote-form">
+          <label htmlFor="private-reader-password">读者密码（8–256 字符）</label>
+          <input
+            id="private-reader-password"
+            type="password"
+            value={privatePassword}
+            onChange={(event) => setPrivatePassword(event.target.value)}
+            autoComplete="off"
+            maxLength={256}
+          />
+          <span>将写入 content/private 并吊销该文章的旧授权；读者在 /private/{currentSlug}/ 输入密码阅读。</span>
+        </div>
+      ) : null}
+
+      <div className="workbench-layout">        {panel ? <button className="workbench-backdrop" type="button" aria-label="关闭面板" onClick={() => setPanel(null)} /> : null}
         <aside className="workbench-navigation" data-open={panel === 'documents' || panel === 'media'}>
           {panel === 'media' ? (
             <>
