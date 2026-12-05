@@ -10,6 +10,7 @@ import {
 } from './auth'
 import { notifyAuthenticationChanged, onAuthenticationChanged } from './auth-events'
 import { LoginForm } from './login-form'
+import { PublishPanel } from './publish-panel'
 
 const EditorLab = lazy(() => import('./editor').then((module) => ({ default: module.EditorLab })))
 
@@ -169,10 +170,11 @@ export function App() {
                 <Capability label="公开文章" value={overview ? String(overview.publicArticleCount) : '—'} enabled />
                 <Capability label="媒体上传" value={overview?.capabilities.mediaUpload ? 'ENABLED' : 'DISABLED'} enabled={overview?.capabilities.mediaUpload === true} />
                 <Capability label="草稿写入" value={overview?.capabilities.editorWrite ? 'ENABLED' : 'DISABLED'} enabled={overview?.capabilities.editorWrite === true} />
-                <Capability label="发布" value="DISABLED" />
+                <Capability label="发布" value={overview?.capabilities.publish ? 'ENABLED' : 'DISABLED'} enabled={overview?.capabilities.publish === true} />
                 <Capability label="MCP" value="DESIGN ONLY" />
               </div>
               {logoutError ? <p className="form-error" role="alert">{logoutError}</p> : null}
+              {authentication.status === 'authenticated' ? <PublishPanel csrfToken={authentication.csrfToken} /> : null}
             </section>
           ) : (
             <Suspense fallback={<div className="editor-loading" role="status">正在按需加载编辑器…</div>}>

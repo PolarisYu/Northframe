@@ -206,6 +206,62 @@ export async function deleteMedia(digest: string, csrfToken: string): Promise<vo
   if (!response.ok) throw new ApiError(await errorMessage(response, 'Unable to delete the media'), response.status)
 }
 
+export async function promoteDraft(slug: string, csrfToken: string): Promise<{ digest: string }> {
+  const response = await fetch(`/api/v1/admin/drafts/${encodeURIComponent(slug)}/promote`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'x-csrf-token': csrfToken, accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, 'Draft promotion failed'), response.status)
+  const value = await json(response)
+  if (typeof value.digest !== 'string') throw new Error('Invalid promotion response')
+  return { digest: value.digest }
+}
+
+export interface ReleaseInfo {
+  id: string
+  builtAt: string
+  files: number
+  bytes: number
+}
+
+export interface PublishStatus {
+  state: 'idle' | 'building' | 'scanning' | 'promoting' | 'failed'
+  current: ReleaseInfo | null
+  previous: ReleaseInfo | null
+  startedAt: string | null
+  lastError: string | null
+  logTail: string[]
+}
+
+export async function getPublishStatus(): Promise<PublishStatus> {
+  const response = await fetch('/api/v1/admin/publish/status', {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, 'Unable to read publish status'), response.status)
+  return response.json() as Promise<PublishStatus>
+}
+
+export async function startPublishBuild(csrfToken: string): Promise<void> {
+  const response = await fetch('/api/v1/admin/publish/build', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'x-csrf-token': csrfToken, accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, 'Unable to start the publish build'), response.status)
+}
+
+export async function rollbackPublish(csrfToken: string): Promise<PublishStatus> {
+  const response = await fetch('/api/v1/admin/publish/rollback', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'x-csrf-token': csrfToken, accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, 'Rollback failed'), response.status)
+  return response.json() as Promise<PublishStatus>
+}
+
 export async function logout(csrfToken: string) {  const response = await fetch('/api/v1/auth/logout', {
     method: 'POST',
     credentials: 'same-origin',

@@ -11,6 +11,7 @@ import {
   listMedia,
   deleteMedia,
   MediaReferencedError,
+  promoteDraft,
   putDraft,
   uploadMedia,
   type DraftSummary,
@@ -150,6 +151,30 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
   const [media, setMedia] = useState<MediaEntry[]>([])
   const [mediaError, setMediaError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
+  const [confirmPromote, setConfirmPromote] = useState(false)
+
+  async function promoteCurrentDraft() {
+    const slug = currentSlugRef.current
+    if (!slug) {
+      setNotice('当前是本地实验文档。请先新建或选择一个服务器草稿。')
+      return
+    }
+    if (dirtyRef.current) {
+      setNotice('请先保存草稿，再转为公开。')
+      return
+    }
+    if (!confirmPromote) {
+      setConfirmPromote(true)
+      return
+    }
+    setConfirmPromote(false)
+    try {
+      await promoteDraft(slug, csrfToken)
+      setNotice(`草稿 ${slug} 已复制到公开内容根。到权限概览执行“发布站点”即可构建上线。`)
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : '公开失败。')
+    }
+  }
 
   async function refreshMedia() {
     try {
@@ -647,6 +672,7 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
       latestMarkdownRef.current = document.content
       dirtyRef.current = false
       setAssociation(document.slug, document.digest)
+      setConfirmPromote(false)
       setMarkdown(normaliseVditorMarkdown(document.content))
       vditorRef.current?.setValue(document.content)
       if (layoutRef.current === 'split') vditorRef.current?.renderPreview()
@@ -674,7 +700,8 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
       return
     }
     try {
-      const content = `---\ntitle: ${slug}\n---\n\n# ${slug}\n\n`
+      // Complete public metadata up front so promotion never needs implicit dates.
+      const content = `---\ntitle: ${slug}\nslug: ${slug}\nsummary: 待补充摘要\npublishedAt: ${new Date().toISOString()}\ncategory: 随笔\ntags: []\ntop: 0\nvisibility: public\n---\n\n# ${slug}\n\n`
       await putDraft(slug, content, null, csrfToken)
       setNewSlug('')
       await refreshDrafts()
@@ -706,6 +733,7 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
       setMarkdown(content)
       setServerSaveKind('saved')
       setServerSavedAt(Date.now())
+      setConfirmPromote(false)
       setNotice(`草稿 ${slug} 已保存到服务器。`)
       void refreshDrafts()
     } catch (error) {
@@ -726,6 +754,7 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
     // Lab documents are never associated with a real server draft.
     setAssociation(null, null)
     setServerSaveKind('idle')
+    setConfirmPromote(false)
     setMarkdown(IR_STARTER)
     vditorRef.current?.setValue(IR_STARTER)
     if (layoutRef.current === 'split') vditorRef.current?.renderPreview()
@@ -739,6 +768,7 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
     dirtyRef.current = true
     setAssociation(null, null)
     setServerSaveKind('idle')
+    setConfirmPromote(false)
     latestMarkdownRef.current = content
     setMarkdown(content)
     vditorRef.current?.setValue(content)
@@ -819,6 +849,11 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
           </button>
           {serverSaveKind === 'conflict' && currentSlug ? (
             <button type="button" onClick={() => void openDraft(currentSlug, true)}>重新加载</button>
+          ) : null}
+          {currentSlug ? (
+            <button type="button" onClick={() => void promoteCurrentDraft()} disabled={!ready}>
+              {confirmPromote ? '确认公开？' : '转为公开'}
+            </button>
           ) : null}
           <button type="button" onClick={cycleTheme}>主题：{theme === 'system' ? '系统' : theme === 'dark' ? '深色' : '浅色'}</button>
           <button type="button" onClick={cycleLayout} aria-label={`编辑器布局：${layoutPreference === 'auto' ? '自动' : layoutPreference === 'single' ? '单栏' : '双栏'}`}>
