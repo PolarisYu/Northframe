@@ -175,6 +175,11 @@ export async function readPublicPost(filePath: string): Promise<PublicPost> {
   return readMarkdown(filePath, publicMetadataSchema)
 }
 
+/** Validate one on-disk Markdown file as a password-protected private post. */
+export async function readPrivatePost(filePath: string): Promise<PrivatePost> {
+  return readMarkdown(filePath, privateMetadataSchema)
+}
+
 export async function loadPublicPosts(publicContentRoot: string): Promise<PublicPost[]> {  const posts = await loadCollection(
     path.join(publicContentRoot, 'posts'),
     publicMetadataSchema,

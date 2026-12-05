@@ -4,9 +4,10 @@ import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import Fastify, { LogController, type FastifyError, type FastifyReply, type FastifyRequest } from 'fastify'
 import fastifyCookie from '@fastify/cookie'
+import fastifyFormbody from '@fastify/formbody'
 import fastifyMultipart from '@fastify/multipart'
 import fastifyStatic from '@fastify/static'
-import { loadPublicPosts, readPublicPost, slugSchema } from '@northframe/content'
+import { loadPublicPosts, privateMetadataSchema, readPublicPost, slugSchema } from '@northframe/content'
 import { loadConfig, type AppConfig } from './config'
 import { AuthService } from './auth'
 import { openDatabase } from './database'
@@ -17,12 +18,24 @@ import {
   DraftError,
   listDrafts,
   MAX_DRAFT_BYTES,
+  promoteDraftToPrivate,
   promoteDraftToPublic,
   readDraft,
   writeDraft,
 } from './drafts'
 import { BoundedRateLimiter } from './rate-limit'
 import { PublishManager } from './publish'
+import {
+  checkArticlePassword,
+  hasValidGrant,
+  issueGrant,
+  loadPrivateArticle,
+  grantCookieName,
+  renderPrivateArticle,
+  unlockPage,
+} from './private'
+import { hashArticlePassword } from './password'
+import YAML from 'yaml'
 import { installSecurityHooks, isPublicClientRequest, staticContentSecurityPolicy } from './security'
 
 function hostPattern(origin: string) {
@@ -80,6 +93,7 @@ export async function buildApp(
   const viewLimiter = new BoundedRateLimiter(10_000)
   const mediaLimiter = new BoundedRateLimiter(500)
   const draftLimiter = new BoundedRateLimiter(2_000)
+  const privateLimiter = new BoundedRateLimiter(2_000)
   const auth = new AuthService(config, database, authLimiter, options.now)
   const publish = new PublishManager({
     repoRoot: config.repoRoot,
@@ -92,6 +106,7 @@ export async function buildApp(
   await publish.initialize()
 
   await app.register(fastifyCookie)
+  await app.register(fastifyFormbody)
   await app.register(fastifyMultipart, {
     limits: {
       fileSize: MAX_UPLOAD_BYTES,
@@ -291,6 +306,111 @@ export async function buildApp(
     }
     const promoted = await promoteDraftToPublic(config.publicContentRoot, slug, draft.content)
     return reply.send({ slug, digest: promoted.digest, promoted: true })
+  })
+
+  app.get<{ Params: { slug: string } }>('/private/:slug/', {
+    constraints: { host: publicHostPattern(config) },
+  }, async (request, reply) => {
+    const parsed = slugSchema.safeParse(request.params.slug)
+    if (!parsed.success) return reply.code(404).send({ error: 'Not found' })
+    const post = await loadPrivateArticle(config.privateContentRoot, parsed.data)
+    if (!post) return reply.code(404).send({ error: 'Not found' })
+    const now = new Date(options.now?.() ?? Date.now())
+    reply.header('cache-control', 'no-store').header('x-robots-tag', 'noindex, nofollow, noarchive')
+    if (!hasValidGrant(database, request.cookies, parsed.data, post.metadata.passwordHash, now)) {
+      return reply.code(401).type('text/html; charset=utf-8').send(unlockPage(parsed.data))
+    }
+    return reply.type('text/html; charset=utf-8').send(renderPrivateArticle(post))
+  })
+
+  app.post<{ Params: { slug: string }; Body: { password?: string } }>('/private/:slug/', {
+    constraints: { host: publicHostPattern(config) },
+    bodyLimit: 2048,
+  }, async (request, reply) => {
+    const parsed = slugSchema.safeParse(request.params.slug)
+    if (!parsed.success) return reply.code(404).send({ error: 'Not found' })
+    const post = await loadPrivateArticle(config.privateContentRoot, parsed.data)
+    if (!post) return reply.code(404).send({ error: 'Not found' })
+
+    // Bounded per-IP first, then per-IP+article, so one blocked address cannot
+    // create unlimited attacker-chosen limiter keys.
+    const ipRate = privateLimiter.consume(`unlock-ip:${request.ip}`, 20, 15 * 60 * 1000)
+    const articleRate = ipRate.allowed
+      ? privateLimiter.consume(`unlock:${request.ip}:${parsed.data}`, 5, 15 * 60 * 1000)
+      : null
+    const limited = !ipRate.allowed || (articleRate !== null && !articleRate.allowed)
+    const now = new Date(options.now?.() ?? Date.now())
+    reply.header('cache-control', 'no-store').header('x-robots-tag', 'noindex, nofollow, noarchive')
+    if (limited) {
+      return reply.code(429).type('text/html; charset=utf-8')
+        .send(unlockPage(parsed.data, '尝试次数过多，请稍后再试。'))
+    }
+
+    const candidate = typeof request.body?.password === 'string' ? request.body.password : ''
+    if (!(await checkArticlePassword(post, candidate))) {
+      return reply.code(401).type('text/html; charset=utf-8')
+        .send(unlockPage(parsed.data, '密码不正确，请重试。'))
+    }
+
+    const token = issueGrant(database, parsed.data, post.metadata.passwordHash, now)
+    reply.setCookie(grantCookieName(parsed.data), token, {
+      path: `/private/${parsed.data}`,
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: config.secureCookies,
+      maxAge: 24 * 60 * 60,
+    })
+    return reply.redirect(`/private/${parsed.data}/`, 303)
+  })
+
+  app.post<{ Params: { slug: string }; Body: { password: string } }>('/api/v1/admin/drafts/:slug/promote-private', {
+    preHandler: [requireAdmin, requireCsrf],
+    bodyLimit: 2048,
+    schema: {
+      body: {
+        type: 'object',
+        required: ['password'],
+        additionalProperties: false,
+        properties: { password: { type: 'string', minLength: 8, maxLength: 256 } },
+      },
+    },
+  }, async (request, reply) => {
+    const slug = parseDraftSlug(request.params.slug)
+    const identity = request.adminIdentity!
+    const rate = draftLimiter.consume(`drafts:${identity.username}:${request.ip}`, 120, 10 * 60 * 1000)
+    if (!rate.allowed) {
+      return reply.code(429).header('retry-after', rate.retryAfterSeconds).send({
+        error: 'Draft write rate limit exceeded',
+      })
+    }
+    const draft = await readDraft(config.draftsRoot, slug)
+    if (!draft) return reply.code(404).send({ error: 'Draft not found' })
+
+    const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(draft.content)
+    if (!match) throw new DraftError('Draft needs complete front matter to become private')
+    let metadata: unknown
+    try {
+      metadata = YAML.parse(match[1] ?? '')
+    } catch {
+      throw new DraftError('Draft front matter is not valid YAML')
+    }
+    const passwordHash = await hashArticlePassword(request.body.password)
+    let parsedMetadata
+    try {
+      parsedMetadata = privateMetadataSchema.parse({
+        ...(metadata as Record<string, unknown>),
+        visibility: 'password',
+        passwordHash,
+      })
+    } catch (error) {
+      throw new DraftError(`Draft is not publishable: ${error instanceof Error ? error.message : 'invalid metadata'}`)
+    }
+    const body = draft.content.slice(match[0].length).trimStart()
+    const source = `---\n${YAML.stringify(parsedMetadata)}---\n\n${body}`
+    await promoteDraftToPrivate(config.privateContentRoot, slug, source)
+    // Rotating (or newly setting) the password revokes all previous grants.
+    database.revokeGrants(slug)
+    return reply.send({ slug, promoted: 'private' })
   })
 
   app.get('/api/v1/admin/stats', {

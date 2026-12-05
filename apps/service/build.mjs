@@ -7,6 +7,7 @@ await build({
   platform: 'node',
   target: 'node24',
   format: 'esm',
+  jsx: 'automatic',
   sourcemap: false,
   minify: false,
   legalComments: 'eof',

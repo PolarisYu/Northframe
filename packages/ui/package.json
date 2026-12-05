@@ -5,6 +5,17 @@
   "type": "module",
   "exports": {
     "./tokens.css": "./src/tokens.css",
-    "./components.css": "./src/components.css"
+    "./components.css": "./src/components.css",
+    "./markdown": "./src/markdown.tsx"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-markdown": "10.1.0",
+    "rehype-raw": "7.0.0",
+    "rehype-sanitize": "6.0.0",
+    "remark-gfm": "4.0.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3"
   }
 }

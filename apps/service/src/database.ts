@@ -40,6 +40,20 @@ export function openDatabase(storageRoot: string) {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     ) STRICT;
+
+    CREATE TABLE IF NOT EXISTS article_grants (
+      id INTEGER PRIMARY KEY,
+      slug TEXT NOT NULL,
+      token_hash TEXT UNIQUE NOT NULL,
+      password_digest TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      expires_at TEXT NOT NULL
+    ) STRICT;
+
+    CREATE INDEX IF NOT EXISTS idx_article_grants_slug
+      ON article_grants(slug);
+    CREATE INDEX IF NOT EXISTS idx_article_grants_expiry
+      ON article_grants(expires_at);
   `)
 
   const recordStatement = database.prepare(`
@@ -85,6 +99,21 @@ export function openDatabase(storageRoot: string) {
     UPDATE admin_sessions SET revoked_at = ? WHERE revoked_at IS NULL
   `)
   const getMetadataStatement = database.prepare('SELECT value FROM admin_metadata WHERE key = ?')
+  const createGrantStatement = database.prepare(`
+    INSERT INTO article_grants (slug, token_hash, password_digest, created_at, expires_at)
+    VALUES (?, ?, ?, ?, ?)
+  `)
+  const findGrantStatement = database.prepare(`
+    SELECT id, slug, password_digest, expires_at FROM article_grants
+    WHERE token_hash = ? AND expires_at > ?
+  `)
+  const revokeGrantsStatement = database.prepare('DELETE FROM article_grants WHERE slug = ?')
+  const pruneGrantsStatement = database.prepare(`
+    DELETE FROM article_grants WHERE slug = ? AND id NOT IN (
+      SELECT id FROM article_grants WHERE slug = ? ORDER BY id DESC LIMIT 50
+    )
+  `)
+  const deleteExpiredGrantsStatement = database.prepare('DELETE FROM article_grants WHERE expires_at <= ?')
   const setMetadataStatement = database.prepare(`
     INSERT INTO admin_metadata (key, value) VALUES (?, ?)
     ON CONFLICT(key) DO UPDATE SET value = excluded.value
@@ -158,6 +187,20 @@ export function openDatabase(storageRoot: string) {
     },
     setMetadata: (key: string, value: string) => {
       setMetadataStatement.run(key, value)
+    },
+    createGrant: (input: { slug: string; tokenHash: string; passwordDigest: string; createdAt: string; expiresAt: string }) => {
+      createGrantStatement.run(input.slug, input.tokenHash, input.passwordDigest, input.createdAt, input.expiresAt)
+    },
+    findGrant: (tokenHash: string, now: string) =>
+      findGrantStatement.get(tokenHash, now) as { id: number; slug: string; password_digest: string; expires_at: string } | undefined,
+    revokeGrants: (slug: string) => {
+      revokeGrantsStatement.run(slug)
+    },
+    pruneGrants: (slug: string) => {
+      pruneGrantsStatement.run(slug, slug)
+    },
+    deleteExpiredGrants: (now: string) => {
+      deleteExpiredGrantsStatement.run(now)
     },
     close: () => database.close(),
   }
