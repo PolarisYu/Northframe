@@ -45,6 +45,9 @@ restrained motion.
   ETag/`If-Match`, 409 conflict protection, and admin-only no-store APIs; the
   workbench documents panel supports create/open/save, conflict reload and
   IndexedDB association recovery (`docs/DRAFTS.md`)
+- The publication pipeline: strict-schema draft promotion, serialized
+  fixed-argument Next.js builds with canary/design-exclusion scans, atomic
+  promotion and rollback, operated from the console (`docs/PUBLISH.md`)
 - Initial production topology: one Fastify service isolates public and admin static
   roots by Host, with a Caddy dual-hostname example, systemd unit, and env template
 - Precompressed Brotli/Gzip static output with immutable hashed-asset caching;
@@ -54,7 +57,7 @@ restrained motion.
 
 Current verification results:
 
-- 81 unit, integration, and security tests passing
+- 88 unit, integration, and security tests passing
 - Type checking and production builds passing
 - 19 static pages/endpoints in the review build and 13 in the production build
 - Public-artifact scans contain no private/draft canaries
@@ -64,7 +67,7 @@ Current verification results:
 ### Not yet implemented or accepted
 
 - Final Vditor IR acceptance and the complete mobile/real-device writing experience
-- The publication pipeline, private media/articles, and draft revision history/diffs
+- Private media/articles, draft revision history/diffs, and per-article templates (Phase 3)
 - Build queue, atomic publication, and failure rollback
 - Password-protected article authorization and private media delivery
 - The production KaTeX/MathJax and Mermaid pipelines with visual regression tests
@@ -186,6 +189,7 @@ browser sourcemaps.
 - `docs/SESSION_HANDOFF.md` — latest pause, verified state, and resume instructions
 - `docs/DESIGN_SYSTEM.md` — shared tokens, component mapping, and UI consistency gates
 - `docs/IR_EDITOR.md` — Typora-style IR prototype, verification, and acceptance gates
+- `docs/PUBLISH.md` — draft promotion, scanned atomic builds, and rollback
 - `docs/DRAFTS.md` — versioned draft API, storage, conflict model, and workbench integration
 - `docs/MEDIA.md` — upload contract, WebP pipeline, storage, and serving
 - `docs/DEPLOYMENT.md` — production topology, Caddy, systemd, verification, rollback

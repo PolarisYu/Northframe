@@ -78,7 +78,8 @@ verification:
 
 ## After Alpha
 
-Versioned draft read/write is now implemented on `dev` (after the staging
-checkpoint); see `docs/DRAFTS.md`. The next milestones are media
-deletion/private media and the publication pipeline. VanBlog stays untouched
-throughout Alpha.
+Versioned draft read/write and the scanned, atomic publication pipeline with
+rollback are implemented on `dev`; see `docs/DRAFTS.md` and `docs/PUBLISH.md`.
+The next milestones are private article/media separation, per-article templates
+(Phase 3) and the VanBlog migration design. VanBlog stays untouched throughout
+Alpha.

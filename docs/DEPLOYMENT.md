@@ -73,10 +73,15 @@ NORTHFRAME_ADMIN_ORIGIN=https://admin.example.com
 NORTHFRAME_SERVICE_HOST=127.0.0.1
 NORTHFRAME_TRUST_PROXY=127.0.0.1
 NORTHFRAME_SERVE_ADMIN_STATIC=true
+NORTHFRAME_WEB_OUTPUT_ROOT=/srv/northframe/storage/releases/current
 ```
 
 Production requires HTTPS for both origins and rejects equal hostnames. Never
-commit `.env.production`.
+commit `.env.production`. The publication pipeline refuses to promote when the
+web output root is `apps/web/out`; point it at a dedicated release directory as
+above. Before the first publish, seed `current/` with the existing public export
+(`cp -a apps/web/out/. storage/releases/current/`) so the site stays up between
+the initial deployment and the first pipeline build.
 
 ## 3. Directories and permissions
 

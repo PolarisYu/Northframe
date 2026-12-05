@@ -245,11 +245,14 @@ SHA-256 ETag/`If-Match`、409 冲突和 admin-only no-store API，详见
   admin-only no-store API 与写入限流；详见 `docs/DRAFTS.md`
 - 媒体列表与引用安全删除：扫描公开文章与草稿引用，被引用返回 409 与引用
   位置，未引用才删除并清理空目录；工作台媒体面板两步确认，见 `docs/MEDIA.md`
+- 发布管线：草稿经完整公开 schema 校验后 promote 到公开内容根；固定参数、
+  串行、限时的 Next.js 构建，canary/版式排除扫描，原子 promote 与回滚；
+  详见 `docs/PUBLISH.md`
 
 ### 当前明确未完成
 
-1. 公开发布管线（staging 构建、canary 扫描、原子 promote、失败回滚）
-2. 草稿修订历史/diff/恢复、私有媒体与私有文章交付
+1. 私有文章授权访问与私有媒体交付（独立非公开产物、article-scoped grant）
+2. 草稿修订历史/diff/恢复、按文章版式模板与结构化指令（Phase 3）
 3. 自定义 `:::` 指令、KaTeX/MathJax、Mermaid 正式渲染
 4. 构建期响应式图片和真实摄影作品处理
 5. VanBlog 数据迁移器
@@ -343,7 +346,7 @@ npm run test:production-build
 
 当前基线：
 
-- 81 个测试通过
+- 88 个测试通过
 - 类型检查通过
 - 评审构建 19 个静态页面/端点
 - 正式构建 13 个静态页面/端点
@@ -457,10 +460,11 @@ CSRF、原子写入、路径与上传检查，再开放 UI。构建必须串行�
 
 ### 下一阶段 B：发布与私有内容
 
-1. 原子内容写入和安全媒体上传。
-2. 公开内容 staging、空目录构建、canary 扫描、原子 promote。
-3. 失败回滚和公开转私有的陈旧产物清理。
-4. 私有文章独立非公开产物与 article-scoped grant。
+1. ~~原子内容写入和安全媒体上传~~ 已完成。
+2. ~~公开内容 staging、空目录构建、canary 扫描、原子 promote~~ 已完成，
+   见 `docs/PUBLISH.md`（固定参数串行构建、输出限制、失败保留当前版本）。
+3. ~~失败回滚~~ 已实现目录交换回滚。公开转私有的陈旧产物清理随私有内容实现。
+4. 私有文章独立非公开产物与 article-scoped grant（Phase 3 前置）。
 
 ### 下一阶段 C：兼容渲染与迁移
 

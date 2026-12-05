@@ -59,12 +59,16 @@ build. See `docs/DRAFTS.md`.
 - Authenticated WebP media uploads are implemented, including listing and
   referenced-safe deletion (409 with reference locations); private media
   separation is still pending
-- Fixed-argument, serialized builds with input/output limits
-- Fresh public-only staging, empty release output, atomic promotion, rollback
+- Fixed-argument, serialized builds with input/output limits are implemented (`docs/PUBLISH.md`)
+- Fresh public-only staging, empty release output, atomic promotion, rollback are implemented; publication only ever targets Northframe's own release directory
 - Authenticated dashboard for aggregate statistics
 
 ## Phase 3 — protected articles and legacy content
 
+- Per-article `template` selection (Metro Technical, Editorial Serif, Swiss
+  Research, Photo Journal, Project Log) rides on the strict publish-time schema
+  validation that now exists; structured `:::` directives and gallery/milestone
+  syntax must be designed before templates are considered final
 - Separate private rendered output with article-scoped opaque grants
 - Password rotation revokes grants; private responses and media use no-store
 - Explicit legacy directive allowlist, strict KaTeX math, pinned browser-verified Mermaid, code, tables, and raw HTML

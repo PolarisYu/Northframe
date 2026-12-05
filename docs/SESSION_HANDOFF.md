@@ -8,7 +8,7 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 
 - Local repo: `D:\Code\OpenSource\Northframe`
 - Branch: `dev`, tracking `origin/dev`
-- Latest code commit: `39aee51 feat: add the workbench media panel`
+- Latest code commit: `dbfa2ba feat: add the publish console and draft promotion UI`
   (a documentation checkpoint may follow; run `git log -1 --oneline`)
 - `main` is untouched and must not be merged without explicit owner approval.
 - Remote: `https://git.polaristation.fun/Polaris_Yu/Northframe.git`
@@ -26,15 +26,12 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 - Versioned drafts are implemented: `content/drafts/`, atomic writes,
   SHA-256 ETag/`If-Match`, 409 conflicts, admin-only no-store APIs, and the
   workbench documents panel is connected end-to-end (`docs/DRAFTS.md`).
-- Staging runs the drafts build (redeployed 2026-12-05 12:31 CST). Public/admin
-  200, Host-isolation 404s, unauthenticated draft-API 401, immutable asset
-  caching and VanBlog 200 are verified over real DNS/HTTPS. The authenticated
-  draft smoke also passed on staging: login, create/save, second-session 409,
-  reload, hard breaks, recovery after refresh, DELETE 204, no console errors.
-  The owner set a fresh staging-only password for this verification; it is not
-  recorded here.
-- Publishing to the public site is **not implemented**. VanBlog remains the only
-  production blog.
+- The publication pipeline is implemented: draft → public promotion with the
+  strict schema, serialized fixed-argument Next.js builds, canary/design scans,
+  atomic promote and rollback (`docs/PUBLISH.md`).
+- Staging runs the drafts build; redeploy with a dedicated release directory to
+  verify the publication pipeline there.
+- VanBlog remains the only production blog; the pipeline never touches it.
 
 ## Hard constraints
 
@@ -45,8 +42,8 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 - Local development stays loopback-only. The earlier Tailscale test access is closed.
 - Never commit `.env*`, real content/drafts, SQLite, cookies, tokens, passwords, SSH
   keys, uploaded media, or server secrets.
-- No publish, private-media, or MCP mutation API exists yet. Draft read/write and
-  media upload are the only write paths.
+- No private-media or MCP API exists yet. Draft read/write, media upload/deletion
+  and Northframe-only publication are implemented; VanBlog cutover is never implied.
 - Preserve one visual language; do not wire Cherry/CodeMirror back in without an
   explicit decision.
 - Do not merge `dev` into `main` or tag an Alpha release without owner confirmation.
@@ -157,7 +154,7 @@ password or `.env.production` into the repository.
 
 ## Test and build baseline
 
-- 81 total tests: 40 admin, 34 service, 2 web, 4 content, 1 script
+- 88 total tests: 40 admin, 41 service, 2 web, 4 content, 1 script
 - `npm run typecheck` passes
 - `npm run test:production-build` passes
 - `npm run verify:alpha` is the release gate
@@ -169,10 +166,11 @@ password or `.env.production` into the repository.
 
 ## Not implemented / open
 
-- Publishing drafts (staging build, canary scan, atomic promote, rollback)
 - Private/password-protected media and article delivery
 - Media variants, quotas; draft deletion in the workbench UI
 - Revision history/diff/restore for drafts
+- Per-article template selection and structured directives (Phase 3; depends on
+  the publish schema validation that now exists)
 - VanBlog content/media migration
 - MCP server (design only)
 - Real-device Chinese IME/keyboard and sustained typing benchmarks
@@ -187,13 +185,11 @@ password or `.env.production` into the repository.
    `npm test`.
 2. If local dev is needed, start it deliberately and verify ports; it was stopped
    because of abnormal Node CPU.
-3. ~~Redeploy staging with the drafts build~~ **Done 2026-12-05**, including the
-   authenticated draft smoke (login, create/save, 409 conflict + reload, hard
-   breaks, refresh recovery, DELETE 204). The test draft was removed afterwards.
-4. ~~Media deletion~~ **Done** (list API, reference-checked DELETE, workbench
-   媒体 panel, 3 new service tests, browser-verified). Next: private
-   media/article separation and the publish pipeline. Staging runs the drafts
-   build; redeploy for the media panel when convenient.
+3. Redeploy staging with a dedicated release root (for example
+   `NORTHFRAME_WEB_OUTPUT_ROOT=/srv/northframe/storage/releases/current`),
+   seed `current/` with the existing public export, then verify a real publish
+   build plus rollback over HTTPS.
+4. Then private article/media separation (Phase 3) or VanBlog migration design.
 5. Only after owner confirmation: tag `v0.1.0-alpha.1` and consider `main`.
 
 ## Useful commands
@@ -220,6 +216,7 @@ ssh -i <ssh-key> <deploy-user>@<staging-host> \
 
 - `docs/IR_EDITOR.md` — editor modes, fidelity, mobile caret, security
 - `docs/DRAFTS.md` — versioned draft API, storage, conflict model, workbench
+- `docs/PUBLISH.md` — draft promotion, scanned atomic builds, rollback
 - `docs/MEDIA.md` — WebP upload, storage, serving
 - `docs/DEPLOYMENT.md` — production topology, Caddy, systemd, staging
 - `docs/ALPHA_RELEASE.md` — Alpha scope and release checklist
