@@ -170,8 +170,12 @@ async function loadCollection<T>(directory: string, schema: z.ZodType<T>) {
   return records
 }
 
-export async function loadPublicPosts(publicContentRoot: string): Promise<PublicPost[]> {
-  const posts = await loadCollection(
+/** Validate one on-disk Markdown file as a complete public post (used by draft promotion). */
+export async function readPublicPost(filePath: string): Promise<PublicPost> {
+  return readMarkdown(filePath, publicMetadataSchema)
+}
+
+export async function loadPublicPosts(publicContentRoot: string): Promise<PublicPost[]> {  const posts = await loadCollection(
     path.join(publicContentRoot, 'posts'),
     publicMetadataSchema,
   )

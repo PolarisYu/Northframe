@@ -6,7 +6,7 @@ import Fastify, { LogController, type FastifyError, type FastifyReply, type Fast
 import fastifyCookie from '@fastify/cookie'
 import fastifyMultipart from '@fastify/multipart'
 import fastifyStatic from '@fastify/static'
-import { loadPublicPosts, slugSchema } from '@northframe/content'
+import { loadPublicPosts, readPublicPost, slugSchema } from '@northframe/content'
 import { loadConfig, type AppConfig } from './config'
 import { AuthService } from './auth'
 import { openDatabase } from './database'
@@ -17,6 +17,7 @@ import {
   DraftError,
   listDrafts,
   MAX_DRAFT_BYTES,
+  promoteDraftToPublic,
   readDraft,
   writeDraft,
 } from './drafts'
@@ -268,6 +269,30 @@ export async function buildApp(
     return reply.code(204).send()
   })
 
+  app.post<{ Params: { slug: string } }>('/api/v1/admin/drafts/:slug/promote', {
+    preHandler: [requireAdmin, requireCsrf],
+  }, async (request, reply) => {
+    const slug = parseDraftSlug(request.params.slug)
+    const identity = request.adminIdentity!
+    const rate = draftLimiter.consume(`drafts:${identity.username}:${request.ip}`, 120, 10 * 60 * 1000)
+    if (!rate.allowed) {
+      return reply.code(429).header('retry-after', rate.retryAfterSeconds).send({
+        error: 'Draft write rate limit exceeded',
+      })
+    }
+    const draft = await readDraft(config.draftsRoot, slug)
+    if (!draft) return reply.code(404).send({ error: 'Draft not found' })
+    try {
+      // The strict public schema (including slug/filename parity and required
+      // dates) is enforced here, at the content boundary, not while writing.
+      await readPublicPost(path.join(config.draftsRoot, `${slug}.md`))
+    } catch (error) {
+      throw new DraftError(`Draft is not publishable: ${error instanceof Error ? error.message : 'invalid metadata'}`)
+    }
+    const promoted = await promoteDraftToPublic(config.publicContentRoot, slug, draft.content)
+    return reply.send({ slug, digest: promoted.digest, promoted: true })
+  })
+
   app.get('/api/v1/admin/publish/status', {
     preHandler: requireAdmin,
   }, async () => publish.getStatus())
@@ -392,20 +417,21 @@ export async function buildApp(
     },
   })
 
-  if (existsSync(path.join(config.webOutputRoot, 'index.html'))) {
-    await app.register(fastifyStatic, {
-      root: config.webOutputRoot,
-      prefix: '/',
-      index: ['index.html'],
-      redirect: true,
-      wildcard: true,
-      preCompressed: true,
-      constraints: { host: publicHostPattern(config) },
-      setHeaders(reply, filePath) {
-        applyStaticHeaders(reply, filePath, config.webOutputRoot, '_next/static/')
-      },
-    })
-  }
+  // Always host the public release root, even before the first publish: the
+  // directory starts empty (404) and becomes live after atomic promotion.
+  await mkdir(config.webOutputRoot, { recursive: true })
+  await app.register(fastifyStatic, {
+    root: config.webOutputRoot,
+    prefix: '/',
+    index: ['index.html'],
+    redirect: true,
+    wildcard: true,
+    preCompressed: true,
+    constraints: { host: publicHostPattern(config) },
+    setHeaders(reply, filePath) {
+      applyStaticHeaders(reply, filePath, config.webOutputRoot, '_next/static/')
+    },
+  })
 
   if (config.serveAdminStatic && config.adminOrigin
     && !existsSync(path.join(config.adminOutputRoot, 'index.html'))) {
