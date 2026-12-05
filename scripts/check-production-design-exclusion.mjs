@@ -2,7 +2,7 @@ import { readdir, readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 
-const outputRoot = path.resolve('apps/web/out')
+const outputRoot = path.resolve(process.argv[2] ?? 'apps/web/out')
 const failures = []
 
 async function exists(filePath) {

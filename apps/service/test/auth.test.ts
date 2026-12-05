@@ -123,7 +123,7 @@ test('login, protected session, CSRF logout, and cookie attributes form a comple
   assert.deepEqual(protectedOverview.json().capabilities, {
     editorWrite: true,
     mediaUpload: true,
-    publish: false,
+    publish: true,
     mcp: false,
   })
 

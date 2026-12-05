@@ -102,6 +102,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     parsed.NORTHFRAME_PUBLIC_CONTENT_ROOT,
     path.join('..', '..', 'examples', 'content', 'public'),
   )
+  // apps/service/src (dev/tests) or apps/service/dist (bundled) → app root.
+  const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..')
   const storageRoot = absoluteFromWorkspace(parsed.NORTHFRAME_STORAGE_ROOT, path.join('..', '..', 'storage'))
   const mediaRoot = parsed.NORTHFRAME_MEDIA_ROOT
     ? path.resolve(parsed.NORTHFRAME_MEDIA_ROOT)
@@ -130,6 +132,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   return {
     environment: parsed.NODE_ENV,
     production,
+    repoRoot,
     host: parsed.NORTHFRAME_SERVICE_HOST,
     port: parsed.NORTHFRAME_SERVICE_PORT,
     trustProxy: parsed.NORTHFRAME_TRUST_PROXY,

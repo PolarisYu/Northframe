@@ -21,6 +21,7 @@ import {
   writeDraft,
 } from './drafts'
 import { BoundedRateLimiter } from './rate-limit'
+import { PublishManager } from './publish'
 import { installSecurityHooks, isPublicClientRequest, staticContentSecurityPolicy } from './security'
 
 function hostPattern(origin: string) {
@@ -59,7 +60,7 @@ function applyStaticHeaders(
 
 export async function buildApp(
   env: NodeJS.ProcessEnv = process.env,
-  options: { now?: () => number } = {},
+  options: { now?: () => number; publishBuildRunner?: import('./publish').PublishManagerOptions['buildRunner'] } = {},
 ) {
   const config = loadConfig(env)
   const app = Fastify({
@@ -79,6 +80,15 @@ export async function buildApp(
   const mediaLimiter = new BoundedRateLimiter(500)
   const draftLimiter = new BoundedRateLimiter(2_000)
   const auth = new AuthService(config, database, authLimiter, options.now)
+  const publish = new PublishManager({
+    repoRoot: config.repoRoot,
+    publicContentRoot: config.publicContentRoot,
+    publicOrigin: config.publicOrigin,
+    webOutputRoot: config.webOutputRoot,
+    now: options.now,
+    buildRunner: options.publishBuildRunner,
+  })
+  await publish.initialize()
 
   await app.register(fastifyCookie)
   await app.register(fastifyMultipart, {
@@ -176,7 +186,7 @@ export async function buildApp(
     capabilities: {
       editorWrite: true,
       mediaUpload: true,
-      publish: false,
+      publish: true,
       mcp: false,
     },
     publicArticleCount: posts.length,
@@ -257,6 +267,27 @@ export async function buildApp(
     await deleteMedia(config.mediaRoot, digest)
     return reply.code(204).send()
   })
+
+  app.get('/api/v1/admin/publish/status', {
+    preHandler: requireAdmin,
+  }, async () => publish.getStatus())
+
+  app.post('/api/v1/admin/publish/build', {
+    preHandler: [requireAdmin, requireCsrf],
+  }, async (request, reply) => {
+    const identity = request.adminIdentity!
+    const rate = mediaLimiter.consume(`publish:${identity.username}:${request.ip}`, 6, 10 * 60 * 1000)
+    if (!rate.allowed) {
+      return reply.code(429).header('retry-after', rate.retryAfterSeconds).send({
+        error: 'Publish rate limit exceeded',
+      })
+    }
+    return reply.code(202).send(await publish.build())
+  })
+
+  app.post('/api/v1/admin/publish/rollback', {
+    preHandler: [requireAdmin, requireCsrf],
+  }, async () => publish.rollback())
 
   app.get('/api/v1/admin/drafts', {
     preHandler: requireAdmin,
