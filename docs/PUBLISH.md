@@ -93,6 +93,9 @@ so the **first** publish becomes reachable without a service restart.
   promoted 142 files; a new draft was promoted and republished (152 files) and
   `/post/<slug>/` returned 200; rollback restored the previous release and the
   article returned 404 again. No console errors.
+- Staging (`alpha-admin`): two real server-side builds promoted 142 files each,
+  and a console-driven rollback swapped the releases correctly. VanBlog stayed
+  untouched throughout.
 
 ## Not implemented yet
 

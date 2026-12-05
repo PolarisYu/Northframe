@@ -216,6 +216,12 @@ draft smoke then passed end to end (login, create/save, a second-session 409
 with reload, hard line breaks, refresh recovery, DELETE 204, no console
 errors); the test draft was removed afterwards.
 
+Update 2026-12-05 (publication): the service now serves a dedicated release root
+`storage/releases/current` (seeded from the previous export before the switch).
+Two real server-side `next build` runs were triggered from the console and
+promoted 142 files each after canary/design scans; rollback swapped the live and
+previous releases correctly. Public, admin and VanBlog all remained 200.
+
 ## Alpha limitations
 
 - One host, one SQLite writer, no build queue or atomic release promotion

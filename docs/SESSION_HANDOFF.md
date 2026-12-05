@@ -29,8 +29,11 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 - The publication pipeline is implemented: draft → public promotion with the
   strict schema, serialized fixed-argument Next.js builds, canary/design scans,
   atomic promote and rollback (`docs/PUBLISH.md`).
-- Staging runs the drafts build; redeploy with a dedicated release directory to
-  verify the publication pipeline there.
+- Staging runs the full publication build (2026-12-05 15:56 CST) with
+  `NORTHFRAME_WEB_OUTPUT_ROOT=/srv/northframe/storage/releases/current`.
+  Two real server-side builds promoted 142 files each, rollback swapped
+  `23c2b02466b4` ↔ `c2cc073aed54` correctly, public/admin/VanBlog all return 200
+  and the console is clean.
 - VanBlog remains the only production blog; the pipeline never touches it.
 
 ## Hard constraints
@@ -185,10 +188,9 @@ password or `.env.production` into the repository.
    `npm test`.
 2. If local dev is needed, start it deliberately and verify ports; it was stopped
    because of abnormal Node CPU.
-3. Redeploy staging with a dedicated release root (for example
-   `NORTHFRAME_WEB_OUTPUT_ROOT=/srv/northframe/storage/releases/current`),
-   seed `current/` with the existing public export, then verify a real publish
-   build plus rollback over HTTPS.
+3. ~~Redeploy staging with a dedicated release root~~ **Done 2026-12-05**:
+   `NORTHFRAME_WEB_OUTPUT_ROOT=…/storage/releases/current`, seeded with the
+   previous export, two real publish builds and a verified rollback over HTTPS.
 4. Then private article/media separation (Phase 3) or VanBlog migration design.
 5. Only after owner confirmation: tag `v0.1.0-alpha.1` and consider `main`.
 
