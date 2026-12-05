@@ -206,8 +206,10 @@ logs). `NORTHFRAME_DRAFTS_ROOT=/srv/northframe/content/drafts` was
 appended to `.env.production` (still mode 600) and the directory was created.
 Verified over real DNS/HTTPS: public/admin 200, admin and draft APIs 404 on the
 public host, unauthenticated draft API 401 on the admin host, admin HTML
-no-store, immutable `_next/static` caching, and VanBlog 200. Authenticated draft
-create/save/conflict smoke on staging is pending the owner-held password.
+no-store, immutable `_next/static` caching, and VanBlog 200. The authenticated
+draft smoke then passed end to end (login, create/save, a second-session 409
+with reload, hard line breaks, refresh recovery, DELETE 204, no console
+errors); the test draft was removed afterwards.
 
 ## Alpha limitations
 

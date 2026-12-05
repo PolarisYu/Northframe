@@ -74,6 +74,8 @@ Revision model (no last-write-wins):
   and hard line breaks in both SV and IR modes, a simulated second-session
   edit producing a 409, reload-to-server-revision, and association recovery
   after a page refresh. No console errors.
+- The same smoke passed on staging over real HTTPS (`alpha-admin`), including
+  DELETE 204 cleanup; VanBlog stayed untouched.
 - During this work the custom Fastify error/not-found handlers were found to
   be inert when registered after `await app.register(...)`; they now register
   before plugins, and a regression test asserts the 404 body shape.

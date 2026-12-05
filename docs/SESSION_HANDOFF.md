@@ -28,8 +28,11 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   workbench documents panel is connected end-to-end (`docs/DRAFTS.md`).
 - Staging runs the drafts build (redeployed 2026-12-05 12:31 CST). Public/admin
   200, Host-isolation 404s, unauthenticated draft-API 401, immutable asset
-  caching and VanBlog 200 are verified over real DNS/HTTPS. Authenticated draft
-  smoke on staging still needs the owner-held admin password.
+  caching and VanBlog 200 are verified over real DNS/HTTPS. The authenticated
+  draft smoke also passed on staging: login, create/save, second-session 409,
+  reload, hard breaks, recovery after refresh, DELETE 204, no console errors.
+  The owner set a fresh staging-only password for this verification; it is not
+  recorded here.
 - Publishing to the public site is **not implemented**. VanBlog remains the only
   production blog.
 
@@ -180,11 +183,9 @@ password or `.env.production` into the repository.
    `npm test`.
 2. If local dev is needed, start it deliberately and verify ports; it was stopped
    because of abnormal Node CPU.
-3. ~~Redeploy staging with the drafts build~~ **Done 2026-12-05** (source tarball
-   → server `npm ci && npm run build` → rsync with runtime-data excludes).
-   `NORTHFRAME_DRAFTS_ROOT=/srv/northframe/content/drafts` was
-   added to the host-only `.env.production`. Remaining: authenticated draft
-   smoke on staging with the owner-held password.
+3. ~~Redeploy staging with the drafts build~~ **Done 2026-12-05**, including the
+   authenticated draft smoke (login, create/save, 409 conflict + reload, hard
+   breaks, refresh recovery, DELETE 204). The test draft was removed afterwards.
 4. Then media deletion/private separation and the publish pipeline.
 5. Only after owner confirmation: tag `v0.1.0-alpha.1` and consider `main`.
 
