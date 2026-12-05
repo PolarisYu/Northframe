@@ -222,6 +222,17 @@ Two real server-side `next build` runs were triggered from the console and
 promoted 142 files each after canary/design scans; rollback swapped the live and
 previous releases correctly. Public, admin and VanBlog all remained 200.
 
+Update 2026-12-05 (private articles): `NORTHFRAME_PRIVATE_CONTENT_ROOT` points at
+`content/private`; the reader flow was verified over real HTTPS (anonymous 401,
+wrong password 401, unlock 303 with an article-scoped cookie, authorized 200
+with no-store/noindex). Smoke content was removed afterwards.
+
+Troubleshooting: `alpha*.polaristation.fun` resolves only through the <router>
+static records (LAN DNS). If a client uses public DNS, verify with
+`curl --resolve alpha.polaristation.fun:443:<staging-host> ...` instead of
+changing the service; the router records can be checked with the RouterOS
+command in `docs/SESSION_HANDOFF.md`.
+
 ## Alpha limitations
 
 - One host, one SQLite writer, no build queue or atomic release promotion

@@ -33,7 +33,13 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   grants, scrypt hashes, rotation-revocation, rate-limited unlock forms and
   shared-pipeline rendering with no-store/noindex (`docs/PRIVATE.md`).
   **Private media is still public-by-URL**; see the limitations in that doc.
+  Staging runs this build and the full reader flow passed over real HTTPS
+  (2026-12-05 21:22 CST); smoke content was cleaned up.
 - The console now includes aggregate reading statistics (no per-visitor data).
+- Local DNS note: the owner's WLAN DNS stopped resolving the router's static
+  `alpha*.polaristation.fun` records during this session. The router records
+  are intact; use the LAN DNS or `curl --resolve <host>:443:<staging-host>`
+  (and Node `lookup` overrides) until the owner restores local DNS.
 - Staging runs the full publication build (2026-12-05 15:56 CST) with
   `NORTHFRAME_WEB_OUTPUT_ROOT=/srv/northframe/storage/releases/current`.
   Two real server-side builds promoted 142 files each, rollback swapped
@@ -198,7 +204,8 @@ password or `.env.production` into the repository.
    `NORTHFRAME_WEB_OUTPUT_ROOT=…/storage/releases/current`, seeded with the
    previous export, two real publish builds and a verified rollback over HTTPS.
 4. Then private media delivery, template parity, or VanBlog migration design.
-   Staging still runs the pre-private build; redeploy to verify /private there.
+   ~~Staging private redeploy~~ **Done**: full reader flow verified over HTTPS
+   and cleaned up.
 5. Only after owner confirmation: tag `v0.1.0-alpha.1` and consider `main`.
 
 ## Useful commands

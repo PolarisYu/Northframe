@@ -88,3 +88,7 @@ The draft stays in `content/drafts` as the working copy.
   shared-renderer XSS sanitization, and public→private source removal.
 - Real browser flow (loopback): 401 form → wrong-password error → correct
   password → 303 → authorized reading page; console clean.
+- Staging (`alpha`): the full reader flow verified over real HTTPS with curl
+  (draft create → promote-private → anonymous 401 → wrong password 401 →
+  unlock 303 → authorized 200 with no-store/noindex); the smoke draft and
+  private file were removed afterwards. VanBlog stayed 200 throughout.
