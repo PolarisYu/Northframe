@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { lstat, mkdir, realpath, rename, rm, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readdir, readFile, realpath, rename, rm, rmdir, stat, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import sharp, { type Metadata, type OutputInfo } from 'sharp'
 
@@ -129,4 +129,109 @@ export async function storeProcessedImage(mediaRoot: string, data: Buffer): Prom
   }
 
   return { relativePath, url: `/media/${relativePath}`, digest }
+}
+
+export interface MediaEntry {
+  digest: string
+  url: string
+  bytes: number
+  modifiedAt: string
+}
+
+export interface MediaReference {
+  store: 'public' | 'drafts'
+  file: string
+}
+
+const DIGEST_PATTERN = /^[a-f0-9]{64}$/
+const MEDIA_FILENAME = /^([a-f0-9]{64})\.webp$/
+const MAX_MARKDOWN_BYTES = 2 * 1024 * 1024
+
+export async function listMedia(mediaRoot: string): Promise<MediaEntry[]> {
+  await mkdir(mediaRoot, { recursive: true, mode: 0o755 })
+  const root = await realpath(mediaRoot)
+  const entries: MediaEntry[] = []
+  for (const ab of await readdir(root, { withFileTypes: true })) {
+    if (!ab.isDirectory() || !/^[a-f0-9]{2}$/.test(ab.name)) continue
+    for (const cd of await readdir(path.join(root, ab.name), { withFileTypes: true })) {
+      if (!cd.isDirectory() || !/^[a-f0-9]{2}$/.test(cd.name)) continue
+      const directory = path.join(root, ab.name, cd.name)
+      for (const file of await readdir(directory, { withFileTypes: true })) {
+        if (!file.isFile()) continue
+        const digest = MEDIA_FILENAME.exec(file.name)?.[1]
+        if (!digest) continue
+        const info = await stat(path.join(directory, file.name))
+        entries.push({
+          digest,
+          url: `/media/${ab.name}/${cd.name}/${digest}.webp`,
+          bytes: info.size,
+          modifiedAt: info.mtime.toISOString(),
+        })
+      }
+    }
+  }
+  entries.sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt))
+  return entries
+}
+
+async function markdownFilesUnder(root: string): Promise<string[]> {
+  const found: string[] = []
+  async function walk(directory: string) {
+    const entries = await readdir(directory, { withFileTypes: true }).catch((error: unknown) => {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
+      throw error
+    })
+    if (!entries) return
+    for (const entry of entries) {
+      const full = path.join(directory, entry.name)
+      if (entry.isDirectory()) {
+        await walk(full)
+      } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.md')) {
+        const info = await stat(full)
+        if (info.size <= MAX_MARKDOWN_BYTES) found.push(full)
+      }
+    }
+  }
+  await walk(root)
+  return found
+}
+
+/** Locate every Markdown reference to a media digest in public posts and drafts. */
+export async function findMediaReferences(
+  digest: string,
+  stores: Array<{ store: MediaReference['store']; root: string }>,
+): Promise<MediaReference[]> {
+  const references: MediaReference[] = []
+  const needle = `${digest}.webp`
+  for (const { store, root } of stores) {
+    for (const file of await markdownFilesUnder(root)) {
+      const content = await readFile(file, 'utf8')
+      if (content.includes(needle)) {
+        references.push({ store, file: path.relative(root, file) })
+      }
+    }
+  }
+  return references
+}
+
+export async function deleteMedia(mediaRoot: string, digest: string): Promise<void> {
+  if (!DIGEST_PATTERN.test(digest)) throw new MediaError('Invalid media digest')
+  const root = await realpath(mediaRoot)
+  const relativePath = path.posix.join(digest.slice(0, 2), digest.slice(2, 4), `${digest}.webp`)
+  const target = path.join(root, ...relativePath.split('/'))
+  const directory = path.dirname(target)
+  const realDirectory = await realpath(directory).catch(() => null)
+  if (!realDirectory || (realDirectory !== root && !realDirectory.startsWith(root + path.sep))) {
+    throw new MediaError('Media not found', 404)
+  }
+  const info = await lstat(target).catch((error: unknown) => {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
+    throw error
+  })
+  if (!info) throw new MediaError('Media not found', 404)
+  if (!info.isFile() || info.isSymbolicLink()) throw new MediaError('Media path is not a regular file')
+  await unlink(target)
+  // Remove the cd/ab directories only when they are empty; never recursive.
+  await rmdir(realDirectory).catch(() => undefined)
+  await rmdir(path.dirname(realDirectory)).catch(() => undefined)
 }
