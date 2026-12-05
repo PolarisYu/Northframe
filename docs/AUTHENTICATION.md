@@ -1,7 +1,8 @@
 # Northframe administrator authentication
 
-Status: implemented for local authenticated/read-only access. Article writes,
-publishing, media upload, and MCP mutation remain disabled.
+Status: implemented for authenticated admin access. Authenticated WebP media
+upload is enabled (see `docs/MEDIA.md`); article writes, publishing, and MCP
+mutation remain disabled.
 
 ## Local setup
 
@@ -86,6 +87,7 @@ opened to compensate.
 | `GET /api/v1/auth/session` | Public response with no sensitive data | Report configured/authenticated state and current user/CSRF token |
 | `POST /api/v1/auth/logout` | Session + CSRF | Revoke the current session and clear cookies |
 | `GET /api/v1/admin/overview` | Valid session | Read-only capability/status information |
+| `POST /api/v1/admin/media` | Session + CSRF + bounded rate limit | Convert an uploaded image to content-addressed WebP |
 
 Auth/admin responses use `Cache-Control: no-store` and
 `X-Robots-Tag: noindex, nofollow, noarchive`.
