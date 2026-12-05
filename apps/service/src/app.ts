@@ -10,7 +10,7 @@ import { loadPublicPosts, slugSchema } from '@northframe/content'
 import { loadConfig, type AppConfig } from './config'
 import { AuthService } from './auth'
 import { openDatabase } from './database'
-import { processImage, storeProcessedImage, MAX_UPLOAD_BYTES, MediaError } from './media'
+import { processImage, storeProcessedImage, deleteMedia, findMediaReferences, listMedia, MAX_UPLOAD_BYTES, MediaError } from './media'
 import {
   deleteDraft,
   DraftConflictError,
@@ -226,6 +226,36 @@ export async function buildApp(
       originalBytes: processed.originalBytes,
       sourceFormat: processed.sourceFormat,
     })
+  })
+
+  app.get('/api/v1/admin/media', {
+    preHandler: requireAdmin,
+  }, async () => ({
+    media: await listMedia(config.mediaRoot),
+  }))
+
+  app.delete<{ Params: { digest: string } }>('/api/v1/admin/media/:digest', {
+    preHandler: [requireAdmin, requireCsrf],
+  }, async (request, reply) => {
+    const digest = request.params.digest
+    if (!/^[a-f0-9]{64}$/.test(digest)) throw new MediaError('Invalid media digest')
+    const identity = request.adminIdentity!
+    const rate = mediaLimiter.consume(`media:${identity.username}:${request.ip}`, 30, 10 * 60 * 1000)
+    if (!rate.allowed) {
+      return reply.code(429).header('retry-after', rate.retryAfterSeconds).send({
+        error: 'Media rate limit exceeded',
+      })
+    }
+    // Never delete a file that published articles or drafts still reference.
+    const references = await findMediaReferences(digest, [
+      { store: 'public', root: config.publicContentRoot },
+      { store: 'drafts', root: config.draftsRoot },
+    ])
+    if (references.length > 0) {
+      return reply.code(409).send({ error: 'Media is referenced by existing content', references })
+    }
+    await deleteMedia(config.mediaRoot, digest)
+    return reply.code(204).send()
   })
 
   app.get('/api/v1/admin/drafts', {
