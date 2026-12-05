@@ -491,3 +491,27 @@
 .media-error {
   color: var(--danger, var(--accent));
 }
+
+.private-promote-form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-subtle);
+  font-size: 12px;
+}
+
+.private-promote-form input {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.private-promote-form span {
+  color: var(--muted);
+}
