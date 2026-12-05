@@ -76,7 +76,7 @@ Cherry Workbench 已通过桌面明暗主题、KaTeX、Mermaid、安全预览、
 ## 工作区结构
 
 - `apps/web`：Next.js 静态公开前台与版式实验室
-- `apps/admin`：认证控制台与隔离 CodeMirror Editor Lab（无服务器写入）
+- `apps/admin`：认证控制台与隔离 Vditor Editor Lab（媒体上传已开放，文章写入仍关闭）
 - `apps/service`：Fastify 静态托管、统计及未来写作 API
 - `packages/content`：内容 schema 与 Markdown 加载
 - `packages/ui`：共享 Metro 设计 token 与基础组件

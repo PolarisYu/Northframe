@@ -232,8 +232,8 @@ TS 包在 Node ESM 下并不适合未经打包的直接生产运行。
 - `NORTHFRAME_ADMIN_ORIGIN` 与公开站使用不同 hostname，认证 API 在 Public hostname 返回 404
 - 管理端通过焦点/可见性事件及无 Token 的 BroadcastChannel 同步多标签页会话
 
-管理员认证细节见 `docs/AUTHENTICATION.md`。当前认证只开放只读状态接口，
-`editorWrite`、`publish` 和 `mcp` 均明确返回 false。
+管理员认证细节见 `docs/AUTHENTICATION.md`。当前认证开放只读状态接口和认证
+媒体上传（`mediaUpload: true`），`editorWrite`、`publish` 和 `mcp` 均明确返回 false。
 
 ### 当前明确未完成
 

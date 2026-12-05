@@ -100,7 +100,7 @@ editor acceptance are still open; `main` is untouched. See `docs/IR_EDITOR.md`.
 ## Workspace
 
 - `apps/web` — static public Next.js frontend and interactive design lab
-- `apps/admin` — authenticated console and isolated CodeMirror Editor Lab with no server writes
+- `apps/admin` — authenticated console and isolated Vditor Editor Lab; media upload is enabled, article writes remain disabled
 - `apps/service` — Fastify static hosting, statistics, and future authoring APIs
 - `packages/content` — validated content schemas and Markdown loading
 - `packages/ui` — shared Metro design tokens and components
