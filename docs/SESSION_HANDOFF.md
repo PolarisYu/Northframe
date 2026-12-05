@@ -8,7 +8,7 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 
 - Local repo: `D:\Code\OpenSource\Northframe`
 - Branch: `dev`, tracking `origin/dev`
-- Latest code commit: `dbfa2ba feat: add the publish console and draft promotion UI`
+- Latest code commit: `64c11d7 feat: remove public sources when articles become private`
   (a documentation checkpoint may follow; run `git log -1 --oneline`)
 - `main` is untouched and must not be merged without explicit owner approval.
 - Remote: `https://git.polaristation.fun/Polaris_Yu/Northframe.git`
@@ -29,6 +29,11 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 - The publication pipeline is implemented: draft → public promotion with the
   strict schema, serialized fixed-argument Next.js builds, canary/design scans,
   atomic promote and rollback (`docs/PUBLISH.md`).
+- Password-protected private articles are implemented: article-scoped opaque
+  grants, scrypt hashes, rotation-revocation, rate-limited unlock forms and
+  shared-pipeline rendering with no-store/noindex (`docs/PRIVATE.md`).
+  **Private media is still public-by-URL**; see the limitations in that doc.
+- The console now includes aggregate reading statistics (no per-visitor data).
 - Staging runs the full publication build (2026-12-05 15:56 CST) with
   `NORTHFRAME_WEB_OUTPUT_ROOT=/srv/northframe/storage/releases/current`.
   Two real server-side builds promoted 142 files each, rollback swapped
@@ -157,7 +162,7 @@ password or `.env.production` into the repository.
 
 ## Test and build baseline
 
-- 88 total tests: 40 admin, 41 service, 2 web, 4 content, 1 script
+- 95 total tests: 40 admin, 48 service, 2 web, 4 content, 1 script
 - `npm run typecheck` passes
 - `npm run test:production-build` passes
 - `npm run verify:alpha` is the release gate
@@ -169,7 +174,8 @@ password or `.env.production` into the repository.
 
 ## Not implemented / open
 
-- Private/password-protected media and article delivery
+- Private media (article-scoped delivery); `/media` remains public-by-URL
+- Private reading-shell template parity and grant administration UI
 - Media variants, quotas; draft deletion in the workbench UI
 - Revision history/diff/restore for drafts
 - Per-article template selection and structured directives (Phase 3; depends on
@@ -191,7 +197,8 @@ password or `.env.production` into the repository.
 3. ~~Redeploy staging with a dedicated release root~~ **Done 2026-12-05**:
    `NORTHFRAME_WEB_OUTPUT_ROOT=…/storage/releases/current`, seeded with the
    previous export, two real publish builds and a verified rollback over HTTPS.
-4. Then private article/media separation (Phase 3) or VanBlog migration design.
+4. Then private media delivery, template parity, or VanBlog migration design.
+   Staging still runs the pre-private build; redeploy to verify /private there.
 5. Only after owner confirmation: tag `v0.1.0-alpha.1` and consider `main`.
 
 ## Useful commands
@@ -219,6 +226,7 @@ ssh -i <ssh-key> <deploy-user>@<staging-host> \
 - `docs/IR_EDITOR.md` — editor modes, fidelity, mobile caret, security
 - `docs/DRAFTS.md` — versioned draft API, storage, conflict model, workbench
 - `docs/PUBLISH.md` — draft promotion, scanned atomic builds, rollback
+- `docs/PRIVATE.md` — password-protected articles, scoped grants, rotation
 - `docs/MEDIA.md` — WebP upload, storage, serving
 - `docs/DEPLOYMENT.md` — production topology, Caddy, systemd, staging
 - `docs/ALPHA_RELEASE.md` — Alpha scope and release checklist

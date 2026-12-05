@@ -61,7 +61,7 @@ build. See `docs/DRAFTS.md`.
   separation is still pending
 - Fixed-argument, serialized builds with input/output limits are implemented (`docs/PUBLISH.md`)
 - Fresh public-only staging, empty release output, atomic promotion, rollback are implemented; publication only ever targets Northframe's own release directory
-- Authenticated dashboard for aggregate statistics
+- Authenticated dashboard for aggregate statistics is implemented (counters only, no per-visitor data)
 
 ## Phase 3 — protected articles and legacy content
 
@@ -70,7 +70,10 @@ build. See `docs/DRAFTS.md`.
   validation that now exists; structured `:::` directives and gallery/milestone
   syntax must be designed before templates are considered final
 - Separate private rendered output with article-scoped opaque grants
-- Password rotation revokes grants; private responses and media use no-store
+  (implemented on `dev` as authorized runtime rendering with no-store/noindex;
+  a dedicated private static build remains a later option). Password rotation
+  revokes grants; private responses and media use no-store. **Private media is
+  still public-by-URL**; `/media` protection is pending.
 - Explicit legacy directive allowlist, strict KaTeX math, pinned browser-verified Mermaid, code, tables, and raw HTML
 - Golden fixtures and visual regression tests for every imported formula/diagram style
 - AST-derived heading IDs/TOC and a build-time content-hashed image pipeline

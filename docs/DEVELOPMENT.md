@@ -163,13 +163,12 @@ SHA-256 ETag/`If-Match`、409 冲突和 admin-only no-store API，详见
 `docs/DRAFTS.md`。`examples/content/drafts` 仍是公开产物泄漏检测金丝雀，
 不是真实草稿存储。草稿 front matter 允许不完整，严格 schema 校验属于发布管线。
 
-私有文章目前只建立了物理分离的测试 fixture 和 schema：
-
-- `private` 使用 `visibility: password` 与 scrypt 哈希格式
-- 私有文章密码验证、授权 cookie、私有构建、私有媒体访问均未实现
-
-因此，当前“隔离已验证”的准确含义是：**公开构建不包含这些 fixture**，
-而不是私有文章访问功能已完成。
+密码保护私有文章已在 `dev` 实现：真实内容位于 Git 忽略的 `content/private/`，
+读者经 `/private/<slug>/` 密码解锁获得 article-scoped grant（HttpOnly、窄 Path、
+Secure、24 小时），密码轮换立即吊销；授权页共享公开渲染管线并 no-store/noindex。
+详见 `docs/PRIVATE.md`。**私有媒体仍未实现**，`/media` 文件按 URL 公开可访问；
+私有阅读页是独立轻量排版，与五套设计模板的完全对齐属于后续工作。
+`examples/content/private` 仍是泄漏检测金丝雀。
 
 ### 文件加载安全限制
 
@@ -248,10 +247,13 @@ SHA-256 ETag/`If-Match`、409 冲突和 admin-only no-store API，详见
 - 发布管线：草稿经完整公开 schema 校验后 promote 到公开内容根；固定参数、
   串行、限时的 Next.js 构建，canary/版式排除扫描，原子 promote 与回滚；
   详见 `docs/PUBLISH.md`
+- 私有文章授权：scrypt 文章密码、article-scoped grant（窄 Path/HttpOnly/Secure）、
+  密码轮换吊销、解锁限流、共享渲染管线 no-store 输出；公开转私密移除公开源文件；
+  详见 `docs/PRIVATE.md`
 
 ### 当前明确未完成
 
-1. 私有文章授权访问与私有媒体交付（独立非公开产物、article-scoped grant）
+1. 私有媒体交付（article-scoped）、私有阅读页完整模板对齐、grants 管理 UI
 2. 草稿修订历史/diff/恢复、按文章版式模板与结构化指令（Phase 3）
 3. 自定义 `:::` 指令、KaTeX/MathJax、Mermaid 正式渲染
 4. 构建期响应式图片和真实摄影作品处理
@@ -346,7 +348,7 @@ npm run test:production-build
 
 当前基线：
 
-- 88 个测试通过
+- 95 个测试通过
 - 类型检查通过
 - 评审构建 19 个静态页面/端点
 - 正式构建 13 个静态页面/端点

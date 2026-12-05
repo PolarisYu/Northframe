@@ -48,6 +48,11 @@ restrained motion.
 - The publication pipeline: strict-schema draft promotion, serialized
   fixed-argument Next.js builds with canary/design-exclusion scans, atomic
   promotion and rollback, operated from the console (`docs/PUBLISH.md`)
+- Password-protected private articles with article-scoped grant cookies,
+  rotation-revocation, rate-limited unlock and shared-pipeline no-store
+  rendering; public→private removes the public source (`docs/PRIVATE.md`;
+  private media is not implemented yet)
+- Aggregate reading statistics in the console (no per-visitor data)
 - Initial production topology: one Fastify service isolates public and admin static
   roots by Host, with a Caddy dual-hostname example, systemd unit, and env template
 - Precompressed Brotli/Gzip static output with immutable hashed-asset caching;
@@ -57,7 +62,7 @@ restrained motion.
 
 Current verification results:
 
-- 88 unit, integration, and security tests passing
+- 95 unit, integration, and security tests passing
 - Type checking and production builds passing
 - 19 static pages/endpoints in the review build and 13 in the production build
 - Public-artifact scans contain no private/draft canaries
@@ -67,7 +72,7 @@ Current verification results:
 ### Not yet implemented or accepted
 
 - Final Vditor IR acceptance and the complete mobile/real-device writing experience
-- Private media/articles, draft revision history/diffs, and per-article templates (Phase 3)
+- Private media, draft revision history/diffs, and per-article templates (Phase 3)
 - Build queue, atomic publication, and failure rollback
 - Password-protected article authorization and private media delivery
 - The production KaTeX/MathJax and Mermaid pipelines with visual regression tests
@@ -190,6 +195,7 @@ browser sourcemaps.
 - `docs/DESIGN_SYSTEM.md` — shared tokens, component mapping, and UI consistency gates
 - `docs/IR_EDITOR.md` — Typora-style IR prototype, verification, and acceptance gates
 - `docs/PUBLISH.md` — draft promotion, scanned atomic builds, and rollback
+- `docs/PRIVATE.md` — password-protected articles and scoped grants
 - `docs/DRAFTS.md` — versioned draft API, storage, conflict model, and workbench integration
 - `docs/MEDIA.md` — upload contract, WebP pipeline, storage, and serving
 - `docs/DEPLOYMENT.md` — production topology, Caddy, systemd, verification, rollback

@@ -91,6 +91,7 @@ opened to compensate.
 | `GET/PUT/DELETE /api/v1/admin/drafts[/:slug]` | Session (+ CSRF on mutations) + bounded write rate limit | Versioned draft read/write with `If-Match` revisions; see `docs/DRAFTS.md` |
 | `POST /api/v1/admin/drafts/:slug/promote` | Session + CSRF | Validate the public schema and copy a draft into the public store |
 | `GET /api/v1/admin/publish/status`, `POST .../build`, `POST .../rollback` | Session (+ CSRF on mutations) + bounded build rate limit | Scanned, atomic, rollback-capable publication; see `docs/PUBLISH.md` |
+| `GET/POST /private/:slug/` | Public hostname + bounded unlock rate limit | Article-password unlock and article-scoped authorized reading |
 
 Auth/admin responses use `Cache-Control: no-store` and
 `X-Robots-Tag: noindex, nofollow, noarchive`.
@@ -117,6 +118,15 @@ administrator consumed. A blocked IP therefore cannot create unlimited
 attacker-controlled username keys. Expired keys are reclaimed first; when the
 security bucket is full, unrelated new keys fail closed instead of evicting an
 existing blocked administrator key.
+
+## Article grants (reader side)
+
+Password-protected articles use independent `nf_grant_<slug>` cookies that are
+unrelated to administrator sessions: opaque 256-bit tokens stored as SHA-256
+hashes in `article_grants`, HttpOnly, SameSite=Strict, `Path=/private/<slug>`,
+Secure in production, 24-hour expiry. Each grant is bound to the article's
+password version, so rotating the password revokes it. No administrator
+privilege is derived from an article grant. See `docs/PRIVATE.md`.
 
 ## Client session lifecycle
 
