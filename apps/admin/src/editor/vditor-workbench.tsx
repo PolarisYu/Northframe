@@ -108,6 +108,8 @@ function readStoredLayout(): LayoutPreference {
 export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
   const vditorRef = useRef<Vditor | null>(null)
   const initialValueRef = useRef(IR_STARTER)
+  // Display/recovery mirror only: Vditor's input-callback value comes from Lute
+  // and can drop hard breaks. Saving/exporting must use serialiseEditor().
   const latestMarkdownRef = useRef(IR_STARTER)
   const dirtyRef = useRef(false)
   const previewTimerRef = useRef<number | null>(null)
@@ -562,6 +564,9 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
 
   function generateDocument() {
     const content = generateSyntheticLongDocument()
+    // setValue() does not fire Vditor's input callback, so mark the document
+    // dirty explicitly; otherwise "导出 MD" would export the stale starter.
+    dirtyRef.current = true
     latestMarkdownRef.current = content
     setMarkdown(content)
     vditorRef.current?.setValue(content)
@@ -598,7 +603,7 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
     if (next === 'split' && decision.mobile) {
       setNotice('已选择双栏，但此设备保持单栏以保证可读性。')
     } else {
-      setNotice(`布局已切换：${decision.layout === 'split' ? '双栏（IR + 预览）' : '单栏（即时渲染）'}。`)
+      setNotice(`布局已切换：${decision.layout === 'split' ? '双栏（源码 + 预览）' : '单栏（即时渲染）'}。`)
     }
   }
 

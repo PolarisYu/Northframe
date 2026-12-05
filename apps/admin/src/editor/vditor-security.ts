@@ -33,6 +33,7 @@ function unsafeLink(value: string) {
  * Defence-in-depth pass for Vditor's preview HTML. Lute's sanitizer strips event
  * handlers and javascript: links but still allows remote iframe/embed/link/media
  * elements, so those are removed here as well. The admin CSP is the second layer.
+ * Attribute matching assumes Lute-serialised HTML, which uses double quotes.
  */
 export function safePreviewHtml(html: string) {
   let output = html
@@ -47,7 +48,9 @@ export function safePreviewHtml(html: string) {
   output = output.replace(/<img\b[^>]*>/gi, (tag) => {
     const source = /\bsrc\s*=\s*"([^"]*)"/i.exec(tag)?.[1] ?? ''
     const withoutSrcset = tag.replace(/\s(?:srcset|sizes)\s*=\s*"[^"]*"/gi, '')
-    if (source.startsWith('/') || source.startsWith('data:image/')) return withoutSrcset
+    // "/" alone would also keep protocol-relative "//host/x" remote loads.
+    const isLocal = source.startsWith('/') && !source.startsWith('//')
+    if (isLocal || source.startsWith('data:image/')) return withoutSrcset
     return withoutSrcset.replace(/\bsrc\s*=\s*"[^"]*"/i, 'src=""')
   })
 
