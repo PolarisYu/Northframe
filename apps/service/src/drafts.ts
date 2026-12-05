@@ -225,6 +225,16 @@ export async function promoteDraftToPrivate(
   return writeContentStoreFile(path.join(privateContentRoot, 'posts'), slug, content)
 }
 
+/** Remove a public post source when its slug becomes private (public → private). */
+export async function removePublicPost(publicContentRoot: string, slug: string): Promise<boolean> {
+  const target = path.join(publicContentRoot, 'posts', `${slug}.md`)
+  const info = await lstatOrNull(target)
+  if (!info) return false
+  assertRegularDraftFile(info)
+  await unlink(target)
+  return true
+}
+
 export async function deleteDraft(root: string, slug: string, expectedDigest: string): Promise<void> {  return serialized(`${root}:${slug}`, async () => {
     const directory = await ensureRoot(root)
     const target = path.join(directory, `${slug}.md`)

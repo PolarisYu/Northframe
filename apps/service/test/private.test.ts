@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
@@ -226,6 +226,37 @@ test('unlock attempts are rate limited per IP and article', async (t) => {
   // Even the correct password is rejected while the limiter is active.
   const blocked = await unlock(app, 'bruteforce', READER_PASSWORD)
   assert.equal(blocked.statusCode, 429)
+})
+
+test('public → private removes the public source file', async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), 'northframe-toprivate-'))
+  const publicRoot = path.join(root, 'public')
+  await mkdir(path.join(publicRoot, 'posts'), { recursive: true })
+  const publicFile = path.join(publicRoot, 'posts', 'moving-private.md')
+  await writeFile(publicFile, draftSource('moving-private', '公开正文。'))
+
+  const app = await buildApp({
+    NODE_ENV: 'test',
+    NORTHFRAME_STORAGE_ROOT: path.join(root, 'storage'),
+    NORTHFRAME_DRAFTS_ROOT: path.join(root, 'drafts'),
+    NORTHFRAME_PRIVATE_CONTENT_ROOT: path.join(root, 'private'),
+    NORTHFRAME_PUBLIC_CONTENT_ROOT: publicRoot,
+    NORTHFRAME_PUBLIC_ORIGIN: PUBLIC_ORIGIN,
+    NORTHFRAME_ADMIN_ORIGIN: ADMIN_ORIGIN,
+    NORTHFRAME_ADMIN_USERNAME: 'admin',
+    NORTHFRAME_ADMIN_PASSWORD_HASH: adminHash,
+  })
+  t.after(async () => {
+    await app.close()
+    await rm(root, { recursive: true, force: true })
+  })
+  const auth = await login(app)
+  const promoted = await createPrivateArticle(app, auth, 'moving-private')
+  assert.equal(promoted.json().removedPublic, true)
+  await assert.rejects(() => readFile(publicFile, 'utf8'))
+  // The private copy is readable through the grant flow.
+  const unlocked = await unlock(app, 'moving-private', READER_PASSWORD)
+  assert.equal(unlocked.statusCode, 303)
 })
 
 test('private article HTML is sanitized through the shared renderer', async (t) => {

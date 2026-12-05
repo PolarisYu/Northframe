@@ -21,6 +21,7 @@ import {
   promoteDraftToPrivate,
   promoteDraftToPublic,
   readDraft,
+  removePublicPost,
   writeDraft,
 } from './drafts'
 import { BoundedRateLimiter } from './rate-limit'
@@ -408,9 +409,13 @@ export async function buildApp(
     const body = draft.content.slice(match[0].length).trimStart()
     const source = `---\n${YAML.stringify(parsedMetadata)}---\n\n${body}`
     await promoteDraftToPrivate(config.privateContentRoot, slug, source)
+    // Public → private must not leave the public source behind. The next
+    // publish builds into an empty directory, so the stale public page is
+    // removed from the live output at that point.
+    const removedPublic = await removePublicPost(config.publicContentRoot, slug)
     // Rotating (or newly setting) the password revokes all previous grants.
     database.revokeGrants(slug)
-    return reply.send({ slug, promoted: 'private' })
+    return reply.send({ slug, promoted: 'private', removedPublic })
   })
 
   app.get('/api/v1/admin/stats', {
