@@ -26,8 +26,10 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 - Versioned drafts are implemented: `content/drafts/`, atomic writes,
   SHA-256 ETag/`If-Match`, 409 conflicts, admin-only no-store APIs, and the
   workbench documents panel is connected end-to-end (`docs/DRAFTS.md`).
-- Staging is deployed on the Fedora host and reachable on the private LAN, but
-  it runs the pre-drafts build; redeploy before verifying drafts there.
+- Staging runs the drafts build (redeployed 2026-12-05 12:31 CST). Public/admin
+  200, Host-isolation 404s, unauthenticated draft-API 401, immutable asset
+  caching and VanBlog 200 are verified over real DNS/HTTPS. Authenticated draft
+  smoke on staging still needs the owner-held admin password.
 - Publishing to the public site is **not implemented**. VanBlog remains the only
   production blog.
 
@@ -178,9 +180,11 @@ password or `.env.production` into the repository.
    `npm test`.
 2. If local dev is needed, start it deliberately and verify ports; it was stopped
    because of abnormal Node CPU.
-3. Redeploy staging with the drafts build and re-run the smoke checks (draft
-   create/save/conflict over real HTTPS). The service unit on staging must be
-   allowed to write `content/drafts`.
+3. ~~Redeploy staging with the drafts build~~ **Done 2026-12-05** (source tarball
+   → server `npm ci && npm run build` → rsync with runtime-data excludes).
+   `NORTHFRAME_DRAFTS_ROOT=/srv/northframe/content/drafts` was
+   added to the host-only `.env.production`. Remaining: authenticated draft
+   smoke on staging with the owner-held password.
 4. Then media deletion/private separation and the publish pipeline.
 5. Only after owner confirmation: tag `v0.1.0-alpha.1` and consider `main`.
 

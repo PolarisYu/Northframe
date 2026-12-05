@@ -200,6 +200,15 @@ staging admin plaintext credential is not in Git; the username is `polaris` and 
 hash is in the host-only `.env.production`. This is staging only; VanBlog remains
 production and must not be repointed without a separate approved migration.
 
+Update 2026-12-05: redeployed with versioned drafts (source tarball → server
+`npm ci && npm run build` → rsync excluding `.env*`, `storage/`, `content/` and
+logs). `NORTHFRAME_DRAFTS_ROOT=/srv/northframe/content/drafts` was
+appended to `.env.production` (still mode 600) and the directory was created.
+Verified over real DNS/HTTPS: public/admin 200, admin and draft APIs 404 on the
+public host, unauthenticated draft API 401 on the admin host, admin HTML
+no-store, immutable `_next/static` caching, and VanBlog 200. Authenticated draft
+create/save/conflict smoke on staging is pending the owner-held password.
+
 ## Alpha limitations
 
 - One host, one SQLite writer, no build queue or atomic release promotion
