@@ -163,6 +163,49 @@ export async function putDraft(
   return { digest: value.digest }
 }
 
+export interface MediaEntry {
+  digest: string
+  url: string
+  bytes: number
+  modifiedAt: string
+}
+
+export interface MediaReference {
+  store: 'public' | 'drafts'
+  file: string
+}
+
+/** Deletion was rejected because public posts or drafts still use this file. */
+export class MediaReferencedError extends Error {
+  constructor(readonly references: MediaReference[]) {
+    super('该图片仍被内容引用，无法删除。')
+    this.name = 'MediaReferencedError'
+  }
+}
+
+export async function listMedia(): Promise<MediaEntry[]> {
+  const response = await fetch('/api/v1/admin/media', {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, 'Unable to load media'), response.status)
+  const value = await json(response)
+  return Array.isArray(value.media) ? value.media as MediaEntry[] : []
+}
+
+export async function deleteMedia(digest: string, csrfToken: string): Promise<void> {
+  const response = await fetch(`/api/v1/admin/media/${encodeURIComponent(digest)}`, {
+    method: 'DELETE',
+    credentials: 'same-origin',
+    headers: { 'x-csrf-token': csrfToken, accept: 'application/json' },
+  })
+  if (response.status === 409) {
+    const value = await json(response)
+    throw new MediaReferencedError(Array.isArray(value.references) ? value.references as MediaReference[] : [])
+  }
+  if (!response.ok) throw new ApiError(await errorMessage(response, 'Unable to delete the media'), response.status)
+}
+
 export async function logout(csrfToken: string) {  const response = await fetch('/api/v1/auth/logout', {
     method: 'POST',
     credentials: 'same-origin',

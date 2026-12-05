@@ -451,3 +451,43 @@
   color: var(--ink);
   border-color: var(--accent);
 }
+
+.media-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.media-row span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.media-row small {
+  color: var(--muted);
+}
+
+.media-row button {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.media-row button:hover {
+  color: var(--danger, var(--accent));
+  border-color: var(--danger, var(--accent));
+}
+
+.media-error {
+  color: var(--danger, var(--accent));
+}

@@ -8,9 +8,13 @@ import {
   DraftSaveConflict,
   getDraft,
   listDrafts,
+  listMedia,
+  deleteMedia,
+  MediaReferencedError,
   putDraft,
   uploadMedia,
   type DraftSummary,
+  type MediaEntry,
 } from '../auth'
 import { loadRecovery, saveRecovery } from './recovery'
 import { safePreviewHtml } from './vditor-security'
@@ -70,7 +74,7 @@ graph LR
 `
 
 type SaveKind = 'loading' | 'pending' | 'saving' | 'saved' | 'error'
-type Panel = 'documents' | 'info' | null
+type Panel = 'documents' | 'info' | 'media' | null
 type Theme = 'system' | 'light' | 'dark'
 
 function improveEditorAccessibility() {
@@ -143,6 +147,42 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
   const [serverSaveKind, setServerSaveKind] = useState<'idle' | 'saving' | 'saved' | 'conflict' | 'error'>('idle')
   const [serverSavedAt, setServerSavedAt] = useState<number | null>(null)
   const [newSlug, setNewSlug] = useState('')
+  const [media, setMedia] = useState<MediaEntry[]>([])
+  const [mediaError, setMediaError] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
+
+  async function refreshMedia() {
+    try {
+      setMedia(await listMedia())
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : '无法加载媒体列表。')
+    }
+  }
+
+  async function removeMedia(digest: string) {
+    // Two-step inline confirmation instead of a native confirm() dialog.
+    if (confirmDelete !== digest) {
+      setConfirmDelete(digest)
+      return
+    }
+    try {
+      await deleteMedia(digest, csrfToken)
+      setConfirmDelete(null)
+      setMediaError(null)
+      setNotice('媒体文件已删除。')
+      await refreshMedia()
+    } catch (error) {
+      setConfirmDelete(null)
+      if (error instanceof MediaReferencedError) {
+        const locations = error.references
+          .map((reference) => `${reference.store === 'public' ? '公开文章' : '草稿'} ${reference.file}`)
+          .join('、')
+        setMediaError(`无法删除：仍被 ${locations || '现有内容'} 引用。`)
+      } else {
+        setMediaError(error instanceof Error ? error.message : '删除失败。')
+      }
+    }
+  }
 
   function setAssociation(slug: string | null, baseDigest: string | null) {
     currentSlugRef.current = slug
@@ -769,6 +809,7 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
         </div>
         <div className="workbench-actions">
           <button type="button" onClick={() => setPanel(panel === 'documents' ? null : 'documents')} aria-pressed={panel === 'documents'}>文档</button>
+          <button type="button" onClick={() => { const next = panel === 'media' ? null : 'media'; setPanel(next); if (next === 'media') void refreshMedia() }} aria-pressed={panel === 'media'}>媒体</button>
           <button type="button" onClick={() => setPanel(panel === 'info' ? null : 'info')} aria-pressed={panel === 'info'}>信息</button>
           <button type="button" onClick={generateDocument} disabled={!ready}>生成长文</button>
           <button type="button" onClick={resetStarter} disabled={!ready}>重置样例</button>
@@ -788,36 +829,56 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
 
       <div className="workbench-layout">
         {panel ? <button className="workbench-backdrop" type="button" aria-label="关闭面板" onClick={() => setPanel(null)} /> : null}
-        <aside className="workbench-navigation" data-open={panel === 'documents'}>
-          <div className="panel-heading"><strong>服务器草稿</strong><span>{String(drafts.length).padStart(2, '0')}</span></div>
-          <div className="draft-create">
-            <input
-              value={newSlug}
-              onChange={(event) => setNewSlug(event.target.value)}
-              placeholder="new-draft-slug"
-              aria-label="新草稿 slug"
-              spellCheck={false}
-            />
-            <button type="button" onClick={() => void createDraft()}>新建</button>
-          </div>
-          {!currentSlug ? (
-            <button className="document-row is-active" type="button">
-              <span>本地实验文档</span>
-              <small>Markdown · 未关联服务器草稿</small>
-            </button>
-          ) : null}
-          {drafts.map((draft) => (
-            <button
-              key={draft.slug}
-              className={`document-row${currentSlug === draft.slug ? ' is-active' : ''}`}
-              type="button"
-              onClick={() => void openDraft(draft.slug)}
-            >
-              <span>{draft.title ?? draft.slug}</span>
-              <small>{draft.slug} · {new Date(draft.modifiedAt).toLocaleDateString('zh-CN')}</small>
-            </button>
-          ))}
-          <div className="panel-note">草稿保存在服务器 content/drafts，发布仍关闭。未保存修改会先写入浏览器本地恢复。</div>
+        <aside className="workbench-navigation" data-open={panel === 'documents' || panel === 'media'}>
+          {panel === 'media' ? (
+            <>
+              <div className="panel-heading"><strong>媒体文件</strong><span>{String(media.length).padStart(2, '0')}</span></div>
+              {mediaError ? <div className="panel-note media-error" role="alert">{mediaError}</div> : null}
+              {media.length === 0 ? <div className="panel-note">还没有上传媒体。编辑器工具栏的图片上传会自动压缩为 WebP。</div> : null}
+              {media.map((item) => (
+                <div key={item.digest} className="media-row">
+                  <span title={item.url}>{item.digest.slice(0, 12)}…</span>
+                  <small>{(item.bytes / 1024).toFixed(0)} KB</small>
+                  <button type="button" onClick={() => void removeMedia(item.digest)}>
+                    {confirmDelete === item.digest ? '确认删除？' : '删除'}
+                  </button>
+                </div>
+              ))}
+              <div className="panel-note">仅允许删除未被公开文章或草稿引用的文件；被引用时返回 409 与引用位置。</div>
+            </>
+          ) : (
+            <>
+              <div className="panel-heading"><strong>服务器草稿</strong><span>{String(drafts.length).padStart(2, '0')}</span></div>
+              <div className="draft-create">
+                <input
+                  value={newSlug}
+                  onChange={(event) => setNewSlug(event.target.value)}
+                  placeholder="new-draft-slug"
+                  aria-label="新草稿 slug"
+                  spellCheck={false}
+                />
+                <button type="button" onClick={() => void createDraft()}>新建</button>
+              </div>
+              {!currentSlug ? (
+                <button className="document-row is-active" type="button">
+                  <span>本地实验文档</span>
+                  <small>Markdown · 未关联服务器草稿</small>
+                </button>
+              ) : null}
+              {drafts.map((draft) => (
+                <button
+                  key={draft.slug}
+                  className={`document-row${currentSlug === draft.slug ? ' is-active' : ''}`}
+                  type="button"
+                  onClick={() => void openDraft(draft.slug)}
+                >
+                  <span>{draft.title ?? draft.slug}</span>
+                  <small>{draft.slug} · {new Date(draft.modifiedAt).toLocaleDateString('zh-CN')}</small>
+                </button>
+              ))}
+              <div className="panel-note">草稿保存在服务器 content/drafts，发布仍关闭。未保存修改会先写入浏览器本地恢复。</div>
+            </>
+          )}
         </aside>
 
         <div className="workbench-editor" data-ready={ready}>
