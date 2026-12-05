@@ -89,13 +89,16 @@ opened to compensate.
 | `GET /api/v1/admin/overview` | Valid session | Read-only capability/status information |
 | `POST /api/v1/admin/media` | Session + CSRF + bounded rate limit | Convert an uploaded image to content-addressed WebP |
 | `GET/PUT/DELETE /api/v1/admin/drafts[/:slug]` | Session (+ CSRF on mutations) + bounded write rate limit | Versioned draft read/write with `If-Match` revisions; see `docs/DRAFTS.md` |
+| `POST /api/v1/admin/drafts/:slug/promote` | Session + CSRF | Validate the public schema and copy a draft into the public store |
+| `GET /api/v1/admin/publish/status`, `POST .../build`, `POST .../rollback` | Session (+ CSRF on mutations) + bounded build rate limit | Scanned, atomic, rollback-capable publication; see `docs/PUBLISH.md` |
 
 Auth/admin responses use `Cache-Control: no-store` and
 `X-Robots-Tag: noindex, nofollow, noarchive`.
 
 The overview explicitly reports `editorWrite: true` (versioned drafts),
-`mediaUpload: true`, `publish: false`, and `mcp: false`. It is a test of the
-authentication boundary, not a hidden publish API.
+`mediaUpload: true`, `publish: true` (Northframe's own release directory only),
+and `mcp: false`. It is a test of the authentication boundary, not a hidden
+production cutover.
 
 ## Rate limits
 
