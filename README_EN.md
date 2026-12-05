@@ -38,7 +38,9 @@ restrained motion.
   a CSP that blocks remote images, adaptive single/split layout, and a mobile
   bottom toolbar
 - Authenticated media upload with sharp auto-rotate, a 2560 px long-edge cap,
-  WebP conversion, content-addressed storage, and immutable `/media` caching
+  WebP conversion, content-addressed storage, and immutable `/media` caching;
+  media listing and referenced-safe deletion (409 with reference locations when
+  public posts or drafts still use the file) plus a workbench media panel
 - Versioned server drafts: separate `content/drafts/`, atomic writes, SHA-256
   ETag/`If-Match`, 409 conflict protection, and admin-only no-store APIs; the
   workbench documents panel supports create/open/save, conflict reload and
@@ -52,7 +54,7 @@ restrained motion.
 
 Current verification results:
 
-- 78 unit, integration, and security tests passing
+- 81 unit, integration, and security tests passing
 - Type checking and production builds passing
 - 19 static pages/endpoints in the review build and 13 in the production build
 - Public-artifact scans contain no private/draft canaries
@@ -62,7 +64,7 @@ Current verification results:
 ### Not yet implemented or accepted
 
 - Final Vditor IR acceptance and the complete mobile/real-device writing experience
-- The publication pipeline, media deletion/private media, and draft revision history/diffs
+- The publication pipeline, private media/articles, and draft revision history/diffs
 - Build queue, atomic publication, and failure rollback
 - Password-protected article authorization and private media delivery
 - The production KaTeX/MathJax and Mermaid pipelines with visual regression tests

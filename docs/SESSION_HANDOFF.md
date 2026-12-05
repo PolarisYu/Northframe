@@ -8,7 +8,7 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 
 - Local repo: `D:\Code\OpenSource\Northframe`
 - Branch: `dev`, tracking `origin/dev`
-- Latest code commit: `780366a feat: connect the editor workbench to server drafts`
+- Latest code commit: `39aee51 feat: add the workbench media panel`
   (a documentation checkpoint may follow; run `git log -1 --oneline`)
 - `main` is untouched and must not be merged without explicit owner approval.
 - Remote: `https://git.polaristation.fun/Polaris_Yu/Northframe.git`
@@ -143,17 +143,21 @@ password or `.env.production` into the repository.
 ## Media
 
 - `POST /api/v1/admin/media`, authenticated + CSRF, admin host only
+- `GET /api/v1/admin/media` lists files; `DELETE /api/v1/admin/media/:digest`
+  refuses referenced files with 409 + `{ references }` (public posts + drafts
+  are scanned), unlinks unreferenced files and prunes empty cd/ab directories
 - 12 MiB upload limit, 40 MP input, long edge 2560, WebP quality 82
 - Sharp decode/rotate/strip metadata; content-addressed SHA-256 paths under
   `storage/media`
 - Atomic temp+rename, symlink guard; `/media` immutable caching
 - Admin UI inserts the returned `/media/...webp`; avoids code/math/html blocks and
-  falls back to the document end
+  falls back to the document end; the 媒体 panel lists and deletes files with
+  two-step confirmation and exact reference locations
 - Docs: `docs/MEDIA.md`
 
 ## Test and build baseline
 
-- 78 total tests: 40 admin, 31 service, 2 web, 4 content, 1 script
+- 81 total tests: 40 admin, 34 service, 2 web, 4 content, 1 script
 - `npm run typecheck` passes
 - `npm run test:production-build` passes
 - `npm run verify:alpha` is the release gate
@@ -167,7 +171,7 @@ password or `.env.production` into the repository.
 
 - Publishing drafts (staging build, canary scan, atomic promote, rollback)
 - Private/password-protected media and article delivery
-- Media deletion, variants, quotas; draft deletion in the workbench UI
+- Media variants, quotas; draft deletion in the workbench UI
 - Revision history/diff/restore for drafts
 - VanBlog content/media migration
 - MCP server (design only)
@@ -186,7 +190,10 @@ password or `.env.production` into the repository.
 3. ~~Redeploy staging with the drafts build~~ **Done 2026-12-05**, including the
    authenticated draft smoke (login, create/save, 409 conflict + reload, hard
    breaks, refresh recovery, DELETE 204). The test draft was removed afterwards.
-4. Then media deletion/private separation and the publish pipeline.
+4. ~~Media deletion~~ **Done** (list API, reference-checked DELETE, workbench
+   媒体 panel, 3 new service tests, browser-verified). Next: private
+   media/article separation and the publish pipeline. Staging runs the drafts
+   build; redeploy for the media panel when convenient.
 5. Only after owner confirmation: tag `v0.1.0-alpha.1` and consider `main`.
 
 ## Useful commands

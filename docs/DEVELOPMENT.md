@@ -243,11 +243,13 @@ SHA-256 ETag/`If-Match`、409 冲突和 admin-only no-store API，详见
 - 版本化草稿读写：`content/drafts/`、原子写入、SHA-256 ETag/`If-Match`、
   409 冲突（含 `currentDigest`）、per-slug 串行化 check-then-write、
   admin-only no-store API 与写入限流；详见 `docs/DRAFTS.md`
+- 媒体列表与引用安全删除：扫描公开文章与草稿引用，被引用返回 409 与引用
+  位置，未引用才删除并清理空目录；工作台媒体面板两步确认，见 `docs/MEDIA.md`
 
 ### 当前明确未完成
 
 1. 公开发布管线（staging 构建、canary 扫描、原子 promote、失败回滚）
-2. 草稿修订历史/diff/恢复、媒体删除、私有媒体与私有文章交付
+2. 草稿修订历史/diff/恢复、私有媒体与私有文章交付
 3. 自定义 `:::` 指令、KaTeX/MathJax、Mermaid 正式渲染
 4. 构建期响应式图片和真实摄影作品处理
 5. VanBlog 数据迁移器
@@ -341,7 +343,7 @@ npm run test:production-build
 
 当前基线：
 
-- 78 个测试通过
+- 81 个测试通过
 - 类型检查通过
 - 评审构建 19 个静态页面/端点
 - 正式构建 13 个静态页面/端点

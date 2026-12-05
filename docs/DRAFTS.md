@@ -86,4 +86,5 @@ Revision model (no last-write-wins):
 - Draft deletion in the workbench UI (the API already exists)
 - Revision history, diffs and restore
 - Private/password-protected drafts and private media
-- Media deletion and reference checking
+- Media deletion and reference checking are implemented (`docs/MEDIA.md`); what
+  remains is private media, variants, quotas and publish-time media copying

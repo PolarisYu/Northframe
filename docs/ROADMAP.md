@@ -56,7 +56,9 @@ build. See `docs/DRAFTS.md`.
 - Versioned draft read/write with SHA-256 ETag/`If-Match`, atomic writes, 409
   conflicts, and a connected workbench documents panel is implemented on `dev`
   (after the staging checkpoint); see `docs/DRAFTS.md`
-- Authenticated WebP media uploads are implemented; private media separation and deletion are still pending
+- Authenticated WebP media uploads are implemented, including listing and
+  referenced-safe deletion (409 with reference locations); private media
+  separation is still pending
 - Fixed-argument, serialized builds with input/output limits
 - Fresh public-only staging, empty release output, atomic promotion, rollback
 - Authenticated dashboard for aggregate statistics

@@ -1,7 +1,7 @@
 # Media upload and WebP pipeline
 
-Status: authenticated admin upload is implemented and tested on `dev`. Public
-article writes and publishing remain disabled.
+Status: authenticated admin upload, listing and referenced-safe deletion are
+implemented and tested on `dev`. Publishing and private media remain disabled.
 
 ## Endpoint
 
@@ -85,9 +85,25 @@ Vditor's custom upload handler now:
 The upload button remains the existing Vditor toolbar control, styled by
 Northframe tokens.
 
+## Listing and deletion
+
+- `GET /api/v1/admin/media` lists `{ digest, url, bytes, modifiedAt }`, newest
+  first (admin session, no-store).
+- `DELETE /api/v1/admin/media/:digest` requires session + CSRF and shares the
+  upload rate limit. It scans every Markdown file under the public content root
+  and the drafts root for `<digest>.webp`:
+  - any reference → `409 { error, references: [{ store, file }] }`, nothing is
+    deleted
+  - otherwise the file is unlinked and the now-empty `cd`/`ab` directories are
+    removed (never recursively)
+- Deletion validates the digest format, rejects symlinks and non-regular files,
+  and returns 404 for unknown files.
+- The workbench **媒体** panel lists stored files and deletes through a two-step
+  inline confirmation; a 409 shows the exact referencing drafts/articles. The
+  current unsaved editor buffer is not part of the reference scan.
+
 ## Not implemented yet
 
-- Media deletion and reference checking
 - Private media and article-scoped access
 - Responsive variants / AVIF fallback
 - Copying media into the static release output during publish
