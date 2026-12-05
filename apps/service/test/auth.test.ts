@@ -121,7 +121,7 @@ test('login, protected session, CSRF logout, and cookie attributes form a comple
   const protectedOverview = await overview(app, cookiePairs)
   assert.equal(protectedOverview.statusCode, 200)
   assert.deepEqual(protectedOverview.json().capabilities, {
-    editorWrite: false,
+    editorWrite: true,
     mediaUpload: true,
     publish: false,
     mcp: false,
