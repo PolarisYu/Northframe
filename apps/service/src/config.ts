@@ -17,6 +17,7 @@ const environmentSchema = z.object({
   NORTHFRAME_SERVICE_HOST: z.string().min(1).default('127.0.0.1'),
   NORTHFRAME_SERVICE_PORT: port.default(4100),
   NORTHFRAME_PUBLIC_CONTENT_ROOT: z.string().optional(),
+  NORTHFRAME_DRAFTS_ROOT: z.string().optional(),
   NORTHFRAME_STORAGE_ROOT: z.string().optional(),
   NORTHFRAME_MEDIA_ROOT: z.string().optional(),
   NORTHFRAME_WEB_OUTPUT_ROOT: z.string().optional(),
@@ -97,17 +98,33 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     throw new Error('NORTHFRAME_ADMIN_ORIGIN is required when admin authentication is configured')
   }
 
+  const publicContentRoot = absoluteFromWorkspace(
+    parsed.NORTHFRAME_PUBLIC_CONTENT_ROOT,
+    path.join('..', '..', 'examples', 'content', 'public'),
+  )
   const storageRoot = absoluteFromWorkspace(parsed.NORTHFRAME_STORAGE_ROOT, path.join('..', '..', 'storage'))
   const mediaRoot = parsed.NORTHFRAME_MEDIA_ROOT
     ? path.resolve(parsed.NORTHFRAME_MEDIA_ROOT)
     : path.join(storageRoot, 'media')
+  // Drafts default to the ignored real-content tree, never the synthetic
+  // examples/content/drafts canary fixtures.
+  const draftsRoot = absoluteFromWorkspace(parsed.NORTHFRAME_DRAFTS_ROOT, path.join('..', '..', 'content', 'drafts'))
   const webOutputRoot = absoluteFromWorkspace(parsed.NORTHFRAME_WEB_OUTPUT_ROOT, path.join('..', 'web', 'out'))
   const adminOutputRoot = absoluteFromWorkspace(parsed.NORTHFRAME_ADMIN_OUTPUT_ROOT, path.join('..', 'admin', 'dist'))
-  for (const [label, root] of [['NORTHFRAME_STORAGE_ROOT', storageRoot], ['NORTHFRAME_MEDIA_ROOT', mediaRoot]] as const) {
+  for (const [label, root] of [
+    ['NORTHFRAME_STORAGE_ROOT', storageRoot],
+    ['NORTHFRAME_MEDIA_ROOT', mediaRoot],
+    ['NORTHFRAME_DRAFTS_ROOT', draftsRoot],
+  ] as const) {
     const relativeToWeb = path.relative(webOutputRoot, root)
     if (!relativeToWeb.startsWith('..') && !path.isAbsolute(relativeToWeb)) {
       throw new Error(`${label} must be outside NORTHFRAME_WEB_OUTPUT_ROOT`)
     }
+  }
+  // Drafts must never become public build input, not even by misconfiguration.
+  const draftsRelativeToPublic = path.relative(publicContentRoot, draftsRoot)
+  if (!draftsRelativeToPublic.startsWith('..') && !path.isAbsolute(draftsRelativeToPublic)) {
+    throw new Error('NORTHFRAME_DRAFTS_ROOT must be outside NORTHFRAME_PUBLIC_CONTENT_ROOT')
   }
 
   return {
@@ -126,10 +143,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     },
     allowedOrigins,
     allowedHosts,
-    publicContentRoot: absoluteFromWorkspace(
-      parsed.NORTHFRAME_PUBLIC_CONTENT_ROOT,
-      path.join('..', '..', 'examples', 'content', 'public'),
-    ),
+    publicContentRoot,
+    draftsRoot,
     storageRoot,
     mediaRoot,
     webOutputRoot,

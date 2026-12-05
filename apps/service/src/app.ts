@@ -11,6 +11,15 @@ import { loadConfig, type AppConfig } from './config'
 import { AuthService } from './auth'
 import { openDatabase } from './database'
 import { processImage, storeProcessedImage, MAX_UPLOAD_BYTES, MediaError } from './media'
+import {
+  deleteDraft,
+  DraftConflictError,
+  DraftError,
+  listDrafts,
+  MAX_DRAFT_BYTES,
+  readDraft,
+  writeDraft,
+} from './drafts'
 import { BoundedRateLimiter } from './rate-limit'
 import { installSecurityHooks, isPublicClientRequest, staticContentSecurityPolicy } from './security'
 
@@ -68,6 +77,7 @@ export async function buildApp(
   const authLimiter = new BoundedRateLimiter(2_000)
   const viewLimiter = new BoundedRateLimiter(10_000)
   const mediaLimiter = new BoundedRateLimiter(500)
+  const draftLimiter = new BoundedRateLimiter(2_000)
   const auth = new AuthService(config, database, authLimiter, options.now)
 
   await app.register(fastifyCookie)
@@ -82,6 +92,23 @@ export async function buildApp(
   })
   installSecurityHooks(app, config)
 
+  app.setNotFoundHandler(async (_request, reply) => {
+    return reply.code(404).send({ error: 'Not found' })
+  })
+
+  app.setErrorHandler(async (error: FastifyError, _request, reply) => {
+    if (error instanceof DraftConflictError) {
+      return reply.code(409).send({ error: error.message, currentDigest: error.currentDigest })
+    }
+    const statusCode = error.statusCode && error.statusCode >= 400 && error.statusCode < 500
+      ? error.statusCode
+      : 500
+    if (statusCode === 500) app.log.error({ err: error }, 'request failed')
+    return reply.code(statusCode).send({
+      error: statusCode === 500 ? 'Internal server error' : error.message,
+    })
+  })
+
   async function requireAdmin(request: FastifyRequest, reply: FastifyReply) {
     const identity = await auth.authenticate(request)
     if (!identity) {
@@ -95,6 +122,19 @@ export async function buildApp(
     if (!identity || !auth.hasValidCsrf(identity, request)) {
       return reply.code(403).send({ error: 'Invalid CSRF token' })
     }
+  }
+
+  function parseDraftSlug(raw: string) {
+    const parsed = slugSchema.safeParse(raw)
+    if (!parsed.success) throw new DraftError('Invalid draft slug')
+    return parsed.data
+  }
+
+  function parseIfMatch(value: string | undefined) {
+    if (value === undefined) return null
+    const digest = /^(?:W\/)?"?([a-f0-9]{64})"?$/.exec(value.trim())?.[1]
+    if (!digest) throw new DraftError('If-Match must contain the draft SHA-256 ETag')
+    return digest
   }
 
   app.get('/api/v1/health', async () => ({
@@ -134,7 +174,7 @@ export async function buildApp(
     preHandler: requireAdmin,
   }, async () => ({
     capabilities: {
-      editorWrite: false,
+      editorWrite: true,
       mediaUpload: true,
       publish: false,
       mcp: false,
@@ -188,8 +228,69 @@ export async function buildApp(
     })
   })
 
-  app.post<{ Params: { slug: string } }>('/api/v1/views/:slug', {
+  app.get('/api/v1/admin/drafts', {
+    preHandler: requireAdmin,
+  }, async () => ({
+    drafts: await listDrafts(config.draftsRoot),
+  }))
+
+  app.get<{ Params: { slug: string } }>('/api/v1/admin/drafts/:slug', {
+    preHandler: requireAdmin,
+  }, async (request, reply) => {
+    const slug = parseDraftSlug(request.params.slug)
+    const draft = await readDraft(config.draftsRoot, slug)
+    if (!draft) return reply.code(404).send({ error: 'Draft not found' })
+    reply.header('etag', `"${draft.digest}"`)
+    return reply.send({ slug, content: draft.content, digest: draft.digest })
+  })
+
+  app.put<{ Params: { slug: string }; Body: { content: string } }>('/api/v1/admin/drafts/:slug', {
+    preHandler: [requireAdmin, requireCsrf],
+    // The JSON envelope can be larger than the 2 MiB Markdown payload limit.
+    bodyLimit: 3 * MAX_DRAFT_BYTES,
     schema: {
+      body: {
+        type: 'object',
+        required: ['content'],
+        additionalProperties: false,
+        properties: {
+          content: { type: 'string', maxLength: MAX_DRAFT_BYTES },
+        },
+      },
+    },
+  }, async (request, reply) => {
+    const slug = parseDraftSlug(request.params.slug)
+    const identity = request.adminIdentity!
+    const rate = draftLimiter.consume(`drafts:${identity.username}:${request.ip}`, 120, 10 * 60 * 1000)
+    if (!rate.allowed) {
+      return reply.code(429).header('retry-after', rate.retryAfterSeconds).send({
+        error: 'Draft write rate limit exceeded',
+      })
+    }
+    const expected = parseIfMatch(request.headers['if-match'])
+    const saved = await writeDraft(config.draftsRoot, slug, request.body.content, expected)
+    reply.header('etag', `"${saved.digest}"`)
+    return reply.send({ slug, digest: saved.digest })
+  })
+
+  app.delete<{ Params: { slug: string } }>('/api/v1/admin/drafts/:slug', {
+    preHandler: [requireAdmin, requireCsrf],
+  }, async (request, reply) => {
+    const slug = parseDraftSlug(request.params.slug)
+    const identity = request.adminIdentity!
+    const rate = draftLimiter.consume(`drafts:${identity.username}:${request.ip}`, 120, 10 * 60 * 1000)
+    if (!rate.allowed) {
+      return reply.code(429).header('retry-after', rate.retryAfterSeconds).send({
+        error: 'Draft write rate limit exceeded',
+      })
+    }
+    const expected = parseIfMatch(request.headers['if-match'])
+    if (expected === null) throw new DraftError('If-Match is required to delete a draft')
+    await deleteDraft(config.draftsRoot, slug, expected)
+    return reply.code(204).send()
+  })
+
+  app.post<{ Params: { slug: string } }>('/api/v1/views/:slug', {    schema: {
       body: { type: 'object', additionalProperties: false, maxProperties: 0 },
     },
   }, async (request, reply) => {
@@ -273,20 +374,6 @@ export async function buildApp(
       },
     })
   }
-
-  app.setNotFoundHandler(async (_request, reply) => {
-    return reply.code(404).send({ error: 'Not found' })
-  })
-
-  app.setErrorHandler(async (error: FastifyError, _request, reply) => {
-    const statusCode = error.statusCode && error.statusCode >= 400 && error.statusCode < 500
-      ? error.statusCode
-      : 500
-    if (statusCode === 500) app.log.error({ err: error }, 'request failed')
-    return reply.code(statusCode).send({
-      error: statusCode === 500 ? 'Internal server error' : error.message,
-    })
-  })
 
   app.addHook('onClose', async () => {
     database.close()
