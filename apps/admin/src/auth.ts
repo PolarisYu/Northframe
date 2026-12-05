@@ -91,8 +91,79 @@ export async function uploadMedia(file: File, csrfToken: string): Promise<Upload
   return value as unknown as UploadedMedia
 }
 
-export async function logout(csrfToken: string) {
-  const response = await fetch('/api/v1/auth/logout', {
+export interface DraftSummary {
+  slug: string
+  title: string | null
+  bytes: number
+  modifiedAt: string
+}
+
+export interface DraftDocument {
+  slug: string
+  content: string
+  digest: string
+}
+
+/** The server rejected If-Match: another session saved this draft first. */
+export class DraftSaveConflict extends Error {
+  constructor(readonly currentDigest: string | null) {
+    super('服务器上的草稿已被修改，请重新加载后再保存。')
+    this.name = 'DraftSaveConflict'
+  }
+}
+
+export async function listDrafts(): Promise<DraftSummary[]> {
+  const response = await fetch('/api/v1/admin/drafts', {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, 'Unable to load drafts'), response.status)
+  const value = await json(response)
+  return Array.isArray(value.drafts) ? value.drafts as DraftSummary[] : []
+}
+
+export async function getDraft(slug: string): Promise<DraftDocument> {
+  const response = await fetch(`/api/v1/admin/drafts/${encodeURIComponent(slug)}`, {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, 'Unable to open the draft'), response.status)
+  const value = await json(response)
+  if (typeof value.content !== 'string' || typeof value.digest !== 'string') {
+    throw new Error('Invalid draft response')
+  }
+  return { slug, content: value.content, digest: value.digest }
+}
+
+export async function putDraft(
+  slug: string,
+  content: string,
+  baseDigest: string | null,
+  csrfToken: string,
+): Promise<{ digest: string }> {
+  const response = await fetch(`/api/v1/admin/drafts/${encodeURIComponent(slug)}`, {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json',
+      'x-csrf-token': csrfToken,
+      // No If-Match means create-only; the server 409s if the slug exists.
+      ...(baseDigest ? { 'if-match': `"${baseDigest}"` } : {}),
+    },
+    body: JSON.stringify({ content }),
+  })
+  if (response.status === 409) {
+    const value = await json(response)
+    throw new DraftSaveConflict(typeof value.currentDigest === 'string' ? value.currentDigest : null)
+  }
+  if (!response.ok) throw new ApiError(await errorMessage(response, 'Unable to save the draft'), response.status)
+  const value = await json(response)
+  if (typeof value.digest !== 'string') throw new Error('Invalid draft save response')
+  return { digest: value.digest }
+}
+
+export async function logout(csrfToken: string) {  const response = await fetch('/api/v1/auth/logout', {
     method: 'POST',
     credentials: 'same-origin',
     headers: {

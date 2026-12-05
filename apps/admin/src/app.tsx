@@ -164,11 +164,11 @@ export function App() {
             <section className="console-main">
               <p className="eyebrow">AUTHENTICATED / CONTROLLED ALPHA</p>
               <h1>安全边界已就绪。</h1>
-              <p>当前会话有效。媒体上传已开放并自动压缩为 WebP；文章写入、发布和 MCP 写入仍保持关闭。</p>
+              <p>当前会话有效。媒体上传与版本化草稿读写已开放；公开发布和 MCP 写入仍保持关闭。</p>
               <div className="capability-grid">
                 <Capability label="公开文章" value={overview ? String(overview.publicArticleCount) : '—'} enabled />
                 <Capability label="媒体上传" value={overview?.capabilities.mediaUpload ? 'ENABLED' : 'DISABLED'} enabled={overview?.capabilities.mediaUpload === true} />
-                <Capability label="文章写入" value="DISABLED" />
+                <Capability label="草稿写入" value={overview?.capabilities.editorWrite ? 'ENABLED' : 'DISABLED'} enabled={overview?.capabilities.editorWrite === true} />
                 <Capability label="发布" value="DISABLED" />
                 <Capability label="MCP" value="DESIGN ONLY" />
               </div>

@@ -8,6 +8,9 @@ export interface RecoveryRecord {
   schemaVersion: 1
   content: string
   updatedAt: number
+  /** Server draft association, when the local document came from a draft. */
+  slug?: string | null
+  baseDigest?: string | null
 }
 
 let databasePromise: Promise<IDBDatabase> | null = null
@@ -94,12 +97,18 @@ function enqueueWrite(operation: () => Promise<void>): Promise<void> {
   return result
 }
 
-export function saveRecovery(content: string, updatedAt = Date.now()): Promise<void> {
+export function saveRecovery(
+  content: string,
+  updatedAt = Date.now(),
+  association?: { slug: string | null; baseDigest: string | null },
+): Promise<void> {
   const record: RecoveryRecord = {
     id: RECOVERY_ID,
     schemaVersion: 1,
     content,
     updatedAt,
+    slug: association?.slug ?? null,
+    baseDigest: association?.baseDigest ?? null,
   }
 
   return enqueueWrite(async () => {
