@@ -20,7 +20,7 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   const [index, setIndex] = useState(0)
   const [zoomed, setZoomed] = useState(false)
   const [exiting, setExiting] = useState<{ index: number; direction: 1 | -1; phase: 'pull' | 'settle' } | null>(null)
-  const [entering, setEntering] = useState<{ index: number; phase: 'lift' | 'settle' } | null>(null)
+  const [entering, setEntering] = useState<{ index: number; phase: 'draw' | 'settle' } | null>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const pileRef = useRef<HTMLDivElement>(null)
   const scrollYRef = useRef(0)
@@ -40,15 +40,15 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   function step(delta: number) {
     if (total === 0 || exiting || entering) return
     if (delta < 0) {
-      // Previous: the bottom card is lifted out of the pile, straightened, and
-      // laid over the current photo; the current photo sinks one level.
+      // Previous: draw the bottom card sideways out of the pile, straighten
+      // it, then slide it back to the top; the current photo sinks.
       const incoming = (index - 1 + total) % total
-      setEntering({ index: incoming, phase: 'lift' })
+      setEntering({ index: incoming, phase: 'draw' })
       timers.current.push(window.setTimeout(() => {
         setIndex(incoming)
         setEntering((previous) => (previous ? { ...previous, phase: 'settle' } : previous))
-      }, 260))
-      timers.current.push(window.setTimeout(() => setEntering(null), 260 + 560))
+      }, 320))
+      timers.current.push(window.setTimeout(() => setEntering(null), 320 + 560))
       return
     }
     const from = index
@@ -172,11 +172,11 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
             const tilt = tilts.current[i] ?? 0
             const visible = mode === 'grid' || offset < VISIBLE_PILE
             const pulled = Boolean(exiting && exiting.index === i && exiting.phase === 'pull')
-            const lifting = Boolean(entering && entering.index === i && entering.phase === 'lift')
+            const lifted = Boolean(entering && entering.index === i && entering.phase === 'draw')
             const pullTransform = pulled && exiting
               ? `translateX(${exiting.direction * 120}%) rotate(${exiting.direction * 9}deg) scale(1.02)`
               : null
-            const liftTransform = lifting ? 'translateY(-56px) rotate(0deg) scale(1.04)' : null
+            const liftTransform = lifted ? 'translateX(28%) rotate(0deg) scale(1.02)' : null
             const style = {
               // Stack geometry is computed per offset; switching modes hands the
               // same element to the grid layout, which the View Transition API
@@ -187,8 +187,8 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
                     transform: pullTransform ?? liftTransform ?? (offset === 0
                       ? 'rotate(0deg) translateY(0) scale(1)'
                       : `rotate(${tilt}deg) translateY(${-Math.min(offset, 3) * 7}px) scale(${1 - Math.min(offset, 3) * 0.01})`),
-                    zIndex: pulled ? '40' : lifting ? '39' : String(Math.max(VISIBLE_PILE - offset, 0) + 1),
-                    opacity: visible || pulled || lifting ? '1' : '0',
+                    zIndex: pulled ? '40' : lifted ? '39' : String(Math.max(VISIBLE_PILE - offset, 0) + 1),
+                    opacity: visible || pulled || lifted ? '1' : '0',
                     pointerEvents: offset === 0 && !exiting && !entering ? 'auto' : 'none',
                   }
                 : {
