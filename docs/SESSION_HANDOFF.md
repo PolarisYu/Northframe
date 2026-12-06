@@ -41,6 +41,10 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   selects one of five layouts (default `metro-technical`), wired through the
   publish schema, the web renderer and the workbench selector
   (`docs/TEMPLATES.md`).
+- Post-alpha.2 UI iteration lives on `dev` only: chapter TOCs in the article
+  rails, polaroid pile with mirrored pull animations and lightbox, and
+  timeline nodes for Project Log. `main` still points at the `v0.1.0-alpha.2`
+  release commit.
 - Structured writing is implemented: allowlisted `:::tip/note/info/warning/
   danger/success/details/gallery` blocks rendered by the shared sanitized
   pipeline, with a workbench 结构化预览 panel (`docs/DIRECTIVES.md`). Staging
