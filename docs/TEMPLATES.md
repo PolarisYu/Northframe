@@ -82,7 +82,8 @@ dedicated gallery syntax.
   confirmed distinct typography/structure.
 - Production-build artifact scan still passes (142 files, no previews/canaries).
 - Staging round-trip: a draft with `template: photo-journal`, promoted and built
-  through the publish pipeline, served the photo-journal layout over HTTPS.
+  through the publish pipeline, served the photo-journal layout over HTTPS; an
+  unknown template was rejected at promotion with the schema error.
 
 ## Not implemented
 

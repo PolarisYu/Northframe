@@ -241,6 +241,23 @@ page URL rewrite, then smoke content removed. A 29-check tunnel verification
 security headers, Host isolation) also passed via
 `<staging-host>` through the Tailscale/LAN path.
 
+Update 2026-12-06 (templates): a draft with `template: photo-journal` was
+promoted and built through the publish pipeline; the served page carried the
+photo-journal layout, and an unknown template was rejected at promotion with
+the schema error. Smoke article removed and republished (404).
+
+**Deployment pitfall (important):** rsync exclude patterns are unanchored by
+default, so `--exclude="content/"` also excludes `packages/content/` and silently
+ships stale workspace sources (the web type check then fails on the server). Use
+anchored excludes for runtime data:
+
+```sh
+rsync -a --delete \
+  --exclude="/.env.production" --exclude="/.env" \
+  --exclude="/storage/" --exclude="/content/" --exclude="/logs/" \
+  --exclude="*.log" /tmp/release/ /srv/northframe/
+```
+
 ## Alpha limitations
 
 - One host, one SQLite writer, no build queue or atomic release promotion
