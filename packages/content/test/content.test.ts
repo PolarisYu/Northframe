@@ -55,8 +55,31 @@ test('rejects filename/slug mismatch and duplicate front matter keys', async (t)
   await assert.rejects(loadPublicPosts(root))
 })
 
-test('unlisted posts are buildable but excluded from public summaries', async (t) => {
+test('article templates default to metro-technical and reject unknown values', async (t) => {
   const root = await fixture(t)
+  await writeFile(path.join(root, 'posts', 'example.md'), `---${validMetadata}---\n\nBody`)
+  const posts = await loadPublicPosts(root)
+  assert.equal(posts[0]?.metadata.template, 'metro-technical')
+
+  await rm(path.join(root, 'posts', 'example.md'))
+  for (const template of ['editorial-serif', 'swiss-research', 'photo-journal', 'project-log']) {
+    await writeFile(
+      path.join(root, 'posts', 'example.md'),
+      `---${validMetadata.replace('visibility: public', `template: ${template}\nvisibility: public`)}---\n\nBody`,
+    )
+    const selected = await loadPublicPosts(root)
+    assert.equal(selected[0]?.metadata.template, template, template)
+  }
+
+  await rm(path.join(root, 'posts', 'example.md'))
+  await writeFile(
+    path.join(root, 'posts', 'example.md'),
+    `---${validMetadata.replace('visibility: public', 'template: wild-theme\nvisibility: public')}---\n\nBody`,
+  )
+  await assert.rejects(loadPublicPosts(root))
+})
+
+test('unlisted posts are buildable but excluded from public summaries', async (t) => {  const root = await fixture(t)
   await writeFile(
     path.join(root, 'posts', 'example.md'),
     `---${validMetadata.replace('visibility: public', 'visibility: unlisted')}---\n\nBody`,
