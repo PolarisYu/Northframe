@@ -154,6 +154,9 @@ export function parseGallery(content: string): GalleryItem[] {
       items.push({ src, alt: alt.trim(), caption: (title ?? '').trim() })
       continue
     }
+    // Anything that still looks like an image line (unsafe or malformed) must
+    // never be promoted to a caption.
+    if (line.startsWith('![')) continue
     const caption = stripEmphasis(line)
     const last = items[items.length - 1]
     if (last && !last.caption && caption.length > 0 && caption.length <= 240) {
