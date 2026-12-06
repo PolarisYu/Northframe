@@ -1146,3 +1146,100 @@
     display: none;
   }
 }
+
+/* ── Structured directives (::: callouts, details, gallery) ─────────────── */
+
+.nf-callout {
+  margin: var(--space-6) 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line-strong);
+  background: var(--surface-subtle);
+}
+
+.nf-callout--note { border-left-color: var(--line-strong); }
+.nf-callout--info { border-left-color: var(--accent); }
+.nf-callout--tip,
+.nf-callout--success { border-left-color: var(--success); }
+.nf-callout--warning { border-left-color: var(--warning); }
+.nf-callout--danger { border-left-color: var(--danger); }
+
+.nf-callout-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.nf-callout-kind { color: var(--muted); }
+.nf-callout--info .nf-callout-kind { color: var(--accent); }
+.nf-callout--tip .nf-callout-kind,
+.nf-callout--success .nf-callout-kind { color: var(--success); }
+.nf-callout--warning .nf-callout-kind { color: var(--warning); }
+.nf-callout--danger .nf-callout-kind { color: var(--danger); }
+
+.nf-callout-title {
+  color: var(--ink);
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.nf-callout-body > :first-child { margin-top: 0; }
+.nf-callout-body > :last-child { margin-bottom: 0; }
+
+.nf-details {
+  margin: var(--space-6) 0;
+  border: 1px solid var(--line);
+  background: var(--surface-subtle);
+  padding: var(--space-3) var(--space-4);
+}
+
+.nf-details summary {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.nf-details-body > :first-child { margin-top: var(--space-3); }
+.nf-details-body > :last-child { margin-bottom: 0; }
+
+.nf-gallery {
+  margin: var(--space-7) 0;
+  border-block: 1px solid var(--line);
+  padding-block: var(--space-5);
+}
+
+.nf-gallery-title {
+  margin-bottom: var(--space-4);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+.nf-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+.nf-gallery-grid figure { margin: 0; }
+
+.nf-gallery-grid img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  object-fit: cover;
+}
+
+.nf-gallery-grid figcaption {
+  margin-top: var(--space-2);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.6;
+}
