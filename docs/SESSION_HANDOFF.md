@@ -8,7 +8,7 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 
 - Local repo: `D:\Code\OpenSource\Northframe`
 - Branch: `dev`, tracking `origin/dev`
-- Latest code commit: `c283383 feat: add article-scoped private media delivery`
+- Latest code commit: `90f2bf3 feat: add per-article layout templates`
   (a documentation checkpoint may follow; run `git log -1 --oneline`)
 - `main` is untouched and must not be merged without explicit owner approval.
 - Remote: `https://git.polaristation.fun/Polaris_Yu/Northframe.git`
@@ -36,6 +36,10 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   delivery at `/private/<slug>/media/...` requiring a matching grant **and** an
   in-article reference; public media remains public by URL.
 - The console now includes aggregate reading statistics (no per-visitor data).
+- Per-article layout templates are implemented: `template:` in front matter
+  selects one of five layouts (default `metro-technical`), wired through the
+  publish schema, the web renderer and the workbench selector
+  (`docs/TEMPLATES.md`). Structured gallery/directive syntax is still pending.
 - Staging runs this build; both the private article reader flow and the
   private-media flow passed over real HTTPS (2026-12-06) and smoke content was
   cleaned up.
@@ -174,7 +178,7 @@ password or `.env.production` into the repository.
 
 ## Test and build baseline
 
-- 98 total tests: 40 admin, 51 service, 2 web, 4 content, 1 script
+- 99 total tests: 40 admin, 51 service, 2 web, 5 content, 1 script
 - `npm run typecheck` passes
 - `npm run test:production-build` passes
 - `npm run verify:alpha` is the release gate
@@ -190,8 +194,8 @@ password or `.env.production` into the repository.
 - Media variants/AVIF, quotas; public media stays public-by-URL by design
 - Draft deletion in the workbench UI
 - Revision history/diff/restore for drafts
-- Per-article template selection and structured directives (Phase 3; depends on
-  the publish schema validation that now exists)
+- Structured directives and gallery/milestone syntax (the per-article
+  `template` field itself is implemented; see `docs/TEMPLATES.md`)
 - VanBlog content/media migration
 - MCP server (design only)
 - Real-device Chinese IME/keyboard and sustained typing benchmarks
@@ -209,10 +213,9 @@ password or `.env.production` into the repository.
 3. ~~Redeploy staging with a dedicated release root~~ **Done 2026-12-05**:
    `NORTHFRAME_WEB_OUTPUT_ROOT=…/storage/releases/current`, seeded with the
    previous export, two real publish builds and a verified rollback over HTTPS.
-4. ~~Private media delivery~~ **Done** (article-scoped upload/list/delete and
-   grant+reference-checked delivery, verified on staging over HTTPS).
-   Next: private reading-shell template parity, per-article templates, or the
-   VanBlog migration design.
+4. ~~Private media delivery~~ **Done**. ~~Per-article templates~~ **Done**
+   (`docs/TEMPLATES.md`). Next: structured directives/galleries, private
+   template parity, or the VanBlog migration design.
 5. Only after owner confirmation: tag `v0.1.0-alpha.1` and consider `main`.
 
 ## Useful commands
@@ -241,6 +244,7 @@ ssh -i <ssh-key> <deploy-user>@<staging-host> \
 - `docs/DRAFTS.md` — versioned draft API, storage, conflict model, workbench
 - `docs/PUBLISH.md` — draft promotion, scanned atomic builds, rollback
 - `docs/PRIVATE.md` — password-protected articles, scoped grants, rotation
+- `docs/TEMPLATES.md` — per-article layout selection and writing rules
 - `docs/MEDIA.md` — WebP upload, storage, serving
 - `docs/DEPLOYMENT.md` — production topology, Caddy, systemd, staging
 - `docs/ALPHA_RELEASE.md` — Alpha scope and release checklist

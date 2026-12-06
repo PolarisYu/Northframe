@@ -66,9 +66,9 @@ build. See `docs/DRAFTS.md`.
 ## Phase 3 — protected articles and legacy content
 
 - Per-article `template` selection (Metro Technical, Editorial Serif, Swiss
-  Research, Photo Journal, Project Log) rides on the strict publish-time schema
-  validation that now exists; structured `:::` directives and gallery/milestone
-  syntax must be designed before templates are considered final
+  Research, Photo Journal, Project Log) is implemented on `dev`; structured
+  `:::` directives and gallery/milestone syntax must still be designed before
+  templates are considered final (`docs/TEMPLATES.md`)
 - Separate private rendered output with article-scoped opaque grants
   (implemented on `dev` as authorized runtime rendering with no-store/noindex;
   a dedicated private static build remains a later option). Password rotation
