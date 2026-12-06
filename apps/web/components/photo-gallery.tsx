@@ -40,15 +40,15 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   function step(delta: number) {
     if (total === 0 || exiting || entering) return
     if (delta < 0) {
-      // Previous: draw the bottom card sideways out of the pile, straighten
-      // it, then slide it back to the top; the current photo sinks.
+      // Previous mirrors Next: the bottom card is drawn fully out to the left
+      // (opposite direction), then slides back onto the top of the pile.
       const incoming = (index - 1 + total) % total
       setEntering({ index: incoming, phase: 'draw' })
       timers.current.push(window.setTimeout(() => {
         setIndex(incoming)
         setEntering((previous) => (previous ? { ...previous, phase: 'settle' } : previous))
-      }, 320))
-      timers.current.push(window.setTimeout(() => setEntering(null), 320 + 560))
+      }, 260))
+      timers.current.push(window.setTimeout(() => setEntering(null), 260 + 560))
       return
     }
     const from = index
@@ -176,7 +176,7 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
             const pullTransform = pulled && exiting
               ? `translateX(${exiting.direction * 120}%) rotate(${exiting.direction * 9}deg) scale(1.02)`
               : null
-            const liftTransform = lifted ? 'translateX(28%) rotate(0deg) scale(1.02)' : null
+            const liftTransform = lifted ? 'translateX(-120%) rotate(-9deg) scale(1.02)' : null
             const style = {
               // Stack geometry is computed per offset; switching modes hands the
               // same element to the grid layout, which the View Transition API
