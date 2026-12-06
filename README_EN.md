@@ -59,6 +59,9 @@ restrained motion.
   Editorial Serif, Swiss Research, Photo Journal or Project Log; writing stays
   plain Markdown and the workbench has a template selector
   (`docs/TEMPLATES.md`)
+- Structured writing: allowlisted `:::tip/note/info/warning/danger/success/
+  details/gallery` directives rendered through the shared sanitized pipeline,
+  with a structured preview in the workbench (`docs/DIRECTIVES.md`)
 - Aggregate reading statistics in the console (no per-visitor data)
 - Initial production topology: one Fastify service isolates public and admin static
   roots by Host, with a Caddy dual-hostname example, systemd unit, and env template
@@ -69,7 +72,7 @@ restrained motion.
 
 Current verification results:
 
-- 99 unit, integration, and security tests passing
+- 108 unit, integration, and security tests passing
 - Type checking and production builds passing
 - 19 static pages/endpoints in the review build and 13 in the production build
 - Public-artifact scans contain no private/draft canaries
@@ -79,7 +82,7 @@ Current verification results:
 ### Not yet implemented or accepted
 
 - Final Vditor IR acceptance and the complete mobile/real-device writing experience
-- Private reading-shell template parity, draft revision history/diffs, and structured directives/galleries
+- Private reading-shell template parity, draft revision history/diffs, nested directives and EXIF galleries
 - Build queue, atomic publication, and failure rollback
 - Password-protected article authorization and private media delivery
 - The production KaTeX/MathJax and Mermaid pipelines with visual regression tests
@@ -204,6 +207,7 @@ browser sourcemaps.
 - `docs/PUBLISH.md` — draft promotion, scanned atomic builds, and rollback
 - `docs/PRIVATE.md` — password-protected articles, scoped grants, private media
 - `docs/TEMPLATES.md` — per-article layout selection and writing rules
+- `docs/DIRECTIVES.md` — `:::` callouts, details and galleries
 - `docs/DRAFTS.md` — versioned draft API, storage, conflict model, and workbench integration
 - `docs/MEDIA.md` — upload contract, WebP pipeline, storage, and serving
 - `docs/DEPLOYMENT.md` — production topology, Caddy, systemd, verification, rollback

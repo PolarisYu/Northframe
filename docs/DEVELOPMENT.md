@@ -253,14 +253,15 @@ Secure、24 小时），密码轮换立即吊销；授权页共享公开渲染�
 - 私有媒体：独立私有媒体根、`/private/<slug>/media/...` 按 grant + 正文引用
   双重校验交付（no-store），公开路由不可达；工作台可切换图片归属
 - 按文章版式模板：front matter `template` 选择 5 套排版（默认 metro-technical），
-  经发布 schema、Web 渲染与工作台选择器贯通；结构化指令与图集语法仍未实现，
-  详见 `docs/TEMPLATES.md`
+  经发布 schema、Web 渲染与工作台选择器贯通；详见 `docs/TEMPLATES.md`
+- 结构化写作：白名单 `:::tip/note/info/warning/danger/success/details/gallery`
+  由共享消毒管线渲染，工作台提供结构化预览；详见 `docs/DIRECTIVES.md`
 - 详见 `docs/PRIVATE.md`
 
 ### 当前明确未完成
 
 1. 私有阅读页完整模板对齐与 grants 管理 UI
-2. 草稿修订历史/diff/恢复；结构化指令与图集/里程碑语法
+2. 草稿修订历史/diff/恢复；嵌套指令、GitHub alert 语法、EXIF/灯箱图集
 3. 自定义 `:::` 指令、KaTeX/MathJax、Mermaid 正式渲染
 4. 构建期响应式图片和真实摄影作品处理
 5. VanBlog 数据迁移器
@@ -354,7 +355,7 @@ npm run test:production-build
 
 当前基线：
 
-- 99 个测试通过
+- 108 个测试通过
 - 类型检查通过
 - 评审构建 19 个静态页面/端点
 - 正式构建 13 个静态页面/端点

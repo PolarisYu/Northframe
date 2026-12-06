@@ -50,18 +50,11 @@ template — add metadata first (or start from a new server draft).
 
 ## Writing differences
 
-Templates do **not** introduce separate writing formats or structured syntax.
-Every template renders the same Markdown (headings, lists, tables, code, math
-and Mermaid once those renderers land) through the shared
-`@northframe/ui/markdown` sanitized pipeline. The distinct feel comes from
-header composition, column width, typeface and metadata presentation.
-
-Structured constructs that would differentiate templates further — galleries
-with EXIF, milestone/status blocks, `:::` directive blocks — are **not
-implemented**. They belong to the later Phase 3 rendering work (explicit
-directive allowlist, build-time image pipeline). Until then, a "photo journal"
-article is still plain Markdown: large images and captions work, but there is no
-dedicated gallery syntax.
+Templates do **not** introduce separate writing formats. Every template renders
+the same Markdown through the shared sanitized pipeline. Structured blocks from
+`docs/DIRECTIVES.md` (`:::tip/note/info/warning/danger/success/details/gallery`)
+work in every template; the distinct feel comes from header composition, column
+width, typeface and metadata presentation.
 
 ## Design-system rules
 
