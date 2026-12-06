@@ -45,6 +45,9 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   pipeline, with a workbench 结构化预览 panel (`docs/DIRECTIVES.md`). Staging
   verified callouts + gallery with a real uploaded `/media` image through a
   publish build (12 checks); smoke content was removed afterwards.
+- Five layout demo articles ship with the demo content (one per template) and
+  demonstrate all directives; staging served all five with correct layouts
+  (20 checks, including the gallery image as `image/webp`).
 - Staging runs this build; both the private article reader flow and the
   private-media flow passed over real HTTPS (2026-12-06) and smoke content was
   cleaned up.

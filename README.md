@@ -49,6 +49,7 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 - 结构化写作：白名单 `:::tip / note / info / warning / danger / success /
   details / gallery` 指令，共享消毒管线渲染，工作台提供结构化预览
   （`docs/DIRECTIVES.md`）
+- 5 篇版式示范文章随公开示例内容发布，覆盖全部模板与结构化指令，可直接作为写作参考
 - 控制台聚合阅读统计（不含任何单访客数据）
 - 初步生产部署：同一 Fastify 服务按 Host 隔离公开站与 Admin 静态资源，附
   Caddy 双 hostname、systemd 与环境模板
@@ -61,7 +62,7 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 
 - 108 个单元/接口/安全测试通过
 - 类型检查与生产构建通过
-- 评审构建包含 19 个静态页面/端点；正式构建包含 13 个
+- 评审构建包含 24 个静态页面/端点；正式构建包含 18 个（其中 8 篇示例文章，含 5 篇版式示范）
 - 公开产物私有/草稿金丝雀扫描通过
 - `npm audit --omit=dev` 当前报告 0 个已知漏洞（不等于完整安全认证）
 

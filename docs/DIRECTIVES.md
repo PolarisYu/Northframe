@@ -102,6 +102,9 @@ loader.
   served page contained the callout classes and gallery grid, and the gallery
   image returned `200 image/webp`. Smoke content was removed and republished
   afterwards.
+- Five demo articles (`docs/TEMPLATES.md`) ship with the public content and
+  exercise every directive; staging served all five layouts, their callouts and
+  details, and the photo-journal gallery image (`200 image/webp`).
 
 ## Not implemented
 

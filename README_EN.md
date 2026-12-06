@@ -62,6 +62,8 @@ restrained motion.
 - Structured writing: allowlisted `:::tip/note/info/warning/danger/success/
   details/gallery` directives rendered through the shared sanitized pipeline,
   with a structured preview in the workbench (`docs/DIRECTIVES.md`)
+- 5 demo articles, one per layout template, demonstrate callouts, details and
+  galleries as writing guidance; they ship with the public demo content
 - Aggregate reading statistics in the console (no per-visitor data)
 - Initial production topology: one Fastify service isolates public and admin static
   roots by Host, with a Caddy dual-hostname example, systemd unit, and env template

@@ -27,6 +27,16 @@ Allowed values and defaults:
 | `photo-journal` | oversized image-forward header, wide body, figure captions |
 | `project-log` | status chips + milestone-style left rail |
 
+示范文章（随示例内容发布，可直接打开参考）：
+
+- `/post/demo-metro-technical/`
+- `/post/demo-editorial-serif/`
+- `/post/demo-swiss-research/`
+- `/post/demo-photo-journal/`
+- `/post/demo-project-log/`
+
+每篇演示该版式下的标题、表格、代码块、提示块、折叠块与（摄影篇）图集写法。
+
 - Missing `template` → `metro-technical`, so existing content needs no change.
 - Unknown values are rejected by the strict front-matter schema, which runs at
   publish time (`promote`) and during the public build.
