@@ -72,9 +72,18 @@ export interface UploadedMedia {
 }
 
 export async function uploadMedia(file: File, csrfToken: string): Promise<UploadedMedia> {
+  return uploadTo(file, csrfToken, '/api/v1/admin/media')
+}
+
+/** Uploads into the private media store; the returned URL is article-scoped at render time. */
+export async function uploadPrivateMedia(file: File, csrfToken: string): Promise<UploadedMedia> {
+  return uploadTo(file, csrfToken, '/api/v1/admin/private-media')
+}
+
+async function uploadTo(file: File, csrfToken: string, endpoint: string): Promise<UploadedMedia> {
   const body = new FormData()
   body.append('file', file, file.name || 'image')
-  const response = await fetch('/api/v1/admin/media', {
+  const response = await fetch(endpoint, {
     method: 'POST',
     credentials: 'same-origin',
     headers: {

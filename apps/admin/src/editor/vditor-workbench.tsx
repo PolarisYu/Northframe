@@ -15,6 +15,7 @@ import {
   promoteDraftPrivate,
   putDraft,
   uploadMedia,
+  uploadPrivateMedia,
   type DraftSummary,
   type MediaEntry,
 } from '../auth'
@@ -153,6 +154,8 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
   const [mediaError, setMediaError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
   const [confirmPromote, setConfirmPromote] = useState(false)
+  const [privateUpload, setPrivateUpload] = useState(false)
+  const privateUploadRef = useRef(false)
   const [showPrivateForm, setShowPrivateForm] = useState(false)
   const [privatePassword, setPrivatePassword] = useState('')
 
@@ -182,6 +185,15 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
     } catch (error) {
       setNotice(error instanceof Error ? error.message : '私密发布失败。')
     }
+  }
+
+  function togglePrivateUpload() {
+    const next = !privateUploadRef.current
+    privateUploadRef.current = next
+    setPrivateUpload(next)
+    setNotice(next
+      ? '图片将上传到私有媒体库，并插入 /private-media/ 路径；只有引用它的私密文章在授权后可访问。'
+      : '图片将上传到公开媒体库 /media/，公开可访问。')
   }
 
   async function promoteCurrentDraft() {
@@ -347,7 +359,9 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
 
             setNotice(`正在压缩并上传 ${file.name}…`)
             try {
-              const uploaded = await uploadMedia(file, csrfToken)
+              const uploaded = privateUpload
+                ? await uploadPrivateMedia(file, csrfToken)
+                : await uploadMedia(file, csrfToken)
               const editor = document.querySelector<HTMLElement>('#northframe-vditor-workbench .vditor-ir > pre.vditor-reset')
               const selection = window.getSelection()
               const saved = selectionRangeRef.current
@@ -892,6 +906,9 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
             </button>
           ) : null}
           <button type="button" onClick={cycleTheme}>主题：{theme === 'system' ? '系统' : theme === 'dark' ? '深色' : '浅色'}</button>
+          <button type="button" onClick={togglePrivateUpload} aria-pressed={privateUpload}>
+            图片归属：{privateUpload ? '私密' : '公开'}
+          </button>
           <button type="button" onClick={cycleLayout} aria-label={`编辑器布局：${layoutPreference === 'auto' ? '自动' : layoutPreference === 'single' ? '单栏' : '双栏'}`}>
             布局：{layoutPreference === 'auto' ? '自动' : layoutPreference === 'single' ? '单栏' : '双栏'}
           </button>

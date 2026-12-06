@@ -139,7 +139,7 @@ export interface MediaEntry {
 }
 
 export interface MediaReference {
-  store: 'public' | 'drafts'
+  store: 'public' | 'drafts' | 'private'
   file: string
 }
 
@@ -214,8 +214,30 @@ export async function findMediaReferences(
   return references
 }
 
-export async function deleteMedia(mediaRoot: string, digest: string): Promise<void> {
-  if (!DIGEST_PATTERN.test(digest)) throw new MediaError('Invalid media digest')
+const MEDIA_RELATIVE = /^([a-f0-9]{2})\/([a-f0-9]{2})\/([a-f0-9]{64})\.webp$/
+
+/**
+ * Resolve `<ab>/<cd>/<digest>.webp` inside a media root without following
+ * symlinks out of it. Returns the absolute path of a regular file, else null.
+ */
+export async function resolveMediaFile(mediaRoot: string, relativePath: string): Promise<string | null> {
+  const match = MEDIA_RELATIVE.exec(relativePath)
+  if (!match) return null
+  const root = await realpath(mediaRoot).catch(() => null)
+  if (!root) return null
+  const target = path.join(root, match[1] ?? '', match[2] ?? '', `${match[3]}.webp`)
+  const info = await lstat(target).catch(() => null)
+  if (!info || !info.isFile() || info.isSymbolicLink()) return null
+  const realTarget = await realpath(target).catch(() => null)
+  if (!realTarget || !realTarget.startsWith(root + path.sep)) return null
+  return realTarget
+}
+
+export function mediaDigestFromRelativePath(relativePath: string) {
+  return MEDIA_RELATIVE.exec(relativePath)?.[3] ?? null
+}
+
+export async function deleteMedia(mediaRoot: string, digest: string): Promise<void> {  if (!DIGEST_PATTERN.test(digest)) throw new MediaError('Invalid media digest')
   const root = await realpath(mediaRoot)
   const relativePath = path.posix.join(digest.slice(0, 2), digest.slice(2, 4), `${digest}.webp`)
   const target = path.join(root, ...relativePath.split('/'))
