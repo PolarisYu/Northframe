@@ -95,6 +95,9 @@ width, typeface and metadata presentation.
 - Photo Journal viewing modes (2026-12-07): grid / polaroid stack with
   previous/next buttons and arrow keys, plus click-to-zoom lightbox with Escape
   close and scroll restoration. Real photos are used by the demo gallery.
+  The stack mimics a hand-held pile: the top card pulls out to one side, the
+  next card settles in and straightens, and up to three unused cards show their
+  edges at stable random tilts (a `+N` counter represents deeper photos).
 - Project Log (2026-12-07): h2 headings render as timeline nodes (vertical rail
   + accent dot), and Metro/Log side rails are now clickable chapter TOCs with
   matching heading anchors; category/tags moved to the top metadata row.
