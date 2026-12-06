@@ -6,7 +6,9 @@
   "exports": {
     "./tokens.css": "./src/tokens.css",
     "./components.css": "./src/components.css",
-    "./markdown": "./src/markdown.tsx"
+    "./markdown": "./src/markdown.tsx",
+    "./headings": "./src/headings.ts",
+    "./directives": "./src/directives.ts"
   },
   "dependencies": {
     "react": "19.3.1",

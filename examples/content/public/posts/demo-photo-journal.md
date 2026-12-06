@@ -17,9 +17,10 @@ visibility: public
 :::
 
 :::gallery 十二月，三次出门
-![清晨的山脊](/demo/gallery-1.webp "清晨的山脊，广角，手持")
-![街角的窗](/demo/gallery-2.webp "街角的窗，竖幅，等待了四十分钟")
-![雨后的地面](/demo/gallery-3.webp "雨后的地面，方形裁切")
+![清晨的山脊](/demo/photo-1.webp "清晨的山脊，广角，手持")
+![街角的窗](/demo/photo-2.webp "街角的窗，竖幅，等待了四十分钟")
+![雨后的地面](/demo/photo-3.webp "雨后的地面，方形裁切")
+![归途的光](/demo/photo-4.webp "归途的光，长焦，隔着薄雾")
 :::
 
 ## 拍摄笔记

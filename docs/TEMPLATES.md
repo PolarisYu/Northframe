@@ -21,11 +21,16 @@ Allowed values and defaults:
 
 | Value | Layout |
 | --- | --- |
-| `metro-technical` (default) | left meta rail + narrow reading column, mono metadata |
-| `editorial-serif` | centred single column, serif body, slow-reading rhythm |
-| `swiss-research` | research header with index/meta grid, numbered (`01 /`) section headings |
-| `photo-journal` | oversized image-forward header, wide body, figure captions |
-| `project-log` | status chips + milestone-style left rail |
+| `metro-technical` (default) | left **chapter TOC** + narrow reading column, mono metadata |
+| `editorial-serif` | centred single column, serif body, slow-reading rhythm (unchanged) |
+| `swiss-research` | research header with index/meta grid, numbered (`01 /`) section headings, collapsible TOC |
+| `photo-journal` | oversized image-forward header, wide body, figure captions, grid / polaroid-stack / lightbox viewing |
+| `project-log` | status chips + **timeline nodes from h2** + left chapter TOC |
+
+Navigation: category/tags live in the article's top metadata row; the left rail
+(Metro/Log) is a clickable chapter table of contents generated from h2/h3
+headings, with a collapsible TOC on narrow screens. The article body stays the
+only visual subject.
 
 示范文章（随示例内容发布，可直接打开参考）：
 
@@ -87,6 +92,12 @@ width, typeface and metadata presentation.
 - Staging round-trip: a draft with `template: photo-journal`, promoted and built
   through the publish pipeline, served the photo-journal layout over HTTPS; an
   unknown template was rejected at promotion with the schema error.
+- Photo Journal viewing modes (2026-12-07): grid / polaroid stack with
+  previous/next buttons and arrow keys, plus click-to-zoom lightbox with Escape
+  close and scroll restoration. Real photos are used by the demo gallery.
+- Project Log (2026-12-07): h2 headings render as timeline nodes (vertical rail
+  + accent dot), and Metro/Log side rails are now clickable chapter TOCs with
+  matching heading anchors; category/tags moved to the top metadata row.
 
 ## Not implemented
 
