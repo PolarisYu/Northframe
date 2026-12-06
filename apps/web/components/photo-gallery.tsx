@@ -20,6 +20,7 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   const [index, setIndex] = useState(0)
   const [zoomed, setZoomed] = useState(false)
   const [exiting, setExiting] = useState<{ index: number; direction: 1 | -1; phase: 'pull' | 'settle' } | null>(null)
+  const [entering, setEntering] = useState<{ index: number; phase: 'lift' | 'settle' } | null>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const pileRef = useRef<HTMLDivElement>(null)
   const scrollYRef = useRef(0)
@@ -37,11 +38,17 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   const current = items[Math.min(index, Math.max(total - 1, 0))]!
 
   function step(delta: number) {
-    if (total === 0 || exiting) return
+    if (total === 0 || exiting || entering) return
     if (delta < 0) {
-      // Previous: the card at the bottom of the pile rises over the current
-      // one; the current card naturally sinks into its place.
-      setIndex((value) => (value - 1 + total) % total)
+      // Previous: the bottom card is lifted out of the pile, straightened, and
+      // laid over the current photo; the current photo sinks one level.
+      const incoming = (index - 1 + total) % total
+      setEntering({ index: incoming, phase: 'lift' })
+      timers.current.push(window.setTimeout(() => {
+        setIndex(incoming)
+        setEntering((previous) => (previous ? { ...previous, phase: 'settle' } : previous))
+      }, 260))
+      timers.current.push(window.setTimeout(() => setEntering(null), 260 + 560))
       return
     }
     const from = index
@@ -152,7 +159,7 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
 
       <div className="polaroid-stage">
         {mode === 'stack' ? (
-          <button type="button" className="polaroid-nav polaroid-nav--prev" onClick={() => step(-1)} aria-label="上一张" disabled={Boolean(exiting)}>&lt;</button>
+          <button type="button" className="polaroid-nav polaroid-nav--prev" onClick={() => step(-1)} aria-label="上一张" disabled={Boolean(exiting || entering)}>&lt;</button>
         ) : null}
         <div
           className="photo-pile"
@@ -165,9 +172,11 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
             const tilt = tilts.current[i] ?? 0
             const visible = mode === 'grid' || offset < VISIBLE_PILE
             const pulled = Boolean(exiting && exiting.index === i && exiting.phase === 'pull')
+            const lifting = Boolean(entering && entering.index === i && entering.phase === 'lift')
             const pullTransform = pulled && exiting
               ? `translateX(${exiting.direction * 120}%) rotate(${exiting.direction * 9}deg) scale(1.02)`
               : null
+            const liftTransform = lifting ? 'translateY(-56px) rotate(0deg) scale(1.04)' : null
             const style = {
               // Stack geometry is computed per offset; switching modes hands the
               // same element to the grid layout, which the View Transition API
@@ -175,12 +184,12 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
               '--tilt': `${tilt}deg`,
               ...(mode === 'stack'
                 ? {
-                    transform: pullTransform ?? (offset === 0
+                    transform: pullTransform ?? liftTransform ?? (offset === 0
                       ? 'rotate(0deg) translateY(0) scale(1)'
                       : `rotate(${tilt}deg) translateY(${-Math.min(offset, 3) * 7}px) scale(${1 - Math.min(offset, 3) * 0.01})`),
-                    zIndex: pulled ? '40' : String(Math.max(VISIBLE_PILE - offset, 0) + 1),
-                    opacity: visible || pulled ? '1' : '0',
-                    pointerEvents: offset === 0 && !exiting ? 'auto' : 'none',
+                    zIndex: pulled ? '40' : lifting ? '39' : String(Math.max(VISIBLE_PILE - offset, 0) + 1),
+                    opacity: visible || pulled || lifting ? '1' : '0',
+                    pointerEvents: offset === 0 && !exiting && !entering ? 'auto' : 'none',
                   }
                 : {
                     transform: 'none',
@@ -240,7 +249,7 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
         ) : null}
         </div>
         {mode === 'stack' ? (
-          <button type="button" className="polaroid-nav polaroid-nav--next" onClick={() => step(1)} aria-label="下一张" disabled={Boolean(exiting)}>&gt;</button>
+          <button type="button" className="polaroid-nav polaroid-nav--next" onClick={() => step(1)} aria-label="下一张" disabled={Boolean(exiting || entering)}>&gt;</button>
         ) : null}
         {mode === 'stack' ? (
           <p className="polaroid-index">
