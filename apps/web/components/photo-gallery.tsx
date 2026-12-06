@@ -38,16 +38,19 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
 
   function step(delta: number) {
     if (total === 0 || exiting) return
-    const direction: 1 | -1 = delta > 0 ? 1 : -1
+    if (delta < 0) {
+      // Previous: the card at the bottom of the pile rises over the current
+      // one; the current card naturally sinks into its place.
+      setIndex((value) => (value - 1 + total) % total)
+      return
+    }
     const from = index
-    setExiting({ index: from, direction, phase: 'pull' })
+    setExiting({ index: from, direction: 1, phase: 'pull' })
     timers.current.push(window.setTimeout(() => {
-      // The pulled card now lands at the bottom of the pile while the next card
-      // rises; the same element transitions from the pulled offset to its slot.
-      setIndex((value) => (value + delta + total) % total)
+      setIndex((value) => (value + 1) % total)
       setExiting((previous) => (previous ? { ...previous, phase: 'settle' } : previous))
-    }, 170))
-    timers.current.push(window.setTimeout(() => setExiting(null), 170 + 560))
+    }, 260))
+    timers.current.push(window.setTimeout(() => setExiting(null), 260 + 560))
   }
 
   function openZoom() {
@@ -113,7 +116,7 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
       if (contentWidth === 0) return
       let tallest = 0
       for (const ratio of Object.values(ratios)) tallest = Math.max(tallest, contentWidth * ratio)
-      if (tallest > 0) setPileHeight(Math.ceil(tallest + 68))
+      if (tallest > 0) setPileHeight(Math.ceil(tallest + 66 + 8))
     }
 
     measure()
@@ -150,78 +153,83 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
           ref={pileRef}
           style={mode === 'stack' && pileHeight ? { height: `${pileHeight}px` } : undefined}
         >
-        {items.map((item, i) => {
-          const offset = (i - index + total) % total
-          const tilt = tilts.current[i] ?? 0
-          const visible = mode === 'grid' || offset < VISIBLE_PILE
-          const pulled = Boolean(exiting && exiting.index === i && exiting.phase === 'pull')
-          const pullTransform = pulled && exiting
-            ? `translateX(${exiting.direction * 70}%) rotate(${exiting.direction * 9}deg) scale(1.02)`
-            : null
-          const style = {
-            // Stack geometry is computed per offset; switching modes hands the
-            // same element to the grid layout, which the View Transition API
-            // animates into place.
-            '--tilt': `${tilt}deg`,
-            ...(mode === 'stack'
-              ? {
-                  transform: pullTransform ?? (offset === 0
-                    ? 'rotate(0deg) translateY(0) scale(1)'
-                    : `rotate(${tilt}deg) translateY(${Math.min(offset, 3) * 10}px) scale(${1 - Math.min(offset, 3) * 0.012})`),
-                  zIndex: pulled ? '40' : String(Math.max(VISIBLE_PILE - offset, 0) + 1),
-                  opacity: visible || pulled ? '1' : '0',
-                  pointerEvents: offset === 0 && !exiting ? 'auto' : 'none',
-                }
-              : {
-                  transform: 'none',
-                  zIndex: 'auto',
-                  opacity: '1',
-                  pointerEvents: 'auto',
-                }),
-            viewTransitionName: `photo-card-${i}`,
-          } as unknown as CSSProperties
-          return (
-            <figure
-              key={`${item.src}-${i}`}
-              className={`photo-card${offset === 0 && mode === 'stack' ? ' is-top' : ''}`}
-              data-offset={offset}
-              style={style}
-              aria-hidden={!visible}
-            >
-              <button
-                type="button"
-                className="photo-zoom-trigger"
-                onClick={() => { setIndex(i); openZoom() }}
-                aria-label={`放大查看：${item.caption || item.alt}`}
-                tabIndex={visible ? 0 : -1}
+        {(() => {
+          const indexed = items.map((item, i) => ({ item, i, offset: (i - index + total) % total }))
+          // In the pile, deeper cards render first so DOM order matches the
+          // visual stacking order (also inside View Transitions).
+          const ordered = mode === 'stack' ? [...indexed].sort((a, b) => b.offset - a.offset || a.i - b.i) : indexed
+          return ordered.map(({ item, i, offset }) => {
+            const tilt = tilts.current[i] ?? 0
+            const visible = mode === 'grid' || offset < VISIBLE_PILE
+            const pulled = Boolean(exiting && exiting.index === i && exiting.phase === 'pull')
+            const pullTransform = pulled && exiting
+              ? `translateX(${exiting.direction * 120}%) rotate(${exiting.direction * 9}deg) scale(1.02)`
+              : null
+            const style = {
+              // Stack geometry is computed per offset; switching modes hands the
+              // same element to the grid layout, which the View Transition API
+              // animates into place.
+              '--tilt': `${tilt}deg`,
+              ...(mode === 'stack'
+                ? {
+                    transform: pullTransform ?? (offset === 0
+                      ? 'rotate(0deg) translateY(0) scale(1)'
+                      : `rotate(${tilt}deg) translateY(${-Math.min(offset, 3) * 7}px) scale(${1 - Math.min(offset, 3) * 0.01})`),
+                    zIndex: pulled ? '40' : String(Math.max(VISIBLE_PILE - offset, 0) + 1),
+                    opacity: visible || pulled ? '1' : '0',
+                    pointerEvents: offset === 0 && !exiting ? 'auto' : 'none',
+                  }
+                : {
+                    transform: 'none',
+                    zIndex: 'auto',
+                    opacity: '1',
+                    pointerEvents: 'auto',
+                  }),
+              viewTransitionName: `photo-card-${i}`,
+            } as unknown as CSSProperties
+            return (
+              <figure
+                key={`${item.src}-${i}`}
+                className={`photo-card${offset === 0 && mode === 'stack' ? ' is-top' : ''}`}
+                data-offset={offset}
+                style={style}
+                aria-hidden={!visible}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={item.src}
-                  alt={item.alt}
-                  loading="lazy"
-                  decoding="async"
-                  ref={(node) => {
-                    // Cached images may finish loading before hydration, so
-                    // onLoad never fires; record their ratio here instead.
-                    if (node?.complete && node.naturalWidth > 0) {
-                      const ratio = node.naturalHeight / node.naturalWidth
-                      setRatios((previous) => (previous[i] === ratio ? previous : { ...previous, [i]: ratio }))
-                    }
-                  }}
-                  onLoad={(event) => {
-                    const image = event.currentTarget
-                    if (image.naturalWidth > 0) {
-                      const ratio = image.naturalHeight / image.naturalWidth
-                      setRatios((previous) => (previous[i] === ratio ? previous : { ...previous, [i]: ratio }))
-                    }
-                  }}
-                />
-              </button>
-              <figcaption>{item.caption || item.alt}</figcaption>
-            </figure>
-          )
-        })}
+                <button
+                  type="button"
+                  className="photo-zoom-trigger"
+                  onClick={() => { setIndex(i); openZoom() }}
+                  aria-label={`放大查看：${item.caption || item.alt}`}
+                  tabIndex={visible ? 0 : -1}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={item.src}
+                    alt={item.alt}
+                    loading="lazy"
+                    decoding="async"
+                    ref={(node) => {
+                      // Cached images may finish loading before hydration, so
+                      // onLoad never fires; record their ratio here instead.
+                      if (node?.complete && node.naturalWidth > 0) {
+                        const ratio = node.naturalHeight / node.naturalWidth
+                        setRatios((previous) => (previous[i] === ratio ? previous : { ...previous, [i]: ratio }))
+                      }
+                    }}
+                    onLoad={(event) => {
+                      const image = event.currentTarget
+                      if (image.naturalWidth > 0) {
+                        const ratio = image.naturalHeight / image.naturalWidth
+                        setRatios((previous) => (previous[i] === ratio ? previous : { ...previous, [i]: ratio }))
+                      }
+                    }}
+                  />
+                </button>
+                <figcaption>{item.caption || item.alt}</figcaption>
+              </figure>
+            )
+          })
+        })()}
         {mode === 'stack' && total > VISIBLE_PILE ? (
           <span className="polaroid-more" aria-label={`后面还有 ${total - VISIBLE_PILE} 张`}>
             +{total - VISIBLE_PILE}

@@ -100,9 +100,14 @@ width, typeface and metadata presentation.
   up to three unused cards show their edges at stable random tilts (a `+N`
   counter represents deeper photos). The pile height is the tallest photo so
   the copy below never moves, and only the top card shows its caption.
-  Navigation uses large `<` / `>` buttons on both sides; the default view is
-  the pile, and switching to the grid (max two photos per row) animates the
-  same cards into place through the View Transition API when available.
+  Navigation uses large `<` / `>` buttons inside the photo edges; the default
+  view is the pile, and switching to the grid (max two photos per row) animates
+  the same cards into place through the View Transition API when available.
+  Frames follow each photo's own aspect ratio (bottom-aligned) instead of
+  letterboxing inside a fixed frame; the pile keeps the tallest frame's height.
+  "Next" pulls the top card fully out of the pile and reinserts it at the
+  bottom; "Previous" lifts the bottom card over the current one. The lightbox
+  scales/fades in.
 - Project Log (2026-12-07): h2 headings render as timeline nodes (vertical rail
   + accent dot), and Metro/Log side rails are now clickable chapter TOCs with
   matching heading anchors; category/tags moved to the top metadata row.
