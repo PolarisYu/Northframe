@@ -48,6 +48,11 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 - Five layout demo articles ship with the demo content (one per template) and
   demonstrate all directives; staging served all five with correct layouts
   (20 checks, including the gallery image as `image/webp`).
+- Backup/restore drill passed 7/7 (SQLite integrity ok; draft, media file,
+  private grant/page, view counters and the served release root all restored
+  into an isolated instance). Browser XSS regression passed for the public
+  article, private article and admin structured preview; results are recorded in
+  `docs/ALPHA_RELEASE.md`.
 - Staging runs this build; both the private article reader flow and the
   private-media flow passed over real HTTPS (2026-12-06) and smoke content was
   cleaned up.

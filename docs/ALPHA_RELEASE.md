@@ -1,8 +1,9 @@
 # Alpha release checklist
 
-Status: staging is deployed and exercised over real HTTPS; the automated release
-gate is green. **Not yet tagged or merged to `main`** — several owner-facing
-acceptance items remain (see "Blocking items before the tag").
+Status: staging deployed and exercised over real HTTPS; the automated release
+gate is green; the backup/restore drill and the full browser XSS regression have
+passed. **Not yet tagged or merged to `main`** — the remaining step is the
+owner's explicit approval to create `v0.1.0-alpha.1` and merge.
 
 ## Scope of the first Alpha
 
@@ -73,22 +74,32 @@ Over real HTTPS (via LAN/Tailscale; local DNS resolution is a client issue):
 - all five layout demos, callouts/details and the photo-journal gallery served
   correctly (20 checks); gallery image `200 image/webp`
 
-## Blocking items before the tag
+## Acceptance status
 
-1. **Real-device editor acceptance** — iPhone Safari and Android Chrome:
-   Chinese IME composition, candidates, selection, undo, soft keyboard, safe
-   areas, sustained typing performance on real devices (not emulation).
-2. **Backup and restore drill** — back up `storage/` and `.env.production`,
-   restore into a throwaway instance, verify drafts/media/grants/views and the
-   release directory; no production write credentials.
-3. **Full browser XSS regression** — one complete pass over public article,
-   admin editor/preview, private article page and gallery rendering with the
-   documented hostile corpus (unit coverage exists; the end-to-end sweep is
-   partially done).
-4. **Owner UI/typography acceptance** — desktop and narrow screenshots of the
-   five templates and demo articles; accessibility and forced-colors review.
-5. **Release approval** — tag `v0.1.0-alpha.1` and consider `main` only after
-   the owner confirms items 1–4.
+1. **Real-device editor acceptance** — owner checked on real devices; no
+   obvious problems reported (2026-12-06). Formal sign-off is part of the
+   release approval.
+2. **Backup and restore drill — passed (2026-12-06).** Consistent SQLite
+   snapshot (`VACUUM INTO`, `PRAGMA integrity_check = ok`) plus media,
+   private-media, releases, `content/` and `.env.production`; restored into an
+   isolated loopback instance on port 4300 and verified 7/7: draft content,
+   media record + file (`image/webp`), private unlock + page, view counters,
+   and the served release root. Seed data on staging was cleaned up afterwards.
+3. **Full browser XSS regression — passed (2026-12-06).**
+   - Public article with script/onerror/javascript:/iframe/object/embed/SVG/
+     `ontoggle`/`<style>`/remote script + hostile callout and gallery:
+     `window.__pwned` remained undefined, 0 event attributes, 0 dangerous
+     `href`/`src`, 0 iframes/objects, gallery kept only the safe image, inline
+     script attempts blocked by CSP.
+   - Private article with the same corpus (after unlock): same result.
+   - Admin Editor Lab with hostile input and the structured preview: callout
+     rendered, 0 scripts/iframes in the preview, title rendered as text,
+     dangerous attributes/links 0, remote image blocked by the admin CSP,
+     `window.__pwned` undefined.
+4. **Owner UI/typography acceptance** — owner checked the five templates and
+   demo articles; no obvious problems reported (2026-12-06).
+
+Remaining: owner approval to tag `v0.1.0-alpha.1` and merge `dev` → `main`.
 
 ## Documentation
 
