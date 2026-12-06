@@ -7,10 +7,11 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 ## Branch and repository
 
 - Local repo: `D:\Code\OpenSource\Northframe`
-- Branch: `dev`, tracking `origin/dev`
-- Latest code commit: `a83956a feat: add directive tests, editor structured preview and private styles`
-  (a documentation checkpoint may follow; run `git log -1 --oneline`)
-- `main` is untouched and must not be merged without explicit owner approval.
+- Branch: `dev`, tracking `origin/dev`; `main` now contains the
+  `v0.1.0-alpha.1` release (fast-forward merge on 2026-12-06, owner-approved).
+- Latest code commit: run `git log -1 --oneline`; the release tag
+  `v0.1.0-alpha.1` points at the release commit, and `main` contains the same
+  history (fast-forward from `dev`).
 - Remote: `https://git.polaristation.fun/Polaris_Yu/Northframe.git`
 - HTTPS push intermittently fails authentication once; retry immediately.
 - Working tree was clean at this snapshot.
@@ -215,7 +216,8 @@ password or `.env.production` into the repository.
 - Real-device Chinese IME/keyboard and sustained typing benchmarks
 - Production admin is a systemd **user** service on staging; root systemd unit exists
   as a template in `deploy/northframe.service` for production
-- Alpha tag `v0.1.0-alpha.1` is not created; `dev` is not merged to `main`
+- Alpha tag `v0.1.0-alpha.1` is created and `dev` is merged to `main`;
+  any further feature work continues on `dev`.
 - Local dev is intentionally stopped; do not start it without checking owner intent
 
 ## Immediate next work order
@@ -231,7 +233,9 @@ password or `.env.production` into the repository.
    ~~Structured directives/galleries~~ **Done** (`docs/DIRECTIVES.md`; staging
    redeploy pending). Next: VanBlog migration dry-run, private template parity,
    or MCP design.
-5. Only after owner confirmation: tag `v0.1.0-alpha.1` and consider `main`.
+5. ~~Only after owner confirmation: tag `v0.1.0-alpha.1` and consider `main`.~~
+   **Done 2026-12-06** (owner-approved): `main` fast-forwarded to `dev` and the
+   annotated tag `v0.1.0-alpha.1` was created.
 
 ## Useful commands
 

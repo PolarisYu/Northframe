@@ -10,11 +10,15 @@ handles authoring and statistics. The visual language combines NextMe-inspired
 whitespace and typography with Metro-inspired square corners, grids, rules, and
 restrained motion.
 
-> Northframe is in the early alpha foundation stage. VanBlog remains the only
-> production blog: it has not been restarted, replaced, or shut down. Future
-> architecture and MCP documentation does not imply completed functionality.
+> **Alpha released: `v0.1.0-alpha.1` (2026-12-06).** VanBlog remains the only
+> production blog: it has not been restarted, replaced, or shut down; this
+> release runs on the private staging network only. Future architecture and MCP
+> documentation does not imply completed functionality.
 
-## Current progress (2026-12-05, including versioned drafts)
+## Current progress (2026-12-06, `v0.1.0-alpha.1`)
+
+- Staging (private LAN): `https://alpha.polaristation.fun` / `https://alpha-admin.polaristation.fun`
+- Repository: both `dev` and `main` contain this release; the tag is `v0.1.0-alpha.1`
 
 ### Implemented and verified
 
@@ -76,26 +80,25 @@ Current verification results:
 
 - 108 unit, integration, and security tests passing
 - Type checking and production builds passing
-- 19 static pages/endpoints in the review build and 13 in the production build
+- 24 static pages/endpoints in the review build and 18 in the production build
+  (8 demo articles included)
 - Public-artifact scans contain no private/draft canaries
 - `npm audit --omit=dev` currently reports 0 known vulnerabilities; this is not
   a complete security certification
 
 ### Not yet implemented or accepted
 
-- Final Vditor IR acceptance and the complete mobile/real-device writing experience
-- Private reading-shell template parity, draft revision history/diffs, nested directives and EXIF galleries
-- Build queue, atomic publication, and failure rollback
-- Password-protected article authorization and private media delivery
+- Long-term real-device writing experience and sustained performance observation
+- Private reading-shell template parity, draft revision history/diffs, nested directives and EXIF/lightbox galleries
 - The production KaTeX/MathJax and Mermaid pipelines with visual regression tests
 - VanBlog data and real-media migration
 - MCP server implementation; only protocol and permission design exists
-- Real iOS/Android testing, full browser XSS tests, backup/restore drills, and
-  any production cutover
+- A production DNS/traffic cutover (requires separate approval and rehearsal)
 
-The admin application currently provides **authentication, a capability page, an
-isolated Editor Lab, WebP media upload, and versioned draft read/write**. The lab
-has no publication or MCP write connection.
+The admin application currently provides **authentication, a capability page, the
+Editor Lab, media upload plus referenced-safe deletion, versioned drafts,
+private articles/media, publication with rollback, and aggregate statistics**.
+Publication only updates Northframe's own release directory.
 
 Cherry Workbench passed desktop light/dark, KaTeX, Mermaid, sanitized preview,
 article-typography parity, and no-external-CDN acceptance. A new requirement calls
@@ -109,8 +112,8 @@ images. The editor now resolves its layout from UA, pointer type, viewport size 
 aspect ratio: wide desktops get raw Markdown source + preview, phones/tablets get
 single-column IR with a fixed bottom toolbar; users can override auto/single/split. Cherry and
 CodeMirror stay in the repository as retained fallbacks but are not wired into the
-UI. Real-device Chinese IME/keyboard, sustained typing performance, and final
-editor acceptance are still open; `main` is untouched. See `docs/IR_EDITOR.md`.
+UI. Real-device Chinese IME/keyboard and sustained typing performance have been
+checked initially; long-term observation continues. See `docs/IR_EDITOR.md`.
 
 ## Principles
 
@@ -126,8 +129,8 @@ editor acceptance are still open; `main` is untouched. See `docs/IR_EDITOR.md`.
 ## Workspace
 
 - `apps/web` — static public Next.js frontend and interactive design lab
-- `apps/admin` — authenticated console and isolated Vditor Editor Lab; media upload and versioned drafts are enabled, publishing remains disabled
-- `apps/service` — Fastify static hosting, statistics, and future authoring APIs
+- `apps/admin` — authenticated console and Editor Lab: drafts, media, private articles, publication and statistics
+- `apps/service` — Fastify static hosting, statistics, authoring APIs, private delivery and the publication pipeline
 - `packages/content` — validated content schemas and Markdown loading
 - `packages/ui` — shared Metro design tokens and components
 - `examples/content` — synthetic public/private/draft canary fixtures

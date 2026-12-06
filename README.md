@@ -8,10 +8,14 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 静态生成，私有写作与统计由一个小型服务承担。视觉语言结合 NextMe 的留白、
 文字层级与 Metro 的直角、网格、细线和克制动效。
 
-> 当前处于 alpha 前期基础阶段。现有 VanBlog 继续作为唯一线上博客，未重启、
-> 未替换，也未关停。README 中出现的未来架构与 MCP 设计不代表功能已经完成。
+> **Alpha 已发布：`v0.1.0-alpha.1`（2026-12-06）。** 现有 VanBlog 继续作为唯一
+> 线上博客，未重启、未替换，也未关停；本版本只部署在私网 staging。
+> README 中出现的未来架构与 MCP 设计不代表功能已经完成。
 
-## 当前进度（2026-12-05，含版本化草稿）
+## 当前进度（2026-12-06，`v0.1.0-alpha.1`）
+
+- Staging（私网）：`https://alpha.polaristation.fun` / `https://alpha-admin.polaristation.fun`
+- 仓库：`dev` 与 `main` 均包含本版本；release tag 为 `v0.1.0-alpha.1`
 
 ### 已实现并验证
 
@@ -25,7 +29,7 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 - 公开 RSS、Sitemap、搜索与文章 URL 统一生成
 - 管理员 scrypt 密码哈希、独立 Session、CSRF、登录限流、过期与凭据轮换吊销
 - Public/Admin 独立 hostname 认证边界，以及多标签页登录状态同步
-- 管理后台登录/注销和权限状态页；媒体上传已开放，文章写入仍保持关闭
+- 管理后台登录/注销和权限状态页；媒体上传、版本化草稿写入与发布操作均已开放
 - 隔离 Vditor 4.0.1 IR Editor Lab：原位渲染、自托管资源、IndexedDB 恢复、
   96 节长文验证、旧文章往返保真、远程图片 CSP 拦截，以及按设备/窗口自动
   选择单栏 IR 或桌面源码+预览双栏、手机底部工具栏
@@ -68,20 +72,18 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 
 ### 尚未完成，不能视为可用功能
 
-- Vditor IR 的最终验收与完整移动端/真机写作体验
-- 私有阅读页模板对齐、草稿修订历史与 diff、嵌套指令与 EXIF 图集
-- 构建队列、原子发布和失败回滚
-- 密码文章的授权访问与私有媒体交付
+- Vditor IR 的长期真机写作体验与持续性能观察
+- 私有阅读页模板对齐、草稿修订历史与 diff、嵌套指令与 EXIF/灯箱图集
 - KaTeX/MathJax 公式和 Mermaid 的正式渲染管线及视觉回归
 - VanBlog 数据迁移器与真实媒体迁移
 - MCP 服务实现；目前只有权限和协议设计文档
-- 真机 iOS/Android、完整 XSS 浏览器测试、备份恢复演练及上线切换
+- 面向生产的正式切换（DNS/流量切换需单独批准与演练）
 
-管理后台目前具备**管理员认证、权限状态页、隔离 Editor Lab、WebP 媒体上传和版本化草稿读写**。实验区不连接发布或 MCP 写入接口。
+管理后台目前具备**管理员认证、权限状态页、Editor Lab、媒体上传与引用安全删除、版本化草稿、私有文章/私有媒体、发布与回滚，以及聚合阅读统计**。发布操作只更新 Northframe 自己的产物目录，不会触碰 VanBlog。
 
 Cherry Workbench 已通过桌面明暗主题、KaTeX、Mermaid、安全预览、文章排版对齐和无外部 CDN 验收。由于新要求是 Typora 式逐行即时渲染（IR），而 Cherry Core 没有真正 IR，`dev` 分支现已实现 Vditor 4.0.1 IR 原型：合法 Markdown 原位渲染，自托管资源、公式/Mermaid、长文和窄屏结构均已验证。编辑器会综合 UA、指针类型、窗口宽度与长宽比自动选择布局：宽屏桌面为 Markdown 源码 + 预览双栏，手机/触屏为单栏即时渲染并把工具栏固定到底部；用户也可以手动切换自动/单栏/双栏。Cherry 和 CodeMirror 源码按当前决定保留为回退，但未接入界面。
 
-源码保真与远程图片策略也已补齐：保存路径修复了硬换行丢失和任务列表空格增长；20 篇旧 VanBlog 文章往返后全部收敛、渲染文本无差异；管理页 CSP 阻止 IR 加载任意外站图片。图片上传会在服务端经 sharp 自动旋转、限制长边 2560 并转为 WebP，按内容哈希去重，静态文件使用一年 immutable 缓存。真机中文 IME、移动键盘、持续输入性能和最终编辑器替换仍未验收，`main` 未合并。详见 `docs/IR_EDITOR.md`、`docs/MEDIA.md` 与 `docs/SESSION_HANDOFF.md`。
+源码保真与远程图片策略也已补齐：保存路径修复了硬换行丢失和任务列表空格增长；20 篇旧 VanBlog 文章往返后全部收敛、渲染文本无差异；管理页 CSP 阻止 IR 加载任意外站图片。图片上传会在服务端经 sharp 自动旋转、限制长边 2560 并转为 WebP，按内容哈希去重，静态文件使用一年 immutable 缓存。真机中文 IME、移动键盘与持续性能已有初步确认，长期观察仍在进行。详见 `docs/IR_EDITOR.md`、`docs/MEDIA.md` 与 `docs/SESSION_HANDOFF.md`。
 
 ## 核心原则
 
@@ -96,8 +98,8 @@ Cherry Workbench 已通过桌面明暗主题、KaTeX、Mermaid、安全预览、
 ## 工作区结构
 
 - `apps/web`：Next.js 静态公开前台与版式实验室
-- `apps/admin`：认证控制台与隔离 Vditor Editor Lab（媒体上传已开放，文章写入仍关闭）
-- `apps/service`：Fastify 静态托管、统计及未来写作 API
+- `apps/admin`：认证控制台与 Editor Lab，含草稿、媒体、私有文章、发布与统计
+- `apps/service`：Fastify 静态托管、统计、写作 API、私有交付与发布管线
 - `packages/content`：内容 schema 与 Markdown 加载
 - `packages/ui`：共享 Metro 设计 token 与基础组件
 - `examples/content`：合成的公开/私有/草稿测试内容

@@ -1,9 +1,8 @@
 # Alpha release checklist
 
-Status: staging deployed and exercised over real HTTPS; the automated release
-gate is green; the backup/restore drill and the full browser XSS regression have
-passed. **Not yet tagged or merged to `main`** — the remaining step is the
-owner's explicit approval to create `v0.1.0-alpha.1` and merge.
+Status: **released as `v0.1.0-alpha.1` on 2026-12-06.** `main` was fast-forwarded
+from `dev` and the annotated tag points at the release commit. Staging runs the
+release build.
 
 ## Scope of the first Alpha
 
@@ -38,13 +37,13 @@ Not included, and must not be implied in release notes:
 - Nested directives, GitHub-alert syntax, EXIF/lightbox galleries
 - Zero-downtime deploys or multi-host release orchestration
 
-## Version candidate
+## Version
 
 ```text
-0.1.0-alpha.1
+v0.1.0-alpha.1
 ```
 
-Do not tag or merge to `main` without explicit owner approval.
+Created 2026-12-06 after owner approval; `main` contains the same commit.
 
 ## Release gate — current result
 
