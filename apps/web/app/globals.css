@@ -1687,8 +1687,10 @@
 }
 
 .photo-gallery[data-mode='stack'] .polaroid-stage {
-  width: min(100%, 620px);
+  width: min(100%, 692px);
+  box-sizing: border-box;
   margin-inline: auto;
+  padding-inline: 36px;
 }
 
 .photo-gallery[data-mode='stack'] .photo-card img {
@@ -1696,8 +1698,8 @@
   background: #ffffff;
 }
 
-.polaroid-nav--prev { left: 12px; }
-.polaroid-nav--next { right: 12px; }
+.polaroid-nav--prev { left: 0; }
+.polaroid-nav--next { right: 0; }
 
 .polaroid-index {
   margin: var(--space-4) 0 0;
