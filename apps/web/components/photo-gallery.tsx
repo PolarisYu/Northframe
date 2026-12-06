@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { flushSync } from 'react-dom'
 import type { GalleryItem } from '@northframe/ui/directives'
 
 interface PhotoGalleryProps {
@@ -11,43 +12,65 @@ interface PhotoGalleryProps {
 
 type ViewMode = 'grid' | 'stack'
 
+/** Cards beyond the top 3 sit deeper in the pile and stay hidden. */
+const VISIBLE_PILE = 4
+
 export function PhotoJournalGallery({ title, items, fallback: _fallback }: PhotoGalleryProps) {
-  const [mode, setMode] = useState<ViewMode>('grid')
+  const [mode, setMode] = useState<ViewMode>('stack')
   const [index, setIndex] = useState(0)
-  const [leaving, setLeaving] = useState<{ index: number; direction: 1 | -1 } | null>(null)
   const [zoomed, setZoomed] = useState(false)
+  const [exiting, setExiting] = useState<{ index: number; direction: 1 | -1; phase: 'pull' | 'settle' } | null>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const pileRef = useRef<HTMLDivElement>(null)
   const scrollYRef = useRef(0)
-  const timerRef = useRef<number | null>(null)
-  // One stable random tilt per photo: the stack keeps its character between
-  // renders, while the top card always settles back to square.
+  const timers = useRef<number[]>([])
+  const [pileHeight, setPileHeight] = useState<number | null>(null)
+  const [ratios, setRatios] = useState<Record<number, number>>({})
+  // Stable random tilt per photo so the pile keeps its character.
   const tilts = useRef<number[]>([])
 
   if (tilts.current.length !== items.length) {
     tilts.current = items.map(() => Number((Math.random() * 5 - 2.5).toFixed(2)))
   }
 
-  const current = items[Math.min(index, Math.max(items.length - 1, 0))]!
+  const total = items.length
+  const current = items[Math.min(index, Math.max(total - 1, 0))]!
 
   function step(delta: number) {
-    if (leaving || items.length === 0) return
-    const direction = delta > 0 ? 1 : -1
-    setLeaving({ index, direction })
-    if (timerRef.current) window.clearTimeout(timerRef.current)
-    timerRef.current = window.setTimeout(() => {
-      setIndex((value) => (value + delta + items.length) % items.length)
-      setLeaving(null)
-      timerRef.current = null
-    }, 430)
+    if (total === 0 || exiting) return
+    const direction: 1 | -1 = delta > 0 ? 1 : -1
+    const from = index
+    setExiting({ index: from, direction, phase: 'pull' })
+    timers.current.push(window.setTimeout(() => {
+      // The pulled card now lands at the bottom of the pile while the next card
+      // rises; the same element transitions from the pulled offset to its slot.
+      setIndex((value) => (value + delta + total) % total)
+      setExiting((previous) => (previous ? { ...previous, phase: 'settle' } : previous))
+    }, 170))
+    timers.current.push(window.setTimeout(() => setExiting(null), 170 + 560))
   }
 
-  function openZoom(i: number) {
-    setIndex(i)
+  function openZoom() {
     setZoomed(true)
   }
 
+  function switchMode(next: ViewMode) {
+    const doc = document as Document & {
+      startViewTransition?: (callback: () => void) => unknown
+    }
+    if (mode === next) return
+    if (doc.startViewTransition) {
+      doc.startViewTransition(() => {
+        flushSync(() => setMode(next))
+      })
+    } else {
+      setMode(next)
+    }
+  }
+
   useEffect(() => () => {
-    if (timerRef.current) window.clearTimeout(timerRef.current)
+    for (const timer of timers.current) window.clearTimeout(timer)
+    timers.current = []
   }, [])
 
   useEffect(() => {
@@ -76,9 +99,30 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [mode, zoomed, items.length])
+  }, [mode, zoomed, total])
 
-  if (items.length === 0) {
+  // Keep the pile at the height of the tallest photo so the copy below never
+  // shifts while switching photos.
+  useEffect(() => {
+    const pile = pileRef.current
+    if (!pile || mode !== 'stack') return
+
+    function measure() {
+      if (!pile) return
+      const contentWidth = Math.max(pile.clientWidth - 28, 0)
+      if (contentWidth === 0) return
+      let tallest = 0
+      for (const ratio of Object.values(ratios)) tallest = Math.max(tallest, contentWidth * ratio)
+      if (tallest > 0) setPileHeight(Math.ceil(tallest + 68))
+    }
+
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(pile)
+    return () => observer.disconnect()
+  }, [mode, ratios])
+
+  if (total === 0) {
     return (
       <div className="nf-gallery nf-gallery--empty">
         {title ? <p className="nf-gallery-title">{title}</p> : null}
@@ -92,64 +136,107 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
       <div className="photo-gallery-head">
         {title ? <p className="nf-gallery-title">{title}</p> : null}
         <div className="photo-gallery-switch" role="group" aria-label="照片查看方式">
-          <button type="button" aria-pressed={mode === 'grid'} onClick={() => setMode('grid')}>平铺</button>
-          <button type="button" aria-pressed={mode === 'stack'} onClick={() => setMode('stack')}>翻阅</button>
+          <button type="button" aria-pressed={mode === 'stack'} onClick={() => switchMode('stack')}>翻阅</button>
+          <button type="button" aria-pressed={mode === 'grid'} onClick={() => switchMode('grid')}>平铺</button>
         </div>
       </div>
 
-      {mode === 'grid' ? (
-        <div className="nf-gallery-grid">
-          {items.map((item, i) => (
-            <figure key={`${item.src}-${i}`}>
-              <button type="button" className="photo-zoom-trigger" onClick={() => openZoom(i)} aria-label={`放大查看：${item.caption || item.alt}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={item.src} alt={item.alt} loading="lazy" decoding="async" />
-              </button>
-              {item.caption || item.alt ? <figcaption>{item.caption || item.alt}</figcaption> : null}
-            </figure>
-          ))}
-        </div>
-      ) : (
-        <div className="polaroid-stage">
-          <div className="polaroid-stack" aria-live="polite">
-            {items.slice(index + 1, index + 4).map((item, i) => {
-              const tilt = tilts.current[(index + 1 + i) % items.length] ?? 0
-              return (
-                <div
-                  key={`${item.src}-back`}
-                  className={`polaroid-card polaroid-card--back-${i + 1}`}
-                  style={{ transform: `rotate(${tilt}deg) translateY(${(i + 1) * 9}px)` }}
-                  aria-hidden="true"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={item.src} alt="" />
-                </div>
-              )
-            })}
+      <div className="polaroid-stage">
+        {mode === 'stack' ? (
+          <button type="button" className="polaroid-nav polaroid-nav--prev" onClick={() => step(-1)} aria-label="上一张" disabled={Boolean(exiting)}>&lt;</button>
+        ) : null}
+        <div
+          className="photo-pile"
+          ref={pileRef}
+          style={mode === 'stack' && pileHeight ? { height: `${pileHeight}px` } : undefined}
+        >
+        {items.map((item, i) => {
+          const offset = (i - index + total) % total
+          const tilt = tilts.current[i] ?? 0
+          const visible = mode === 'grid' || offset < VISIBLE_PILE
+          const pulled = Boolean(exiting && exiting.index === i && exiting.phase === 'pull')
+          const pullTransform = pulled && exiting
+            ? `translateX(${exiting.direction * 70}%) rotate(${exiting.direction * 9}deg) scale(1.02)`
+            : null
+          const style = {
+            // Stack geometry is computed per offset; switching modes hands the
+            // same element to the grid layout, which the View Transition API
+            // animates into place.
+            '--tilt': `${tilt}deg`,
+            ...(mode === 'stack'
+              ? {
+                  transform: pullTransform ?? (offset === 0
+                    ? 'rotate(0deg) translateY(0) scale(1)'
+                    : `rotate(${tilt}deg) translateY(${Math.min(offset, 3) * 10}px) scale(${1 - Math.min(offset, 3) * 0.012})`),
+                  zIndex: pulled ? '40' : String(Math.max(VISIBLE_PILE - offset, 0) + 1),
+                  opacity: visible || pulled ? '1' : '0',
+                  pointerEvents: offset === 0 && !exiting ? 'auto' : 'none',
+                }
+              : {
+                  transform: 'none',
+                  zIndex: 'auto',
+                  opacity: '1',
+                  pointerEvents: 'auto',
+                }),
+            viewTransitionName: `photo-card-${i}`,
+          } as unknown as CSSProperties
+          return (
             <figure
-              key={current.src}
-              className={`polaroid-card polaroid-card--front${leaving ? ` is-leaving-${leaving.direction === 1 ? 'left' : 'right'}` : ' is-entering'}`}
-              style={{ '--enter-tilt': `${tilts.current[index] ?? 0}deg` } as CSSProperties}
+              key={`${item.src}-${i}`}
+              className={`photo-card${offset === 0 && mode === 'stack' ? ' is-top' : ''}`}
+              data-offset={offset}
+              style={style}
+              aria-hidden={!visible}
             >
-              <button type="button" className="photo-zoom-trigger" onClick={() => openZoom(index)} aria-label="放大查看当前照片">
+              <button
+                type="button"
+                className="photo-zoom-trigger"
+                onClick={() => { setIndex(i); openZoom() }}
+                aria-label={`放大查看：${item.caption || item.alt}`}
+                tabIndex={visible ? 0 : -1}
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={current.src} alt={current.alt} />
+                <img
+                  src={item.src}
+                  alt={item.alt}
+                  loading="lazy"
+                  decoding="async"
+                  ref={(node) => {
+                    // Cached images may finish loading before hydration, so
+                    // onLoad never fires; record their ratio here instead.
+                    if (node?.complete && node.naturalWidth > 0) {
+                      const ratio = node.naturalHeight / node.naturalWidth
+                      setRatios((previous) => (previous[i] === ratio ? previous : { ...previous, [i]: ratio }))
+                    }
+                  }}
+                  onLoad={(event) => {
+                    const image = event.currentTarget
+                    if (image.naturalWidth > 0) {
+                      const ratio = image.naturalHeight / image.naturalWidth
+                      setRatios((previous) => (previous[i] === ratio ? previous : { ...previous, [i]: ratio }))
+                    }
+                  }}
+                />
               </button>
-              <figcaption>{current.caption || current.alt}</figcaption>
+              <figcaption>{item.caption || item.alt}</figcaption>
             </figure>
-            {items.length > 4 ? (
-              <span className="polaroid-more" aria-label={`后面还有 ${items.length - 4} 张`}>
-                +{items.length - 4}
-              </span>
-            ) : null}
-          </div>
-          <div className="polaroid-controls">
-            <button type="button" onClick={() => step(-1)} aria-label="上一张" disabled={Boolean(leaving)}>←</button>
-            <span>{String(index + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}</span>
-            <button type="button" onClick={() => step(1)} aria-label="下一张" disabled={Boolean(leaving)}>→</button>
-          </div>
+          )
+        })}
+        {mode === 'stack' && total > VISIBLE_PILE ? (
+          <span className="polaroid-more" aria-label={`后面还有 ${total - VISIBLE_PILE} 张`}>
+            +{total - VISIBLE_PILE}
+          </span>
+        ) : null}
         </div>
-      )}
+        {mode === 'stack' ? (
+          <button type="button" className="polaroid-nav polaroid-nav--next" onClick={() => step(1)} aria-label="下一张" disabled={Boolean(exiting)}>&gt;</button>
+        ) : null}
+        {mode === 'stack' ? (
+          <p className="polaroid-index">
+            {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
+          </p>
+        ) : null}
+      </div>
 
       <dialog ref={dialogRef} className="photo-lightbox" onCancel={() => setZoomed(false)} onClose={() => setZoomed(false)}>
         <button type="button" className="photo-lightbox-close" onClick={() => setZoomed(false)} aria-label="关闭放大图">×</button>
@@ -158,12 +245,12 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
           <img src={current.src} alt={current.alt} />
           <figcaption>
             <span>{current.caption || current.alt}</span>
-            <span>{String(index + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}</span>
+            <span>{String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}</span>
           </figcaption>
         </figure>
         <div className="photo-lightbox-controls">
-          <button type="button" onClick={() => step(-1)} aria-label="上一张">← 上一张</button>
-          <button type="button" onClick={() => step(1)} aria-label="下一张">下一张 →</button>
+          <button type="button" onClick={() => step(-1)} aria-label="上一张">&lt; 上一张</button>
+          <button type="button" onClick={() => step(1)} aria-label="下一张">下一张 &gt;</button>
         </div>
       </dialog>
     </div>

@@ -96,8 +96,13 @@ width, typeface and metadata presentation.
   previous/next buttons and arrow keys, plus click-to-zoom lightbox with Escape
   close and scroll restoration. Real photos are used by the demo gallery.
   The stack mimics a hand-held pile: the top card pulls out to one side, the
-  next card settles in and straightens, and up to three unused cards show their
-  edges at stable random tilts (a `+N` counter represents deeper photos).
+  next card rises and straightens, then the pulled card settles at the bottom;
+  up to three unused cards show their edges at stable random tilts (a `+N`
+  counter represents deeper photos). The pile height is the tallest photo so
+  the copy below never moves, and only the top card shows its caption.
+  Navigation uses large `<` / `>` buttons on both sides; the default view is
+  the pile, and switching to the grid (max two photos per row) animates the
+  same cards into place through the View Transition API when available.
 - Project Log (2026-12-07): h2 headings render as timeline nodes (vertical rail
   + accent dot), and Metro/Log side rails are now clickable chapter TOCs with
   matching heading anchors; category/tags moved to the top metadata row.
