@@ -76,6 +76,43 @@ graph LR
 <script>window.__vditorInjected = true</script>
 `
 
+const ARTICLE_TEMPLATE_OPTIONS = [
+  'metro-technical',
+  'editorial-serif',
+  'swiss-research',
+  'photo-journal',
+  'project-log',
+] as const
+
+type ArticleTemplateId = typeof ARTICLE_TEMPLATE_OPTIONS[number]
+
+const TEMPLATE_LABELS: Record<ArticleTemplateId, string> = {
+  'metro-technical': 'Metro 技术长文',
+  'editorial-serif': 'Editorial Serif',
+  'swiss-research': 'Swiss Research',
+  'photo-journal': 'Photo Journal',
+  'project-log': 'Project Log',
+}
+
+function readFrontMatterTemplate(markdown: string): ArticleTemplateId | '' {
+  const front = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(markdown)?.[1]
+  if (!front) return ''
+  const value = /^template:\s*([^#\r\n]+?)\s*$/m.exec(front)?.[1]?.replace(/['"]/g, '')
+  return ARTICLE_TEMPLATE_OPTIONS.includes(value as ArticleTemplateId) ? value as ArticleTemplateId : ''
+}
+
+/** Returns the rewritten document, or null when front matter is missing. */
+function setFrontMatterTemplate(markdown: string, template: ArticleTemplateId): string | null {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(markdown)
+  if (!match) return null
+  const eol = markdown.includes('\r\n') ? '\r\n' : '\n'
+  const front = match[1] ?? ''
+  const line = `template: ${template}`
+  const updated = /^template:.*$/m.test(front)
+    ? front.replace(/^template:.*$/m, line)
+    : `${front}${eol}${line}`
+  return `---${eol}${updated}${eol}---${eol}${markdown.slice(match[0].length)}`
+}
 type SaveKind = 'loading' | 'pending' | 'saving' | 'saved' | 'error'
 type Panel = 'documents' | 'info' | 'media' | null
 type Theme = 'system' | 'light' | 'dark'
@@ -156,6 +193,7 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
   const [confirmPromote, setConfirmPromote] = useState(false)
   const [privateUpload, setPrivateUpload] = useState(false)
   const privateUploadRef = useRef(false)
+  const [template, setTemplate] = useState<ArticleTemplateId | ''>('')
   const [showPrivateForm, setShowPrivateForm] = useState(false)
   const [privatePassword, setPrivatePassword] = useState('')
 
@@ -185,6 +223,25 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
     } catch (error) {
       setNotice(error instanceof Error ? error.message : '私密发布失败。')
     }
+  }
+
+  useEffect(() => {
+    setTemplate(readFrontMatterTemplate(markdown))
+  }, [markdown])
+
+  function applyTemplate(next: ArticleTemplateId) {
+    const current = dirtyRef.current ? serialiseEditor() : latestMarkdownRef.current
+    const updated = setFrontMatterTemplate(current, next)
+    if (!updated) {
+      setNotice('当前文档没有 front matter。新建服务器草稿会自动包含完整的元数据与 template 字段。')
+      return
+    }
+    dirtyRef.current = true
+    latestMarkdownRef.current = updated
+    setMarkdown(updated)
+    vditorRef.current?.setValue(updated)
+    if (layoutRef.current === 'split') vditorRef.current?.renderPreview()
+    setNotice(`版式已设为 ${TEMPLATE_LABELS[next]}。发布后该文章会使用对应排版。`)
   }
 
   function togglePrivateUpload() {
@@ -746,7 +803,7 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
     }
     try {
       // Complete public metadata up front so promotion never needs implicit dates.
-      const content = `---\ntitle: ${slug}\nslug: ${slug}\nsummary: 待补充摘要\npublishedAt: ${new Date().toISOString()}\ncategory: 随笔\ntags: []\ntop: 0\nvisibility: public\n---\n\n# ${slug}\n\n`
+      const content = `---\ntitle: ${slug}\nslug: ${slug}\nsummary: 待补充摘要\npublishedAt: ${new Date().toISOString()}\ncategory: 随笔\ntemplate: metro-technical\ntags: []\ntop: 0\nvisibility: public\n---\n\n# ${slug}\n\n`
       await putDraft(slug, content, null, csrfToken)
       setNewSlug('')
       await refreshDrafts()
@@ -909,6 +966,17 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
           <button type="button" onClick={togglePrivateUpload} aria-pressed={privateUpload}>
             图片归属：{privateUpload ? '私密' : '公开'}
           </button>
+          <select
+            className="template-select"
+            aria-label="文章版式模板"
+            value={template}
+            onChange={(event) => applyTemplate(event.target.value as ArticleTemplateId)}
+          >
+            {template === '' ? <option value="">（缺少 front matter）</option> : null}
+            {ARTICLE_TEMPLATE_OPTIONS.map((option) => (
+              <option key={option} value={option}>{TEMPLATE_LABELS[option]}</option>
+            ))}
+          </select>
           <button type="button" onClick={cycleLayout} aria-label={`编辑器布局：${layoutPreference === 'auto' ? '自动' : layoutPreference === 'single' ? '单栏' : '双栏'}`}>
             布局：{layoutPreference === 'auto' ? '自动' : layoutPreference === 'single' ? '单栏' : '双栏'}
           </button>

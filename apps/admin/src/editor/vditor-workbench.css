@@ -515,3 +515,17 @@
 .private-promote-form span {
   color: var(--muted);
 }
+
+.template-select {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.template-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

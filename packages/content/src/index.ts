@@ -16,6 +16,15 @@ export const slugSchema = z
 const safeResourceUrl = (value: string) =>
   value.startsWith('/media/') || value.startsWith('https://')
 
+export const ARTICLE_TEMPLATES = [
+  'metro-technical',
+  'editorial-serif',
+  'swiss-research',
+  'photo-journal',
+  'project-log',
+] as const
+export const articleTemplateSchema = z.enum(ARTICLE_TEMPLATES)
+
 const metadataBase = z
   .object({
     title: z.string().trim().min(1).max(200),
@@ -27,6 +36,9 @@ const metadataBase = z
     tags: z.array(z.string().trim().min(1).max(40)).max(16).default([]),
     cover: z.string().max(2048).refine(safeResourceUrl).optional(),
     top: z.number().int().min(0).max(10_000).default(0),
+    // Optional per-article layout; the public site defaults to the technical
+    // template so existing content needs no change.
+    template: articleTemplateSchema.default('metro-technical'),
   })
   .strict()
 
