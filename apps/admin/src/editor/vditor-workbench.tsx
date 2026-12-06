@@ -4,6 +4,7 @@ import 'vditor/dist/index.css'
 import './cherry-workbench.css'
 import './vditor-workbench.css'
 import { generateSyntheticLongDocument } from './synthetic-document'
+import { Markdown } from '@northframe/ui/markdown'
 import {
   DraftSaveConflict,
   getDraft,
@@ -194,6 +195,7 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
   const [privateUpload, setPrivateUpload] = useState(false)
   const privateUploadRef = useRef(false)
   const [template, setTemplate] = useState<ArticleTemplateId | ''>('')
+  const [showStructuredPreview, setShowStructuredPreview] = useState(false)
   const [showPrivateForm, setShowPrivateForm] = useState(false)
   const [privatePassword, setPrivatePassword] = useState('')
 
@@ -966,6 +968,9 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
           <button type="button" onClick={togglePrivateUpload} aria-pressed={privateUpload}>
             图片归属：{privateUpload ? '私密' : '公开'}
           </button>
+          <button type="button" onClick={() => setShowStructuredPreview(!showStructuredPreview)} aria-pressed={showStructuredPreview}>
+            结构化预览
+          </button>
           <select
             className="template-select"
             aria-label="文章版式模板"
@@ -1068,6 +1073,18 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
           <div className="panel-note">已完成语法直接显示正文；未完成语法保留源码。UI 使用 Northframe tokens。</div>
         </aside>
       </div>
+
+      {showStructuredPreview ? (
+        <section className="structured-preview" aria-label="结构化渲染预览">
+          <div className="structured-preview-head">
+            <span>结构化预览 · 与发布渲染一致（含 ::: 指令、details、gallery）</span>
+            <button type="button" onClick={() => setShowStructuredPreview(false)}>关闭</button>
+          </div>
+          <div className="structured-preview-body">
+            <Markdown>{markdown}</Markdown>
+          </div>
+        </section>
+      ) : null}
 
       <footer className="workbench-statusbar">
         <span data-save-state={saveKind}>

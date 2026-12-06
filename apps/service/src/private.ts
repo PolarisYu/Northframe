@@ -116,6 +116,27 @@ h1 { font-size: 34px; line-height: 1.25; margin: 24px 0 12px; font-weight: 650; 
 .prose table { border-collapse: collapse; width: 100%; font-size: 14px; }
 .prose th, .prose td { border: 1px solid var(--line, #d8d8d2); padding: 8px 12px; text-align: left; }
 .prose ul, .prose ol { padding-left: 1.4em; }
+.nf-callout { margin: 24px 0; padding: 16px 20px; border: 1px solid var(--line, #d8d8d2);
+  border-left: 3px solid var(--line-strong, #a7a79f); background: var(--surface-subtle, #ecece7); }
+.nf-callout--info { border-left-color: var(--accent, #1f66d1); }
+.nf-callout--tip, .nf-callout--success { border-left-color: #107c10; }
+.nf-callout--warning { border-left-color: #9a6200; }
+.nf-callout--danger { border-left-color: #c42b1c; }
+.nf-callout-head { display: flex; gap: 8px; margin-bottom: 8px; color: var(--muted, #5c6066);
+  font-family: 'Cascadia Code',ui-monospace,monospace; font-size: 11px; letter-spacing: 0.08em; }
+.nf-callout-kind { letter-spacing: 0.1em; }
+.nf-callout-title { color: var(--ink, #1d1f21); letter-spacing: 0; font-size: 12px; }
+.nf-details { margin: 24px 0; padding: 12px 16px; border: 1px solid var(--line, #d8d8d2);
+  background: var(--surface-subtle, #ecece7); }
+.nf-details summary { cursor: pointer; font-family: 'Cascadia Code',ui-monospace,monospace; font-size: 12px; }
+.nf-gallery { margin: 32px 0; padding-block: 24px; border-block: 1px solid var(--line, #d8d8d2); }
+.nf-gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.nf-gallery-grid figure { margin: 0; }
+.nf-gallery-grid img { width: 100%; height: auto; border: 1px solid var(--line, #d8d8d2); display: block; }
+.nf-gallery-grid figcaption { margin-top: 8px; color: var(--muted, #5c6066);
+  font-family: 'Cascadia Code',ui-monospace,monospace; font-size: 11px; }
+.nf-gallery-title { margin-bottom: 16px; color: var(--muted, #5c6066);
+  font-family: 'Cascadia Code',ui-monospace,monospace; font-size: 11px; letter-spacing: 0.1em; }
 .unlock-form { margin-top: 32px; display: grid; gap: 12px; max-width: 420px; }
 .unlock-form label { font-size: 13px; color: var(--muted, #5c6066); }
 .unlock-form input { padding: 10px 12px; border: 1px solid var(--line, #d8d8d2); border-radius: 0;

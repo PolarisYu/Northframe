@@ -529,3 +529,103 @@
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
+
+.structured-preview {
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  max-height: 46vh;
+  overflow: auto;
+}
+
+.structured-preview-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.structured-preview-head button {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.structured-preview-body { padding: 24px 32px 40px; }
+
+/* Directive styles must match the public site tokens. */
+.structured-preview-body .nf-callout {
+  margin: 24px 0;
+  padding: 16px 24px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line-strong);
+  background: var(--surface-subtle);
+}
+
+.structured-preview-body .nf-callout--info { border-left-color: var(--accent); }
+.structured-preview-body .nf-callout--tip,
+.structured-preview-body .nf-callout--success { border-left-color: var(--success); }
+.structured-preview-body .nf-callout--warning { border-left-color: var(--warning); }
+.structured-preview-body .nf-callout--danger { border-left-color: var(--danger); }
+
+.structured-preview-body .nf-callout-head {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.structured-preview-body .nf-details {
+  margin: 24px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  background: var(--surface-subtle);
+}
+
+.structured-preview-body .nf-details summary {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.structured-preview-body .nf-gallery {
+  margin: 32px 0;
+  padding-block: 24px;
+  border-block: 1px solid var(--line);
+}
+
+.structured-preview-body .nf-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.structured-preview-body .nf-gallery-grid figure { margin: 0; }
+
+.structured-preview-body .nf-gallery-grid img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+}
+
+.structured-preview-body .nf-gallery-grid figcaption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
