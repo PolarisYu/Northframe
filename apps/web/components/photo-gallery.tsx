@@ -136,6 +136,12 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
 
   return (
     <div className="photo-gallery" data-mode={mode}>
+      {/* Keep View Transition snapshots in pile order: the top card must stay
+          above the others for the whole cross-layout animation. */}
+      <style>{items.map((_, i) => {
+        const offset = (i - index + total) % total
+        return `::view-transition-group(photo-card-${i}){z-index:${total - offset};}`
+      }).join('')}</style>
       <div className="photo-gallery-head">
         {title ? <p className="nf-gallery-title">{title}</p> : null}
         <div className="photo-gallery-switch" role="group" aria-label="照片查看方式">
@@ -154,11 +160,8 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
           style={mode === 'stack' && pileHeight ? { height: `${pileHeight}px` } : undefined}
         >
         {(() => {
-          const indexed = items.map((item, i) => ({ item, i, offset: (i - index + total) % total }))
-          // In the pile, deeper cards render first so DOM order matches the
-          // visual stacking order (also inside View Transitions).
-          const ordered = mode === 'stack' ? [...indexed].sort((a, b) => b.offset - a.offset || a.i - b.i) : indexed
-          return ordered.map(({ item, i, offset }) => {
+          return items.map((item, i) => {
+            const offset = (i - index + total) % total
             const tilt = tilts.current[i] ?? 0
             const visible = mode === 'grid' || offset < VISIBLE_PILE
             const pulled = Boolean(exiting && exiting.index === i && exiting.phase === 'pull')

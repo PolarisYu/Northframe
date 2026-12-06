@@ -1696,28 +1696,6 @@
   background: #ffffff;
 }
 
-.polaroid-nav {
-  position: absolute;
-  top: 50%;
-  z-index: 30;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  transform: translateY(-50%);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 22px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.polaroid-nav:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
 .polaroid-nav--prev { left: 12px; }
 .polaroid-nav--next { right: 12px; }
 
@@ -1727,15 +1705,6 @@
   font-family: var(--font-mono);
   font-size: 12px;
   text-align: center;
-}
-
-@media (max-width: 780px) {
-  .polaroid-nav {
-    width: 44px;
-    height: 44px;
-    font-size: 18px;
-    background: color-mix(in srgb, var(--surface) 88%, transparent);
-  }
 }
 
 /* Only the top card in the pile shows its caption. */
@@ -1755,7 +1724,37 @@
   margin: 0;
 }
 
+/* Quiet side bars: narrow, translucent, outline on hover/focus. */
+.polaroid-nav {
+  position: absolute;
+  top: 50%;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 96px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  background: color-mix(in srgb, var(--surface) 24%, transparent);
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.55;
+  backdrop-filter: blur(2px);
+  transition: opacity 160ms ease, background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.polaroid-nav:hover,
+.polaroid-nav:focus-visible {
+  opacity: 1;
+  border-color: var(--line-strong);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  color: var(--ink);
+}
+
 .polaroid-nav:disabled {
-  opacity: 0.45;
+  opacity: 0.25;
   cursor: default;
 }
