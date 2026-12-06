@@ -63,6 +63,10 @@ function applyStaticHeaders(
   const relative = path.relative(root, filePath)
     .split(path.sep).join('/')
     .replace(/\.(br|gz)$/i, '')
+  // Precompressed responses hand us the .br/.gz sibling; the CSP must hash the
+  // uncompressed HTML or the inline bootstrap scripts get blocked and the app
+  // never hydrates (e.g. the theme toggle stops working).
+  const uncompressed = filePath.replace(/\.(br|gz)$/i, '')
   if (relative.startsWith(immutablePrefix)) {
     reply.header('cache-control', 'public, max-age=31536000, immutable')
   } else if (relative.endsWith('.html')) {
@@ -70,7 +74,7 @@ function applyStaticHeaders(
   } else {
     reply.header('cache-control', 'public, max-age=3600')
   }
-  const contentSecurityPolicy = staticContentSecurityPolicy(filePath, extraScriptHashes)
+  const contentSecurityPolicy = staticContentSecurityPolicy(uncompressed, extraScriptHashes)
   if (contentSecurityPolicy) reply.header('content-security-policy', contentSecurityPolicy)
 }
 

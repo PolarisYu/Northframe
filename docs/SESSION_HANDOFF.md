@@ -192,7 +192,7 @@ password or `.env.production` into the repository.
 
 ## Test and build baseline
 
-- 108 total tests: 40 admin, 51 service, 11 web, 5 content, 1 script
+- 109 total tests: 40 admin, 52 service, 11 web, 5 content, 1 script
 - `npm run typecheck` passes
 - `npm run test:production-build` passes
 - `npm run verify:alpha` is the release gate
@@ -218,6 +218,11 @@ password or `.env.production` into the repository.
   as a template in `deploy/northframe.service` for production
 - Alpha tag `v0.1.0-alpha.1` is created and `dev` is merged to `main`;
   any further feature work continues on `dev`.
+- Post-release fixes on `dev` (pending `v0.1.0-alpha.2`): precompressed HTML
+  responses now hash inline scripts from the uncompressed file (without this,
+  the public site never hydrated and the theme toggle was inert); mobile code
+  blocks keep their borders instead of using a negative margin. A regression
+  test covers the CSP path for gzip/brotli responses.
 - Local dev is intentionally stopped; do not start it without checking owner intent
 
 ## Immediate next work order

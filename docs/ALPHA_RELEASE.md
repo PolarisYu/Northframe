@@ -108,6 +108,15 @@ Remaining: owner approval to tag `v0.1.0-alpha.1` and merge `dev` → `main`.
 - `docs/TEMPLATES.md`, `docs/DIRECTIVES.md`
 - `docs/SESSION_HANDOFF.md`
 
+## Post-release fix (on `dev`)
+
+After the tag, a user report exposed a precompression/CSP interaction: precompressed
+HTML (`.br`/`.gz`) was passed to the CSP hasher as a compressed path, so the
+response lost its inline-script hashes and the public site did not hydrate (the
+theme toggle appeared dead). The hasher now strips the compression suffix, and a
+regression test covers gzip/brotli responses. Narrow-screen code blocks also keep
+their borders instead of a negative margin. 109 tests pass on `dev`.
+
 ## After Alpha
 
 VanBlog migration design (read-only dry-run first), private reading-shell
