@@ -9,6 +9,7 @@ import {
   type CalloutName,
   type GalleryItem,
 } from './directives'
+import { slugifyHeading, textOf } from './headings'
 
 const sanitizeSchema = {
   ...defaultSchema,
@@ -50,6 +51,12 @@ const components: Components = {
   },
   code({ className, children }) {
     return <code className={className}>{children}</code>
+  },
+  h2({ children }) {
+    return <h2 id={slugifyHeading(textOf(children))}>{children}</h2>
+  },
+  h3({ children }) {
+    return <h3 id={slugifyHeading(textOf(children))}>{children}</h3>
   },
 }
 
@@ -126,7 +133,10 @@ function Gallery({ title, items, fallback }: { title: string; items: GalleryItem
 }
 
 /** The single public/private Markdown rendering pipeline. */
-export function Markdown({ children }: { children: string }) {
+export function Markdown({ children, galleryComponent: GalleryComponent = Gallery }: {
+  children: string
+  galleryComponent?: typeof Gallery
+}) {
   const segments = parseDirectives(children)
   const hasDirectives = segments.some((segment) => segment.kind === 'directive')
   if (!hasDirectives) {
@@ -144,7 +154,7 @@ export function Markdown({ children }: { children: string }) {
         }
         if (segment.name === 'gallery') {
           return (
-            <Gallery
+            <GalleryComponent
               key={index}
               title={segment.title}
               items={parseGallery(segment.content)}

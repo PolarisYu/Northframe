@@ -1243,3 +1243,344 @@
   font-size: 11px;
   line-height: 1.6;
 }
+
+/* ── In-page chapter navigation ─────────────────────────────────────────── */
+
+.article-toc-label {
+  display: block;
+  margin-bottom: var(--space-3);
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+
+.article-toc ol {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.article-toc li {
+  margin: 0;
+  padding-left: 0;
+}
+
+.article-toc li[data-level='3'] {
+  padding-left: var(--space-3);
+}
+
+.article-toc a {
+  display: block;
+  padding-block: 2px;
+  border-left: 2px solid transparent;
+  padding-left: var(--space-2);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+  text-decoration: none;
+}
+
+.article-toc a:hover {
+  border-left-color: var(--accent);
+  color: var(--accent);
+}
+
+.article-toc a:focus-visible {
+  border-left-color: var(--accent);
+  color: var(--accent);
+}
+
+.article-toc-mobile {
+  display: none;
+  margin-top: var(--space-4);
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-3);
+}
+
+.article-toc-mobile summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.article-toc-mobile .article-toc {
+  margin-top: var(--space-3);
+}
+
+@media (max-width: 900px) {
+  .article-aside,
+  .log-rail {
+    display: none;
+  }
+
+  .article-toc-mobile {
+    display: block;
+  }
+}
+
+/* ── Photo Journal: grid / polaroid stack / lightbox ────────────────────── */
+
+.photo-gallery-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.photo-gallery-switch {
+  display: inline-flex;
+  border: 1px solid var(--line);
+}
+
+.photo-gallery-switch button {
+  padding: 6px 14px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.photo-gallery-switch button:last-child { border-right: 0; }
+
+.photo-gallery-switch button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--page);
+}
+
+.photo-zoom-trigger {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  text-align: left;
+}
+
+.polaroid-stage {
+  margin: var(--space-6) auto;
+  max-width: 620px;
+}
+
+.polaroid-stack {
+  position: relative;
+  aspect-ratio: 4 / 3;
+}
+
+.polaroid-card {
+  margin: 0;
+  padding: 14px 14px 48px;
+  background: #fbfbf8;
+  border: 1px solid #d8d8d0;
+  /* Documented rendering reason: physical photo lift, not a diffuse theme shadow. */
+  box-shadow: 0 2px 6px rgb(0 0 0 / 10%), 0 12px 28px rgb(0 0 0 / 8%);
+}
+
+.polaroid-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.polaroid-card--front {
+  position: relative;
+  z-index: 3;
+}
+
+.polaroid-card--back-1,
+.polaroid-card--back-2 {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.polaroid-card--back-1 {
+  z-index: 2;
+  transform: rotate(-2.1deg) scale(0.97) translateY(10px);
+}
+
+.polaroid-card--back-2 {
+  z-index: 1;
+  transform: rotate(2.4deg) scale(0.94) translateY(20px);
+}
+
+.polaroid-card figcaption {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  margin: 0;
+  color: #4a4a44;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.polaroid-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-5);
+  margin-top: var(--space-4);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.polaroid-controls button {
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.photo-lightbox {
+  width: min(92vw, 1080px);
+  max-width: 92vw;
+  max-height: 90vh;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.photo-lightbox::backdrop {
+  background: rgb(0 0 0 / 55%);
+  backdrop-filter: blur(3px);
+}
+
+.photo-lightbox figure {
+  margin: 0;
+}
+
+.photo-lightbox img {
+  display: block;
+  width: 100%;
+  max-height: 74vh;
+  object-fit: contain;
+  background: #101010;
+}
+
+.photo-lightbox figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.photo-lightbox-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.photo-lightbox-controls {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+}
+
+.photo-lightbox-controls button {
+  flex: 1;
+  padding: var(--space-3);
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.photo-lightbox-controls button:hover {
+  background: var(--surface-subtle);
+}
+
+@media (max-width: 640px) {
+  .polaroid-card {
+    padding: 10px 10px 42px;
+  }
+}
+
+/* ── Project Log: timeline nodes from h2 headings ───────────────────────── */
+
+.template-log .prose {
+  position: relative;
+  padding-left: var(--space-6);
+  border-left: 1px solid var(--line);
+}
+
+.template-log .prose h2 {
+  position: relative;
+  margin: var(--space-7) 0 var(--space-4);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+}
+
+.template-log .prose h2::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--space-6) - 5px);
+  top: 0.5em;
+  width: 9px;
+  height: 9px;
+  background: var(--accent);
+  border: 2px solid var(--page);
+  outline: 1px solid var(--accent);
+}
+
+.template-log .prose h2::after {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--space-6) - 1px);
+  top: calc(0.5em + 11px);
+  bottom: calc(-1 * var(--space-7));
+  width: 1px;
+  background: transparent;
+}
+
+.template-log .prose > :first-child {
+  margin-top: 0;
+}
+
+.template-log .prose > h2:first-child {
+  margin-top: 0;
+}
+
+.template-log .prose h2 + p {
+  margin-top: 0;
+}
+
+.template-log .prose table {
+  font-size: 13px;
+}
+
+.template-log .prose h2 + table,
+.template-log .prose h2 + ol,
+.template-log .prose h2 + ul {
+  margin-top: var(--space-3);
+}

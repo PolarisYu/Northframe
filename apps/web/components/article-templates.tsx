@@ -3,6 +3,9 @@ import type { PublicMetadata } from '@northframe/content'
 import { formatDate } from '../lib/content'
 import { Markdown } from './markdown'
 import { ViewCounter } from './view-counter'
+import { ArticleToc, MobileToc } from './article-toc'
+import { PhotoJournalGallery } from './photo-gallery'
+import { extractToc } from '../lib/toc'
 
 export interface TemplateProps {
   metadata: PublicMetadata
@@ -19,12 +22,16 @@ function Meta({ metadata, compact = false }: { metadata: PublicMetadata; compact
       <time dateTime={metadata.publishedAt}>{compact ? formatDate(metadata.publishedAt) : `发布于 ${formatDate(metadata.publishedAt)}`}</time>
       <span>{metadata.category}</span>
       <ViewCounter slug={metadata.slug} />
+      {metadata.tags.length > 0 ? (
+        <span className="article-tags">{metadata.tags.map((tag) => `#${tag}`).join(' / ')}</span>
+      ) : null}
     </div>
   )
 }
 
-/** Metro 技术长文：左侧信息栏 + 窄阅读列的网格排版（默认模板）。 */
+/** Metro 技术长文：左侧章节目录 + 窄阅读列的网格排版（默认模板）。 */
 export function MetroTechnical({ metadata, content }: TemplateProps) {
+  const toc = extractToc(content)
   return (
     <div className="shell page-section template-metro">
       <header className="article-header">
@@ -32,14 +39,12 @@ export function MetroTechnical({ metadata, content }: TemplateProps) {
         <h1>{metadata.title}</h1>
         <p>{metadata.summary}</p>
         <Meta metadata={metadata} />
+        <MobileToc entries={toc} />
       </header>
       <div className="article-layout">
-        <aside className="article-aside" aria-label="文章信息">
+        <aside className="article-aside" aria-label="章节目录">
           <div className="article-aside-inner">
-            <span>FILED UNDER</span>
-            <p>{metadata.category}</p>
-            <span>TAGS</span>
-            <p>{metadata.tags.length > 0 ? metadata.tags.map((tag) => `#${tag}`).join(' / ') : '无标签'}</p>
+            <ArticleToc entries={toc} />
           </div>
         </aside>
         <Markdown>{content}</Markdown>
@@ -71,6 +76,7 @@ export function EditorialSerif({ metadata, content }: TemplateProps) {
 
 /** Swiss Research：编号章节、研究式网格，元数据与索引并列。 */
 export function SwissResearch({ metadata, content }: TemplateProps) {
+  const toc = extractToc(content)
   return (
     <div className="shell page-section template-research">
       <header className="research-header">
@@ -88,6 +94,7 @@ export function SwissResearch({ metadata, content }: TemplateProps) {
             <div><dt>阅读</dt><dd><ViewCounter slug={metadata.slug} /></dd></div>
           </dl>
         </div>
+        <MobileToc entries={toc} />
       </header>
       <article className="research-body">
         <Markdown>{content}</Markdown>
@@ -114,14 +121,15 @@ export function PhotoJournal({ metadata, content }: TemplateProps) {
         </figure>
       ) : null}
       <article className="photo-body">
-        <Markdown>{content}</Markdown>
+        <Markdown galleryComponent={PhotoJournalGallery}>{content}</Markdown>
       </article>
     </div>
   )
 }
 
-/** Project Log：状态化头部、里程碑式左侧轨道。 */
+/** Project Log：状态化头部 + 左侧章节目录轨道。 */
 export function ProjectLog({ metadata, content }: TemplateProps) {
+  const toc = extractToc(content)
   return (
     <div className="shell page-section template-log">
       <header className="log-header">
@@ -134,11 +142,11 @@ export function ProjectLog({ metadata, content }: TemplateProps) {
         <h1>{metadata.title}</h1>
         <p>{metadata.summary}</p>
         <Meta metadata={metadata} />
+        <MobileToc entries={toc} />
       </header>
       <div className="log-layout">
-        <aside className="log-rail" aria-label="日志信息">
-          <p className="eyebrow">LOG ENTRY</p>
-          <p>{metadata.tags.length > 0 ? metadata.tags.map((tag) => `#${tag}`).join('\n') : '未分类'}</p>
+        <aside className="log-rail" aria-label="章节目录">
+          <ArticleToc entries={toc} />
         </aside>
         <Markdown>{content}</Markdown>
       </div>
