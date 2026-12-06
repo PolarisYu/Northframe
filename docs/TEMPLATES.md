@@ -106,10 +106,11 @@ width, typeface and metadata presentation.
   Frames follow each photo's own aspect ratio (bottom-aligned) instead of
   letterboxing inside a fixed frame; the pile keeps the tallest frame's height.
   "Next" pulls the top card fully out of the pile and reinserts it at the
-  bottom; "Previous" draws the bottom card sideways out of the pile, straightens
-  it and slides it back over the current photo. The lightbox scales/fades in.
-  Side navigation bars sit in reserved gutters outside the photo, so they never
-  cover the image.
+  bottom; "Previous" is the mirrored sequence: the bottom card slides out from
+  beneath the pile (kept at a low z-index so it emerges from under the other
+  photos), then is raised and slides back over the current photo. The lightbox
+  scales/fades in. Side navigation bars sit in reserved gutters outside the
+  photo, so they never cover the image.
 - Project Log (2026-12-07): h2 headings render as timeline nodes (vertical rail
   + accent dot), and Metro/Log side rails are now clickable chapter TOCs with
   matching heading anchors; category/tags moved to the top metadata row.
