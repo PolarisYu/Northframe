@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { GalleryItem } from '@northframe/ui/directives'
 
 interface PhotoGalleryProps {
@@ -14,20 +14,41 @@ type ViewMode = 'grid' | 'stack'
 export function PhotoJournalGallery({ title, items, fallback: _fallback }: PhotoGalleryProps) {
   const [mode, setMode] = useState<ViewMode>('grid')
   const [index, setIndex] = useState(0)
+  const [leaving, setLeaving] = useState<{ index: number; direction: 1 | -1 } | null>(null)
   const [zoomed, setZoomed] = useState(false)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const scrollYRef = useRef(0)
+  const timerRef = useRef<number | null>(null)
+  // One stable random tilt per photo: the stack keeps its character between
+  // renders, while the top card always settles back to square.
+  const tilts = useRef<number[]>([])
+
+  if (tilts.current.length !== items.length) {
+    tilts.current = items.map(() => Number((Math.random() * 5 - 2.5).toFixed(2)))
+  }
 
   const current = items[Math.min(index, Math.max(items.length - 1, 0))]!
 
   function step(delta: number) {
-    setIndex((value) => (value + delta + items.length) % items.length)
+    if (leaving || items.length === 0) return
+    const direction = delta > 0 ? 1 : -1
+    setLeaving({ index, direction })
+    if (timerRef.current) window.clearTimeout(timerRef.current)
+    timerRef.current = window.setTimeout(() => {
+      setIndex((value) => (value + delta + items.length) % items.length)
+      setLeaving(null)
+      timerRef.current = null
+    }, 430)
   }
 
   function openZoom(i: number) {
     setIndex(i)
     setZoomed(true)
   }
+
+  useEffect(() => () => {
+    if (timerRef.current) window.clearTimeout(timerRef.current)
+  }, [])
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -91,24 +112,41 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
       ) : (
         <div className="polaroid-stage">
           <div className="polaroid-stack" aria-live="polite">
-            {items.slice(index + 1, index + 3).map((item, i) => (
-              <div key={`${item.src}-back`} className={`polaroid-card polaroid-card--back-${i + 1}`} aria-hidden="true">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={item.src} alt="" />
-              </div>
-            ))}
-            <figure className="polaroid-card polaroid-card--front">
+            {items.slice(index + 1, index + 4).map((item, i) => {
+              const tilt = tilts.current[(index + 1 + i) % items.length] ?? 0
+              return (
+                <div
+                  key={`${item.src}-back`}
+                  className={`polaroid-card polaroid-card--back-${i + 1}`}
+                  style={{ transform: `rotate(${tilt}deg) translateY(${(i + 1) * 9}px)` }}
+                  aria-hidden="true"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={item.src} alt="" />
+                </div>
+              )
+            })}
+            <figure
+              key={current.src}
+              className={`polaroid-card polaroid-card--front${leaving ? ` is-leaving-${leaving.direction === 1 ? 'left' : 'right'}` : ' is-entering'}`}
+              style={{ '--enter-tilt': `${tilts.current[index] ?? 0}deg` } as CSSProperties}
+            >
               <button type="button" className="photo-zoom-trigger" onClick={() => openZoom(index)} aria-label="放大查看当前照片">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={current.src} alt={current.alt} />
               </button>
               <figcaption>{current.caption || current.alt}</figcaption>
             </figure>
+            {items.length > 4 ? (
+              <span className="polaroid-more" aria-label={`后面还有 ${items.length - 4} 张`}>
+                +{items.length - 4}
+              </span>
+            ) : null}
           </div>
           <div className="polaroid-controls">
-            <button type="button" onClick={() => step(-1)} aria-label="上一张">←</button>
+            <button type="button" onClick={() => step(-1)} aria-label="上一张" disabled={Boolean(leaving)}>←</button>
             <span>{String(index + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}</span>
-            <button type="button" onClick={() => step(1)} aria-label="下一张">→</button>
+            <button type="button" onClick={() => step(1)} aria-label="下一张" disabled={Boolean(leaving)}>→</button>
           </div>
         </div>
       )}
