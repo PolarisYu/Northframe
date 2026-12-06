@@ -10,7 +10,7 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 - Branch: `dev`, tracking `origin/dev`; `main` now contains the
   `v0.1.0-alpha.2` release (fast-forward merge on 2026-12-06, owner-approved).
 - Latest code commit: run `git log -1 --oneline`; the release tag
-  `v0.1.0-alpha.1` points at the release commit, and `main` contains the same
+  `v0.1.0-alpha.2` points at the release commit, and `main` contains the same
   history (fast-forward from `dev`).
 - Remote: `https://git.polaristation.fun/Polaris_Yu/Northframe.git`
 - HTTPS push intermittently fails authentication once; retry immediately.

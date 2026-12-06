@@ -1370,9 +1370,34 @@
 
 .photo-gallery[data-mode='stack'] .photo-pile {
   position: relative;
+  width: 100%;
   max-width: 620px;
   margin: var(--space-6) auto;
   aspect-ratio: 4 / 3;
+}
+
+/* Polaroid paper follows the page theme instead of staying bright white. */
+.photo-gallery {
+  --polaroid-paper: #fbfbf8;
+  --polaroid-edge: #d8d8d0;
+  --polaroid-ink: #4a4a44;
+  --polaroid-shadow: 0 2px 6px rgb(0 0 0 / 10%), 0 12px 28px rgb(0 0 0 / 8%);
+}
+
+:root[data-theme='dark'] .photo-gallery {
+  --polaroid-paper: #232321;
+  --polaroid-edge: #37372f;
+  --polaroid-ink: #c9c9c2;
+  --polaroid-shadow: 0 1px 2px rgb(0 0 0 / 45%), 0 10px 24px rgb(0 0 0 / 30%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .photo-gallery {
+    --polaroid-paper: #232321;
+    --polaroid-edge: #37372f;
+    --polaroid-ink: #c9c9c2;
+    --polaroid-shadow: 0 1px 2px rgb(0 0 0 / 45%), 0 10px 24px rgb(0 0 0 / 30%);
+  }
 }
 
 .photo-gallery[data-mode='stack'] .photo-card {
@@ -1382,10 +1407,10 @@
   bottom: 0;
   margin: 0;
   padding: 14px 14px 52px;
-  background: #fbfbf8;
-  border: 1px solid #d8d8d0;
+  background: var(--polaroid-paper);
+  border: 1px solid var(--polaroid-edge);
   /* Documented rendering reason: physical photo lift, not a diffuse theme shadow. */
-  box-shadow: 0 2px 6px rgb(0 0 0 / 10%), 0 12px 28px rgb(0 0 0 / 8%);
+  box-shadow: var(--polaroid-shadow);
   transform-origin: 50% 100%;
   transition:
     transform 520ms cubic-bezier(0.22, 0.75, 0.3, 1),
@@ -1408,10 +1433,34 @@
   right: 14px;
   bottom: 12px;
   margin: 0;
-  color: #4a4a44;
+  color: var(--polaroid-ink);
   font-family: var(--font-mono);
   font-size: 11px;
   line-height: 1.5;
+}
+
+/* Captions of the newly revealed photo surface one token at a time. */
+.photo-gallery[data-mode='stack'] .photo-card figcaption .caption-char {
+  display: inline-block;
+  white-space: pre;
+}
+
+.photo-gallery[data-mode='stack'] .photo-card.is-top figcaption .caption-char {
+  animation: polaroid-caption-in 340ms cubic-bezier(0.22, 0.75, 0.3, 1) var(--caption-delay, 0ms) both;
+}
+
+@keyframes polaroid-caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+    filter: blur(2px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
 }
 
 .photo-gallery[data-mode='stack'] .photo-card.is-top {
@@ -1486,6 +1535,17 @@
 
   .photo-gallery[data-mode='stack'] .photo-card {
     padding: 10px 10px 44px;
+  }
+
+  /* Narrower gutters keep the pile as wide as possible on phones. */
+  .photo-gallery[data-mode='stack'] .polaroid-stage {
+    padding-inline: 26px;
+  }
+
+  .polaroid-nav {
+    width: 18px;
+    height: 72px;
+    font-size: 13px;
   }
 }
 
@@ -1665,6 +1725,12 @@
 
 /* ── Photo mode transitions ────────────────────────────────────────────── */
 
+/* While a photo is being pulled out it travels past the page edge; clip it so
+   the document never grows a horizontal scrollbar. */
+html.is-photo-switching {
+  overflow-x: clip;
+}
+
 ::view-transition-group(*) {
   animation-duration: 420ms;
   animation-timing-function: cubic-bezier(0.22, 0.75, 0.3, 1);
@@ -1673,6 +1739,10 @@
 @media (prefers-reduced-motion: reduce) {
   .photo-card {
     transition: none !important;
+  }
+
+  .photo-gallery[data-mode='stack'] .photo-card figcaption .caption-char {
+    animation: none !important;
   }
 
   ::view-transition-group(*) {
@@ -1695,7 +1765,7 @@
 
 .photo-gallery[data-mode='stack'] .photo-card img {
   object-fit: contain;
-  background: #ffffff;
+  background: var(--polaroid-paper);
 }
 
 .polaroid-nav--prev { left: 0; }

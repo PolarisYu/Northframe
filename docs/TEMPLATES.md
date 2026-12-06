@@ -99,18 +99,25 @@ width, typeface and metadata presentation.
   next card rises and straightens, then the pulled card settles at the bottom;
   up to three unused cards show their edges at stable random tilts (a `+N`
   counter represents deeper photos). The pile height is the tallest photo so
-  the copy below never moves, and only the top card shows its caption.
-  Navigation uses large `<` / `>` buttons inside the photo edges; the default
-  view is the pile, and switching to the grid (max two photos per row) animates
-  the same cards into place through the View Transition API when available.
+  the copy below never moves, and only the top card shows its caption; the new
+  caption surfaces token by token (CJK per character) instead of appearing as a
+  whole line.
+  Navigation uses narrow, translucent `<` / `>` bars in reserved gutters outside
+  the pile; they stay quiet until hover or keyboard focus. The default view is
+  the pile, and switching to the grid (max two photos per row) animates the same
+  cards into place through the View Transition API when available.
   Frames follow each photo's own aspect ratio (bottom-aligned) instead of
-  letterboxing inside a fixed frame; the pile keeps the tallest frame's height.
+  letterboxing inside a fixed frame; the pile keeps the tallest frame's height
+  and scales down with the column, so it never spills past a narrow page. The
+  polaroid paper, edge and caption colors are theme tokens: in dark mode the
+  frame is a low-contrast charcoal instead of bright white.
   "Next" pulls the top card fully out of the pile and reinserts it at the
   bottom; "Previous" is the mirrored sequence: the bottom card slides out from
   beneath the pile (kept at a low z-index so it emerges from under the other
   photos), then is raised and slides back over the current photo. The lightbox
-  scales/fades in. Side navigation bars sit in reserved gutters outside the
-  photo, so they never cover the image.
+  scales/fades in. While a card travels past the page edge, horizontal overflow
+  is clipped for the animation only, so desktop browsers never flash a
+  horizontal scrollbar.
 - Project Log (2026-12-07): h2 headings render as timeline nodes (vertical rail
   + accent dot), and Metro/Log side rails are now clickable chapter TOCs with
   matching heading anchors; category/tags moved to the top metadata row.
