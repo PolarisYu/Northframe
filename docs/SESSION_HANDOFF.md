@@ -8,7 +8,7 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 
 - Local repo: `D:\Code\OpenSource\Northframe`
 - Branch: `dev`, tracking `origin/dev`
-- Latest code commit: `64c11d7 feat: remove public sources when articles become private`
+- Latest code commit: `c283383 feat: add article-scoped private media delivery`
   (a documentation checkpoint may follow; run `git log -1 --oneline`)
 - `main` is untouched and must not be merged without explicit owner approval.
 - Remote: `https://git.polaristation.fun/Polaris_Yu/Northframe.git`
@@ -32,14 +32,20 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 - Password-protected private articles are implemented: article-scoped opaque
   grants, scrypt hashes, rotation-revocation, rate-limited unlock forms and
   shared-pipeline rendering with no-store/noindex (`docs/PRIVATE.md`).
-  **Private media is still public-by-URL**; see the limitations in that doc.
-  Staging runs this build and the full reader flow passed over real HTTPS
-  (2026-12-05 21:22 CST); smoke content was cleaned up.
+- Private media is now article-scoped: `/private-image` uploads, scoped
+  delivery at `/private/<slug>/media/...` requiring a matching grant **and** an
+  in-article reference; public media remains public by URL.
 - The console now includes aggregate reading statistics (no per-visitor data).
-- Local DNS note: the owner's WLAN DNS stopped resolving the router's static
-  `alpha*.polaristation.fun` records during this session. The router records
-  are intact; use the LAN DNS or `curl --resolve <host>:443:<staging-host>`
-  (and Node `lookup` overrides) until the owner restores local DNS.
+- Staging runs this build; both the private article reader flow and the
+  private-media flow passed over real HTTPS (2026-12-06) and smoke content was
+  cleaned up.
+- Local DNS note: the owner's WLAN uses public DNS and cannot resolve the
+  router's static `alpha*.polaristation.fun` records. The records and service
+  are intact. Verify from this machine with the Tailscale/LAN path:
+  `curl --resolve alpha.polaristation.fun:443:<staging-host> ...` (or Node
+  `lookup` overrides). A 29-check tunnel verification script covered public
+  pages, admin SPA, auth, drafts/media/stats/publish APIs, private routes and
+  security boundaries.
 - Staging runs the full publication build (2026-12-05 15:56 CST) with
   `NORTHFRAME_WEB_OUTPUT_ROOT=/srv/northframe/storage/releases/current`.
   Two real server-side builds promoted 142 files each, rollback swapped
@@ -168,7 +174,7 @@ password or `.env.production` into the repository.
 
 ## Test and build baseline
 
-- 95 total tests: 40 admin, 48 service, 2 web, 4 content, 1 script
+- 98 total tests: 40 admin, 51 service, 2 web, 4 content, 1 script
 - `npm run typecheck` passes
 - `npm run test:production-build` passes
 - `npm run verify:alpha` is the release gate
@@ -180,9 +186,9 @@ password or `.env.production` into the repository.
 
 ## Not implemented / open
 
-- Private media (article-scoped delivery); `/media` remains public-by-URL
 - Private reading-shell template parity and grant administration UI
-- Media variants, quotas; draft deletion in the workbench UI
+- Media variants/AVIF, quotas; public media stays public-by-URL by design
+- Draft deletion in the workbench UI
 - Revision history/diff/restore for drafts
 - Per-article template selection and structured directives (Phase 3; depends on
   the publish schema validation that now exists)
@@ -203,9 +209,10 @@ password or `.env.production` into the repository.
 3. ~~Redeploy staging with a dedicated release root~~ **Done 2026-12-05**:
    `NORTHFRAME_WEB_OUTPUT_ROOT=…/storage/releases/current`, seeded with the
    previous export, two real publish builds and a verified rollback over HTTPS.
-4. Then private media delivery, template parity, or VanBlog migration design.
-   ~~Staging private redeploy~~ **Done**: full reader flow verified over HTTPS
-   and cleaned up.
+4. ~~Private media delivery~~ **Done** (article-scoped upload/list/delete and
+   grant+reference-checked delivery, verified on staging over HTTPS).
+   Next: private reading-shell template parity, per-article templates, or the
+   VanBlog migration design.
 5. Only after owner confirmation: tag `v0.1.0-alpha.1` and consider `main`.
 
 ## Useful commands

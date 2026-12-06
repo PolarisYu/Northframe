@@ -40,7 +40,9 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
   （`docs/PUBLISH.md`）
 - 密码保护私有文章：article-scoped 授权 cookie、密码轮换吊销、解锁限流、
   共享渲染管线 no-store 输出；公开转私密自动移除公开源文件
-  （`docs/PRIVATE.md`，私有媒体尚未实现）
+- 私有媒体：独立存储 + `/private/<slug>/media/...` 按 grant 与正文引用双重
+  校验交付，公开路由不可访问；工作台可切换图片归属
+  （`docs/PRIVATE.md`）
 - 控制台聚合阅读统计（不含任何单访客数据）
 - 初步生产部署：同一 Fastify 服务按 Host 隔离公开站与 Admin 静态资源，附
   Caddy 双 hostname、systemd 与环境模板
@@ -51,7 +53,7 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 
 当前验证结果：
 
-- 95 个单元/接口/安全测试通过
+- 98 个单元/接口/安全测试通过
 - 类型检查与生产构建通过
 - 评审构建包含 19 个静态页面/端点；正式构建包含 13 个
 - 公开产物私有/草稿金丝雀扫描通过
@@ -60,7 +62,7 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 ### 尚未完成，不能视为可用功能
 
 - Vditor IR 的最终验收与完整移动端/真机写作体验
-- 私有媒体、草稿修订历史与 diff、按文章版式模板（Phase 3）
+- 私有阅读页模板对齐、草稿修订历史与 diff、按文章版式模板（Phase 3）
 - 构建队列、原子发布和失败回滚
 - 密码文章的授权访问与私有媒体交付
 - KaTeX/MathJax 公式和 Mermaid 的正式渲染管线及视觉回归
@@ -163,7 +165,7 @@ npm run test:production-build
 - `docs/IR_EDITOR.md`：Typora 式 IR 编辑器原型、验证结果与验收门槛
 - `docs/DRAFTS.md`：版本化草稿 API、存储、冲突模型与工作台接入
 - `docs/PUBLISH.md`：草稿公开、扫描构建、原子切换与回滚
-- `docs/PRIVATE.md`：密码保护文章、article-scoped 授权与轮换
+- `docs/PRIVATE.md`：密码保护文章、article-scoped 授权、私有媒体
 - `docs/MEDIA.md`：媒体上传、WebP 压缩、存储与静态服务
 - `docs/DEPLOYMENT.md`：生产部署、Caddy、systemd、验证与回滚
 - `docs/ALPHA_RELEASE.md`：首个 Alpha 的范围、发布门禁与 staging 清单

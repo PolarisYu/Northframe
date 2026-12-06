@@ -1,9 +1,11 @@
 # Password-protected private articles
 
-Status: implemented on `dev` and verified with service tests plus a real
-browser reader flow. Private articles never enter the public build; VanBlog is
-untouched. **Private media (attachment-level protection) is not implemented yet**
-— see the limitations section before putting sensitive images in an article.
+Status: implemented on `dev` and verified with service tests, a real browser
+reader flow, and a real-HTTPS staging run over the Tailscale/LAN tunnel.
+Private articles never enter the public build; VanBlog is untouched.
+
+Publishing this build does not require touching VanBlog: it only promotes
+Northframe's own release directory.
 
 ## Model
 
@@ -71,24 +73,58 @@ The draft stays in `content/drafts` as the working copy.
   parity with the five design templates is later Phase 3 work (a dedicated
   private static build is the candidate), not a claim made today.
 
+## Private media (article-scoped)
+
+```text
+storage/private-media/<ab>/<cd>/<sha256>.webp      ← never under the public root
+/private-media/<ab>/<cd>/<digest>.webp             ← logical URL used in Markdown
+/private/<slug>/media/<ab>/<cd>/<digest>.webp      ← actual scoped delivery URL
+```
+
+- Authoring: the workbench **图片归属：私密** toggle uploads through
+  `POST /api/v1/admin/private-media` (authenticated + CSRF, same sharp/WebP
+  limits) and inserts the `/private-media/...` URL. List and referenced-safe
+  deletion are `GET /api/v1/admin/private-media` and
+  `DELETE /api/v1/admin/private-media/:digest` (409 with `private` reference
+  locations when a private article still uses the file).
+- Delivery: `GET /private/<slug>/media/...` requires **all** of:
+  1. a valid grant for exactly `<slug>`,
+  2. the article source actually referencing `<digest>.webp`,
+  3. a regular non-symlink file inside the private media root.
+  Responses are `image/webp`, `Cache-Control: no-store`, `nosniff`,
+  `noindex`. Failing any condition returns 401/404, so a grant for one article
+  cannot read another article's files, and unreferenced files are not exposed.
+- The authorized page renderer rewrites `/private-media/` to
+  `/private/<slug>/media/`, so the same Markdown never leaks an unguarded URL.
+- `/private-media/` files are **never** served publicly: there is no public
+  route, and `/media` only serves the public media root.
+
 ## Limitations (not implemented)
 
-- **Private media.** `/media` files are public by design and content-addressed;
-  anyone with the URL can fetch them. Do not treat images embedded in a private
-  article as confidential until article-scoped media delivery exists.
+- **Public media is still public.** `/media` files are content-addressed and
+  fetchable by anyone with the URL. Use the private media toggle for images
+  that belong to a private article; do not put them in `/media`.
 - Grant administration UI (list/revoke active grants), and grant expiry other
   than 24 hours.
 - Private comments/RSS and any form of private feed.
+- The workbench has no separate gallery view for private media; files are
+  listed/deleted through the API and panel.
 
 ## Verification
 
-- Six service tests: grant issuance and article scoping, wrong passwords,
-  no-store/noindex, plaintext-password absence, rotation revoking grants,
-  25-hour expiry, unlock rate limiting (including correct-password lockout),
-  shared-renderer XSS sanitization, and public→private source removal.
+- Six service tests for articles: grant issuance and article scoping, wrong
+  passwords, no-store/noindex, plaintext-password absence, rotation revoking
+  grants, 25-hour expiry, unlock rate limiting (including correct-password
+  lockout), shared-renderer XSS sanitization, and public→private source removal.
+- Three service tests for private media: grant+reference scoping, cross-article
+  grant denial, no public route, unreferenced-file denial, referenced-safe
+  deletion (private references), URL rewriting, and admin/CSRF/hostname
+  boundaries.
 - Real browser flow (loopback): 401 form → wrong-password error → correct
   password → 303 → authorized reading page; console clean.
 - Staging (`alpha`): the full reader flow verified over real HTTPS with curl
   (draft create → promote-private → anonymous 401 → wrong password 401 →
-  unlock 303 → authorized 200 with no-store/noindex); the smoke draft and
-  private file were removed afterwards. VanBlog stayed 200 throughout.
+  unlock 303 → authorized 200 with no-store/noindex). The private-media flow
+  was verified the same way (upload → referenced scoped fetch 200 `image/webp`
+  no-store → public `/private-media` 404 → page rewrite). Smoke content was
+  removed afterwards. VanBlog stayed 200 throughout.

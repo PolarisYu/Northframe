@@ -72,8 +72,10 @@ build. See `docs/DRAFTS.md`.
 - Separate private rendered output with article-scoped opaque grants
   (implemented on `dev` as authorized runtime rendering with no-store/noindex;
   a dedicated private static build remains a later option). Password rotation
-  revokes grants; private responses and media use no-store. **Private media is
-  still public-by-URL**; `/media` protection is pending.
+  revokes grants; private responses and media use no-store. Article-scoped
+  private media delivery is implemented: separate storage plus
+  `/private/<slug>/media/...` gated by a matching grant and an in-article
+  reference.
 - Explicit legacy directive allowlist, strict KaTeX math, pinned browser-verified Mermaid, code, tables, and raw HTML
 - Golden fixtures and visual regression tests for every imported formula/diagram style
 - AST-derived heading IDs/TOC and a build-time content-hashed image pipeline

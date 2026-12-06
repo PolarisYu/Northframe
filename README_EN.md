@@ -50,8 +50,11 @@ restrained motion.
   promotion and rollback, operated from the console (`docs/PUBLISH.md`)
 - Password-protected private articles with article-scoped grant cookies,
   rotation-revocation, rate-limited unlock and shared-pipeline no-store
-  rendering; public→private removes the public source (`docs/PRIVATE.md`;
-  private media is not implemented yet)
+  rendering; public→private removes the public source
+- Article-scoped private media: separate storage and
+  `/private/<slug>/media/...` delivery requiring a matching grant **and** an
+  in-article reference, with no public route; the workbench can switch image
+  ownership (`docs/PRIVATE.md`)
 - Aggregate reading statistics in the console (no per-visitor data)
 - Initial production topology: one Fastify service isolates public and admin static
   roots by Host, with a Caddy dual-hostname example, systemd unit, and env template
@@ -62,7 +65,7 @@ restrained motion.
 
 Current verification results:
 
-- 95 unit, integration, and security tests passing
+- 98 unit, integration, and security tests passing
 - Type checking and production builds passing
 - 19 static pages/endpoints in the review build and 13 in the production build
 - Public-artifact scans contain no private/draft canaries
@@ -72,7 +75,7 @@ Current verification results:
 ### Not yet implemented or accepted
 
 - Final Vditor IR acceptance and the complete mobile/real-device writing experience
-- Private media, draft revision history/diffs, and per-article templates (Phase 3)
+- Private reading-shell template parity, draft revision history/diffs, and per-article templates (Phase 3)
 - Build queue, atomic publication, and failure rollback
 - Password-protected article authorization and private media delivery
 - The production KaTeX/MathJax and Mermaid pipelines with visual regression tests
@@ -195,7 +198,7 @@ browser sourcemaps.
 - `docs/DESIGN_SYSTEM.md` — shared tokens, component mapping, and UI consistency gates
 - `docs/IR_EDITOR.md` — Typora-style IR prototype, verification, and acceptance gates
 - `docs/PUBLISH.md` — draft promotion, scanned atomic builds, and rollback
-- `docs/PRIVATE.md` — password-protected articles and scoped grants
+- `docs/PRIVATE.md` — password-protected articles, scoped grants, private media
 - `docs/DRAFTS.md` — versioned draft API, storage, conflict model, and workbench integration
 - `docs/MEDIA.md` — upload contract, WebP pipeline, storage, and serving
 - `docs/DEPLOYMENT.md` — production topology, Caddy, systemd, verification, rollback

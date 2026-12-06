@@ -79,8 +79,8 @@ verification:
 ## After Alpha
 
 Versioned drafts, the scanned atomic publication pipeline, aggregate console
-statistics, and password-protected private articles with scoped grants are
-implemented on `dev`; see `docs/DRAFTS.md`, `docs/PUBLISH.md` and
-`docs/PRIVATE.md`. The next milestones are private media delivery, per-article
-templates and the VanBlog migration design. VanBlog stays untouched throughout
-Alpha.
+statistics, password-protected private articles with scoped grants, and
+article-scoped private media are implemented on `dev`; see `docs/DRAFTS.md`,
+`docs/PUBLISH.md` and `docs/PRIVATE.md`. The next milestones are private
+reading-shell template parity, per-article templates and the VanBlog migration
+design. VanBlog stays untouched throughout Alpha.

@@ -233,6 +233,14 @@ static records (LAN DNS). If a client uses public DNS, verify with
 changing the service; the router records can be checked with the RouterOS
 command in `docs/SESSION_HANDOFF.md`.
 
+Update 2026-12-06 (private media): `NORTHFRAME_PRIVATE_MEDIA_ROOT` defaults to
+`storage/private-media`. Staging verified article-scoped upload → promote →
+grant-only scoped fetch (`image/webp`, no-store) → public `/private-media` 404 →
+page URL rewrite, then smoke content removed. A 29-check tunnel verification
+(public pages, admin SPA, auth, draft/media/stats/publish APIs, private routes,
+security headers, Host isolation) also passed via
+`<staging-host>` through the Tailscale/LAN path.
+
 ## Alpha limitations
 
 - One host, one SQLite writer, no build queue or atomic release promotion
