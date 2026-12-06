@@ -40,7 +40,7 @@ function MetroTechnical() {
           <a href="#technical-validation">03 验证记录</a>
         </aside>
         <div className="prose">
-          <p>技术文章的重点不是把信息挤进一个页面，而是让读者能够重建设计决策发生的顺序。每个模块都应该拥有清楚的输入、输出与验证方法。</p>
+          <p>技术文章要解决的核心问题，是让读者重建设计决策发生的顺序。把所有信息挤进一个页面解决不了这件事。每个模块都应该拥有清楚的输入、输出与验证方法。</p>
           <h2 id="technical-goal">01 / 设计目标</h2>
           <p>原理图只是起点。机械结构、供电、散热、固件与测试流程会在同一个整机里相互约束，因此文档也必须保留这些关系。</p>
           <blockquote><p>好的工程文档不仅记录“怎么做”，还应该说明当时为什么选择这样做。</p></blockquote>
@@ -71,11 +71,11 @@ function EditorialSerif() {
       <DemoHeader index="VOL. 08" label="NOTES ON MAKING" title="把一段时间，认真地留下来" summary="关于记录、缓慢推进，以及为什么有些过程值得比结果多写几页。" />
       <div className="editorial-body">
         <p className="editorial-lead">我们常常以为，完成一个项目之后，最值得保留的是那个闪闪发亮的结果。可是真正再次打开旧文档时，最有用的却往往是那些犹豫、返工与不太体面的失败。</p>
-        <p>一个电路板第一次没有点亮，一个软件在第二次重写时才逐渐清晰，或者一张在街角等待很久才出现的照片，它们都不是结果之外的注脚。它们就是事情本身。</p>
+        <p>一个电路板第一次没有点亮，一个软件在第二次重写时才逐渐清晰，或者一张在街角等待很久才出现的照片，这些过程本身就是内容的一部分。</p>
         <h3>慢一点，反而能够看见更多</h3>
         <p>当写作不再只是给项目补上“开发日志”的义务，记录就变成第二次观察。你会重新发现，当时忽略的细节原来影响了后来那么多的决定。</p>
         <blockquote>真正值得保存的，不只是做成了什么，还有它如何一步步成为现在的样子。</blockquote>
-        <p>衬线在这里不是装饰，而是一种节奏提示：这一页不需要快速扫过。宽一些的行距、克制的标题和清楚的段落边界，让长文章保留呼吸。</p>
+        <p>衬线在这里承担节奏提示：这一页适合慢读。宽一些的行距、克制的标题和清楚的段落边界，让长文章保留呼吸。</p>
         <figure className="editorial-figure">
           <img src={demoPhotos[2]?.src} alt={demoPhotos[2]?.alt} loading="lazy" />
           <figcaption>旅途中的一次停留。图片只是叙事的一部分，图注与留白同样重要。</figcaption>
@@ -137,7 +137,7 @@ function PhotoJournal() {
         <DemoHeader index="FRAME SET 04" label="PHOTO JOURNAL" title="城市切片：光线、边界与行走的距离" summary="摄影集专用版式。图片先于文字建立节奏，图注与拍摄信息保留必要的背景。" />
       </div>
       <div className="photo-intro shell">
-        <p>这一组画面用于检查摄影集的布局，而不是展示真实作品。横向、竖向与方形图片混排时，页面仍应保持明确的阅读顺序。</p>
+        <p>这一组画面用于检查摄影集的布局，内容为占位素材。横向、竖向与方形图片混排时，页面仍应保持明确的阅读顺序。</p>
         <div className="photo-exif"><span>NIKON D7100</span><span>35 MM</span><span>ƒ/1.8</span><span>1/250 S</span><span>ISO 100</span></div>
       </div>
       <div className="shell photo-gallery-shell">
@@ -155,7 +155,7 @@ function PhotoJournal() {
 function ProjectLog() {
   return (
     <article className="project-layout shell">
-      <DemoHeader index="BUILD 0.7" label="PROJECT DOSSIER" title="Spectrum MK-I：整机原型开发档案" summary="进度、验证、问题和图片对比都围绕一个长期项目组织，而不是散落在按时间排序的文章里。" />
+      <DemoHeader index="BUILD 0.7" label="PROJECT DOSSIER" title="Spectrum MK-I：整机原型开发档案" summary="进度、验证、问题与图片对比围绕同一个长期项目组织，避免散落在按时间排序的文章里。" />
       <div className="project-status-grid">
         <div><span>当前阶段</span><strong>系统验证</strong></div>
         <div><span>完成度</span><strong>72%</strong></div>
