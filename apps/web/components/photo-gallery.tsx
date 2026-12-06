@@ -15,6 +15,39 @@ type ViewMode = 'grid' | 'stack'
 /** Cards beyond the top 3 sit deeper in the pile and stay hidden. */
 const VISIBLE_PILE = 4
 
+/** Latin words reveal as one unit; CJK characters reveal one by one. */
+function revealTokens(text: string): string[] {
+  const tokens: string[] = []
+  let word = ''
+  for (const char of Array.from(text)) {
+    const isCjk = /[\u3000-\u303f\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(char)
+    if (isCjk || /\s/.test(char)) {
+      if (word) { tokens.push(word); word = '' }
+      tokens.push(char)
+    } else {
+      word += char
+    }
+  }
+  if (word) tokens.push(word)
+  return tokens
+}
+
+function CaptionReveal({ text }: { text: string }) {
+  return (
+    <>
+      {revealTokens(text).map((token, i) => (
+        <span
+          key={i}
+          className="caption-char"
+          style={{ '--caption-delay': `${Math.min(i * 18, 540)}ms` } as CSSProperties}
+        >
+          {token === ' ' ? '\u00a0' : token}
+        </span>
+      ))}
+    </>
+  )
+}
+
 export function PhotoJournalGallery({ title, items, fallback: _fallback }: PhotoGalleryProps) {
   const [mode, setMode] = useState<ViewMode>('stack')
   const [index, setIndex] = useState(0)
@@ -24,6 +57,7 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   const dialogRef = useRef<HTMLDialogElement>(null)
   const pileRef = useRef<HTMLDivElement>(null)
   const scrollYRef = useRef(0)
+  const clipTimerRef = useRef<number | undefined>(undefined)
   const timers = useRef<number[]>([])
   const [pileHeight, setPileHeight] = useState<number | null>(null)
   const [ratios, setRatios] = useState<Record<number, number>>({})
@@ -39,6 +73,13 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
 
   function step(delta: number) {
     if (total === 0 || exiting || entering) return
+    // The pulled card travels past the page edge; clip horizontal overflow for
+    // the duration of the animation so desktop browsers do not flash a
+    // horizontal scrollbar, without clipping the visible travel.
+    const root = document.documentElement
+    root.classList.add('is-photo-switching')
+    window.clearTimeout(clipTimerRef.current)
+    clipTimerRef.current = window.setTimeout(() => root.classList.remove('is-photo-switching'), 900)
     if (delta < 0) {
       // Previous mirrors Next: the bottom card is drawn fully out to the left
       // (opposite direction), then slides back onto the top of the pile.
@@ -81,6 +122,8 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   useEffect(() => () => {
     for (const timer of timers.current) window.clearTimeout(timer)
     timers.current = []
+    window.clearTimeout(clipTimerRef.current)
+    document.documentElement.classList.remove('is-photo-switching')
   }, [])
 
   useEffect(() => {
@@ -119,11 +162,16 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
 
     function measure() {
       if (!pile) return
-      const contentWidth = Math.max(pile.clientWidth - 28, 0)
-      if (contentWidth === 0) return
+      const card = pile.querySelector<HTMLElement>('.photo-card')
+      const image = card?.querySelector('img')
+      if (!card || !image) return
+      const inner = image.clientWidth
+      if (inner === 0 || image.offsetHeight === 0) return
+      // Extra height is the polaroid frame (padding + border) around the photo.
+      const chrome = card.offsetHeight - image.offsetHeight
       let tallest = 0
-      for (const ratio of Object.values(ratios)) tallest = Math.max(tallest, contentWidth * ratio)
-      if (tallest > 0) setPileHeight(Math.ceil(tallest + 66 + 8))
+      for (const ratio of Object.values(ratios)) tallest = Math.max(tallest, inner * ratio)
+      if (tallest > 0) setPileHeight(Math.ceil(tallest + chrome))
     }
 
     measure()
@@ -205,7 +253,7 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
             return (
               <figure
                 key={`${item.src}-${i}`}
-                className={`photo-card${offset === 0 && mode === 'stack' ? ' is-top' : ''}`}
+                className={`photo-card${offset === 0 && mode === 'stack' && !entering ? ' is-top' : ''}`}
                 data-offset={offset}
                 style={style}
                 aria-hidden={!visible}
@@ -240,7 +288,11 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
                     }}
                   />
                 </button>
-                <figcaption>{item.caption || item.alt}</figcaption>
+                <figcaption>
+                  {mode === 'stack'
+                    ? <CaptionReveal text={item.caption || item.alt} />
+                    : item.caption || item.alt}
+                </figcaption>
               </figure>
             )
           })
