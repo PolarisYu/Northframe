@@ -187,7 +187,10 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
                     transform: pullTransform ?? liftTransform ?? (offset === 0
                       ? 'rotate(0deg) translateY(0) scale(1)'
                       : `rotate(${tilt}deg) translateY(${-Math.min(offset, 3) * 7}px) scale(${1 - Math.min(offset, 3) * 0.01})`),
-                    zIndex: pulled ? '40' : lifted ? '39' : String(Math.max(VISIBLE_PILE - offset, 0) + 1),
+                    // During "previous draw" the card stays under the pile and
+                    // slides out from beneath it; it is raised only after it
+                    // has left the stack, then slides back onto the top.
+                    zIndex: pulled ? '40' : String(Math.max(VISIBLE_PILE - offset, 0) + 1),
                     opacity: visible || pulled || lifted ? '1' : '0',
                     pointerEvents: offset === 0 && !exiting && !entering ? 'auto' : 'none',
                   }
