@@ -10,15 +10,15 @@ handles authoring and statistics. The visual language combines NextMe-inspired
 whitespace and typography with Metro-inspired square corners, grids, rules, and
 restrained motion.
 
-> **Alpha released: `v0.1.0-alpha.1` (2026-12-06).** VanBlog remains the only
+> **Alpha released: `v0.1.0-alpha.2` (2026-12-06).** VanBlog remains the only
 > production blog: it has not been restarted, replaced, or shut down; this
 > release runs on the private staging network only. Future architecture and MCP
 > documentation does not imply completed functionality.
 
-## Current progress (2026-12-06, `v0.1.0-alpha.1`)
+## Current progress (2026-12-06, `v0.1.0-alpha.2`)
 
 - Staging (private LAN): `https://alpha.polaristation.fun` / `https://alpha-admin.polaristation.fun`
-- Repository: both `dev` and `main` contain this release; the tag is `v0.1.0-alpha.1`
+- Repository: both `dev` and `main` contain this release; the tag is `v0.1.0-alpha.2`
 
 ### Implemented and verified
 
@@ -100,20 +100,17 @@ Editor Lab, media upload plus referenced-safe deletion, versioned drafts,
 private articles/media, publication with rollback, and aggregate statistics**.
 Publication only updates Northframe's own release directory.
 
-Cherry Workbench passed desktop light/dark, KaTeX, Mermaid, sanitized preview,
-article-typography parity, and no-external-CDN acceptance. A new requirement calls
-for Typora-style line-level Instant Rendering, which Cherry Core does not provide.
-A Vditor 4.0.1 IR prototype is now integrated on `dev` with self-hosted assets,
-in-place Markdown rendering, formulas/Mermaid, long-document and narrow-layout
-checks. Source fidelity and remote-image policy were added: the save path preserves
-hard line breaks and stops task-list spacing growth; all 20 legacy VanBlog
-articles converge with identical rendered text; admin CSP blocks arbitrary remote
-images. The editor now resolves its layout from UA, pointer type, viewport size and
-aspect ratio: wide desktops get raw Markdown source + preview, phones/tablets get
-single-column IR with a fixed bottom toolbar; users can override auto/single/split. Cherry and
-CodeMirror stay in the repository as retained fallbacks but are not wired into the
-UI. Real-device Chinese IME/keyboard and sustained typing performance have been
-checked initially; long-term observation continues. See `docs/IR_EDITOR.md`.
+The editor currently uses Vditor 4.0.1 IR: single-column instant rendering on
+phones/touch devices and raw Markdown source + rendered preview on wide
+desktops, with manual auto/single/split switching. Runtime assets are
+self-hosted with no external CDN; IndexedDB recovery, adaptive layout and
+mobile caret/toolbar handling are implemented. Formulas and Mermaid render
+inside the editor through Vditor; **the public site's KaTeX/Mermaid rendering
+pipeline is not implemented yet** (see "Not yet implemented"). Cherry Workbench
+had passed desktop acceptance earlier, but Cherry Core does not provide
+Typora-style line-level Instant Rendering, so the workbench moved to Vditor IR;
+Cherry and CodeMirror sources remain as unused fallbacks. See
+`docs/IR_EDITOR.md`.
 
 ## Principles
 

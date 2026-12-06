@@ -8,7 +8,7 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 
 - Local repo: `D:\Code\OpenSource\Northframe`
 - Branch: `dev`, tracking `origin/dev`; `main` now contains the
-  `v0.1.0-alpha.1` release (fast-forward merge on 2026-12-06, owner-approved).
+  `v0.1.0-alpha.2` release (fast-forward merge on 2026-12-06, owner-approved).
 - Latest code commit: run `git log -1 --oneline`; the release tag
   `v0.1.0-alpha.1` points at the release commit, and `main` contains the same
   history (fast-forward from `dev`).
@@ -216,13 +216,11 @@ password or `.env.production` into the repository.
 - Real-device Chinese IME/keyboard and sustained typing benchmarks
 - Production admin is a systemd **user** service on staging; root systemd unit exists
   as a template in `deploy/northframe.service` for production
-- Alpha tag `v0.1.0-alpha.1` is created and `dev` is merged to `main`;
+- Alpha tag `v0.1.0-alpha.2` is created and `dev` is merged to `main`;
   any further feature work continues on `dev`.
-- Post-release fixes on `dev` (pending `v0.1.0-alpha.2`): precompressed HTML
-  responses now hash inline scripts from the uncompressed file (without this,
-  the public site never hydrated and the theme toggle was inert); mobile code
-  blocks keep their borders instead of using a negative margin. A regression
-  test covers the CSP path for gzip/brotli responses.
+- `v0.1.0-alpha.2` fixes the precompressed-HTML CSP hashing bug that prevented
+  hydration in alpha.1 (theme toggle inert) and aligns narrow-screen code blocks.
+  A regression test covers gzip/brotli CSP hashing.
 - Local dev is intentionally stopped; do not start it without checking owner intent
 
 ## Immediate next work order

@@ -1,8 +1,9 @@
 # Alpha release checklist
 
-Status: **released as `v0.1.0-alpha.1` on 2026-12-06.** `main` was fast-forwarded
+Status: **released as `v0.1.0-alpha.2` on 2026-12-06.** `main` was fast-forwarded
 from `dev` and the annotated tag points at the release commit. Staging runs the
-release build.
+release build. `v0.1.0-alpha.1` contained a precompression/CSP hydration bug;
+alpha.2 fixes it.
 
 ## Scope of the first Alpha
 
@@ -40,7 +41,7 @@ Not included, and must not be implied in release notes:
 ## Version
 
 ```text
-v0.1.0-alpha.1
+v0.1.0-alpha.2
 ```
 
 Created 2026-12-06 after owner approval; `main` contains the same commit.
@@ -108,14 +109,14 @@ Remaining: owner approval to tag `v0.1.0-alpha.1` and merge `dev` → `main`.
 - `docs/TEMPLATES.md`, `docs/DIRECTIVES.md`
 - `docs/SESSION_HANDOFF.md`
 
-## Post-release fix (on `dev`)
+## Post-release fixes included in `v0.1.0-alpha.2`
 
-After the tag, a user report exposed a precompression/CSP interaction: precompressed
+A user report exposed a precompression/CSP interaction in alpha.1: precompressed
 HTML (`.br`/`.gz`) was passed to the CSP hasher as a compressed path, so the
 response lost its inline-script hashes and the public site did not hydrate (the
 theme toggle appeared dead). The hasher now strips the compression suffix, and a
 regression test covers gzip/brotli responses. Narrow-screen code blocks also keep
-their borders instead of a negative margin. 109 tests pass on `dev`.
+their borders instead of a negative margin. 109 tests pass.
 
 ## After Alpha
 
