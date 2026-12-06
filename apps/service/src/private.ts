@@ -71,6 +71,21 @@ export async function checkArticlePassword(post: PrivatePost, candidate: string)
   return verifyArticlePassword(candidate, post.metadata.passwordHash)
 }
 
+const PRIVATE_MEDIA_PREFIX = '/private-media/'
+
+/** Does the article source reference this private-media file? */
+export function articleReferencesPrivateMedia(content: string, digest: string) {
+  return content.includes(`${PRIVATE_MEDIA_PREFIX}`) && content.includes(`${digest}.webp`)
+}
+
+/**
+ * Rewrite `/private-media/<ab>/<cd>/<digest>.webp` into an article-scoped URL
+ * so the same file is only reachable for the article that references it.
+ */
+export function rewritePrivateMediaUrls(html: string, slug: string) {
+  return html.split(`${PRIVATE_MEDIA_PREFIX}`).join(`/private/${encodeURIComponent(slug)}/media/`)
+}
+
 const PAGE_CSS = `
 :root { color-scheme: light dark; }
 * { box-sizing: border-box; }
@@ -148,9 +163,12 @@ export function unlockPage(slug: string, errorMessage?: string) {
 </form>`)
 }
 
-export function renderPrivateArticle(post: PrivatePost) {
+export function renderPrivateArticle(post: PrivatePost, slug: string) {
   // Same renderer and sanitization pipeline as the public static site.
-  const body = renderToStaticMarkup(createElement(Markdown, null, post.content))
+  const body = rewritePrivateMediaUrls(
+    renderToStaticMarkup(createElement(Markdown, null, post.content)),
+    slug,
+  )
   const metadata = post.metadata
   return shell(metadata.title, `
 <h1>${escapeHtml(metadata.title)}</h1>

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { createReadStream, existsSync, readFileSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import Fastify, { LogController, type FastifyError, type FastifyReply, type FastifyRequest } from 'fastify'
@@ -11,7 +11,7 @@ import { loadPublicPosts, privateMetadataSchema, readPublicPost, slugSchema } fr
 import { loadConfig, type AppConfig } from './config'
 import { AuthService } from './auth'
 import { openDatabase } from './database'
-import { processImage, storeProcessedImage, deleteMedia, findMediaReferences, listMedia, MAX_UPLOAD_BYTES, MediaError } from './media'
+import { processImage, storeProcessedImage, deleteMedia, findMediaReferences, listMedia, mediaDigestFromRelativePath, resolveMediaFile, MAX_UPLOAD_BYTES, MediaError } from './media'
 import {
   deleteDraft,
   DraftConflictError,
@@ -28,6 +28,7 @@ import { BoundedRateLimiter } from './rate-limit'
 import { PublishManager } from './publish'
 import {
   checkArticlePassword,
+  articleReferencesPrivateMedia,
   hasValidGrant,
   issueGrant,
   loadPrivateArticle,
@@ -321,8 +322,37 @@ export async function buildApp(
     if (!hasValidGrant(database, request.cookies, parsed.data, post.metadata.passwordHash, now)) {
       return reply.code(401).type('text/html; charset=utf-8').send(unlockPage(parsed.data))
     }
-    return reply.type('text/html; charset=utf-8').send(renderPrivateArticle(post))
+    return reply.type('text/html; charset=utf-8').send(renderPrivateArticle(post, parsed.data))
   })
+
+  // Article-scoped private media: the grant must be for this article AND the
+    // article source must reference the requested file.
+  app.get<{ Params: { slug: string; ab: string; cd: string; file: string } }>(
+    '/private/:slug/media/:ab/:cd/:file',
+    { constraints: { host: publicHostPattern(config) } },
+    async (request, reply) => {
+      const parsed = slugSchema.safeParse(request.params.slug)
+      if (!parsed.success) return reply.code(404).send({ error: 'Not found' })
+      const relative = `${request.params.ab}/${request.params.cd}/${request.params.file}`
+      const digest = mediaDigestFromRelativePath(relative)
+      if (!digest) return reply.code(404).send({ error: 'Not found' })
+      const post = await loadPrivateArticle(config.privateContentRoot, parsed.data)
+      if (!post) return reply.code(404).send({ error: 'Not found' })
+      const now = new Date(options.now?.() ?? Date.now())
+      if (!hasValidGrant(database, request.cookies, parsed.data, post.metadata.passwordHash, now)) {
+        return reply.code(401).send({ error: 'Authorization required' })
+      }
+      if (!articleReferencesPrivateMedia(post.content, digest)) {
+        return reply.code(404).send({ error: 'Not found' })
+      }
+      const filePath = await resolveMediaFile(config.privateMediaRoot, relative)
+      if (!filePath) return reply.code(404).send({ error: 'Not found' })
+      reply.header('cache-control', 'no-store')
+      reply.header('x-robots-tag', 'noindex, nofollow, noarchive')
+      reply.header('x-content-type-options', 'nosniff')
+      return reply.type('image/webp').send(createReadStream(filePath))
+    },
+  )
 
   app.post<{ Params: { slug: string }; Body: { password?: string } }>('/private/:slug/', {
     constraints: { host: publicHostPattern(config) },
@@ -462,6 +492,77 @@ export async function buildApp(
   app.post('/api/v1/admin/publish/rollback', {
     preHandler: [requireAdmin, requireCsrf],
   }, async () => publish.rollback())
+
+  app.get('/api/v1/admin/private-media', {
+    preHandler: requireAdmin,
+  }, async () => ({
+    media: (await listMedia(config.privateMediaRoot)).map((entry) => ({
+      ...entry,
+      url: `/private-media${entry.url.replace('/media', '')}`,
+    })),
+  }))
+
+  app.post('/api/v1/admin/private-media', {
+    preHandler: [requireAdmin, requireCsrf],
+  }, async (request, reply) => {
+    if (!request.isMultipart()) {
+      return reply.code(415).send({ error: 'Expected multipart/form-data' })
+    }
+    const identity = request.adminIdentity!
+    const rate = mediaLimiter.consume(`media:${identity.username}:${request.ip}`, 30, 10 * 60 * 1000)
+    if (!rate.allowed) {
+      return reply.code(429).header('retry-after', rate.retryAfterSeconds).send({
+        error: 'Upload rate limit exceeded',
+      })
+    }
+    const upload = await request.file()
+    if (!upload) return reply.code(400).send({ error: 'No image file was provided' })
+    if (upload.fieldname !== 'file') {
+      upload.file.resume()
+      return reply.code(400).send({ error: 'Use the "file" field' })
+    }
+    let input: Buffer
+    try {
+      input = await upload.toBuffer()
+    } catch (error) {
+      const statusCode = (error as { statusCode?: number }).statusCode
+      if (statusCode === 413) return reply.code(413).send({ error: 'Image exceeds the 12 MiB limit' })
+      throw error
+    }
+    const processed = await processImage(input)
+    const stored = await storeProcessedImage(config.privateMediaRoot, processed.data)
+    reply.header('cache-control', 'no-store')
+    return reply.send({
+      url: `/private-media${stored.url.replace('/media', '')}`,
+      width: processed.width,
+      height: processed.height,
+      bytes: processed.bytes,
+      originalBytes: processed.originalBytes,
+      sourceFormat: processed.sourceFormat,
+    })
+  })
+
+  app.delete<{ Params: { digest: string } }>('/api/v1/admin/private-media/:digest', {
+    preHandler: [requireAdmin, requireCsrf],
+  }, async (request, reply) => {
+    const digest = request.params.digest
+    if (!/^[a-f0-9]{64}$/.test(digest)) throw new MediaError('Invalid media digest')
+    const identity = request.adminIdentity!
+    const rate = mediaLimiter.consume(`media:${identity.username}:${request.ip}`, 30, 10 * 60 * 1000)
+    if (!rate.allowed) {
+      return reply.code(429).header('retry-after', rate.retryAfterSeconds).send({
+        error: 'Media rate limit exceeded',
+      })
+    }
+    const references = await findMediaReferences(digest, [
+      { store: 'private', root: config.privateContentRoot },
+    ])
+    if (references.length > 0) {
+      return reply.code(409).send({ error: 'Private media is referenced by existing content', references })
+    }
+    await deleteMedia(config.privateMediaRoot, digest)
+    return reply.code(204).send()
+  })
 
   app.get('/api/v1/admin/drafts', {
     preHandler: requireAdmin,

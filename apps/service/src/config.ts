@@ -21,6 +21,7 @@ const environmentSchema = z.object({
   NORTHFRAME_DRAFTS_ROOT: z.string().optional(),
   NORTHFRAME_STORAGE_ROOT: z.string().optional(),
   NORTHFRAME_MEDIA_ROOT: z.string().optional(),
+  NORTHFRAME_PRIVATE_MEDIA_ROOT: z.string().optional(),
   NORTHFRAME_WEB_OUTPUT_ROOT: z.string().optional(),
   NORTHFRAME_ADMIN_OUTPUT_ROOT: z.string().optional(),
   NORTHFRAME_SERVE_ADMIN_STATIC: z.enum(['true', 'false']).optional(),
@@ -109,6 +110,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   const mediaRoot = parsed.NORTHFRAME_MEDIA_ROOT
     ? path.resolve(parsed.NORTHFRAME_MEDIA_ROOT)
     : path.join(storageRoot, 'media')
+  const privateMediaRoot = parsed.NORTHFRAME_PRIVATE_MEDIA_ROOT
+    ? path.resolve(parsed.NORTHFRAME_PRIVATE_MEDIA_ROOT)
+    : path.join(storageRoot, 'private-media')
   // Drafts default to the ignored real-content tree, never the synthetic
   // examples/content/drafts canary fixtures.
   const draftsRoot = absoluteFromWorkspace(parsed.NORTHFRAME_DRAFTS_ROOT, path.join('..', '..', 'content', 'drafts'))
@@ -118,6 +122,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   for (const [label, root] of [
     ['NORTHFRAME_STORAGE_ROOT', storageRoot],
     ['NORTHFRAME_MEDIA_ROOT', mediaRoot],
+    ['NORTHFRAME_PRIVATE_MEDIA_ROOT', privateMediaRoot],
     ['NORTHFRAME_DRAFTS_ROOT', draftsRoot],
     ['NORTHFRAME_PRIVATE_CONTENT_ROOT', privateContentRoot],
   ] as const) {
@@ -158,6 +163,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     privateContentRoot,
     storageRoot,
     mediaRoot,
+    privateMediaRoot,
     webOutputRoot,
     adminOutputRoot,
     serveAdminStatic: parsed.NORTHFRAME_SERVE_ADMIN_STATIC
