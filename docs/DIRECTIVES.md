@@ -94,9 +94,14 @@ loader.
   `<script>`/`<iframe>` sanitization.
 - Review build with a real article: 2 callouts, 1 collapsible details block and
   a 2-item gallery rendered; `window.__pwned` stayed undefined; no script nodes
-  in the output.
-- Staging round-trip verified through the publish pipeline (see
-  `docs/SESSION_HANDOFF.md`).
+  in the output. (The first screenshot used placeholder image paths; a real
+  media file loaded at 640×420 with its caption once the media root was served
+  correctly.)
+- Staging round-trip: upload → draft with `:::tip`, `:::warning` and a gallery
+  referencing the uploaded `/media/...` file → promote → publish build. The
+  served page contained the callout classes and gallery grid, and the gallery
+  image returned `200 image/webp`. Smoke content was removed and republished
+  afterwards.
 
 ## Not implemented
 

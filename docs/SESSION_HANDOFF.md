@@ -42,7 +42,9 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   (`docs/TEMPLATES.md`).
 - Structured writing is implemented: allowlisted `:::tip/note/info/warning/
   danger/success/details/gallery` blocks rendered by the shared sanitized
-  pipeline, with a workbench 结构化预览 panel (`docs/DIRECTIVES.md`).
+  pipeline, with a workbench 结构化预览 panel (`docs/DIRECTIVES.md`). Staging
+  verified callouts + gallery with a real uploaded `/media` image through a
+  publish build (12 checks); smoke content was removed afterwards.
 - Staging runs this build; both the private article reader flow and the
   private-media flow passed over real HTTPS (2026-12-06) and smoke content was
   cleaned up.
