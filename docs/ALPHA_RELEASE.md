@@ -1,29 +1,41 @@
 # Alpha release checklist
 
-Status: staging is deployed and exercised over real DNS/HTTPS. Not yet tagged or
-merged to `main`; waiting for owner approval.
+Status: staging is deployed and exercised over real HTTPS; the automated release
+gate is green. **Not yet tagged or merged to `main`** — several owner-facing
+acceptance items remain (see "Blocking items before the tag").
 
 ## Scope of the first Alpha
 
-Included:
+Implemented and verified on `dev` and staging:
 
-- Static public frontend, article/archive/search/about pages
-- Five design previews in the review build only
-- Admin authentication, CSRF, sessions, rate limits and hostname isolation
+- Static public frontend: home, archive, article pages, search, about, tools,
+  RSS, sitemap, and five design previews (review build only)
+- Five per-article layout templates with demo articles for each
+  (`docs/TEMPLATES.md`)
+- Structured `:::` callouts, details and galleries with a sanitized shared
+  renderer (`docs/DIRECTIVES.md`)
+- Admin authentication, CSRF, sessions, rate limits and public/admin hostname
+  isolation
 - Vditor IR editor with adaptive single/split layout, fidelity serializer,
-  mobile caret/toolbars and self-hosted assets
-- Authenticated WebP media upload and immutable `/media` serving
+  mobile caret/toolbars, self-hosted assets and a structured preview
+- Versioned server drafts with ETag/`If-Match`, conflicts and recovery
+  (`docs/DRAFTS.md`)
+- Authenticated WebP media upload, listing, referenced-safe deletion
+  (`docs/MEDIA.md`)
+- Password-protected private articles and article-scoped private media
+  (`docs/PRIVATE.md`)
+- Scanned, atomic publication builds with rollback (`docs/PUBLISH.md`)
+- Aggregate reading statistics in the console
 - Production topology: Caddy dual hostname, systemd unit, precompressed static
-  assets, Host-isolated Admin build
+  assets, Host-isolated admin build
 
 Not included, and must not be implied in release notes:
 
-- Real article draft writing or publishing
-- Private/password-protected article delivery
-- Media deletion, private media, responsive image variants
-- VanBlog migration or production cutover
-- MCP server
-- Zero-downtime deploy/release promotion
+- VanBlog data/media migration and any production cutover
+- MCP server (design only)
+- Private reading-shell template parity and grant administration UI
+- Nested directives, GitHub-alert syntax, EXIF/lightbox galleries
+- Zero-downtime deploys or multi-host release orchestration
 
 ## Version candidate
 
@@ -31,56 +43,63 @@ Not included, and must not be implied in release notes:
 0.1.0-alpha.1
 ```
 
-Do not tag or merge to `main` until the staging deployment passes the smoke tests.
+Do not tag or merge to `main` without explicit owner approval.
 
-## Release gate
+## Release gate — current result
 
 ```sh
 npm ci
 npm run verify:alpha
 ```
 
-`verify:alpha` runs typecheck, all tests, the production build/artifact checks,
-and the dependency audit.
+Last run (2026-12-06): **passed**.
 
-## Staging deployment
+- typecheck: pass
+- tests: **108/108** (40 admin, 51 service, 11 web, 5 content, 1 script)
+- production build: review 24 static pages/endpoints, production 18
+- artifact isolation: 195 files, no private/draft canaries or sourcemaps
+- design-preview exclusion: pass
+- `npm audit --omit=dev`: **0 known vulnerabilities**
 
-The current staging instance is live:
+## Staging verification (2026-12-06)
 
-```text
-https://alpha.polaristation.fun
-https://alpha-admin.polaristation.fun
-```
+Over real HTTPS (via LAN/Tailscale; local DNS resolution is a client issue):
 
-It has passed public/admin Host isolation, login with `__Host-` cookies, desktop
-source+preview, mobile IR, WebP upload, and VanBlog-still-200 checks. A future
-production rollout should still follow `docs/DEPLOYMENT.md`. Remaining staging
-verification:
+- public/admin 200; admin APIs and draft APIs 404 on the public host; admin
+  HTML no-store; hashed assets immutable; VanBlog 200 throughout
+- draft create/save/conflict/reload, private article unlock/rotation/expiry,
+  private media grant+reference scoping, DELETE cleanup
+- two real publish builds promoted 142 files each and rollback swapped releases
+- all five layout demos, callouts/details and the photo-journal gallery served
+  correctly (20 checks); gallery image `200 image/webp`
 
-1. `https://blog.example.com/` loads and uses immutable static caching
-2. `https://admin.example.com/` serves the admin console, not the public site
-3. `/assets/*` on the public hostname returns 404
-4. Login, CSRF logout and two-tab session behavior work
-5. Editor Lab opens, formula/Mermaid render, dark/light and mobile toolbar work
-6. Media upload converts to WebP and the image renders from `/media`
-7. Public admin APIs return 404 on the public hostname
-8. `journalctl -u northframe` has no unexpected errors
-9. Backup of `storage/` and `.env.production` exists
-10. Rollback steps have been read and the previous build is available
+## Blocking items before the tag
+
+1. **Real-device editor acceptance** — iPhone Safari and Android Chrome:
+   Chinese IME composition, candidates, selection, undo, soft keyboard, safe
+   areas, sustained typing performance on real devices (not emulation).
+2. **Backup and restore drill** — back up `storage/` and `.env.production`,
+   restore into a throwaway instance, verify drafts/media/grants/views and the
+   release directory; no production write credentials.
+3. **Full browser XSS regression** — one complete pass over public article,
+   admin editor/preview, private article page and gallery rendering with the
+   documented hostile corpus (unit coverage exists; the end-to-end sweep is
+   partially done).
+4. **Owner UI/typography acceptance** — desktop and narrow screenshots of the
+   five templates and demo articles; accessibility and forced-colors review.
+5. **Release approval** — tag `v0.1.0-alpha.1` and consider `main` only after
+   the owner confirms items 1–4.
 
 ## Documentation
 
 - `README.md` / `README_EN.md`
-- `docs/DEPLOYMENT.md`
-- `docs/MEDIA.md`
-- `docs/IR_EDITOR.md`
+- `docs/DEPLOYMENT.md`, `docs/MEDIA.md`, `docs/IR_EDITOR.md`
+- `docs/DRAFTS.md`, `docs/PUBLISH.md`, `docs/PRIVATE.md`
+- `docs/TEMPLATES.md`, `docs/DIRECTIVES.md`
 - `docs/SESSION_HANDOFF.md`
 
 ## After Alpha
 
-Versioned drafts, the scanned atomic publication pipeline, aggregate console
-statistics, password-protected private articles with scoped grants, and
-article-scoped private media are implemented on `dev`; see `docs/DRAFTS.md`,
-`docs/PUBLISH.md` and `docs/PRIVATE.md`. The next milestones are private
-reading-shell template parity, per-article templates and the VanBlog migration
-design. VanBlog stays untouched throughout Alpha.
+VanBlog migration design (read-only dry-run first), private reading-shell
+template parity, EXIF/lightbox galleries, and optional MCP tools. VanBlog stays
+untouched throughout Alpha.
