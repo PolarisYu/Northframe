@@ -723,12 +723,14 @@ html.is-theme-switching::view-transition-new(root) {
   font-size: 18px;
 }
 
-.search-panel span {
+.search-panel .search-count {
+  flex: 0 0 auto;
   align-self: center;
   padding-right: 16px;
   color: var(--faint);
   font-family: var(--font-mono);
   font-size: 11px;
+  white-space: nowrap;
 }
 
 .search-count,
