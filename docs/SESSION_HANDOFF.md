@@ -7,11 +7,13 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 ## Branch and repository
 
 - Local repo: `D:\Code\OpenSource\Northframe`
-- Branch: `dev`, tracking `origin/dev`; `main` now contains the
-  `v0.1.0-alpha.2` release (fast-forward merge on 2026-12-06, owner-approved).
-- Latest code commit: run `git log -1 --oneline`; the release tag
-  `v0.1.0-alpha.2` points at the release commit, and `main` contains the same
-  history (fast-forward from `dev`).
+- Branch: `dev`, tracking `origin/dev`. `main` was fast-forwarded to the
+  post-alpha.2 template/UI iteration on 2026-12-07 with owner approval.
+- Latest code commit: run `git log -1 --oneline`. The `v0.1.0-alpha.2` tag still
+  points at the earlier release commit; no new tag has been cut for the merged
+  UI iteration.
+- Next work starts from `dev`, not `main`; staging deploys and verification
+  commits remain on `dev` until the next owner-approved release.
 - Remote: `https://git.polaristation.fun/Polaris_Yu/Northframe.git`
 - HTTPS push intermittently fails authentication once; retry immediately.
 - Working tree was clean at this snapshot.
@@ -41,12 +43,14 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   selects one of five layouts (default `metro-technical`), wired through the
   publish schema, the web renderer and the workbench selector
   (`docs/TEMPLATES.md`).
-- Post-alpha.2 UI iteration lives on `dev` only: chapter TOCs in the article
-  rails, polaroid pile with mirrored pull animations and lightbox, and
-  timeline nodes for Project Log. `main` still points at the `v0.1.0-alpha.2`
-  release commit. The follow-up review fixes share AST-derived heading IDs,
-  isolate multiple gallery instances, preserve keyboard focus/deep links, and
-  include wrapped captions in pile measurement; regression tests were added.
+- The post-alpha.2 UI iteration is merged into `main` and remains under active
+  work on `dev`: chapter TOCs in the article rails, polaroid pile with mirrored
+  pull animations and lightbox, and timeline nodes for Project Log. The review
+  fixes share AST-derived heading IDs, isolate multiple gallery instances,
+  preserve keyboard focus/deep links, and include wrapped captions in pile
+  measurement. The Photo Journal demo uses 9 Pixiv illustrations plus 12 travel
+  photographs, with masonry/grid and centred skeuomorphic pile layouts.
+- Next optimization phase starts from `dev`; no new release tag exists yet.
 - Structured writing is implemented: allowlisted `:::tip/note/info/warning/
   danger/success/details/gallery` blocks rendered by the shared sanitized
   pipeline, with a workbench 结构化预览 panel (`docs/DIRECTIVES.md`). Staging
