@@ -83,6 +83,22 @@
   gap: var(--space-4);
 }
 
+.search-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.search-link > svg {
+  flex: 0 0 auto;
+  transition: transform var(--motion-fast) ease, color var(--motion-fast) ease;
+}
+
+.search-link:hover > svg {
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+
 .theme-toggle {
   display: inline-flex;
   align-items: center;
@@ -903,8 +919,20 @@ html.is-theme-switching::view-transition-new(root) {
   }
 
   .brand > span:last-child,
-  .text-action,
   .theme-toggle > span:last-child {
+    display: none;
+  }
+
+  /* Keep search reachable on narrow screens: hide text, retain the icon. */
+  .text-action:not(.search-link) {
+    display: none;
+  }
+
+  .search-link {
+    padding: 8px;
+  }
+
+  .search-link > span {
     display: none;
   }
 

@@ -21,6 +21,15 @@ export const metadata: Metadata = {
 
 const themeBootstrap = `try{const t=localStorage.getItem('nf-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}`
 
+function SearchIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
+      <circle cx="7" cy="7" r="4.25" stroke="currentColor" strokeWidth="1.35" />
+      <path d="m10.25 10.25 3.5 3.5" stroke="currentColor" strokeWidth="1.35" strokeLinecap="square" />
+    </svg>
+  )
+}
+
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="zh-CN" suppressHydrationWarning>
@@ -43,7 +52,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
               {designPreviewsEnabled ? <Link href="/design">版式</Link> : null}
             </nav>
             <div className="header-actions">
-              <Link className="text-action" href="/search">搜索</Link>
+              <Link className="text-action search-link" href="/search" aria-label="搜索公开文章"><SearchIcon /><span>搜索</span></Link>
               <ThemeToggle />
             </div>
           </div>
