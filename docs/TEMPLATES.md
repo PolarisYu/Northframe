@@ -107,8 +107,9 @@ width, typeface and metadata presentation.
   line.
   Navigation uses narrow, translucent `<` / `>` bars in reserved gutters outside
   the pile; they stay quiet until hover or keyboard focus. The default view is
-  the pile, and switching to the grid (max two photos per row) animates the same
-  cards into place through the View Transition API when available.
+  the pile, and switching to the tightly packed two-column masonry (one column
+  on narrow screens) animates the same cards into place through the View
+  Transition API when available.
   Frames keep each photo's own aspect ratio (centre-aligned) instead of
   letterboxing inside a fixed frame. Photos taller than a 1.2 aspect ratio
   shrink the whole card uniformly without cropping; wide photos keep full width.
