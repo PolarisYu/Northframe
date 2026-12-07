@@ -75,6 +75,8 @@ restrained motion.
 - Precompressed Brotli/Gzip static output with immutable hashed-asset caching;
   the production home page is about 162 KB on first load locally
 - A tested build-time workaround for the Next.js 16 Windows RSC export path bug
+- Restrained motion: theme crossfade, animated disclosure height, and lazy photo
+  fade-in near the viewport, with `prefers-reduced-motion` fallbacks
 - Production exclusion of design-preview routes, navigation, and demo assets
 
 Current verification results:

@@ -50,6 +50,9 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   preserve keyboard focus/deep links, and include wrapped captions in pile
   measurement. The Photo Journal demo uses 9 Pixiv illustrations plus 12 travel
   photographs, with masonry/grid and centred skeuomorphic pile layouts.
+- Post-merge motion polish adds a root-only theme crossfade, animated native
+  disclosures, staggered lazy-photo fade-in, and theme-control icon/label
+  transitions. Reduced-motion and no-JavaScript paths remain functional.
 - Next optimization phase starts from `dev`; no new release tag exists yet.
 - Structured writing is implemented: allowlisted `:::tip/note/info/warning/
   danger/success/details/gallery` blocks rendered by the shared sanitized

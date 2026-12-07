@@ -93,6 +93,8 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   const indexRef = useRef(0)
   const [pileHeight, setPileHeight] = useState<number | null>(null)
   const [ratios, setRatios] = useState<Record<number, number>>({})
+  const [loadedImages, setLoadedImages] = useState<Record<number, boolean>>({})
+  const [enhanced, setEnhanced] = useState(false)
   const instanceId = useId()
   const transitionPrefix = `photo${instanceId.replace(/[^a-zA-Z0-9_-]/g, '')}`
 
@@ -183,6 +185,12 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
     setZoomed(true)
   }
 
+  function markImageLoaded(imageIndex: number) {
+    setLoadedImages((previous) => (
+      previous[imageIndex] ? previous : { ...previous, [imageIndex]: true }
+    ))
+  }
+
   function switchMode(next: ViewMode) {
     const doc = document as Document & {
       startViewTransition?: (callback: () => void) => unknown
@@ -204,6 +212,12 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
     event.preventDefault()
     step(event.key === 'ArrowRight' ? 1 : -1)
   }
+
+  useEffect(() => {
+    // Enable the fade only after a successful client mount. Images remain
+    // visible if JavaScript or hydration is unavailable.
+    setEnhanced(true)
+  }, [])
 
   useEffect(() => () => {
     for (const timer of timers.current) window.clearTimeout(timer)
@@ -267,7 +281,7 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   }
 
   return (
-    <div className="photo-gallery" data-mode={mode} ref={galleryRef} onKeyDown={onGalleryKeyDown}>
+    <div className={`photo-gallery${enhanced ? ' is-enhanced' : ''}`} data-mode={mode} ref={galleryRef} onKeyDown={onGalleryKeyDown}>
       {/* Instance-scoped names keep simultaneous galleries out of each other's
           document-level View Transition snapshots and stacking rules. */}
       <style>{items.map((_, i) => {
@@ -358,12 +372,17 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
                   alt={item.alt}
                   loading="lazy"
                   decoding="async"
+                  className={loadedImages[i] ? 'is-loaded' : undefined}
+                  style={mode === 'stack'
+                    ? { '--photo-load-delay': `${Math.min(offset, VISIBLE_PILE - 1) * 45}ms` } as CSSProperties
+                    : undefined}
                   ref={(node) => {
                     // Cached images may finish loading before hydration, so
-                    // onLoad never fires; record their ratio here instead.
+                    // onLoad never fires; record their state here instead.
                     if (node?.complete && node.naturalWidth > 0) {
                       const ratio = node.naturalHeight / node.naturalWidth
                       setRatios((previous) => (previous[i] === ratio ? previous : { ...previous, [i]: ratio }))
+                      markImageLoaded(i)
                     }
                   }}
                   onLoad={(event) => {
@@ -372,7 +391,9 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
                       const ratio = image.naturalHeight / image.naturalWidth
                       setRatios((previous) => (previous[i] === ratio ? previous : { ...previous, [i]: ratio }))
                     }
+                    markImageLoaded(i)
                   }}
+                  onError={() => markImageLoaded(i)}
                 />
               </button>
               <figcaption>

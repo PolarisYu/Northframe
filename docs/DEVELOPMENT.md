@@ -203,6 +203,9 @@ Secure、24 小时），密码轮换立即吊销；授权页共享公开渲染�
 - 统一尾斜杠文章 URL：`/post/<slug>/`
 - RSS、robots.txt、sitemap.xml 与 canonical URL 使用同一路径辅助函数
 - 阅读计数通过客户端 effect 请求，统计失败不阻止正文阅读
+- 主题使用 300ms 根视图交叉淡化（View Transition），折叠区使用原生
+  `details` 高度/箭头过渡，照片保持原生 `loading="lazy"` 并在加载后错峰淡入；
+  无 JavaScript 时内容仍直接可见，reduced-motion 下取消动画
 
 ### 版式实验室
 
