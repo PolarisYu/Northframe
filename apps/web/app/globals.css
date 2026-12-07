@@ -706,6 +706,11 @@ html.is-theme-switching::view-transition-new(root) {
   margin-bottom: var(--space-6);
   border: 1px solid var(--line-strong);
   background: var(--surface);
+  transition: border-color 140ms ease;
+}
+
+.search-panel:focus-within {
+  border-color: var(--accent);
 }
 
 .search-panel input {
@@ -724,6 +729,11 @@ html.is-theme-switching::view-transition-new(root) {
   color: var(--faint);
   font-family: var(--font-mono);
   font-size: 11px;
+}
+
+.search-count,
+.search-empty {
+  animation: quiet-result-in 160ms ease both;
 }
 
 .search-results {
@@ -800,6 +810,27 @@ html.is-theme-switching::view-transition-new(root) {
   font-family: var(--font-mono);
   font-size: 13px;
   overflow-wrap: anywhere;
+  transition: border-left-color 180ms ease;
+}
+
+.tool-output.is-error {
+  border-left-color: var(--danger);
+}
+
+.tool-output.is-enhanced .tool-output-value {
+  animation: quiet-result-in 140ms ease both;
+}
+
+@keyframes quiet-result-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes page-enter {
@@ -1921,10 +1952,10 @@ html.is-photo-switching {
 /* Photos stay visible without JS; the mounted gallery enables the fade. */
 .photo-gallery.is-enhanced .photo-card img {
   opacity: 0;
-  transform: translateY(9px) scale(0.994);
+  transform: translateY(16px) scale(0.988);
   transition:
-    opacity 320ms ease var(--photo-load-delay, 0ms),
-    transform 420ms cubic-bezier(0.22, 0.75, 0.3, 1) var(--photo-load-delay, 0ms);
+    opacity 650ms ease var(--photo-load-delay, 0ms),
+    transform 760ms cubic-bezier(0.22, 0.75, 0.3, 1) var(--photo-load-delay, 0ms);
 }
 
 .photo-gallery.is-enhanced .photo-card img.is-loaded {

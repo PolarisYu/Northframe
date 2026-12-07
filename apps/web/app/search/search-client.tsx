@@ -37,7 +37,7 @@ export function SearchClient({ posts }: { posts: PostSummary[] }) {
           placeholder="输入标题、标签或关键词…"
           autoFocus
         />
-        <span aria-live="polite">{results.length} 篇</span>
+        <span className="search-count" aria-live="polite" key={results.length}>{results.length} 篇</span>
       </label>
       <div className="search-results">
         {results.map((post) => (
@@ -50,7 +50,7 @@ export function SearchClient({ posts }: { posts: PostSummary[] }) {
             <span>{post.category}</span>
           </Link>
         ))}
-        {results.length === 0 ? <p className="muted">没有找到匹配的公开文章。</p> : null}
+        {results.length === 0 ? <p className="muted search-empty">没有找到匹配的公开文章。</p> : null}
       </div>
     </>
   )
