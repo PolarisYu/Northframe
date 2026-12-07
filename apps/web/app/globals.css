@@ -1487,15 +1487,20 @@
 
 /* ── Grid: at most two photos per row ──────────────────────────────────── */
 
+/* Two-column masonry: natural ratios pack tightly instead of sharing rows. */
 .photo-gallery[data-mode='grid'] .photo-pile {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-5);
+  column-count: 2;
+  column-gap: var(--space-4);
   margin: var(--space-6) 0;
 }
 
 .photo-gallery[data-mode='grid'] .photo-card {
-  margin: 0;
+  display: block;
+  width: 100%;
+  margin: 0 0 var(--space-4);
+  break-inside: avoid;
+  page-break-inside: avoid;
+  -webkit-column-break-inside: avoid;
 }
 
 .photo-gallery[data-mode='grid'] .photo-card img {
@@ -1515,7 +1520,7 @@
 
 @media (max-width: 640px) {
   .photo-gallery[data-mode='grid'] .photo-pile {
-    grid-template-columns: minmax(0, 1fr);
+    column-count: 1;
   }
 
   .photo-gallery[data-mode='stack'] .photo-card {
