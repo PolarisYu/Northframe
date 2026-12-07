@@ -30,7 +30,11 @@ a documented accessibility or rendering reason, not personal preference.
 - Spacing uses the 4/8px grid and existing `--space-*` tokens.
 - SVG icons use one consistent outline/fill family. No emoji as toolbar icons.
 - Motion is short and functional: translate, wipe, or fade; no spring/bounce.
+- Theme changes use a 300ms root crossfade with named gallery snapshots disabled;
+  disclosure content animates height/opacity over about 200ms; lazy photos fade
+  in after load with a small stack stagger.
 - Every interaction has visible keyboard focus and reduced-motion behavior.
+  `prefers-reduced-motion` disables View Transitions, fades and disclosure motion.
 
 ## 3. Layout roles, not page-specific inventions
 
