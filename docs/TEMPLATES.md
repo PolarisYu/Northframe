@@ -98,8 +98,9 @@ width, typeface and metadata presentation.
   14 travel photographs, with captions derived from the visible image content.
   The stack mimics a hand-held pile: the top card pulls out to one side, the
   next card rises and straightens, then the pulled card settles at the bottom;
-  up to three unused cards show their edges at deterministic per-photo tilts (a
-  `+N` counter represents deeper photos). The pile height is the tallest complete
+  up to three unused cards show their edges at deterministic per-photo tilts of
+  up to ±3.4° (a `+N` counter represents deeper photos). The pile height is the
+  tallest complete
   frame, including wrapped captions, so the copy below never moves; only the top
   card is exposed to keyboard focus and assistive technology. The new caption
   surfaces token by token (CJK per character) instead of appearing as a whole
@@ -108,13 +109,15 @@ width, typeface and metadata presentation.
   the pile; they stay quiet until hover or keyboard focus. The default view is
   the pile, and switching to the grid (max two photos per row) animates the same
   cards into place through the View Transition API when available.
-  Frames follow each photo's own aspect ratio (top-aligned) instead of
-  letterboxing inside a fixed frame; the pile keeps the tallest frame's height,
-  taller background cards scale towards the current card, and the side bars
-  follow the current card's vertical center. The pile scales down with the
-  column, so it never spills past a narrow page. The
-  polaroid paper, edge and caption colors are theme tokens: in dark mode the
-  frame is a low-contrast charcoal instead of bright white.
+  Frames keep each photo's own aspect ratio (centre-aligned) instead of
+  letterboxing inside a fixed frame. Photos taller than a 1.2 aspect ratio
+  shrink the whole card uniformly without cropping; wide photos keep full width.
+  Background cards keep their natural size and centers, so they may show around
+  the current photo. The pile keeps the tallest displayed frame's height and its
+  side bars span the full pile height. The pile scales down with the column, so
+  it never spills past a narrow page. The polaroid paper, edge and caption colors
+  are theme tokens: in dark mode the frame is a low-contrast charcoal instead of
+  bright white.
   "Next" pulls the top card fully out of the pile and reinserts it at the
   bottom; "Previous" is the mirrored sequence: the bottom card slides out from
   beneath the pile (kept at a low z-index so it emerges from under the other
