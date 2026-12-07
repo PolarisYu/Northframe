@@ -55,7 +55,7 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 - Five layout demo articles ship with the demo content (one per template) and
   demonstrate all directives; staging served all five with correct layouts
   (20 checks, including the gallery image as `image/webp`). Photo Journal now
-  groups 9 Pixiv illustrations and 14 travel photographs, all resized to WebP
+  groups 9 Pixiv illustrations and 12 travel photographs, all resized to WebP
   with original ratios and content-specific captions.
 - Backup/restore drill passed 7/7 (SQLite integrity ok; draft, media file,
   private grant/page, view counters and the served release root all restored

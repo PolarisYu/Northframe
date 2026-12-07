@@ -95,7 +95,7 @@ width, typeface and metadata presentation.
 - Photo Journal viewing modes (2026-12-07): grid / polaroid stack with
   previous/next buttons and arrow keys, plus click-to-zoom lightbox with Escape
   close and scroll restoration. The demo article groups 9 Pixiv illustrations and
-  14 travel photographs, with captions derived from the visible image content.
+  12 travel photographs, with captions derived from the visible image content.
   The stack mimics a hand-held pile: the top card pulls out to one side, the
   next card rises and straightens, then the pulled card settles at the bottom;
   up to three unused cards show their edges at deterministic per-photo tilts of

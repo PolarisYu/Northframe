@@ -125,20 +125,6 @@ export const travelPhotos: DemoPhoto[] = [
     orientation: 'portrait',
   },
   {
-    src: '/demo/travel-20240810-6958.webp',
-    alt: '大三巴牌坊正面的壁龛与雕像',
-    title: '牌坊正面',
-    caption: '大三巴牌坊正面，壁龛与雕像清晰可见',
-    orientation: 'portrait',
-  },
-  {
-    src: '/demo/travel-20240810-6976.webp',
-    alt: '蓝天白云下的大三巴侧面石柱',
-    title: '大三巴侧面',
-    caption: '大三巴侧面，石柱伸向蓝天白云',
-    orientation: 'portrait',
-  },
-  {
     src: '/demo/travel-20240810-7026.webp',
     alt: '夜色里亮着暖光的老式壁灯',
     title: '夜色壁灯',

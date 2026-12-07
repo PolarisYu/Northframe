@@ -212,7 +212,7 @@ Secure、24 小时），密码轮换立即吊销；授权页共享公开渲染�
 | `/design/metro-technical/` | 技术长文、目录、代码、表格、提示块 |
 | `/design/editorial-serif/` | Serif 长文、引用、图注 |
 | `/design/swiss-research/` | 研究编号、表格、公式/图形输出区域 |
-| `/design/photo-journal/` | 9 张 Pixiv 插画 + 14 张出游照片、分组混合比例画廊 |
+| `/design/photo-journal/` | 9 张 Pixiv 插画 + 12 张出游照片、分组混合比例画廊 |
 | `/design/project-log/` | 里程碑、状态、问题、方案对比 |
 
 这些是当前可交互的**版式原型**，不是最终字体与渲染规范。研究页的公式和
