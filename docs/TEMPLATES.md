@@ -97,11 +97,12 @@ width, typeface and metadata presentation.
   close and scroll restoration. Real photos are used by the demo gallery.
   The stack mimics a hand-held pile: the top card pulls out to one side, the
   next card rises and straightens, then the pulled card settles at the bottom;
-  up to three unused cards show their edges at stable random tilts (a `+N`
-  counter represents deeper photos). The pile height is the tallest photo so
-  the copy below never moves, and only the top card shows its caption; the new
-  caption surfaces token by token (CJK per character) instead of appearing as a
-  whole line.
+  up to three unused cards show their edges at deterministic per-photo tilts (a
+  `+N` counter represents deeper photos). The pile height is the tallest complete
+  frame, including wrapped captions, so the copy below never moves; only the top
+  card is exposed to keyboard focus and assistive technology. The new caption
+  surfaces token by token (CJK per character) instead of appearing as a whole
+  line.
   Navigation uses narrow, translucent `<` / `>` bars in reserved gutters outside
   the pile; they stay quiet until hover or keyboard focus. The default view is
   the pile, and switching to the grid (max two photos per row) animates the same
@@ -115,17 +116,25 @@ width, typeface and metadata presentation.
   bottom; "Previous" is the mirrored sequence: the bottom card slides out from
   beneath the pile (kept at a low z-index so it emerges from under the other
   photos), then is raised and slides back over the current photo. The lightbox
-  scales/fades in. While a card travels past the page edge, horizontal overflow
-  is clipped for the animation only, so desktop browsers never flash a
-  horizontal scrollbar.
+  scales/fades in, has an accessible dialog name, and restores focus to the
+  current photo after close. While a card travels past the page edge, horizontal
+  overflow is reference-counted and clipped for the animation only, so multiple
+  galleries cannot clear each other's guard or flash a horizontal scrollbar.
+  Arrow keys apply only to the gallery/dialog that contains focus; every gallery
+  has unique View Transition names.
 - Project Log (2026-12-07): h2 headings render as timeline nodes (vertical rail
   + accent dot), and Metro/Log side rails are now clickable chapter TOCs with
-  matching heading anchors; category/tags moved to the top metadata row.
+  matching heading anchors; category/tags moved to the top metadata row. Swiss
+  keeps its collapsible TOC available at desktop and narrow widths.
+- Heading anchors and TOC entries come from the same CommonMark/GFM AST. A
+  document-wide collision-proof allocator covers duplicate/symbol-only headings,
+  inline links/entities/HTML, Setext and indented headings without treating code
+  fence contents as sections.
 
 ## Not implemented
 
 - Private articles use the shared standalone reading shell, not these templates
   (private template parity is later work).
-- Structured directives, galleries/EXIF, milestone blocks.
+- EXIF metadata extraction and structured milestone blocks.
 - Template preview inside the editor (the selector changes metadata only; the
   admin preview uses the shared prose styles, not the final template chrome).

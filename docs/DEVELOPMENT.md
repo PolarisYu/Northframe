@@ -254,6 +254,8 @@ Secure、24 小时），密码轮换立即吊销；授权页共享公开渲染�
   双重校验交付（no-store），公开路由不可达；工作台可切换图片归属
 - 按文章版式模板：front matter `template` 选择 5 套排版（默认 metro-technical），
   经发布 schema、Web 渲染与工作台选择器贯通；详见 `docs/TEMPLATES.md`
+- 标题锚点与目录共用 CommonMark/GFM AST 和全文唯一 ID 分配；Photo Journal
+  支持平铺/拍立得堆叠、逐字图注、灯箱、实例隔离的键盘操作与焦点恢复
 - 结构化写作：白名单 `:::tip/note/info/warning/danger/success/details/gallery`
   由共享消毒管线渲染，工作台提供结构化预览；详见 `docs/DIRECTIVES.md`
 - 详见 `docs/PRIVATE.md`
@@ -261,7 +263,7 @@ Secure、24 小时），密码轮换立即吊销；授权页共享公开渲染�
 ### 当前明确未完成
 
 1. 私有阅读页完整模板对齐与 grants 管理 UI
-2. 草稿修订历史/diff/恢复；嵌套指令、GitHub alert 语法、EXIF/灯箱图集
+2. 草稿修订历史/diff/恢复；嵌套指令、GitHub alert 语法、EXIF 元数据提取
 3. 自定义 `:::` 指令、KaTeX/MathJax、Mermaid 正式渲染
 4. 构建期响应式图片和真实摄影作品处理
 5. VanBlog 数据迁移器
@@ -355,7 +357,7 @@ npm run test:production-build
 
 当前基线：
 
-- 108 个测试通过
+- 117 个测试通过
 - 类型检查通过
 - 评审构建 24 个静态页面/端点，正式构建 18 个（含 8 篇示例文章）
 - 公开产物金丝雀和 sourcemap 检查通过

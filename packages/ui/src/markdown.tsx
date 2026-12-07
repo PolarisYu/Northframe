@@ -4,12 +4,11 @@ import remarkGfm from 'remark-gfm'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import {
-  parseDirectives,
   parseGallery,
   type CalloutName,
   type GalleryItem,
 } from './directives'
-import { slugifyHeading, textOf } from './headings'
+import { fragmentHeadings, prepareMarkdown, type DocumentHeading } from './headings'
 
 const sanitizeSchema = {
   ...defaultSchema,
@@ -52,21 +51,29 @@ const components: Components = {
   code({ className, children }) {
     return <code className={className}>{children}</code>
   },
-  h2({ children }) {
-    return <h2 id={slugifyHeading(textOf(children))}>{children}</h2>
-  },
-  h3({ children }) {
-    return <h3 id={slugifyHeading(textOf(children))}>{children}</h3>
-  },
 }
 
 /** Raw-Markdown renderer with the allowlist sanitizer; no wrapper element. */
-function MarkdownBody({ content }: { content: string }) {
+function MarkdownBody({ content, headings }: { content: string; headings?: DocumentHeading[] | undefined }) {
+  // Positions are relative to this fragment. IDs were allocated in document
+  // order before rendering; assigning them after sanitization preserves the
+  // existing public anchors without changing the sanitizer's clobber policy.
+  const resolvedHeadings = headings ?? fragmentHeadings(content)
+  const idsByLine = new Map(resolvedHeadings.map((heading) => [heading.line, heading.id]))
+  const bodyComponents: Components = {
+    ...components,
+    h2({ node, children }) {
+      return <h2 id={idsByLine.get(node?.position?.start.line ?? 0)}>{children}</h2>
+    },
+    h3({ node, children }) {
+      return <h3 id={idsByLine.get(node?.position?.start.line ?? 0)}>{children}</h3>
+    },
+  }
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
       rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}
-      components={components}
+      components={bodyComponents}
     >
       {content}
     </ReactMarkdown>
@@ -82,7 +89,12 @@ const CALLOUT_LABELS: Record<CalloutName, string> = {
   success: '成功',
 }
 
-function Callout({ name, title, content }: { name: CalloutName; title: string; content: string }) {
+function Callout({ name, title, content, headings }: {
+  name: CalloutName
+  title: string
+  content: string
+  headings?: DocumentHeading[] | undefined
+}) {
   return (
     <div className={`nf-callout nf-callout--${name}`} role="note">
       <div className="nf-callout-head">
@@ -90,29 +102,38 @@ function Callout({ name, title, content }: { name: CalloutName; title: string; c
         {title ? <span className="nf-callout-title">{title}</span> : null}
       </div>
       <div className="nf-callout-body">
-        <MarkdownBody content={content} />
+        <MarkdownBody content={content} headings={headings} />
       </div>
     </div>
   )
 }
 
-function DetailsBlock({ title, content }: { title: string; content: string }) {
+function DetailsBlock({ title, content, headings }: {
+  title: string
+  content: string
+  headings?: DocumentHeading[] | undefined
+}) {
   return (
     <details className="nf-details">
       <summary>{title || '展开详情'}</summary>
       <div className="nf-details-body">
-        <MarkdownBody content={content} />
+        <MarkdownBody content={content} headings={headings} />
       </div>
     </details>
   )
 }
 
-function Gallery({ title, items, fallback }: { title: string; items: GalleryItem[]; fallback: string }) {
+function Gallery({ title, items, fallback, headings }: {
+  title: string
+  items: GalleryItem[]
+  fallback: string
+  headings?: DocumentHeading[] | undefined
+}) {
   if (items.length === 0) {
     return (
       <div className="nf-gallery nf-gallery--empty">
         {title ? <p className="nf-gallery-title">{title}</p> : null}
-        <MarkdownBody content={fallback} />
+        <MarkdownBody content={fallback} headings={headings} />
       </div>
     )
   }
@@ -137,12 +158,12 @@ export function Markdown({ children, galleryComponent: GalleryComponent = Galler
   children: string
   galleryComponent?: typeof Gallery
 }) {
-  const segments = parseDirectives(children)
+  const { segments, headings } = prepareMarkdown(children)
   const hasDirectives = segments.some((segment) => segment.kind === 'directive')
   if (!hasDirectives) {
     return (
       <div className="prose">
-        <MarkdownBody content={children} />
+        <MarkdownBody content={children} headings={headings[0]} />
       </div>
     )
   }
@@ -150,22 +171,27 @@ export function Markdown({ children, galleryComponent: GalleryComponent = Galler
     <div className="prose">
       {segments.map((segment, index) => {
         if (segment.kind === 'markdown') {
-          return <MarkdownBody key={index} content={segment.content} />
+          return <MarkdownBody key={index} content={segment.content} headings={headings[index]} />
         }
         if (segment.name === 'gallery') {
+          const items = parseGallery(segment.content)
+          // Empty galleries use the shared Markdown fallback in every template;
+          // only a non-empty Photo Journal gallery needs the client viewer.
+          const Component = items.length === 0 ? Gallery : GalleryComponent
           return (
-            <GalleryComponent
+            <Component
               key={index}
               title={segment.title}
-              items={parseGallery(segment.content)}
+              items={items}
               fallback={segment.content}
+              headings={headings[index]}
             />
           )
         }
         if (segment.name === 'details') {
-          return <DetailsBlock key={index} title={segment.title} content={segment.content} />
+          return <DetailsBlock key={index} title={segment.title} content={segment.content} headings={headings[index]} />
         }
-        return <Callout key={index} name={segment.name} title={segment.title} content={segment.content} />
+        return <Callout key={index} name={segment.name} title={segment.title} content={segment.content} headings={headings[index]} />
       })}
     </div>
   )

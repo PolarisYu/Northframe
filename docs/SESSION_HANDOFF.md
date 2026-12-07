@@ -44,7 +44,9 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 - Post-alpha.2 UI iteration lives on `dev` only: chapter TOCs in the article
   rails, polaroid pile with mirrored pull animations and lightbox, and
   timeline nodes for Project Log. `main` still points at the `v0.1.0-alpha.2`
-  release commit.
+  release commit. The follow-up review fixes share AST-derived heading IDs,
+  isolate multiple gallery instances, preserve keyboard focus/deep links, and
+  include wrapped captions in pile measurement; regression tests were added.
 - Structured writing is implemented: allowlisted `:::tip/note/info/warning/
   danger/success/details/gallery` blocks rendered by the shared sanitized
   pipeline, with a workbench 结构化预览 panel (`docs/DIRECTIVES.md`). Staging
@@ -196,7 +198,7 @@ password or `.env.production` into the repository.
 
 ## Test and build baseline
 
-- 109 total tests: 40 admin, 52 service, 11 web, 5 content, 1 script
+- 117 total tests: 40 admin, 52 service, 19 web, 5 content, 1 script
 - `npm run typecheck` passes
 - `npm run test:production-build` passes
 - `npm run verify:alpha` is the release gate

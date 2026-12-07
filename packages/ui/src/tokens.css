@@ -16,6 +16,11 @@
   --success: #107c10;
   --warning: #9a6200;
   --danger: #c42b1c;
+  /* Physical polaroid rendering: paper and lift are content, not UI chrome. */
+  --polaroid-paper: #fbfbf8;
+  --polaroid-edge: #d8d8d0;
+  --polaroid-ink: #4a4a44;
+  --polaroid-shadow: 0 2px 6px rgb(0 0 0 / 10%), 0 12px 28px rgb(0 0 0 / 8%);
   --radius: 0;
   --content: 1120px;
   --reading: 760px;
@@ -48,6 +53,10 @@
   --success: #6ccb5f;
   --warning: #f2c14e;
   --danger: #f1707f;
+  --polaroid-paper: #232321;
+  --polaroid-edge: #37372f;
+  --polaroid-ink: #c9c9c2;
+  --polaroid-shadow: 0 1px 2px rgb(0 0 0 / 45%), 0 10px 24px rgb(0 0 0 / 30%);
   color-scheme: dark;
 }
 
@@ -66,6 +75,10 @@
     --accent-soft: #153247;
     --success: #6ccb5f;
     --danger: #f1707f;
+  --polaroid-paper: #232321;
+  --polaroid-edge: #37372f;
+  --polaroid-ink: #c9c9c2;
+  --polaroid-shadow: 0 1px 2px rgb(0 0 0 / 45%), 0 10px 24px rgb(0 0 0 / 30%);
     color-scheme: dark;
   }
 }

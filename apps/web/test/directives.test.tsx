@@ -137,3 +137,25 @@ test('directives inside fenced code render as code, not callouts', () => {
   assert.doesNotMatch(html, /nf-callout/)
   assert.match(html, /:::tip/)
 })
+
+test('a fence with trailing info text does not close the code block', () => {
+  const source = [
+    '```md',
+    ':::tip',
+    'still code',
+    '```not-a-close',
+    ':::',
+    '```',
+    '',
+    ':::note',
+    'real directive',
+    ':::',
+  ].join('\n')
+  const segments = parseDirectives(source)
+  assert.equal(segments[0]?.kind, 'markdown')
+  assert.match(segments[0]?.kind === 'markdown' ? segments[0].content : '', /:::tip/)
+  assert.equal(segments[1]?.kind, 'directive')
+  const html = render(source)
+  assert.doesNotMatch(html, /nf-callout--tip/)
+  assert.match(html, /nf-callout--note/)
+})

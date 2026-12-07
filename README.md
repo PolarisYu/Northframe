@@ -49,7 +49,8 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
   （`docs/PRIVATE.md`）
 - 按文章版式模板：front matter `template` 选择 Metro 技术长文、Editorial Serif、
   Swiss Research、Photo Journal、Project Log 五套排版；写作仍是普通 Markdown，
-  工作台提供版式选择器（`docs/TEMPLATES.md`）
+  工作台提供版式选择器；目录/标题共用 AST 锚点，Photo Journal 支持平铺、
+  拍立得翻阅与带键盘焦点管理的灯箱（`docs/TEMPLATES.md`）
 - 结构化写作：白名单 `:::tip / note / info / warning / danger / success /
   details / gallery` 指令，共享消毒管线渲染，工作台提供结构化预览
   （`docs/DIRECTIVES.md`）
@@ -64,7 +65,7 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 
 当前验证结果：
 
-- 108 个单元/接口/安全测试通过
+- 117 个单元/接口/安全测试通过
 - 类型检查与生产构建通过
 - 评审构建包含 24 个静态页面/端点；正式构建包含 18 个（其中 8 篇示例文章，含 5 篇版式示范）
 - 公开产物私有/草稿金丝雀扫描通过
@@ -73,7 +74,7 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 ### 尚未完成，不能视为可用功能
 
 - Vditor IR 的长期真机写作体验与持续性能观察
-- 私有阅读页模板对齐、草稿修订历史与 diff、嵌套指令与 EXIF/灯箱图集
+- 私有阅读页模板对齐、草稿修订历史与 diff、嵌套指令与 EXIF 元数据提取
 - KaTeX/MathJax 公式和 Mermaid 的正式渲染管线及视觉回归
 - VanBlog 数据迁移器与真实媒体迁移
 - MCP 服务实现；目前只有权限和协议设计文档

@@ -1130,7 +1130,7 @@
   border-bottom: 1px solid var(--line);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .template-serif .article-header,
   .research-header,
   .photo-header,
@@ -1300,6 +1300,10 @@
   padding-top: var(--space-3);
 }
 
+.article-toc-mobile--always {
+  display: block;
+}
+
 .article-toc-mobile summary {
   cursor: pointer;
   color: var(--muted);
@@ -1312,7 +1316,7 @@
   margin-top: var(--space-3);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .article-aside,
   .log-rail {
     display: none;
@@ -1356,6 +1360,11 @@
   color: var(--page);
 }
 
+.photo-gallery-switch button[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.5;
+}
+
 .photo-zoom-trigger {
   display: block;
   width: 100%;
@@ -1376,29 +1385,7 @@
   aspect-ratio: 4 / 3;
 }
 
-/* Polaroid paper follows the page theme instead of staying bright white. */
-.photo-gallery {
-  --polaroid-paper: #fbfbf8;
-  --polaroid-edge: #d8d8d0;
-  --polaroid-ink: #4a4a44;
-  --polaroid-shadow: 0 2px 6px rgb(0 0 0 / 10%), 0 12px 28px rgb(0 0 0 / 8%);
-}
-
-:root[data-theme='dark'] .photo-gallery {
-  --polaroid-paper: #232321;
-  --polaroid-edge: #37372f;
-  --polaroid-ink: #c9c9c2;
-  --polaroid-shadow: 0 1px 2px rgb(0 0 0 / 45%), 0 10px 24px rgb(0 0 0 / 30%);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .photo-gallery {
-    --polaroid-paper: #232321;
-    --polaroid-edge: #37372f;
-    --polaroid-ink: #c9c9c2;
-    --polaroid-shadow: 0 1px 2px rgb(0 0 0 / 45%), 0 10px 24px rgb(0 0 0 / 30%);
-  }
-}
+/* Polaroid paper and shadow tokens are defined in the shared theme. */
 
 .photo-gallery[data-mode='stack'] .photo-card {
   position: absolute;
@@ -1406,7 +1393,7 @@
   right: 0;
   bottom: 0;
   margin: 0;
-  padding: 14px 14px 52px;
+  padding: 14px;
   background: var(--polaroid-paper);
   border: 1px solid var(--polaroid-edge);
   /* Documented rendering reason: physical photo lift, not a diffuse theme shadow. */
@@ -1428,11 +1415,9 @@
 }
 
 .photo-gallery[data-mode='stack'] .photo-card figcaption {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 12px;
-  margin: 0;
+  position: static;
+  min-height: 1.5em;
+  margin: 12px 0 0;
   color: var(--polaroid-ink);
   font-family: var(--font-mono);
   font-size: 11px;
@@ -1534,7 +1519,11 @@
   }
 
   .photo-gallery[data-mode='stack'] .photo-card {
-    padding: 10px 10px 44px;
+    padding: 10px;
+  }
+
+  .photo-gallery[data-mode='stack'] .photo-card figcaption {
+    margin-top: 10px;
   }
 
   /* Narrower gutters keep the pile as wide as possible on phones. */
@@ -1600,26 +1589,29 @@
   }
 }
 
-.photo-lightbox figure {
+.photo-gallery .photo-lightbox figure {
   margin: 0;
 }
 
-.photo-lightbox img {
+.photo-gallery .photo-lightbox img {
   display: block;
   width: 100%;
   max-height: 74vh;
+  margin: 0;
   object-fit: contain;
   background: #101010;
 }
 
-.photo-lightbox figcaption {
+.photo-gallery .photo-lightbox figcaption {
   display: flex;
   justify-content: space-between;
   gap: var(--space-4);
+  margin: 0;
   padding: var(--space-3) var(--space-4);
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: 11px;
+  letter-spacing: normal;
 }
 
 .photo-lightbox-close {
@@ -1658,6 +1650,11 @@
 
 .photo-lightbox-controls button:hover {
   background: var(--surface-subtle);
+}
+
+.photo-lightbox-controls button[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.5;
 }
 
 /* ── Project Log: timeline nodes from h2 headings ───────────────────────── */
@@ -1826,7 +1823,7 @@ html.is-photo-switching {
   color: var(--ink);
 }
 
-.polaroid-nav:disabled {
+.polaroid-nav[aria-disabled='true'] {
   opacity: 0.25;
   cursor: default;
 }
