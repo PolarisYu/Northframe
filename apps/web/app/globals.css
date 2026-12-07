@@ -1389,16 +1389,16 @@
 
 .photo-gallery[data-mode='stack'] .photo-card {
   position: absolute;
+  top: 0;
   left: 0;
   right: 0;
-  bottom: 0;
   margin: 0;
   padding: 14px;
   background: var(--polaroid-paper);
   border: 1px solid var(--polaroid-edge);
   /* Documented rendering reason: physical photo lift, not a diffuse theme shadow. */
   box-shadow: var(--polaroid-shadow);
-  transform-origin: 50% 100%;
+  transform-origin: 50% 0;
   transition:
     transform 520ms cubic-bezier(0.22, 0.75, 0.3, 1),
     opacity 380ms ease;
@@ -1796,7 +1796,7 @@ html.is-photo-switching {
 /* Quiet side bars: narrow, translucent, outline on hover/focus. */
 .polaroid-nav {
   position: absolute;
-  top: 50%;
+  top: var(--current-card-center, 50%);
   z-index: 30;
   display: grid;
   place-items: center;

@@ -551,6 +551,31 @@
   gap: 6px 14px;
 }
 
+.photo-preview-group + .photo-preview-group {
+  margin-top: var(--space-9);
+  padding-top: var(--space-7);
+  border-top: 1px solid var(--line);
+}
+
+.photo-preview-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: var(--space-6);
+  gap: var(--space-5);
+}
+
+.photo-preview-heading h2 {
+  margin: 0;
+}
+
+.photo-preview-heading > span {
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
 .photo-grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));

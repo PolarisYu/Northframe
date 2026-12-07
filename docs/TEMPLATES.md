@@ -94,7 +94,8 @@ width, typeface and metadata presentation.
   unknown template was rejected at promotion with the schema error.
 - Photo Journal viewing modes (2026-12-07): grid / polaroid stack with
   previous/next buttons and arrow keys, plus click-to-zoom lightbox with Escape
-  close and scroll restoration. Real photos are used by the demo gallery.
+  close and scroll restoration. The demo article groups 9 Pixiv illustrations and
+  14 travel photographs, with captions derived from the visible image content.
   The stack mimics a hand-held pile: the top card pulls out to one side, the
   next card rises and straightens, then the pulled card settles at the bottom;
   up to three unused cards show their edges at deterministic per-photo tilts (a
@@ -107,9 +108,11 @@ width, typeface and metadata presentation.
   the pile; they stay quiet until hover or keyboard focus. The default view is
   the pile, and switching to the grid (max two photos per row) animates the same
   cards into place through the View Transition API when available.
-  Frames follow each photo's own aspect ratio (bottom-aligned) instead of
-  letterboxing inside a fixed frame; the pile keeps the tallest frame's height
-  and scales down with the column, so it never spills past a narrow page. The
+  Frames follow each photo's own aspect ratio (top-aligned) instead of
+  letterboxing inside a fixed frame; the pile keeps the tallest frame's height,
+  taller background cards scale towards the current card, and the side bars
+  follow the current card's vertical center. The pile scales down with the
+  column, so it never spills past a narrow page. The
   polaroid paper, edge and caption colors are theme tokens: in dark mode the
   frame is a low-contrast charcoal instead of bright white.
   "Next" pulls the top card fully out of the pile and reinserts it at the

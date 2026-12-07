@@ -1,5 +1,5 @@
 import type { TemplateId } from '../../lib/design'
-import { demoPhotos } from './fixtures'
+import { demoPhotos, pixivPhotos, travelPhotos } from './fixtures'
 import { PhotoGallery } from './photo-gallery'
 
 export function TemplateRenderer({ template }: { template: TemplateId }) {
@@ -134,19 +134,30 @@ function PhotoJournal() {
   return (
     <article className="photo-layout">
       <div className="shell">
-        <DemoHeader index="FRAME SET 04" label="PHOTO JOURNAL" title="城市切片：光线、边界与行走的距离" summary="摄影集专用版式。图片先于文字建立节奏，图注与拍摄信息保留必要的背景。" />
+        <DemoHeader index="FRAME SET 04" label="PHOTO JOURNAL" title="画面分组：插画收藏与旅途切片" summary="两组真实素材共享摄影集版式，图注只描述可见内容与确定的背景。" />
       </div>
       <div className="photo-intro shell">
-        <p>这一组画面用于检查摄影集的布局，内容为占位素材。横向、竖向与方形图片混排时，页面仍应保持明确的阅读顺序。</p>
-        <div className="photo-exif"><span>NIKON D7100</span><span>35 MM</span><span>ƒ/1.8</span><span>1/250 S</span><span>ISO 100</span></div>
+        <p>Pixiv 插画以蓝色与双人构成为主，出游照片记录灯塔、建筑、街区与海面。两组画廊分别维护自己的浏览状态，用来检查混合比例与多实例布局。</p>
+        <div className="photo-exif"><span>23 IMAGES</span><span>2 GROUPS</span><span>MIXED RATIOS</span><span>WEBP</span></div>
       </div>
-      <div className="shell photo-gallery-shell">
-        <PhotoGallery photos={demoPhotos} />
-      </div>
+      <section className="photo-preview-group shell" aria-labelledby="pixiv-preview-title">
+        <div className="photo-preview-heading">
+          <div><p className="eyebrow">PIXIV / ILLUSTRATIONS</p><h2 id="pixiv-preview-title">蓝色与相伴</h2></div>
+          <span>09 IMAGES</span>
+        </div>
+        <PhotoGallery photos={pixivPhotos} />
+      </section>
+      <section className="photo-preview-group shell" aria-labelledby="travel-preview-title">
+        <div className="photo-preview-heading">
+          <div><p className="eyebrow">TRAVEL / 2024–2025</p><h2 id="travel-preview-title">建筑、街区与海面</h2></div>
+          <span>14 IMAGES</span>
+        </div>
+        <PhotoGallery photos={travelPhotos} />
+      </section>
       <section className="photo-ending shell">
         <p className="eyebrow">AFTER THE WALK</p>
         <h3>照片之后，文字只补充必要的故事。</h3>
-        <p>画廊支持按钮、左右方向键、Escape 关闭和触屏点击。正式版本还会加入响应式图片、EXIF 可选展示和真正的摄影作品。</p>
+        <p>每组画廊支持按钮、左右方向键、Escape 关闭和触屏点击。图注描述画面里实际可见的内容，不填写未经确认的拍摄参数。</p>
       </section>
     </article>
   )
