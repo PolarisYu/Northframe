@@ -200,7 +200,7 @@ password or `.env.production` into the repository.
 
 ## Test and build baseline
 
-- 117 total tests: 40 admin, 52 service, 19 web, 5 content, 1 script
+- 118 total tests: 40 admin, 52 service, 20 web, 5 content, 1 script
 - `npm run typecheck` passes
 - `npm run test:production-build` passes
 - `npm run verify:alpha` is the release gate

@@ -15,6 +15,17 @@ type ViewMode = 'grid' | 'stack'
 /** Cards beyond the top 3 sit deeper in the pile and stay hidden. */
 const VISIBLE_PILE = 4
 
+/**
+ * Uniformly shrink overly tall portraits; never crop. Wide photos keep the
+ * full pile width because shrinking them would reduce their visible area.
+ */
+const MAX_PHOTO_ASPECT = 1.2
+
+export function framedPhotoScale(naturalRatio: number) {
+  if (!Number.isFinite(naturalRatio) || naturalRatio <= 0) return 1
+  return naturalRatio > MAX_PHOTO_ASPECT ? MAX_PHOTO_ASPECT / naturalRatio : 1
+}
+
 /** Latin words reveal as one unit; CJK characters reveal one by one. */
 function revealTokens(text: string): string[] {
   const tokens: string[] = []
@@ -48,14 +59,17 @@ function CaptionReveal({ text }: { text: string }) {
   )
 }
 
-/** Deterministic across SSR and hydration, and stable when a photo moves. */
+/** Slightly stronger visible tilt, still deterministic across SSR/hydration. */
+const MAX_PHOTO_TILT = 3.4
+
 function photoTilt(item: GalleryItem, index: number) {
   let hash = 2166136261
   for (const char of `${index}:${item.src}`) {
     hash ^= char.codePointAt(0) ?? 0
     hash = Math.imul(hash, 16777619)
   }
-  return Number((((hash >>> 0) % 501) / 100 - 2.5).toFixed(2))
+  const span = MAX_PHOTO_TILT * 200 + 1
+  return Number((((hash >>> 0) % span) / 100 - MAX_PHOTO_TILT).toFixed(2))
 }
 
 // A pulled card can cross the page edge. Multiple gallery instances share the
@@ -79,13 +93,11 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   const indexRef = useRef(0)
   const [pileHeight, setPileHeight] = useState<number | null>(null)
   const [ratios, setRatios] = useState<Record<number, number>>({})
-  const [cardHeights, setCardHeights] = useState<Record<number, number>>({})
   const instanceId = useId()
   const transitionPrefix = `photo${instanceId.replace(/[^a-zA-Z0-9_-]/g, '')}`
 
   const total = items.length
   const current = items[Math.min(index, Math.max(total - 1, 0))]!
-  const currentCardHeight = cardHeights[index]
   const busy = Boolean(exiting || entering)
 
   function releasePhotoClip() {
@@ -227,38 +239,15 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
 
     function measure() {
       let tallest = 0
-      const nextHeights: Record<number, number> = {}
       for (const card of cards) {
         const image = card.querySelector('img')
-        const caption = card.querySelector('figcaption')
         const cardIndex = Number(card.getAttribute('data-index'))
         const ratio = ratios[cardIndex]
         const inner = image?.clientWidth ?? 0
         if (!image || inner === 0 || !ratio) continue
-        const cardStyle = getComputedStyle(card)
-        const captionStyle = caption ? getComputedStyle(caption) : null
-        const chrome = [
-          cardStyle.paddingTop,
-          cardStyle.paddingBottom,
-          cardStyle.borderTopWidth,
-          cardStyle.borderBottomWidth,
-          captionStyle?.marginTop,
-          captionStyle?.marginBottom,
-        ].reduce((sum, value) => sum + (Number.parseFloat(value ?? '0') || 0), 0)
-        const captionHeight = caption?.offsetHeight ?? 0
-        const height = inner * ratio + chrome + captionHeight
-        nextHeights[cardIndex] = height
-        tallest = Math.max(tallest, height)
+        tallest = Math.max(tallest, card.offsetHeight)
       }
       if (tallest > 0) setPileHeight(Math.ceil(tallest))
-      setCardHeights((previous) => {
-        const keys = Object.keys(nextHeights)
-        const unchanged = keys.length === Object.keys(previous).length && keys.every((key) => {
-          const index = Number(key)
-          return Math.abs((previous[index] ?? 0) - (nextHeights[index] ?? 0)) < 0.5
-        })
-        return unchanged ? previous : nextHeights
-      })
     }
 
     measure()
@@ -293,13 +282,9 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
         </div>
       </div>
 
-      {/* The pile's top margin collapses with the stage; do not add it again
-          when centering the side bars against the current card. */}
       <div
         className="polaroid-stage"
-        style={currentCardHeight ? {
-          '--current-card-center': `${currentCardHeight / 2}px`,
-        } as CSSProperties : undefined}
+        style={pileHeight ? { '--pile-height': `${pileHeight}px` } as CSSProperties : undefined}
       >
         {mode === 'stack' ? (
           <button type="button" className="polaroid-nav polaroid-nav--prev" onClick={() => step(-1)} aria-label="上一张" aria-disabled={busy}>&lt;</button>
@@ -318,32 +303,28 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
           const pulled = Boolean(isExiting && exiting?.phase === 'pull')
           const lifted = Boolean(isEntering && entering?.phase === 'draw')
           const focusable = mode === 'grid' || (offset === 0 && !busy)
+          const photoScale = framedPhotoScale(ratios[i] ?? 1)
+          const centered = 'translateX(-50%) translateY(-50%)'
           const pullTransform = pulled && exiting
-            ? `translateX(${exiting.direction * 120}%) rotate(${exiting.direction * 9}deg) scale(1.02)`
+            ? `${centered} translateX(${exiting.direction * 120}%) rotate(${exiting.direction * 9}deg) scale(1.02)`
             : null
-          const liftTransform = lifted ? 'translateX(-120%) rotate(-9deg) scale(1.02)' : null
-          // A taller background photo is scaled towards the current card's
-          // height, preserving its ratio without revealing a large image above
-          // the top card. The active, pulled and drawn cards always stay full-size.
-          const currentHeight = currentCardHeight
-          const ownHeight = cardHeights[i]
-          const fitScale = offset > 0 && currentHeight && ownHeight
-            ? Math.min(1, currentHeight / ownHeight)
-            : 1
+          const liftTransform = lifted ? `${centered} translateX(-120%) rotate(-9deg) scale(1.02)` : null
           const style = {
             // Stack geometry is computed per offset; switching modes hands the
             // same element to the grid layout, which the View Transition API
-            // animates into place.
+            // animates into place. Extreme aspect ratios shrink the whole card
+            // uniformly, so the photo is never cropped.
             '--tilt': `${tilt}deg`,
+            width: mode === 'stack' ? `${(photoScale * 100).toFixed(3)}%` : 'auto',
             ...(mode === 'stack'
               ? {
                   transform: pullTransform ?? liftTransform ?? (offset === 0
-                    ? 'rotate(0deg) translateY(0) scale(1)'
-                    : `rotate(${tilt}deg) translateY(${Math.min(offset, 3) * 7}px) scale(${(1 - Math.min(offset, 3) * 0.01) * fitScale})`),
-                  // During "previous draw" the card stays under the pile and
-                  // slides out from beneath it; it is raised only after it
-                  // has left the stack, then slides back onto the top.
-                  zIndex: isExiting ? '40' : String(Math.max(VISIBLE_PILE - offset, 0) + 1),
+                    ? `${centered} rotate(0deg) scale(1)`
+                    : `${centered} rotate(${tilt}deg) scale(${1 - Math.min(offset, 3) * 0.01})`),
+                  // Only the active pull rides above the pile. Once it starts
+                  // returning, the card drops behind the stack so it visibly
+                  // reinserts at the bottom instead of landing on top.
+                  zIndex: pulled ? '40' : String(Math.max(VISIBLE_PILE - offset, 0) + 1),
                   opacity: visible || isExiting || isEntering ? '1' : '0',
                   pointerEvents: offset === 0 && !busy ? 'auto' : 'none',
                 }

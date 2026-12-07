@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Markdown } from '../components/markdown'
-import { PhotoJournalGallery } from '../components/photo-gallery'
+import { framedPhotoScale, PhotoJournalGallery } from '../components/photo-gallery'
 import { CollapsibleToc } from '../components/article-toc'
 import { extractToc } from '../lib/toc'
 
@@ -75,6 +75,13 @@ const galleryProps = {
     { src: '/media/b.webp', alt: '第二张', caption: '傍晚' },
   ],
 }
+
+test('overly tall photos shrink uniformly without cropping wide photos', () => {
+  assert.equal(framedPhotoScale(1), 1)
+  assert.equal(framedPhotoScale(0.44), 1)
+  assert.equal(framedPhotoScale(1.2), 1)
+  assert.ok(Math.abs(framedPhotoScale(1.75) - 1.2 / 1.75) < 1e-12)
+})
 
 test('gallery SSR is deterministic and only the top card is keyboard-focusable', () => {
   const first = renderToStaticMarkup(<PhotoJournalGallery {...galleryProps} />)

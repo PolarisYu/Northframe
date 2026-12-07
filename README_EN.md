@@ -79,7 +79,7 @@ restrained motion.
 
 Current verification results:
 
-- 117 unit, integration, and security tests passing
+- 118 unit, integration, and security tests passing
 - Type checking and production builds passing
 - 24 static pages/endpoints in the review build and 18 in the production build
   (8 demo articles included)
