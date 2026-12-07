@@ -22,12 +22,27 @@ export interface GalleryItem {
   caption: string
 }
 
-const FENCE_RE = /^(?: {0,3})(`{3,}|~{3,})(.*)$/
-const CLOSE_RE = /^(?: {0,3}):::[ \t]*$/
-const OPEN_RE = /^(?: {0,3}):::/
+const FENCE_RE = /^ {0,3}(`{3,}|~{3,})([^\r\n]*)$/
+const CLOSE_RE = /^ {0,3}:::[ \t]*$/
+const OPEN_RE = /^ {0,3}:::/
 
-function fenceMarker(line: string) {
-  return FENCE_RE.exec(line)?.[1] ?? null
+/** A backtick opening fence's info string cannot itself contain a backtick. */
+function openingFence(line: string) {
+  const match = FENCE_RE.exec(line)
+  if (!match) return null
+  const marker = match[1] ?? ''
+  const info = match[2] ?? ''
+  if (marker[0] === '`' && info.includes('`')) return null
+  return marker
+}
+
+/** Closing fences may only have whitespace after a sufficiently long marker. */
+function closesFence(line: string, fence: string) {
+  const match = FENCE_RE.exec(line)
+  if (!match) return false
+  const marker = match[1] ?? ''
+  const rest = match[2] ?? ''
+  return marker[0] === fence[0] && marker.length >= fence.length && /^[ \t]*$/.test(rest)
 }
 
 function parseOpen(line: string): { name: string; title: string } | null {
@@ -56,12 +71,11 @@ export function parseDirectives(source: string): MarkdownSegment[] {
 
     if (fence) {
       pending.push(line)
-      const marker = fenceMarker(line)
-      if (marker && marker[0] === fence[0] && marker.length >= fence.length) fence = null
+      if (closesFence(line, fence)) fence = null
       index += 1
       continue
     }
-    const marker = fenceMarker(line)
+    const marker = openingFence(line)
     if (marker) {
       fence = marker
       pending.push(line)
@@ -81,9 +95,9 @@ export function parseDirectives(source: string): MarkdownSegment[] {
     let innerFence: string | null = null
     for (let scan = index + 1; scan < lines.length; scan += 1) {
       const candidate = lines[scan] ?? ''
-      const scanMarker = fenceMarker(candidate)
+      const scanMarker = openingFence(candidate)
       if (innerFence) {
-        if (scanMarker && scanMarker[0] === innerFence[0] && scanMarker.length >= innerFence.length) innerFence = null
+        if (closesFence(candidate, innerFence)) innerFence = null
         continue
       }
       if (scanMarker) {

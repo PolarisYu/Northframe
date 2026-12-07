@@ -3,7 +3,7 @@ import type { PublicMetadata } from '@northframe/content'
 import { formatDate } from '../lib/content'
 import { Markdown } from './markdown'
 import { ViewCounter } from './view-counter'
-import { ArticleToc, MobileToc } from './article-toc'
+import { ArticleToc, CollapsibleToc } from './article-toc'
 import { PhotoJournalGallery } from './photo-gallery'
 import { extractToc } from '../lib/toc'
 
@@ -39,7 +39,7 @@ export function MetroTechnical({ metadata, content }: TemplateProps) {
         <h1>{metadata.title}</h1>
         <p>{metadata.summary}</p>
         <Meta metadata={metadata} />
-        <MobileToc entries={toc} />
+        <CollapsibleToc entries={toc} />
       </header>
       <div className="article-layout">
         <aside className="article-aside" aria-label="章节目录">
@@ -94,7 +94,7 @@ export function SwissResearch({ metadata, content }: TemplateProps) {
             <div><dt>阅读</dt><dd><ViewCounter slug={metadata.slug} /></dd></div>
           </dl>
         </div>
-        <MobileToc entries={toc} />
+        <CollapsibleToc entries={toc} always />
       </header>
       <article className="research-body">
         <Markdown>{content}</Markdown>
@@ -142,7 +142,7 @@ export function ProjectLog({ metadata, content }: TemplateProps) {
         <h1>{metadata.title}</h1>
         <p>{metadata.summary}</p>
         <Meta metadata={metadata} />
-        <MobileToc entries={toc} />
+        <CollapsibleToc entries={toc} />
       </header>
       <div className="log-layout">
         <aside className="log-rail" aria-label="章节目录">

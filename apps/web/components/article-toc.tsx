@@ -17,11 +17,11 @@ export function ArticleToc({ entries }: { entries: TocEntry[] }) {
   )
 }
 
-/** On narrow screens the TOC collapses into a disclosure above the article. */
-export function MobileToc({ entries }: { entries: TocEntry[] }) {
+/** Collapsible chapter navigation; Swiss keeps it available on desktop too. */
+export function CollapsibleToc({ entries, always = false }: { entries: TocEntry[]; always?: boolean }) {
   if (entries.length === 0) return null
   return (
-    <details className="article-toc-mobile">
+    <details className={`article-toc-mobile${always ? ' article-toc-mobile--always' : ''}`}>
       <summary>章节目录</summary>
       <ArticleToc entries={entries} />
     </details>
