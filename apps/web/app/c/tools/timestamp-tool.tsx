@@ -1,9 +1,16 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 export function TimestampTool() {
   const [value, setValue] = useState('')
+  const [enhanced, setEnhanced] = useState(false)
+
+  useEffect(() => {
+    // Only replay the result reveal after the client has mounted.
+    setEnhanced(true)
+  }, [])
+
   const result = useMemo(() => {
     if (!value.trim()) return null
     if (!/^-?\d{1,16}$/.test(value.trim())) return { error: '请输入整数 Unix 时间戳（支持秒或毫秒）。' }
@@ -14,6 +21,7 @@ export function TimestampTool() {
     if (Number.isNaN(date.getTime())) return { error: '无法转换为有效日期。' }
     return { date }
   }, [value])
+  const resultKey = !result ? 'empty' : 'error' in result ? `error:${result.error}` : `date:${result.date.toISOString()}`
 
   return (
     <section className="tool-panel">
@@ -27,13 +35,18 @@ export function TimestampTool() {
         onChange={(event) => setValue(event.target.value.slice(0, 32))}
         placeholder="例如 1767225600"
       />
-      <div className="tool-output" aria-live="polite">
-        {!result ? '等待输入' : 'error' in result ? result.error : (
-          <>
-            <div>本地：{result.date.toLocaleString('zh-CN')}</div>
-            <div>UTC：{result.date.toISOString()}</div>
-          </>
-        )}
+      <div
+        className={`tool-output${enhanced ? ' is-enhanced' : ''}${result && 'error' in result ? ' is-error' : ''}`}
+        aria-live="polite"
+      >
+        <div className="tool-output-value" key={resultKey}>
+          {!result ? '等待输入' : 'error' in result ? result.error : (
+            <>
+              <div>本地：{result.date.toLocaleString('zh-CN')}</div>
+              <div>UTC：{result.date.toISOString()}</div>
+            </>
+          )}
+        </div>
       </div>
     </section>
   )

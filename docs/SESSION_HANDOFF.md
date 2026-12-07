@@ -53,6 +53,9 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 - Post-merge motion polish adds a root-only theme crossfade, animated native
   disclosures, staggered lazy-photo fade-in, and theme-control icon/label
   transitions. Reduced-motion and no-JavaScript paths remain functional.
+  Search uses focus-within plus quiet count/empty fades; the timestamp tool
+  fades its result block and transitions error borders. Photo reveal is 650ms
+  opacity + 760ms movement, with a 16px offset.
 - Next optimization phase starts from `dev`; no new release tag exists yet.
 - Structured writing is implemented: allowlisted `:::tip/note/info/warning/
   danger/success/details/gallery` blocks rendered by the shared sanitized
