@@ -138,7 +138,7 @@ function PhotoJournal() {
       </div>
       <div className="photo-intro shell">
         <p>Pixiv 插画以蓝色与双人构成为主，出游照片记录灯塔、建筑、街区与海面。两组画廊分别维护自己的浏览状态，用来检查混合比例与多实例布局。</p>
-        <div className="photo-exif"><span>23 IMAGES</span><span>2 GROUPS</span><span>MIXED RATIOS</span><span>WEBP</span></div>
+        <div className="photo-exif"><span>21 IMAGES</span><span>2 GROUPS</span><span>MIXED RATIOS</span><span>WEBP</span></div>
       </div>
       <section className="photo-preview-group shell" aria-labelledby="pixiv-preview-title">
         <div className="photo-preview-heading">
@@ -150,7 +150,7 @@ function PhotoJournal() {
       <section className="photo-preview-group shell" aria-labelledby="travel-preview-title">
         <div className="photo-preview-heading">
           <div><p className="eyebrow">TRAVEL / 2024–2025</p><h2 id="travel-preview-title">建筑、街区与海面</h2></div>
-          <span>14 IMAGES</span>
+          <span>12 IMAGES</span>
         </div>
         <PhotoGallery photos={travelPhotos} />
       </section>
