@@ -75,6 +75,12 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 - Staging runs this build; both the private article reader flow and the
   private-media flow passed over real HTTPS (2026-12-06) and smoke content was
   cleaned up.
+- Staging was switched to the migrated VanBlog content root on 2026-12-08:
+  `/srv/northframe/content/public`, 16 public posts, 208 media
+  files under `storage/media/vanblog`. A real publish build passed 11/11 checks
+  (home, photo galleries, Project Log nodes, MathML, Mermaid, private/unpublished
+  isolation, all media 200). The previous env is backed up as
+  `.env.production.pre-vanblog-migration-20261208`. VanBlog itself was untouched.
 - Local DNS note: the owner's WLAN uses public DNS and cannot resolve the
   router's static `alpha*.polaristation.fun` records. The records and service
   are intact. Verify from this machine with the Tailscale/LAN path:
@@ -260,9 +266,10 @@ password or `.env.production` into the repository.
    `NORTHFRAME_WEB_OUTPUT_ROOT=…/storage/releases/current`, seeded with the
    previous export, two real publish builds and a verified rollback over HTTPS.
 4. ~~Private media delivery~~ **Done**. ~~Per-article templates~~ **Done**.
-   ~~Structured directives/galleries~~ **Done** (`docs/DIRECTIVES.md`; staging
-   redeploy pending). Next: VanBlog migration dry-run, private template parity,
-   or MCP design.
+   ~~Structured directives/galleries~~ **Done**. ~~VanBlog migration dry-run and
+   staging publication~~ **Done 2026-12-08** (`docs/VANBLOG_MIGRATION.md`).
+   Next: owner content/visual review, private-password and view-count decisions,
+   then a separately approved production cutover rehearsal.
 5. ~~Only after owner confirmation: tag `v0.1.0-alpha.1` and consider `main`.~~
    **Done 2026-12-06** (owner-approved): `main` fast-forwarded to `dev` and the
    annotated tag `v0.1.0-alpha.1` was created.

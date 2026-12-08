@@ -136,6 +136,9 @@ npm run build --workspace @northframe/web
 - 数学公式输出原生 MathML；Mermaid 在浏览器端按需加载并输出 SVG
 - 实测文章 19：47 个 MathML 公式（行内保持 inline、块级居中）、1 个 Mermaid SVG，
   浏览器无 console 错误
+- staging 已切换到 `content/public` 并完成真实发布构建，11/11 检查通过：
+  首页、摄影模板与 3 个相册、Project Log 与 DevLog 节点、MathML、Mermaid 占位、
+  私有/未发布隔离、208 个媒体资源全部返回 200
 
 ## 已知限制
 
