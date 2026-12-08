@@ -1,15 +1,81 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
 import type { TocEntry } from '../lib/toc'
 
-/** Sticky in-page chapter navigation. Plain anchors; no JS required. */
+/** Sticky in-page chapter navigation with scroll-spy highlighting. */
 export function ArticleToc({ entries }: { entries: TocEntry[] }) {
+  const [active, setActive] = useState(entries[0]?.id ?? '')
+  const navRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const headings = entries
+      .map((entry) => document.getElementById(entry.id))
+      .filter((heading): heading is HTMLElement => Boolean(heading))
+    if (headings.length === 0) return
+
+    let frame = 0
+    function update() {
+      frame = 0
+      const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4
+      let current = headings[0]?.id ?? ''
+      if (atBottom) {
+        current = headings[headings.length - 1]?.id ?? current
+      } else {
+        for (const heading of headings) {
+          if (heading.getBoundingClientRect().top <= 140) current = heading.id
+          else break
+        }
+      }
+      setActive((previous) => (previous === current ? previous : current))
+    }
+    function schedule() {
+      if (frame) return
+      frame = window.requestAnimationFrame(update)
+    }
+
+    update()
+    const resizeObserver = new ResizeObserver(schedule)
+    resizeObserver.observe(document.body)
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    window.addEventListener('hashchange', schedule)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      resizeObserver.disconnect()
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+      window.removeEventListener('hashchange', schedule)
+    }
+  }, [entries])
+
+  useEffect(() => {
+    const nav = navRef.current
+    if (!nav) return
+    const link = Array.from(nav.querySelectorAll<HTMLAnchorElement>('a'))
+      .find((anchor) => anchor.getAttribute('href') === `#${active}`)
+    if (!link) return
+    const navRect = nav.getBoundingClientRect()
+    const linkRect = link.getBoundingClientRect()
+    if (linkRect.top < navRect.top || linkRect.bottom > navRect.bottom) {
+      nav.scrollTop += linkRect.top - navRect.top - nav.clientHeight / 2 + linkRect.height / 2
+    }
+  }, [active])
+
   if (entries.length === 0) return null
   return (
-    <nav className="article-toc" aria-label="章节目录">
+    <nav className="article-toc" aria-label="章节目录" ref={navRef}>
       <span className="article-toc-label">CONTENTS</span>
       <ol>
         {entries.map((entry) => (
           <li key={entry.id} data-level={entry.level}>
-            <a href={`#${entry.id}`}>{entry.text}</a>
+            <a
+              href={`#${entry.id}`}
+              aria-current={active === entry.id ? 'location' : undefined}
+              className={active === entry.id ? 'is-active' : undefined}
+            >
+              {entry.text}
+            </a>
           </li>
         ))}
       </ol>

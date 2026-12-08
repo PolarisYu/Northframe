@@ -25,6 +25,8 @@ const sanitizeSchema = {
     'span',
     'details',
     'summary',
+    'figure',
+    'figcaption',
   ],
   attributes: {
     ...defaultSchema.attributes,
