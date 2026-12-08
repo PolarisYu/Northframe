@@ -61,7 +61,8 @@ Automated and browser tests must cover:
 - cookie flags, session fixation, expiry, CSRF, Origin, and rate limits
 - traversal, symlink/junction, MIME spoofing, SVG/HTML, and oversized uploads
 - raw HTML/event handler/javascript URL XSS in public and admin previews
-- malicious Mermaid/directive/math content once those renderers are enabled
+- malicious Mermaid/directive/math content with the renderers enabled
+  (Mermaid strict mode; KaTeX MathML generated after sanitization)
 - build argument injection, timeout, failure rollback, and output limits
 - forged forwarding headers, SQL injection strings, and concurrent SQLite writes
 

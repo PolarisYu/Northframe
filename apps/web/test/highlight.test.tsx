@@ -57,6 +57,21 @@ test('the workbench subset keeps common highlighting without shipping every gram
   assert.match(common, /hljs-keyword/)
 })
 
+test('renders inline and display math as native MathML', () => {
+  const html = render('Inline $E = mc^2$.\n\n$$\n\\int_0^1 x^2 dx\n$$')
+  assert.match(html, /<math/)
+  assert.doesNotMatch(html, /\$E = mc\^2\$/)
+  assert.match(html, /katex-display/)
+})
+
+test('mermaid blocks become a client-rendered diagram placeholder', () => {
+  const html = render('```mermaid\ngraph TD\n  A --> B\n```')
+  assert.match(html, /class="nf-mermaid"/)
+  assert.match(html, /data-mermaid-state="loading"/)
+  assert.match(html, /graph TD/)
+  assert.doesNotMatch(html, /hljs/)
+})
+
 test('grammar functions never cross into a client gallery component', () => {
   let receivedKeys: string[] = []
   function GalleryProbe(props: Record<string, unknown>) {

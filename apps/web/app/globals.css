@@ -709,6 +709,52 @@ html.is-theme-switching::view-transition-new(root) {
 .prose pre .hljs-emphasis { font-style: italic; }
 .prose pre .hljs-strong { font-weight: 600; }
 
+/* KaTeX MathML output: no external fonts or stylesheet required. */
+.prose .katex-display {
+  display: block;
+  max-width: 100%;
+  margin: 1.6em 0;
+  padding: 4px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.prose math {
+  font-size: 1.05em;
+}
+
+.prose .katex-display math {
+  display: block;
+  margin-inline: auto;
+}
+
+.nf-mermaid {
+  max-width: 100%;
+  margin: 2em 0;
+  padding: var(--space-5);
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.nf-mermaid-svg svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+
+.nf-mermaid-source {
+  margin: 0;
+}
+
+.nf-mermaid-error {
+  margin-top: var(--space-3);
+  color: var(--danger);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
 .prose img {
   height: auto;
   margin: 2em auto;
@@ -1402,6 +1448,16 @@ html.is-theme-switching::view-transition-new(root) {
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.1em;
+}
+
+/* Photo Journal gallery titles read as chapter subtitles, not metadata. */
+.photo-gallery .nf-gallery-title {
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.35;
 }
 
 .nf-gallery-grid {
