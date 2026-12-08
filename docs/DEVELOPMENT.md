@@ -57,7 +57,7 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 | 媒体处理 | sharp 0.35.6：解码、自动旋转、尺寸限制、WebP 编码 |
 | 动态数据 | Node.js 内置 `node:sqlite`；唯一原生依赖为 sharp |
 | 内容校验 | YAML 2.9.1、Zod 4.6.7 |
-| Markdown | react-markdown 10.1.0、remark-gfm、rehype-raw、rehype-sanitize |
+| Markdown | react-markdown 10.1.0、remark-gfm、rehype-raw、rehype-sanitize、rehype-highlight 7.0.2、lowlight 3.3.0（公开端 192 种语言，后台预览 37 种常用语言） |
 | 样式 | 原生 CSS、CSS 自定义属性、共享 design tokens；当前未使用 Tailwind |
 | TypeScript | 5.9.3，严格模式及额外严格选项 |
 | 服务打包 | esbuild 0.28.2，ESM 输出，含 CommonJS `createRequire` 兼容 banner |
@@ -360,7 +360,7 @@ npm run test:production-build
 
 当前基线：
 
-- 118 个测试通过
+- 124 个测试通过
 - 类型检查通过
 - 评审构建 24 个静态页面/端点，正式构建 18 个（含 8 篇示例文章）
 - 公开产物金丝雀和 sourcemap 检查通过

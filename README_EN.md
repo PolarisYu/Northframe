@@ -67,6 +67,10 @@ restrained motion.
 - Structured writing: allowlisted `:::tip/note/info/warning/danger/success/
   details/gallery` directives rendered through the shared sanitized pipeline,
   with a structured preview in the workbench (`docs/DIRECTIVES.md`)
+- Fenced-code highlighting with 192 registered grammars on public/private pages
+  via `rehype-highlight + lowlight`, automatic detection for unlabelled blocks,
+  sanitized output, and shared theme-token colors. The workbench preview uses 37
+  common grammars to avoid downloading the full registry in the editor bundle
 - 5 demo articles, one per layout template, demonstrate callouts, details and
   galleries as writing guidance; they ship with the public demo content
 - Aggregate reading statistics in the console (no per-visitor data)
@@ -81,7 +85,7 @@ restrained motion.
 
 Current verification results:
 
-- 118 unit, integration, and security tests passing
+- 124 unit, integration, and security tests passing
 - Type checking and production builds passing
 - 24 static pages/endpoints in the review build and 18 in the production build
   (8 demo articles included)

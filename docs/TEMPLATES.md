@@ -137,6 +137,13 @@ width, typeface and metadata presentation.
   document-wide collision-proof allocator covers duplicate/symbol-only headings,
   inline links/entities/HTML, Setext and indented headings without treating code
   fence contents as sections.
+- Fenced code blocks are highlighted at build time with 192 lowlight grammars;
+  unlabelled blocks use automatic detection, while `text`/`txt`/`plaintext` stay
+  plain. Inline code is untouched. Highlight spans pass the existing sanitizer
+  and use shared `--syntax-*` tokens rather than a third-party theme or CDN.
+  Public/private rendering imports the full registry through
+  `@northframe/ui/markdown-full`; the workbench uses the base renderer's common
+  subset so the editor bundle does not ship every grammar.
 
 ## Not implemented
 

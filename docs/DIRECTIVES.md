@@ -43,6 +43,10 @@ closing line is `:::` alone:
 - Up to three leading spaces are tolerated on the opening/closing lines.
 - Unknown names, stray or unclosed markers are kept as literal Markdown text —
   nothing is silently reinterpreted or swallowed.
+- Fenced code blocks are highlighted with 192 registered lowlight grammars on
+  public/private pages (37 common grammars in the workbench preview); explicit
+  `language-*` tags are preferred, unlabelled blocks use auto-detection, and
+  `text`/`txt`/`plaintext` stay unhighlighted. Highlighted spans are sanitized.
 - Markers inside fenced code blocks (``` or ~~~) are **not** parsed, so examples
   in technical articles stay intact.
 
@@ -88,10 +92,11 @@ loader.
 
 ## Verification
 
-- Nine web tests: container/title parsing, variant classes, fenced-code
+- Web tests cover container/title parsing, variant classes, fenced-code
   immunity, unknown/unclosed literal fallback, CRLF input, gallery source
   validation and captions, empty-gallery fallback, title escaping, inner
-  `<script>`/`<iframe>` sanitization.
+  `<script>`/`<iframe>` sanitization, full/common grammar highlighting,
+  auto-detection and the client-gallery grammar boundary.
 - Review build with a real article: 2 callouts, 1 collapsible details block and
   a 2-item gallery rendered; `window.__pwned` stayed undefined; no script nodes
   in the output. (The first screenshot used placeholder image paths; a real

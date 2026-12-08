@@ -210,7 +210,11 @@ password or `.env.production` into the repository.
 
 ## Test and build baseline
 
-- 118 total tests: 40 admin, 52 service, 20 web, 5 content, 1 script
+- 124 total tests: 40 admin, 52 service, 26 web, 5 content, 1 script
+- Public/private fenced code uses 192 lowlight grammars through
+  `@northframe/ui/markdown-full`; the workbench preview uses 37 common grammars
+  to keep the editor bundle small. Highlighted spans remain sanitized and use
+  shared `--syntax-*` tokens.
 - `npm run typecheck` passes
 - `npm run test:production-build` passes
 - `npm run verify:alpha` is the release gate

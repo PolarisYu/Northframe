@@ -4,7 +4,7 @@ import path from 'node:path'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { readPrivatePost, type PrivatePost } from '@northframe/content'
-import { Markdown } from '@northframe/ui/markdown'
+import { Markdown } from '@northframe/ui/markdown-full'
 import { randomToken, tokenDigest, verifyArticlePassword } from './password'
 
 export const GRANT_TTL_MS = 24 * 60 * 60 * 1000
