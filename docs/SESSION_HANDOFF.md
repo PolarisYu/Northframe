@@ -210,7 +210,7 @@ password or `.env.production` into the repository.
 
 ## Test and build baseline
 
-- 124 total tests: 40 admin, 52 service, 26 web, 5 content, 1 script
+- 126 total tests: 40 admin, 52 service, 28 web, 5 content, 1 script
 - Public/private fenced code uses 192 lowlight grammars through
   `@northframe/ui/markdown-full`; the workbench preview uses 37 common grammars
   to keep the editor bundle small. Highlighted spans remain sanitized and use
@@ -218,7 +218,8 @@ password or `.env.production` into the repository.
 - `npm run typecheck` passes
 - `npm run test:production-build` passes
 - `npm run verify:alpha` is the release gate
-- `npm audit --omit=dev` reports 0 known vulnerabilities
+- `npm audit --omit=dev` reports 4 low-severity transitive KaTeX advisories
+  (mitigated by `trust:false` + MathML; upstream lockfile issue remains)
 - Public production home first-load ~161.6 KB Brotli; admin initial JS ~231 KB
   raw (~73 KB gzip); source/admin builds are precompressed
 - Vditor runtime remains heavy: Lute ~581 KB gzip, Mermaid ~961 KB gzip, KaTeX
@@ -233,7 +234,11 @@ password or `.env.production` into the repository.
 - Nested directives, GitHub-alert syntax, EXIF/lightbox galleries, structured
   milestone blocks (basic `:::` directives are implemented; see
   `docs/DIRECTIVES.md`)
-- VanBlog content/media migration
+- VanBlog migration dry-run is implemented (`docs/VANBLOG_MIGRATION.md`): 16
+  public posts, 1 private post, 3 unpublished Markdown, 208 media files. Remaining
+  blockers are private-password setup, aggregate-view import and owner review.
+  Math/Mermaid now render on public pages; the server-rendered private page has
+  no client hydration, so Mermaid there remains source-only.
 - MCP server (design only)
 - Real-device Chinese IME/keyboard and sustained typing benchmarks
 - Production admin is a systemd **user** service on staging; root systemd unit exists

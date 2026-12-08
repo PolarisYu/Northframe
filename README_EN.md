@@ -71,6 +71,9 @@ restrained motion.
   via `rehype-highlight + lowlight`, automatic detection for unlabelled blocks,
   sanitized output, and shared theme-token colors. The workbench preview uses 37
   common grammars to avoid downloading the full registry in the editor bundle
+- Math and diagrams: `remark-math + rehype-katex` emits native MathML with no
+  external font assets; Mermaid loads only on pages that contain diagrams and
+  renders SVG with a source fallback
 - 5 demo articles, one per layout template, demonstrate callouts, details and
   galleries as writing guidance; they ship with the public demo content
 - Aggregate reading statistics in the console (no per-visitor data)
@@ -85,19 +88,20 @@ restrained motion.
 
 Current verification results:
 
-- 124 unit, integration, and security tests passing
+- 126 unit, integration, and security tests passing
 - Type checking and production builds passing
 - 24 static pages/endpoints in the review build and 18 in the production build
   (8 demo articles included)
 - Public-artifact scans contain no private/draft canaries
-- `npm audit --omit=dev` currently reports 0 known vulnerabilities; this is not
-  a complete security certification
+- `npm audit --omit=dev` currently reports 4 low-severity transitive advisories
+  from KaTeX; mitigated with `trust:false` + MathML, not a complete security
+  certification
 
 ### Not yet implemented or accepted
 
 - Long-term real-device writing experience and sustained performance observation
 - Private reading-shell template parity, draft revision history/diffs, nested directives and EXIF metadata extraction
-- The production KaTeX/MathJax and Mermaid pipelines with visual regression tests
+- Full visual-regression snapshots for math and Mermaid output
 - VanBlog data and real-media migration
 - MCP server implementation; only protocol and permission design exists
 - A production DNS/traffic cutover (requires separate approval and rehearsal)
@@ -112,8 +116,8 @@ phones/touch devices and raw Markdown source + rendered preview on wide
 desktops, with manual auto/single/split switching. Runtime assets are
 self-hosted with no external CDN; IndexedDB recovery, adaptive layout and
 mobile caret/toolbar handling are implemented. Formulas and Mermaid render
-inside the editor through Vditor; **the public site's KaTeX/Mermaid rendering
-pipeline is not implemented yet** (see "Not yet implemented"). Cherry Workbench
+inside the editor through Vditor; the public site now uses KaTeX MathML and
+lazy-loaded Mermaid SVG, with full visual-regression snapshots still pending. Cherry Workbench
 had passed desktop acceptance earlier, but Cherry Core does not provide
 Typora-style line-level Instant Rendering, so the workbench moved to Vditor IR;
 Cherry and CodeMirror sources remain as unused fallbacks. See

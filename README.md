@@ -57,6 +57,8 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 - 代码块高亮：`rehype-highlight + lowlight`，公开文章注册 192 种语言并支持
   自动检测；高亮节点仍经白名单消毒，样式使用共享主题变量。后台结构化预览
   使用 37 种常用语言，避免编辑器下载完整语法包
+- 数学与图表：`remark-math + rehype-katex` 输出原生 MathML，无需外部字体；
+  Mermaid 在含图页面按需加载并输出 SVG，失败时保留源码；两者都保留消毒边界
 - 5 篇版式示范文章随公开示例内容发布，覆盖全部模板与结构化指令，可直接作为写作参考
 - 控制台聚合阅读统计（不含任何单访客数据）
 - 初步生产部署：同一 Fastify 服务按 Host 隔离公开站与 Admin 静态资源，附
@@ -70,24 +72,24 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 
 当前验证结果：
 
-- 124 个单元/接口/安全测试通过
+- 126 个单元/接口/安全测试通过
 - 类型检查与生产构建通过
 - 评审构建包含 24 个静态页面/端点；正式构建包含 18 个（其中 8 篇示例文章，含 5 篇版式示范）
 - 公开产物私有/草稿金丝雀扫描通过
-- `npm audit --omit=dev` 当前报告 0 个已知漏洞（不等于完整安全认证）
+- `npm audit --omit=dev` 当前报告 4 个低危传递依赖（KaTeX 上游版本；当前使用 trust:false + MathML 缓解，不等同完整安全认证）
 
 ### 尚未完成，不能视为可用功能
 
 - Vditor IR 的长期真机写作体验与持续性能观察
 - 私有阅读页模板对齐、草稿修订历史与 diff、嵌套指令与 EXIF 元数据提取
-- KaTeX/MathJax 公式和 Mermaid 的正式渲染管线及视觉回归
+- 公式与 Mermaid 的全量视觉回归快照
 - VanBlog 数据迁移器与真实媒体迁移
 - MCP 服务实现；目前只有权限和协议设计文档
 - 面向生产的正式切换（DNS/流量切换需单独批准与演练）
 
 管理后台目前具备**管理员认证、权限状态页、Editor Lab、媒体上传与引用安全删除、版本化草稿、私有文章/私有媒体、发布与回滚，以及聚合阅读统计**。发布操作只更新 Northframe 自己的产物目录，不会触碰 VanBlog。
 
-编辑器目前使用 Vditor 4.0.1 IR：移动/触屏为单栏即时渲染，宽屏桌面为 Markdown 源码 + 渲染预览，可手动切换自动/单栏/双栏。运行资源全部自托管、不使用外部 CDN；IndexedDB 本地恢复、自适应布局与移动端光标/工具栏处理已实现。编辑器内的公式与 Mermaid 由 Vditor 自带渲染；**公开站的 KaTeX/Mermaid 正式渲染管线尚未实现**（见"尚未完成"）。早期 Cherry Workbench 曾完成桌面验收，因 Cherry Core 不提供 Typora 式逐行即时渲染（IR），当前已切换到 Vditor IR；Cherry 与 CodeMirror 源码保留为未接入的回退方案。详见 `docs/IR_EDITOR.md`。
+编辑器目前使用 Vditor 4.0.1 IR：移动/触屏为单栏即时渲染，宽屏桌面为 Markdown 源码 + 渲染预览，可手动切换自动/单栏/双栏。运行资源全部自托管、不使用外部 CDN；IndexedDB 本地恢复、自适应布局与移动端光标/工具栏处理已实现。编辑器内的公式与 Mermaid 由 Vditor 自带渲染；公开站现使用 KaTeX MathML 与按需加载的 Mermaid SVG，仍缺少全量视觉回归快照。早期 Cherry Workbench 曾完成桌面验收，因 Cherry Core 不提供 Typora 式逐行即时渲染（IR），当前已切换到 Vditor IR；Cherry 与 CodeMirror 源码保留为未接入的回退方案。详见 `docs/IR_EDITOR.md`。
 
 源码保真与远程图片策略也已补齐：保存路径修复了硬换行丢失和任务列表空格增长；20 篇旧 VanBlog 文章往返后全部收敛、渲染文本无差异；管理页 CSP 阻止 IR 加载任意外站图片。图片上传会在服务端经 sharp 自动旋转、限制长边 2560 并转为 WebP，按内容哈希去重，静态文件使用一年 immutable 缓存。真机中文 IME、移动键盘与持续性能已有初步确认，长期观察仍在进行。详见 `docs/IR_EDITOR.md`、`docs/MEDIA.md` 与 `docs/SESSION_HANDOFF.md`。
 

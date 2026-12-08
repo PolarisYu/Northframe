@@ -76,11 +76,14 @@ build. See `docs/DRAFTS.md`.
   private media delivery is implemented: separate storage plus
   `/private/<slug>/media/...` gated by a matching grant and an in-article
   reference.
-- Explicit legacy directive allowlist, strict KaTeX math, pinned browser-verified Mermaid, code, tables, and raw HTML
-- Golden fixtures and visual regression tests for every imported formula/diagram style
+- Explicit legacy directive allowlist, code highlighting, KaTeX MathML, pinned
+  Mermaid SVG, tables, and sanitized raw HTML — **implemented**
+- Golden fixtures and visual regression tests for every imported formula/diagram
+  style — **still open**
 - AST-derived heading IDs/TOC and a build-time content-hashed image pipeline
-- Read-only VanBlog snapshot importer with dry-run inventory
-- Preserve public slugs, dates, categories, tags, aggregate views, drafts, and media
+- Read-only VanBlog snapshot importer with dry-run inventory — **implemented**
+- Preserve public slugs, dates, categories, tags, aggregate views, drafts, and
+  media — **partial**: views and private password remain open
 - Unknown/private legacy data defaults to non-public; secrets/tokens are excluded
 
 ## Phase 4 — optional MCP

@@ -57,7 +57,7 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 | 媒体处理 | sharp 0.35.6：解码、自动旋转、尺寸限制、WebP 编码 |
 | 动态数据 | Node.js 内置 `node:sqlite`；唯一原生依赖为 sharp |
 | 内容校验 | YAML 2.9.1、Zod 4.6.7 |
-| Markdown | react-markdown 10.1.0、remark-gfm、rehype-raw、rehype-sanitize、rehype-highlight 7.0.2、lowlight 3.3.0（公开端 192 种语言，后台预览 37 种常用语言） |
+| Markdown | react-markdown 10.1.0、remark-gfm、remark-math、rehype-katex（MathML）、rehype-raw、rehype-sanitize、rehype-highlight 7.0.2、lowlight 3.3.0（公开端 192 种语言，后台预览 37 种常用语言）、按需 Mermaid 12.4.1 |
 | 样式 | 原生 CSS、CSS 自定义属性、共享 design tokens；当前未使用 Tailwind |
 | TypeScript | 5.9.3，严格模式及额外严格选项 |
 | 服务打包 | esbuild 0.28.2，ESM 输出，含 CommonJS `createRequire` 兼容 banner |
@@ -153,6 +153,7 @@ TS 包在 Node ESM 下并不适合未经打包的直接生产运行。
 - `visibility: public | unlisted`
 
 文件名必须与 slug 一致。slug 只允许小写字母、数字和连字符，最长 80。
+旧 VanBlog 的下划线地址通过服务层 301 映射到新的连字符地址。
 `unlisted` 文章可生成独立页面，但不进入公开摘要、搜索、RSS 或 Sitemap。
 
 ### 私有与草稿
@@ -219,7 +220,7 @@ Secure、24 小时），密码轮换立即吊销；授权页共享公开渲染�
 | `/design/project-log/` | 里程碑、状态、问题、方案对比 |
 
 这些是当前可交互的**版式原型**，不是最终字体与渲染规范。研究页的公式和
-图形区域目前用于版式占位，不能据此宣称 KaTeX/Mermaid 已实现。
+图形区域仍是设计占位；真实文章管线已支持 KaTeX MathML 与 Mermaid SVG。
 
 画廊使用原生 `<dialog>`，已实测打开、下一张、Escape 关闭与滚动恢复。
 尚未进行真实 iOS/Android 设备验证。
@@ -267,7 +268,7 @@ Secure、24 小时），密码轮换立即吊销；授权页共享公开渲染�
 
 1. 私有阅读页完整模板对齐与 grants 管理 UI
 2. 草稿修订历史/diff/恢复；嵌套指令、GitHub alert 语法、EXIF 元数据提取
-3. 自定义 `:::` 指令、KaTeX/MathJax、Mermaid 正式渲染
+3. 自定义 `:::` 指令、公式/Mermaid 的全量视觉回归快照
 4. 构建期响应式图片和真实摄影作品处理
 5. VanBlog 数据迁移器
 6. MCP 服务实现
@@ -360,7 +361,7 @@ npm run test:production-build
 
 当前基线：
 
-- 124 个测试通过
+- 126 个测试通过
 - 类型检查通过
 - 评审构建 24 个静态页面/端点，正式构建 18 个（含 8 篇示例文章）
 - 公开产物金丝雀和 sourcemap 检查通过

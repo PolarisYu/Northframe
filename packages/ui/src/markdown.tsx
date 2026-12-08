@@ -1,10 +1,14 @@
 import React from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import remarkMath from 'remark-math'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import rehypeHighlight from 'rehype-highlight'
+import rehypeKatex from 'rehype-katex'
 import { common as defaultHighlightLanguages, type LanguageFn } from 'lowlight'
+import { visit } from 'unist-util-visit'
+import { MermaidDiagram } from './mermaid'
 import {
   parseGallery,
   type CalloutName,
@@ -25,16 +29,36 @@ const sanitizeSchema = {
   attributes: {
     ...defaultSchema.attributes,
     '*': [...(defaultSchema.attributes?.['*'] ?? [])],
-    code: [['className', /^language-./, /^hljs$/]],
-    div: [...(defaultSchema.attributes?.div ?? []), 'align', ['className', /^legacy-note$/]],
+    code: [['className', /^language-./, /^hljs$/, /^math-(?:inline|display)$/]],
+    div: [...(defaultSchema.attributes?.div ?? []), 'align', ['className', /^legacy-note$/, /^math$/, /^math-display$/]],
     img: [...(defaultSchema.attributes?.img ?? []), 'align', 'width', 'height', 'loading'],
-    span: [...(defaultSchema.attributes?.span ?? []), ['className', /^hljs-/]],
+    span: [...(defaultSchema.attributes?.span ?? []), ['className', /^hljs-/, /^math-(?:inline|display)$/]],
   },
   protocols: {
     ...defaultSchema.protocols,
     href: ['http', 'https', 'mailto'],
     src: ['http', 'https'],
   },
+}
+
+/** Mark KaTeX block wrappers so MathML output can be laid out without CSS files. */
+function rehypeMathDisplay() {
+  return (tree: unknown) => {
+    visit(tree as Parameters<typeof visit>[0], 'element', (node) => {
+      const element = node as {
+        tagName?: string
+        properties?: { className?: unknown }
+        children?: Array<{ type?: string; tagName?: string; properties?: { display?: unknown } }>
+      }
+      if (element.tagName !== 'span') return
+      const classes = Array.isArray(element.properties?.className) ? element.properties.className as string[] : []
+      if (!classes.includes('katex')) return
+      const hasBlockMath = element.children?.some((child) => (
+        child.type === 'element' && child.tagName === 'math' && child.properties?.display === 'block'
+      ))
+      if (hasBlockMath) element.properties!.className = [...classes, 'katex-display']
+    })
+  }
 }
 
 const components: Components = {
@@ -52,6 +76,16 @@ const components: Components = {
   },
   code({ className, children }) {
     return <code className={className}>{children}</code>
+  },
+  pre({ children }) {
+    const first = React.Children.toArray(children)[0]
+    if (React.isValidElement(first)) {
+      const props = first.props as { className?: string; children?: React.ReactNode }
+      if (props.className?.split(/\s+/).includes('language-mermaid')) {
+        return <MermaidDiagram source={String(props.children ?? '').replace(/\n$/, '')} />
+      }
+    }
+    return <pre>{children}</pre>
   },
 }
 
@@ -79,15 +113,19 @@ function MarkdownBody({ content, headings, languages = defaultHighlightLanguages
   }
   return (
     <ReactMarkdown
-      remarkPlugins={[remarkGfm]}
+      remarkPlugins={[remarkGfm, remarkMath]}
       rehypePlugins={[
         rehypeRaw,
         [rehypeHighlight, {
           languages,
           detect: true,
-          plainText: ['text', 'txt', 'plaintext'],
+          plainText: ['text', 'txt', 'plaintext', 'mermaid', 'math'],
         }],
         [rehypeSanitize, sanitizeSchema],
+        // KaTeX output is generated after sanitization and uses native MathML,
+        // so no external fonts or KaTeX stylesheet are required.
+        [rehypeKatex, { output: 'mathml', throwOnError: false, trust: false }],
+        rehypeMathDisplay,
       ]}
       components={bodyComponents}
     >
