@@ -55,6 +55,8 @@ node scripts/migrate-vanblog.mjs \
   --api-json /path/to/articles.json \
   --slug-map /path/to/slug-map.json \
   --source-markdown "I:/Backup/Vanblog" \
+  --media-root storage/media \
+  --italic-captions \
   --out-public content/public/posts \
   --out-private content/migration/private \
   --out-unpublished content/migration/unpublished \
@@ -79,6 +81,12 @@ node scripts/migrate-vanblog.mjs \
 - `/static/img/...` 和博客绝对地址 → `/media/vanblog/...`
 - 摘要、标签、分类、日期、置顶、模板
 - 媒体文件名安全化，并记录服务器源路径
+- 普通正文图片（单行 Markdown 图片）从 `--media-root` 读取真实尺寸，写成带
+  `width`/`height` 的 HTML `<img>`，让懒加载前就占好版面高度
+
+`--italic-captions` 是显式可选项，默认关闭：开启后，“图片后紧跟一行斜体”会
+转换为 `<figure><img><figcaption>`；关闭时只使用标准 Markdown image title。
+不要把它设为通用默认值，因为并非所有作者都用斜体表示图注。
 
 模板映射在脚本顶部的 `PHOTO_JOURNAL_IDS` 和 `PROJECT_LOG_IDS` 中调整。
 

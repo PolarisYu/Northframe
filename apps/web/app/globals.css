@@ -540,15 +540,18 @@ html.is-theme-switching::view-transition-new(root) {
 }
 
 .article-aside {
-  align-self: start;
+  align-self: stretch;
   padding-top: var(--space-2);
 }
 
 .article-aside-inner {
   position: sticky;
   top: 104px;
+  display: flex;
+  max-height: calc(100vh - 128px);
   padding-top: var(--space-3);
   border-top: 2px solid var(--ink);
+  flex-direction: column;
 }
 
 .article-aside span {
@@ -720,11 +723,18 @@ html.is-theme-switching::view-transition-new(root) {
 }
 
 .prose math {
+  font-family: var(--font-sans);
   font-size: 1.05em;
+}
+
+.prose .katex-display {
+  text-align: center;
 }
 
 .prose .katex-display math {
   display: block;
+  width: fit-content;
+  max-width: 100%;
   margin-inline: auto;
 }
 
@@ -753,6 +763,23 @@ html.is-theme-switching::view-transition-new(root) {
   color: var(--danger);
   font-family: var(--font-mono);
   font-size: 11px;
+}
+
+.prose figure {
+  margin: 2em 0;
+}
+
+.prose figure img {
+  margin: 0 auto;
+}
+
+.prose figcaption {
+  margin-top: var(--space-2);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: center;
 }
 
 .prose img {
@@ -1343,8 +1370,13 @@ html.is-theme-switching::view-transition-new(root) {
 }
 
 .log-rail {
+  position: sticky;
+  top: 104px;
   align-self: start;
+  display: flex;
+  max-height: calc(100vh - 128px);
   padding-top: var(--space-2);
+  flex-direction: column;
 }
 
 .log-rail p {
@@ -1494,6 +1526,19 @@ html.is-theme-switching::view-transition-new(root) {
   letter-spacing: 0.12em;
 }
 
+.article-toc {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.article-aside-inner > .article-toc,
+.log-rail > .article-toc {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 .article-toc ol {
   display: grid;
   gap: var(--space-2);
@@ -1530,6 +1575,14 @@ html.is-theme-switching::view-transition-new(root) {
 .article-toc a:focus-visible {
   border-left-color: var(--accent);
   color: var(--accent);
+}
+
+.article-toc a.is-active,
+.article-toc a[aria-current='location'] {
+  border-left-color: var(--accent);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .article-toc-mobile {

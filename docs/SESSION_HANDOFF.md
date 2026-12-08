@@ -81,6 +81,14 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   (home, photo galleries, Project Log nodes, MathML, Mermaid, private/unpublished
   isolation, all media 200). The previous env is backed up as
   `.env.production.pre-vanblog-migration-20261208`. VanBlog itself was untouched.
+- VanBlog migration polish (2026-12-08): article TOCs are sticky, highlight the
+  current chapter while scrolling, and auto-scroll the active entry into view.
+  Body images are emitted with intrinsic `width`/`height`, so lazy loading no
+  longer shifts headings or the scroll-spy. The migration flag
+  `--italic-captions` is opt-in and converts "image followed by an italic line"
+  into `<figure>/<figcaption>`; it is off by default because that is an
+  author-specific convention, not general Markdown semantics. Photo Journal has
+  no chapter TOC by design.
 - Local DNS note: the owner's WLAN uses public DNS and cannot resolve the
   router's static `alpha*.polaristation.fun` records. The records and service
   are intact. Verify from this machine with the Tailscale/LAN path:

@@ -20,6 +20,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
+import sharp from 'sharp'
 import YAML from 'yaml'
 
 const args = process.argv.slice(2)
@@ -36,6 +37,8 @@ const outUnpublished = arg('out-unpublished', 'content/migration/unpublished')
 const mediaCsvPath = arg('media-csv', 'content/migration/vanblog-media.csv')
 const reportPath = arg('report', 'content/migration/vanblog-report.json')
 const sourceMarkdownDir = arg('source-markdown', '')
+const mediaRoot = arg('media-root', 'storage/media')
+const italicCaptions = args.includes('--italic-captions')
 
 if (!apiPath || !mapPath) {
   console.error('Usage: node scripts/migrate-vanblog.mjs --api-json <json> --slug-map <json> [--source-markdown <dir>]')
@@ -114,6 +117,69 @@ function rewriteIframes(body) {
 
 function convertCallouts(body) {
   return body.replace(/^:::(tip|note|info|warning|danger|success)\{title="([^"]*)"\}$/gm, ':::$1 $2')
+}
+
+const imageDimensions = new Map()
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+async function reserveImageSpace(body) {
+  const lines = body.replace(/\r\n/g, '\n').split('\n')
+  let fence = null
+  const output = []
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? ''
+    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1]
+    if (fence) {
+      if (marker && marker[0] === fence[0] && marker.length >= fence.length) fence = null
+      output.push(line)
+      continue
+    }
+    if (marker) { fence = marker; output.push(line); continue }
+    const image = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)\s*$/.exec(line)
+    if (!image) { output.push(line); continue }
+    const [, alt = '', src = '', markdownTitle = ''] = image
+    if (!src.startsWith('/media/')) { output.push(line); continue }
+    let caption = markdownTitle.trim()
+    if (!caption && italicCaptions) {
+      let next = index + 1
+      while (next < lines.length && !(lines[next] ?? '').trim()) next += 1
+      const italic = /^\*([^*\n]+)\*$/.exec((lines[next] ?? '').trim())
+      if (italic) {
+        caption = italic[1].trim()
+        index = next
+      }
+    }
+    let dimensions = imageDimensions.get(src)
+    if (dimensions === undefined) {
+      const file = path.join(mediaRoot, src.replace(/^\/media\//, ''))
+      try {
+        const metadata = await sharp(file).metadata()
+        dimensions = metadata.width && metadata.height ? { width: metadata.width, height: metadata.height } : null
+      } catch {
+        dimensions = null
+      }
+      imageDimensions.set(src, dimensions)
+    }
+    if (!dimensions) {
+      output.push(line)
+      continue
+    }
+    const img = `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" width="${dimensions.width}" height="${dimensions.height}">`
+    output.push(
+      caption
+        ? `<figure>${img}<figcaption>${escapeHtml(caption.replace(/[*_`]/g, ''))}</figcaption></figure>`
+        : img,
+      '',
+    )
+  }
+  return output.join('\n')
 }
 
 function normalizeMath(body) {
@@ -339,6 +405,7 @@ for (const article of articles) {
     : shiftHeadings(body, template === 'photo-journal' ? 0 : 1)
   body = body.trim() + '\n'
   if (template === 'photo-journal') body = photoJournalBody(body)
+  else body = await reserveImageSpace(body)
   const metadata = {
     title: article.title,
     slug,
