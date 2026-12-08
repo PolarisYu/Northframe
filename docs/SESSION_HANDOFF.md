@@ -88,7 +88,9 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   `--italic-captions` is opt-in and converts "image followed by an italic line"
   into `<figure>/<figcaption>`; it is off by default because that is an
   author-specific convention, not general Markdown semantics. Photo Journal has
-  no chapter TOC by design.
+  no chapter TOC by design. Commit `f08ad80` is deployed to staging and the
+  service restarted (public/admin 200, VanBlog untouched); the public release
+  still needs a republish from the admin console to include these web changes.
 - Local DNS note: the owner's WLAN uses public DNS and cannot resolve the
   router's static `alpha*.polaristation.fun` records. The records and service
   are intact. Verify from this machine with the Tailscale/LAN path:
