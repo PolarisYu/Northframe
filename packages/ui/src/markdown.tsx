@@ -3,6 +3,8 @@ import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
+import rehypeHighlight from 'rehype-highlight'
+import { common as defaultHighlightLanguages, type LanguageFn } from 'lowlight'
 import {
   parseGallery,
   type CalloutName,
@@ -23,10 +25,10 @@ const sanitizeSchema = {
   attributes: {
     ...defaultSchema.attributes,
     '*': [...(defaultSchema.attributes?.['*'] ?? [])],
-    code: [...(defaultSchema.attributes?.code ?? []), ['className', /^language-./]],
+    code: [['className', /^language-./, /^hljs$/]],
     div: [...(defaultSchema.attributes?.div ?? []), 'align', ['className', /^legacy-note$/]],
     img: [...(defaultSchema.attributes?.img ?? []), 'align', 'width', 'height', 'loading'],
-    span: [...(defaultSchema.attributes?.span ?? [])],
+    span: [...(defaultSchema.attributes?.span ?? []), ['className', /^hljs-/]],
   },
   protocols: {
     ...defaultSchema.protocols,
@@ -53,8 +55,14 @@ const components: Components = {
   },
 }
 
+type HighlightLanguages = Record<string, LanguageFn>
+
 /** Raw-Markdown renderer with the allowlist sanitizer; no wrapper element. */
-function MarkdownBody({ content, headings }: { content: string; headings?: DocumentHeading[] | undefined }) {
+function MarkdownBody({ content, headings, languages = defaultHighlightLanguages }: {
+  content: string
+  headings?: DocumentHeading[] | undefined
+  languages?: HighlightLanguages | undefined
+}) {
   // Positions are relative to this fragment. IDs were allocated in document
   // order before rendering; assigning them after sanitization preserves the
   // existing public anchors without changing the sanitizer's clobber policy.
@@ -72,7 +80,15 @@ function MarkdownBody({ content, headings }: { content: string; headings?: Docum
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
-      rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}
+      rehypePlugins={[
+        rehypeRaw,
+        [rehypeHighlight, {
+          languages,
+          detect: true,
+          plainText: ['text', 'txt', 'plaintext'],
+        }],
+        [rehypeSanitize, sanitizeSchema],
+      ]}
       components={bodyComponents}
     >
       {content}
@@ -89,11 +105,12 @@ const CALLOUT_LABELS: Record<CalloutName, string> = {
   success: '成功',
 }
 
-function Callout({ name, title, content, headings }: {
+function Callout({ name, title, content, headings, languages }: {
   name: CalloutName
   title: string
   content: string
   headings?: DocumentHeading[] | undefined
+  languages?: HighlightLanguages | undefined
 }) {
   return (
     <div className={`nf-callout nf-callout--${name}`} role="note">
@@ -102,38 +119,40 @@ function Callout({ name, title, content, headings }: {
         {title ? <span className="nf-callout-title">{title}</span> : null}
       </div>
       <div className="nf-callout-body">
-        <MarkdownBody content={content} headings={headings} />
+        <MarkdownBody content={content} headings={headings} languages={languages} />
       </div>
     </div>
   )
 }
 
-function DetailsBlock({ title, content, headings }: {
+function DetailsBlock({ title, content, headings, languages }: {
   title: string
   content: string
   headings?: DocumentHeading[] | undefined
+  languages?: HighlightLanguages | undefined
 }) {
   return (
     <details className="nf-details">
       <summary>{title || '展开详情'}</summary>
       <div className="nf-details-body">
-        <MarkdownBody content={content} headings={headings} />
+        <MarkdownBody content={content} headings={headings} languages={languages} />
       </div>
     </details>
   )
 }
 
-function Gallery({ title, items, fallback, headings }: {
+function Gallery({ title, items, fallback, headings, languages }: {
   title: string
   items: GalleryItem[]
   fallback: string
   headings?: DocumentHeading[] | undefined
+  languages?: HighlightLanguages | undefined
 }) {
   if (items.length === 0) {
     return (
       <div className="nf-gallery nf-gallery--empty">
         {title ? <p className="nf-gallery-title">{title}</p> : null}
-        <MarkdownBody content={fallback} headings={headings} />
+        <MarkdownBody content={fallback} headings={headings} languages={languages} />
       </div>
     )
   }
@@ -154,16 +173,17 @@ function Gallery({ title, items, fallback, headings }: {
 }
 
 /** The single public/private Markdown rendering pipeline. */
-export function Markdown({ children, galleryComponent: GalleryComponent = Gallery }: {
+export function Markdown({ children, galleryComponent: GalleryComponent = Gallery, highlightLanguages = defaultHighlightLanguages }: {
   children: string
   galleryComponent?: typeof Gallery
+  highlightLanguages?: HighlightLanguages | undefined
 }) {
   const { segments, headings } = prepareMarkdown(children)
   const hasDirectives = segments.some((segment) => segment.kind === 'directive')
   if (!hasDirectives) {
     return (
       <div className="prose">
-        <MarkdownBody content={children} headings={headings[0]} />
+        <MarkdownBody content={children} headings={headings[0]} languages={highlightLanguages} />
       </div>
     )
   }
@@ -171,27 +191,37 @@ export function Markdown({ children, galleryComponent: GalleryComponent = Galler
     <div className="prose">
       {segments.map((segment, index) => {
         if (segment.kind === 'markdown') {
-          return <MarkdownBody key={index} content={segment.content} headings={headings[index]} />
+          return <MarkdownBody key={index} content={segment.content} headings={headings[index]} languages={highlightLanguages} />
         }
         if (segment.name === 'gallery') {
           const items = parseGallery(segment.content)
-          // Empty galleries use the shared Markdown fallback in every template;
-          // only a non-empty Photo Journal gallery needs the client viewer.
-          const Component = items.length === 0 ? Gallery : GalleryComponent
+          // Grammar functions are build-time only and must never cross the
+          // client-component boundary used by the interactive photo gallery.
+          if (items.length === 0) {
+            return (
+              <Gallery
+                key={index}
+                title={segment.title}
+                items={items}
+                fallback={segment.content}
+                headings={headings[index]}
+                languages={highlightLanguages}
+              />
+            )
+          }
           return (
-            <Component
+            <GalleryComponent
               key={index}
               title={segment.title}
               items={items}
               fallback={segment.content}
-              headings={headings[index]}
             />
           )
         }
         if (segment.name === 'details') {
-          return <DetailsBlock key={index} title={segment.title} content={segment.content} headings={headings[index]} />
+          return <DetailsBlock key={index} title={segment.title} content={segment.content} headings={headings[index]} languages={highlightLanguages} />
         }
-        return <Callout key={index} name={segment.name} title={segment.title} content={segment.content} headings={headings[index]} />
+        return <Callout key={index} name={segment.name} title={segment.title} content={segment.content} headings={headings[index]} languages={highlightLanguages} />
       })}
     </div>
   )

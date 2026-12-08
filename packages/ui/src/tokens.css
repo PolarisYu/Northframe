@@ -21,6 +21,19 @@
   --polaroid-edge: #d8d8d0;
   --polaroid-ink: #4a4a44;
   --polaroid-shadow: 0 2px 6px rgb(0 0 0 / 10%), 0 12px 28px rgb(0 0 0 / 8%);
+  /* Code blocks stay dark in both themes; syntax roles share this palette. */
+  --code-bg: #17191c;
+  --code-ink: #e8edf2;
+  --syntax-keyword: #ff7ab6;
+  --syntax-string: #a5d6a7;
+  --syntax-number: #f2c14e;
+  --syntax-comment: #8292a6;
+  --syntax-title: #7dd3fc;
+  --syntax-type: #c4b5fd;
+  --syntax-meta: #94a3b8;
+  --syntax-symbol: #fbbf24;
+  --syntax-added: #86efac;
+  --syntax-deleted: #fca5a5;
   --radius: 0;
   --content: 1120px;
   --reading: 760px;

@@ -7,13 +7,16 @@
     "./tokens.css": "./src/tokens.css",
     "./components.css": "./src/components.css",
     "./markdown": "./src/markdown.tsx",
+    "./markdown-full": "./src/markdown-full.tsx",
     "./headings": "./src/headings.ts",
     "./directives": "./src/directives.ts"
   },
   "dependencies": {
+    "lowlight": "3.3.0",
     "mdast-util-to-string": "4.0.0",
     "react": "19.3.1",
     "react-markdown": "10.1.0",
+    "rehype-highlight": "7.0.2",
     "rehype-raw": "7.0.0",
     "rehype-sanitize": "6.0.0",
     "remark-gfm": "4.0.1",

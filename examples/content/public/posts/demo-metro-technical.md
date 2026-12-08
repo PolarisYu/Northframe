@@ -37,6 +37,31 @@ cat /etc/board-release
 # northframe-board 2.1.0
 ```
 
+TypeScript、Dockerfile、YAML 等围栏语言会在构建时高亮；未标注语言的代码会尝试自动检测，纯文本块保持原样。
+
+```ts
+type DeployResult = { id: string; healthy: boolean }
+
+export function releaseName(result: DeployResult): string | null {
+  return result.healthy ? `release-${result.id}` : null
+}
+```
+
+```dockerfile
+FROM node:24-alpine
+WORKDIR /srv/northframe
+COPY package*.json ./
+RUN npm ci
+```
+
+```yaml
+services:
+  web:
+    build: .
+    ports:
+      - "4100:4100"
+```
+
 ## 参数对比
 
 | 方案 | 静态功耗 | 峰值电流 | 备注 |
