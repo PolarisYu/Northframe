@@ -42,10 +42,11 @@ Northframe integration constraints:
 
 ### Math and content AST
 
-Keep Unified/Remark/Rehype rather than building a Markdown parser. Evaluate
-`rehype-katex` first for speed and static HTML output, with strict trust and
-error settings. If required legacy formulas exceed KaTeX support, evaluate MathJax
-explicitly rather than silently accepting broken output.
+Keep Unified/Remark/Rehype rather than building a Markdown parser. Use KaTeX
+through a local rehype plugin so the generated markup and the loaded stylesheet
+share one pinned version, with strict trust and error settings. If required
+legacy formulas exceed KaTeX support, evaluate MathJax explicitly rather than
+silently accepting broken output.
 
 ## Patterns deliberately avoided from NextMe
 

@@ -5,7 +5,8 @@ import remarkMath from 'remark-math'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import rehypeHighlight from 'rehype-highlight'
-import rehypeKatex from 'rehype-katex'
+import katex from 'katex'
+import { fromHtmlIsomorphic } from 'hast-util-from-html-isomorphic'
 import { common as defaultHighlightLanguages, type LanguageFn } from 'lowlight'
 import { MermaidDiagram } from './mermaid'
 import {
@@ -40,6 +41,77 @@ const sanitizeSchema = {
     href: ['http', 'https', 'mailto'],
     src: ['http', 'https'],
   },
+}
+
+interface MathNode {
+  type: string
+  tagName?: string
+  properties?: Record<string, unknown>
+  children?: MathNode[]
+  value?: string
+}
+
+function hasMathClass(node: MathNode, name: string) {
+  const classes = node.properties?.className
+  return Array.isArray(classes) && classes.includes(name)
+}
+
+function mathText(node: MathNode): string {
+  if (node.type === 'text') return node.value ?? ''
+  return (node.children ?? []).map(mathText).join('')
+}
+
+function escapeMathSource(value: string) {
+  return value.replace(/[&<>"]/g, (character) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character] ?? character
+  ))
+}
+
+function renderMath(value: string, displayMode: boolean): MathNode[] {
+  let html: string
+  try {
+    html = katex.renderToString(value, { displayMode, throwOnError: true, trust: false })
+  } catch {
+    try {
+      html = katex.renderToString(value, { displayMode, throwOnError: false, strict: 'ignore', trust: false })
+    } catch {
+      html = `<span class="katex-error">${escapeMathSource(value)}</span>`
+    }
+  }
+  return fromHtmlIsomorphic(html, { fragment: true }).children as unknown as MathNode[]
+}
+
+/**
+ * Render remark-math nodes with this package's KaTeX version. Using a local
+ * plugin keeps the markup and the loaded KaTeX stylesheet on one version.
+ */
+function rehypeKatex() {
+  return (tree: MathNode) => {
+    const transform = (container: MathNode) => {
+      const children = container.children
+      if (!children) return
+      const output: MathNode[] = []
+      for (const child of children) {
+        if (child.type !== 'element') { output.push(child); continue }
+        if (child.tagName === 'pre') {
+          const code = child.children?.length === 1 ? child.children[0] : undefined
+          if (code?.type === 'element' && code.tagName === 'code' && hasMathClass(code, 'language-math')) {
+            output.push(...renderMath(mathText(code), true))
+            continue
+          }
+        }
+        const display = hasMathClass(child, 'math-display')
+        if (display || hasMathClass(child, 'math-inline')) {
+          output.push(...renderMath(mathText(child), display))
+          continue
+        }
+        transform(child)
+        output.push(child)
+      }
+      children.splice(0, children.length, ...output)
+    }
+    transform(tree)
+  }
 }
 
 const components: Components = {

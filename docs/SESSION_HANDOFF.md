@@ -108,7 +108,9 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 - Math now uses KaTeX HTML output instead of native MathML. Web and admin load
   the KaTeX stylesheet; the private shell inlines it and reads fonts from the
   same-origin `/fonts/katex`. This fixes sans-serif `mtext` and Chromium's
-  non-stretching radical.
+  non-stretching radical. `rehype-katex` was replaced with a local rehype plugin
+  because it pulled KaTeX 0.16 while the stylesheet was 0.19, which broke
+  sub/superscript sizing; markup and CSS now share the pinned 0.19.1 version.
 - Local DNS note: the owner's WLAN uses public DNS and cannot resolve the
   router's static `alpha*.polaristation.fun` records. The records and service
   are intact. Verify from this machine with the Tailscale/LAN path:
