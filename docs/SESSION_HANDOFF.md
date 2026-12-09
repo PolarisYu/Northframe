@@ -83,6 +83,8 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   `.env.production.pre-vanblog-migration-20261208`. VanBlog itself was untouched.
 - VanBlog migration polish (2026-12-08): article TOCs are sticky, highlight the
   current chapter while scrolling, and auto-scroll the active entry into view.
+  Only the desktop side rails are scroll containers; the narrow-screen
+  collapsible TOC uses normal overflow so wheel events reach the page.
   Body images are emitted with intrinsic `width`/`height`, so lazy loading no
   longer shifts headings or the scroll-spy. The migration flag
   `--italic-captions` is opt-in and converts "image followed by an italic line"

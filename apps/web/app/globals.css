@@ -1581,15 +1581,17 @@ html.is-theme-switching::view-transition-new(root) {
 
 .article-toc {
   min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
 }
 
+/* Only the desktop side rails are scroll containers. The narrow-screen
+   collapsible TOC must let wheel events chain to the page. */
 .article-aside-inner > .article-toc,
 .log-rail > .article-toc {
   flex: 1 1 auto;
   min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 
 .article-toc ol {
