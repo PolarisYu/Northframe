@@ -140,6 +140,9 @@ const components: Components = {
     }
     return <pre>{children}</pre>
   },
+  table({ children }) {
+    return <div className="table-scroll"><table>{children}</table></div>
+  },
 }
 
 type HighlightLanguages = Record<string, LanguageFn>

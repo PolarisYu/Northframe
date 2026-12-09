@@ -122,6 +122,7 @@ h1 { font-size: 34px; line-height: 1.25; margin: 24px 0 12px; font-weight: 650; 
 .prose blockquote { margin: 1.5em 0; padding: 4px 0 4px 16px; border-left: 3px solid var(--accent, #1f66d1);
   color: var(--muted, #5c6066); }
 .prose img { max-width: 100%; height: auto; }
+.table-scroll { max-width: 100%; overflow-x: auto; }
 .prose table { border-collapse: collapse; width: 100%; font-size: 14px; }
 .prose th, .prose td { border: 1px solid var(--line, #d8d8d2); padding: 8px 12px; text-align: left; }
 .prose ul, .prose ol { padding-left: 1.4em; }

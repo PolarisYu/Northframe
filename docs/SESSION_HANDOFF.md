@@ -109,7 +109,12 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   staging: `review-editorial-serif.md` and `review-swiss-research.md`. They cover
   the two templates unused by the migrated posts and mix zh/en/ja text with every
   prose level, tables, code, math, Mermaid, directives, galleries and long TOC
-  sections. Remove them after the owner's manual review.
+  sections. Long-line samples use `js` fences, and the bash appendix wraps the
+  npm line in a loop because highlight.js emits no tokens for the bare npm line.
+  Remove the fixtures after the owner's manual review.
+- Tables render through a shared `.table-scroll` wrapper: on narrow screens the
+  table scrolls horizontally inside its own box instead of widening the page.
+  The private shell carries the same inline rule.
 - Prose headings now have a marked hierarchy: h2 uses a section rule with an
   accent segment, h3 an accent bar, h4 a diamond, h5 a triangle, h6 a mono
   label, and `hr` an ornamental divider. The Project Log keeps its mono timeline
