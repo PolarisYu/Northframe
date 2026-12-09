@@ -89,10 +89,11 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   into `<figure>/<figcaption>`; it is off by default because that is an
   author-specific convention, not general Markdown semantics. Photo Journal has
   no chapter TOC by design. Commit `f08ad80` is deployed to staging and the
-  service restarted; the public content was resynced and release `4dc873944b37`
-  was promoted through the admin publish API (534 files). The live page now
-  contains the sized images, 12 figure captions, the `ResizeObserver` TOC code
-  and the updated CSS. Public/admin return 200 and VanBlog stays 200.
+  service restarted; the public content was resynced and release `674aa7936aa4`
+  was promoted through the admin publish API (614 files). The live page now
+  contains the sized images, 12 figure captions, the `ResizeObserver` TOC code,
+  the updated CSS and KaTeX HTML math. Public/admin return 200 and VanBlog
+  stays 200.
 - The private SFX article was rebuilt from its full local VanBlog Markdown
   backup (the public API only exposed metadata), with five images moved into the
   article-scoped private media store and a new owner-provided password. It is
