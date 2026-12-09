@@ -1886,123 +1886,104 @@ html.is-theme-switching::view-transition-new(root) {
   }
 }
 
-/* ── Lightbox ──────────────────────────────────────────────────────────── */
+/* ── Shared image lightbox ──────────────────────────────────────────────── */
 
-.photo-lightbox {
-  width: min(92vw, 1080px);
-  max-width: 92vw;
-  max-height: 90vh;
+.image-lightbox {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  max-height: none;
+  margin: 0;
   padding: 0;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-  opacity: 0;
-  transform: scale(0.96);
-  transition:
-    opacity 220ms ease,
-    transform 220ms ease,
-    display 220ms allow-discrete,
-    overlay 220ms allow-discrete;
-}
-
-.photo-lightbox[open] {
-  opacity: 1;
-  transform: scale(1);
-}
-
-@starting-style {
-  .photo-lightbox[open] {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-}
-
-.photo-lightbox::backdrop {
-  background: rgb(0 0 0 / 55%);
-  backdrop-filter: blur(3px);
+  border: 0;
+  background: transparent;
+  color: #fff;
+  overflow: hidden;
   opacity: 0;
   transition:
-    opacity 220ms ease,
-    display 220ms allow-discrete,
-    overlay 220ms allow-discrete;
+    opacity 180ms ease,
+    display 180ms allow-discrete,
+    overlay 180ms allow-discrete;
 }
 
-.photo-lightbox[open]::backdrop {
-  opacity: 1;
-}
-
-@starting-style {
-  .photo-lightbox[open]::backdrop {
-    opacity: 0;
-  }
-}
-
-.photo-gallery .photo-lightbox figure {
-  margin: 0;
-}
-
-.photo-gallery .photo-lightbox img {
-  display: block;
-  width: 100%;
-  max-height: 74vh;
-  margin: 0;
-  object-fit: contain;
-  background: #101010;
-}
-
-.photo-gallery .photo-lightbox figcaption {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: normal;
-}
-
-.photo-lightbox-close {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  z-index: 1;
+.image-lightbox[open] {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  opacity: 1;
+}
+
+@starting-style {
+  .image-lightbox[open] {
+    opacity: 0;
+  }
+}
+
+.image-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(8 10 14 / 58%);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.image-lightbox-photo {
+  position: relative;
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 92vw;
+  max-height: 88vh;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  object-fit: contain;
+  transform-origin: center;
+  will-change: transform;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.image-lightbox-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
   padding: 0;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 18px;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 0;
+  background: rgb(15 18 24 / 38%);
+  color: rgb(255 255 255 / 92%);
+  font-size: 24px;
   line-height: 1;
   cursor: pointer;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  transition: background 140ms ease, transform 140ms ease;
 }
 
-.photo-lightbox-controls {
-  display: flex;
-  justify-content: space-between;
-  border-top: 1px solid var(--line);
+.image-lightbox-close:hover {
+  background: rgb(15 18 24 / 78%);
+  transform: scale(1.05);
 }
 
-.photo-lightbox-controls button {
-  flex: 1;
-  padding: var(--space-3);
-  border: 0;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 12px;
+.image-lightbox-close:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+body.has-image-zoom .prose img,
+body.has-image-zoom .photo-cover img {
+  cursor: zoom-in;
+}
+
+body.has-image-zoom .prose a img,
+body.has-image-zoom .photo-gallery img {
   cursor: pointer;
-}
-
-.photo-lightbox-controls button:hover {
-  background: var(--surface-subtle);
-}
-
-.photo-lightbox-controls button[aria-disabled='true'] {
-  cursor: default;
-  opacity: 0.5;
 }
 
 /* ── Project Log: timeline nodes from h2 headings ───────────────────────── */
