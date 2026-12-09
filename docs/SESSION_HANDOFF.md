@@ -89,8 +89,21 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   into `<figure>/<figcaption>`; it is off by default because that is an
   author-specific convention, not general Markdown semantics. Photo Journal has
   no chapter TOC by design. Commit `f08ad80` is deployed to staging and the
-  service restarted (public/admin 200, VanBlog untouched); the public release
-  still needs a republish from the admin console to include these web changes.
+  service restarted; the public content was resynced and release `4dc873944b37`
+  was promoted through the admin publish API (534 files). The live page now
+  contains the sized images, 12 figure captions, the `ResizeObserver` TOC code
+  and the updated CSS. Public/admin return 200 and VanBlog stays 200.
+- The private SFX article was rebuilt from its full local VanBlog Markdown
+  backup (the public API only exposed metadata), with five images moved into the
+  article-scoped private media store and a new owner-provided password. It is
+  deployed to staging at `/private/polaris-sfx-power/`: anonymous 401, unlock
+  303, authorized 200, scoped media 200 `image/webp`, and the same media without
+  a grant 401. Only the scrypt hash is stored in the ignored private content;
+  the plaintext password is not in Git or in any file.
+- Historical VanBlog view counts are **not** migrated: the public API snapshot
+  has no view-count field. Counts will not be fabricated; if the owner later
+  supplies an export or database dump, they can be imported into the service
+  database.
 - Local DNS note: the owner's WLAN uses public DNS and cannot resolve the
   router's static `alpha*.polaristation.fun` records. The records and service
   are intact. Verify from this machine with the Tailscale/LAN path:
