@@ -105,6 +105,10 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   has no view-count field. Counts will not be fabricated; if the owner later
   supplies an export or database dump, they can be imported into the service
   database.
+- Prose headings now have a marked hierarchy: h2 uses a section rule with an
+  accent segment, h3 an accent bar, h4 a diamond, h5 a triangle, h6 a mono
+  label, and `hr` an ornamental divider. The Project Log keeps its mono timeline
+  h2 without the extra rule. Body text stays 17px while h4/h3/h2 are 20/24/26px.
 - All article images now share one zoom lightbox (`apps/web/components/
   image-lightbox.tsx`): blurred backdrop, contained photo with no frame,
   animated wheel zoom, drag-to-pan while zoomed, translucent top-right close

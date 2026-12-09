@@ -81,6 +81,9 @@ may use different typefaces and layout density, but they share:
 
 - color tokens, rules, borders, focus, motion, and dark mode
 - navigation, metadata, figure captions, galleries, and status presentation
+- a heading hierarchy clearly separated from body text: h2 section rule with an
+  accent segment, h3 accent bar, h4 diamond, h5 triangle, h6 mono label, and an
+  ornamental `hr`; templates may restyle these markers but not collapse the levels
 - code/table/figure accessibility and mobile behavior
 - licensed self-hosted font assets and consistent fallback stacks
 
