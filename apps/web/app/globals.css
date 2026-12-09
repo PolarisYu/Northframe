@@ -578,24 +578,80 @@ html.is-theme-switching::view-transition-new(root) {
 
 .prose h2,
 .prose h3,
-.prose h4 {
+.prose h4,
+.prose h5,
+.prose h6 {
   scroll-margin-top: 100px;
   color: var(--ink);
-  font-weight: 500;
-  letter-spacing: -0.025em;
-  line-height: 1.45;
+  line-height: 1.35;
 }
 
 .prose h2 {
-  margin: 2.4em 0 0.8em;
-  padding-top: 0.65em;
+  margin: 3.2em 0 1.1em;
+  padding-top: 1.15em;
   border-top: 1px solid var(--line-strong);
-  font-size: 28px;
+  background: linear-gradient(var(--accent), var(--accent)) left top / 44px 3px no-repeat;
+  font-size: clamp(26px, 2.4vw, 31px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
 }
 
 .prose h3 {
-  margin: 2em 0 0.7em;
-  font-size: 22px;
+  margin: 2.6em 0 0.9em;
+  padding-left: 0.65em;
+  border-left: 3px solid var(--accent);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.prose h4 {
+  margin: 2.3em 0 0.7em;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.prose h4::before {
+  content: '◆';
+  display: inline-block;
+  margin-right: 0.5em;
+  color: var(--accent);
+  font-size: 0.62em;
+  vertical-align: 0.2em;
+}
+
+.prose h5 {
+  margin: 2em 0 0.6em;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+.prose h5::before {
+  content: '▸';
+  margin-right: 0.45em;
+  color: var(--accent);
+  font-size: 0.9em;
+}
+
+.prose h6 {
+  margin: 1.8em 0 0.5em;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+.prose hr {
+  height: 9px;
+  margin: 3.4em 0;
+  border: 0;
+  background:
+    linear-gradient(var(--accent), var(--accent)) center / 7px 7px no-repeat,
+    linear-gradient(var(--line-strong), var(--line-strong)) left center / calc(50% - 14px) 1px no-repeat,
+    linear-gradient(var(--line-strong), var(--line-strong)) right center / calc(50% - 14px) 1px no-repeat;
 }
 
 .prose p,
@@ -2008,6 +2064,9 @@ body.has-image-zoom .photo-gallery img {
 .template-log .prose h2 {
   position: relative;
   margin: var(--space-7) 0 var(--space-4);
+  padding-top: 0;
+  border-top: 0;
+  background: none;
   color: var(--ink);
   font-family: var(--font-mono);
   font-size: 14px;
