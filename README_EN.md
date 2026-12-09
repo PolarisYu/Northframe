@@ -62,8 +62,8 @@ restrained motion.
 - Per-article layout templates: front matter `template` selects Metro Technical,
   Editorial Serif, Swiss Research, Photo Journal or Project Log; writing stays
   plain Markdown and the workbench has a template selector. Headings and TOCs
-  share AST-derived anchors; Photo Journal adds grid/polaroid viewing and a
-  keyboard/focus-managed lightbox (`docs/TEMPLATES.md`)
+  share AST-derived anchors; Photo Journal adds grid/polaroid viewing, and
+  every article image opens a shared zoom lightbox (`docs/TEMPLATES.md`)
 - Structured writing: allowlisted `:::tip/note/info/warning/danger/success/
   details/gallery` directives rendered through the shared sanitized pipeline,
   with a structured preview in the workbench (`docs/DIRECTIVES.md`)

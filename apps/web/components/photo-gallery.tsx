@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import type { GalleryItem } from '@northframe/ui/directives'
+import { ImageLightbox, type LightboxImage } from './image-lightbox'
 
 interface PhotoGalleryProps {
   title: string
@@ -79,17 +80,15 @@ let photoClipLocks = 0
 export function PhotoJournalGallery({ title, items, fallback: _fallback }: PhotoGalleryProps) {
   const [mode, setMode] = useState<ViewMode>('stack')
   const [index, setIndex] = useState(0)
-  const [zoomed, setZoomed] = useState(false)
+  const [zoomImage, setZoomImage] = useState<LightboxImage | null>(null)
   const [exiting, setExiting] = useState<{ index: number; direction: 1 | -1; phase: 'pull' | 'settle' } | null>(null)
   const [entering, setEntering] = useState<{ index: number; phase: 'draw' | 'settle' } | null>(null)
   const galleryRef = useRef<HTMLDivElement>(null)
-  const dialogRef = useRef<HTMLDialogElement>(null)
   const pileRef = useRef<HTMLDivElement>(null)
   const timers = useRef<number[]>([])
   const clipTimerRef = useRef<number | undefined>(undefined)
   const clipHeldRef = useRef(false)
   const busyRef = useRef(false)
-  const focusPendingRef = useRef(false)
   const indexRef = useRef(0)
   const [pileHeight, setPileHeight] = useState<number | null>(null)
   const [ratios, setRatios] = useState<Record<number, number>>({})
@@ -99,7 +98,6 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   const transitionPrefix = `photo${instanceId.replace(/[^a-zA-Z0-9_-]/g, '')}`
 
   const total = items.length
-  const current = items[Math.min(index, Math.max(total - 1, 0))]!
   const busy = Boolean(exiting || entering)
 
   function releasePhotoClip() {
@@ -133,8 +131,7 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
       active && galleryRef.current?.contains(active) &&
       activeCard && activeCard.dataset.index !== String(indexRef.current),
     )
-    if (!focusPendingRef.current && !movedFromOldCard) return
-    focusPendingRef.current = false
+    if (!movedFromOldCard) return
     focusCurrentCard()
   }
 
@@ -180,9 +177,9 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   }
 
   function openZoom(itemIndex: number) {
-    indexRef.current = itemIndex
-    setIndex(itemIndex)
-    setZoomed(true)
+    const item = items[itemIndex]
+    if (!item) return
+    setZoomImage({ src: item.src, alt: item.alt })
   }
 
   function markImageLoaded(imageIndex: number) {
@@ -208,7 +205,7 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   function onGalleryKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey) return
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
-    if (mode !== 'stack' && !zoomed) return
+    if (zoomImage || mode !== 'stack') return
     event.preventDefault()
     step(event.key === 'ArrowRight' ? 1 : -1)
   }
@@ -225,24 +222,6 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
     busyRef.current = false
     releasePhotoClip()
   }, [])
-
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog || !zoomed) return
-    const previousOverflow = document.body.style.overflow
-    const previousScrollY = window.scrollY
-    document.body.style.overflow = 'hidden'
-    if (!dialog.open) dialog.showModal()
-    return () => {
-      // This cleanup belongs only to an actually opened dialog. In particular,
-      // initial mount must never cancel fragment navigation or scroll restore.
-      if (dialog.open) dialog.close()
-      document.body.style.overflow = previousOverflow
-      window.scrollTo({ top: previousScrollY })
-      if (busyRef.current) focusPendingRef.current = true
-      else focusCurrentCard()
-    }
-  }, [zoomed])
 
   // Keep the pile at the height of the tallest complete polaroid, including
   // wrapped captions, so the copy below never shifts while switching photos.
@@ -420,27 +399,11 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
         ) : null}
       </div>
 
-      <dialog
-        ref={dialogRef}
-        className="photo-lightbox"
-        aria-label={title ? `${title}：照片查看器` : '照片查看器'}
-        onCancel={() => setZoomed(false)}
-        onClose={() => setZoomed(false)}
-      >
-        <button type="button" className="photo-lightbox-close" onClick={() => setZoomed(false)} aria-label="关闭放大图">×</button>
-        <figure>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={current.src} alt={current.alt} />
-          <figcaption>
-            <span>{current.caption || current.alt}</span>
-            <span>{String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}</span>
-          </figcaption>
-        </figure>
-        <div className="photo-lightbox-controls">
-          <button type="button" onClick={() => step(-1)} aria-label="上一张" aria-disabled={busy}>&lt; 上一张</button>
-          <button type="button" onClick={() => step(1)} aria-label="下一张" aria-disabled={busy}>下一张 &gt;</button>
-        </div>
-      </dialog>
+      <ImageLightbox
+        image={zoomImage}
+        onClose={() => setZoomImage(null)}
+        label={title ? `${title}：照片查看器` : '照片查看器'}
+      />
     </div>
   )
 }

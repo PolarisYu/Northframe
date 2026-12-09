@@ -93,8 +93,10 @@ width, typeface and metadata presentation.
   through the publish pipeline, served the photo-journal layout over HTTPS; an
   unknown template was rejected at promotion with the schema error.
 - Photo Journal viewing modes (2026-12-07): grid / polaroid stack with
-  previous/next buttons and arrow keys, plus click-to-zoom lightbox with Escape
-  close and scroll restoration. The demo article groups 9 Pixiv illustrations and
+  previous/next buttons and arrow keys. Click-to-zoom is now a shared lightbox
+  used by every article image (not only Photo Journal): blurred backdrop,
+  contained photo without a frame, wheel zoom, top-right close button and
+  Escape close with scroll restoration. The demo article groups 9 Pixiv illustrations and
   12 travel photographs, with captions derived from the visible image content.
   The stack mimics a hand-held pile: the top card pulls out to one side, the
   next card rises and straightens, then the pulled card settles at the bottom;
@@ -122,9 +124,11 @@ width, typeface and metadata presentation.
   "Next" pulls the top card fully out of the pile and reinserts it at the
   bottom; "Previous" is the mirrored sequence: the bottom card slides out from
   beneath the pile (kept at a low z-index so it emerges from under the other
-  photos), then is raised and slides back over the current photo. The lightbox
-  scales/fades in, has an accessible dialog name, and restores focus to the
-  current photo after close. While a card travels past the page edge, horizontal
+  photos), then is raised and slides back over the current photo. The shared
+  lightbox has no previous/next controls, caption or frame: it shows one photo
+  contained in the viewport over a blurred backdrop, zooms with the wheel, has a
+  translucent close button that darkens on hover, closes on Escape, and restores
+  focus to the trigger. While a card travels past the page edge, horizontal
   overflow is reference-counted and clipped for the animation only, so multiple
   galleries cannot clear each other's guard or flash a horizontal scrollbar.
   Arrow keys apply only to the gallery/dialog that contains focus; every gallery

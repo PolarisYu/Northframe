@@ -105,6 +105,11 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   has no view-count field. Counts will not be fabricated; if the owner later
   supplies an export or database dump, they can be imported into the service
   database.
+- All article images now share one zoom lightbox (`apps/web/components/
+  image-lightbox.tsx`): blurred backdrop, contained photo with no frame, wheel
+  zoom, translucent top-right close button, Escape close. Photo Journal no
+  longer has previous/next controls inside the lightbox; its grid/pile
+  navigation stays outside it.
 - Math now uses KaTeX HTML output instead of native MathML. Web and admin load
   the KaTeX stylesheet; the private shell inlines it and reads fonts from the
   same-origin `/fonts/katex`. This fixes sans-serif `mtext` and Chromium's
