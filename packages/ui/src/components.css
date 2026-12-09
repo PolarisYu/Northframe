@@ -45,6 +45,12 @@ svg {
   max-width: 100%;
 }
 
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+
 ::selection {
   background: var(--accent);
   color: var(--accent-ink);
