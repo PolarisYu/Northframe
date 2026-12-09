@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 
 export interface LightboxImage {
   src: string
@@ -10,14 +10,29 @@ export interface LightboxImage {
 const MIN_SCALE = 1
 const MAX_SCALE = 8
 
-/** Full-viewport photo viewer: blurred backdrop, contained photo, wheel zoom, Esc to exit. */
+interface View {
+  scale: number
+  x: number
+  y: number
+}
+
+const INITIAL_VIEW: View = { scale: 1, x: 0, y: 0 }
+
+function clampPan(value: number, scale: number, size: number) {
+  const limit = Math.max(0, (size * (scale - 1)) / 2)
+  return Math.min(limit, Math.max(-limit, value))
+}
+
+/** Full-viewport photo viewer: blurred backdrop, contained photo, wheel zoom, drag pan, Esc to exit. */
 export function ImageLightbox({ image, onClose, label = '图片查看器' }: {
   image: LightboxImage | null
   onClose: () => void
   label?: string
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
-  const [scale, setScale] = useState(1)
+  const dragRef = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number } | null>(null)
+  const [view, setView] = useState<View>(INITIAL_VIEW)
+  const [dragging, setDragging] = useState(false)
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -26,7 +41,9 @@ export function ImageLightbox({ image, onClose, label = '图片查看器' }: {
       if (dialog.open) dialog.close()
       return
     }
-    setScale(1)
+    dragRef.current = null
+    setDragging(false)
+    setView(INITIAL_VIEW)
     if (!dialog.open) dialog.showModal()
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -41,11 +58,55 @@ export function ImageLightbox({ image, onClose, label = '图片查看器' }: {
     const onWheel = (event: WheelEvent) => {
       event.preventDefault()
       const factor = Math.exp(-event.deltaY * 0.0015)
-      setScale((value) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, value * factor)))
+      setView((current) => {
+        const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, current.scale * factor))
+        return {
+          scale,
+          x: clampPan(current.x, scale, window.innerWidth),
+          y: clampPan(current.y, scale, window.innerHeight),
+        }
+      })
     }
     dialog.addEventListener('wheel', onWheel, { passive: false })
     return () => dialog.removeEventListener('wheel', onWheel)
   }, [image])
+
+  function onPointerDown(event: ReactPointerEvent<HTMLImageElement>) {
+    if (event.button !== 0 || view.scale <= MIN_SCALE) return
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId)
+    } catch {
+      // Synthetic or already-released pointers cannot be captured; dragging still works.
+    }
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: view.x,
+      originY: view.y,
+    }
+    setDragging(true)
+  }
+
+  function onPointerMove(event: ReactPointerEvent<HTMLImageElement>) {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    setView((current) => ({
+      ...current,
+      x: clampPan(drag.originX + event.clientX - drag.startX, current.scale, window.innerWidth),
+      y: clampPan(drag.originY + event.clientY - drag.startY, current.scale, window.innerHeight),
+    }))
+  }
+
+  function onPointerEnd(event: ReactPointerEvent<HTMLImageElement>) {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+    dragRef.current = null
+    setDragging(false)
+  }
 
   return (
     <dialog
@@ -61,11 +122,15 @@ export function ImageLightbox({ image, onClose, label = '图片查看器' }: {
       <button type="button" className="image-lightbox-close" onClick={onClose} aria-label="关闭放大图">×</button>
       {image ? (
         <img
-          className="image-lightbox-photo"
+          className={`image-lightbox-photo${view.scale > MIN_SCALE ? ' is-zoomed' : ''}${dragging ? ' is-dragging' : ''}`}
           src={image.src}
           alt={image.alt}
           draggable={false}
-          style={{ transform: `scale(${scale})` }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerEnd}
+          onPointerCancel={onPointerEnd}
+          style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}
         />
       ) : null}
     </dialog>
