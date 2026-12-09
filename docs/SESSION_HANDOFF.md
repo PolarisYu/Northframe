@@ -78,7 +78,7 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 - Staging was switched to the migrated VanBlog content root on 2026-12-08:
   `/srv/northframe/content/public`, 16 public posts, 208 media
   files under `storage/media/vanblog`. A real publish build passed 11/11 checks
-  (home, photo galleries, Project Log nodes, MathML, Mermaid, private/unpublished
+  (home, photo galleries, Project Log nodes, KaTeX math, Mermaid, private/unpublished
   isolation, all media 200). The previous env is backed up as
   `.env.production.pre-vanblog-migration-20261208`. VanBlog itself was untouched.
 - VanBlog migration polish (2026-12-08): article TOCs are sticky, highlight the
@@ -104,6 +104,10 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   has no view-count field. Counts will not be fabricated; if the owner later
   supplies an export or database dump, they can be imported into the service
   database.
+- Math now uses KaTeX HTML output instead of native MathML. Web and admin load
+  the KaTeX stylesheet; the private shell inlines it and reads fonts from the
+  same-origin `/fonts/katex`. This fixes sans-serif `mtext` and Chromium's
+  non-stretching radical.
 - Local DNS note: the owner's WLAN uses public DNS and cannot resolve the
   router's static `alpha*.polaristation.fun` records. The records and service
   are intact. Verify from this machine with the Tailscale/LAN path:
@@ -248,7 +252,7 @@ password or `.env.production` into the repository.
 - `npm run test:production-build` passes
 - `npm run verify:alpha` is the release gate
 - `npm audit --omit=dev` reports 4 low-severity transitive KaTeX advisories
-  (mitigated by `trust:false` + MathML; upstream lockfile issue remains)
+  (mitigated by `trust:false`; upstream lockfile issue remains)
 - Public production home first-load ~161.6 KB Brotli; admin initial JS ~231 KB
   raw (~73 KB gzip); source/admin builds are precompressed
 - Vditor runtime remains heavy: Lute ~581 KB gzip, Mermaid ~961 KB gzip, KaTeX

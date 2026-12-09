@@ -76,7 +76,7 @@ build. See `docs/DRAFTS.md`.
   private media delivery is implemented: separate storage plus
   `/private/<slug>/media/...` gated by a matching grant and an in-article
   reference.
-- Explicit legacy directive allowlist, code highlighting, KaTeX MathML, pinned
+- Explicit legacy directive allowlist, code highlighting, KaTeX HTML, pinned
   Mermaid SVG, tables, and sanitized raw HTML — **implemented**
 - Golden fixtures and visual regression tests for every imported formula/diagram
   style — **still open**

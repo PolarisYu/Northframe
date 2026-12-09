@@ -64,7 +64,8 @@ The draft stays in `content/drafts` as the working copy.
 - Authorized private pages are rendered on demand with the **same shared
   Markdown pipeline** as the public site (`@northframe/ui/markdown`,
   `react-dom/server`), including the raw-HTML allowlist sanitizer.
-- Pages are self-contained (inline styles, no scripts, no external assets),
+- Pages use inline styles and no scripts; the only external asset is the
+  same-origin KaTeX font set for math,
   `Cache-Control: no-store`, `X-Robots-Tag: noindex,nofollow,noarchive`.
 - Private titles, slugs, bodies and metadata never enter the public static
   export, RSS, sitemap or search index; the existing canary artifact scan keeps

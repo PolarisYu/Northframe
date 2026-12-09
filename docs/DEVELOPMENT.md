@@ -57,7 +57,7 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 | 媒体处理 | sharp 0.35.6：解码、自动旋转、尺寸限制、WebP 编码 |
 | 动态数据 | Node.js 内置 `node:sqlite`；唯一原生依赖为 sharp |
 | 内容校验 | YAML 2.9.1、Zod 4.6.7 |
-| Markdown | react-markdown 10.1.0、remark-gfm、remark-math、rehype-katex（MathML）、rehype-raw、rehype-sanitize、rehype-highlight 7.0.2、lowlight 3.3.0（公开端 192 种语言，后台预览 37 种常用语言）、按需 Mermaid 12.4.1 |
+| Markdown | react-markdown 10.1.0、remark-gfm、remark-math、rehype-katex（KaTeX HTML）、rehype-raw、rehype-sanitize、rehype-highlight 7.0.2、lowlight 3.3.0（公开端 192 种语言，后台预览 37 种常用语言）、按需 Mermaid 12.4.1 |
 | 样式 | 原生 CSS、CSS 自定义属性、共享 design tokens；当前未使用 Tailwind |
 | TypeScript | 5.9.3，严格模式及额外严格选项 |
 | 服务打包 | esbuild 0.28.2，ESM 输出，含 CommonJS `createRequire` 兼容 banner |
@@ -220,7 +220,7 @@ Secure、24 小时），密码轮换立即吊销；授权页共享公开渲染�
 | `/design/project-log/` | 里程碑、状态、问题、方案对比 |
 
 这些是当前可交互的**版式原型**，不是最终字体与渲染规范。研究页的公式和
-图形区域仍是设计占位；真实文章管线已支持 KaTeX MathML 与 Mermaid SVG。
+图形区域仍是设计占位；真实文章管线已支持 KaTeX HTML 与 Mermaid SVG。
 
 画廊使用原生 `<dialog>`，已实测打开、下一张、Escape 关闭与滚动恢复。
 尚未进行真实 iOS/Android 设备验证。

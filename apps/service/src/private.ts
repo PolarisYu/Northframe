@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { lstat } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -86,7 +88,14 @@ export function rewritePrivateMediaUrls(html: string, slug: string) {
   return html.split(`${PRIVATE_MEDIA_PREFIX}`).join(`/private/${encodeURIComponent(slug)}/media/`)
 }
 
+const serviceRequire = createRequire(import.meta.url)
+// KaTeX HTML needs its stylesheet; fonts are same-origin files under
+// /fonts/katex so the private shell stays offline-safe and self-contained.
+const KATEX_CSS = readFileSync(serviceRequire.resolve('katex/dist/katex.min.css'), 'utf8')
+  .replaceAll('url(fonts/', 'url(/fonts/katex/')
+
 const PAGE_CSS = `
+${KATEX_CSS}
 :root { color-scheme: light dark; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page, #f7f7f4); color: var(--ink, #1d1f21);

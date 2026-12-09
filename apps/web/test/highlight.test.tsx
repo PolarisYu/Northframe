@@ -57,9 +57,10 @@ test('the workbench subset keeps common highlighting without shipping every gram
   assert.match(common, /hljs-keyword/)
 })
 
-test('renders inline and display math as native MathML', () => {
+test('renders inline and display math as KaTeX HTML', () => {
   const html = render('Inline $E = mc^2$.\n\n$$\n\\int_0^1 x^2 dx\n$$')
-  assert.match(html, /<math/)
+  assert.match(html, /class="katex"/)
+  assert.match(html, /class="katex-html"/)
   assert.doesNotMatch(html, /\$E = mc\^2\$/)
   assert.match(html, /katex-display/)
 })

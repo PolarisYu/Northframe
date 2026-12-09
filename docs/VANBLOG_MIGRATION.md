@@ -141,17 +141,18 @@ npm run build --workspace @northframe/web
   编号小结保持 h3/h4
 - 其余文章默认 Metro Technical
 - 旧下划线 slug 改为连字符；按所有者决定，不增加旧地址 301
-- 数学公式输出原生 MathML；Mermaid 在浏览器端按需加载并输出 SVG
-- 实测文章 19：47 个 MathML 公式（行内保持 inline、块级居中）、1 个 Mermaid SVG，
+- 数学公式由 KaTeX 输出 HTML（可见部分）并附带隐藏 MathML；Web/后台加载 KaTeX
+  样式与字体，私密阅读页内联样式并从同源 `/fonts/katex` 读取字体
+- 实测文章 19：47 个 KaTeX 公式（行内保持 inline、块级居中）、1 个 Mermaid SVG，
   浏览器无 console 错误
 - staging 已切换到 `content/public` 并完成真实发布构建，11/11 检查通过：
-  首页、摄影模板与 3 个相册、Project Log 与 DevLog 节点、MathML、Mermaid 占位、
+  首页、摄影模板与 3 个相册、Project Log 与 DevLog 节点、KaTeX 公式、Mermaid 占位、
   私有/未发布隔离、208 个媒体资源全部返回 200
 
 ## 已知限制
 
 - 公开页面的 Mermaid 由客户端按需渲染；服务端直出的私有阅读页没有 hydration，
-  Mermaid 仍会显示源码。数学 MathML 在两种页面都可直接显示。
+  Mermaid 仍会显示源码。数学公式在两种页面都使用 KaTeX HTML 渲染。
 - 原始 HTML 会经过白名单消毒；不支持的标签/属性会被移除。
 - VanBlog 的累计浏览量不在公开 API 快照中，因此没有迁移，也不会用估算值
   代替。若所有者之后提供导出或数据库备份，可在服务数据库里补录。
