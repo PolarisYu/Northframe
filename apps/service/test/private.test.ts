@@ -79,7 +79,7 @@ async function createPrivateArticle(
   auth: { cookie: string; csrfToken: string },
   slug: string,
   password = READER_PASSWORD,
-  body = 'PRIVATE_E2E_BODY 私密正文。',
+  body = 'PRIVATE_E2E_BODY 私密正文。\n\n$E = mc^2$',
 ) {
   const existing = await app.inject({
     method: 'GET',
@@ -158,6 +158,8 @@ test('private articles require an article-scoped grant and never expose the pass
   })
   assert.equal(authorized.statusCode, 200, authorized.body)
   assert.match(authorized.body, /PRIVATE_E2E_BODY/)
+  assert.match(authorized.body, /class="katex"/)
+  assert.match(authorized.body, /\/fonts\/katex\/KaTeX_Main-Regular\.woff2/)
   assert.match(String(authorized.headers['cache-control']), /no-store/)
   assert.match(authorized.body, /noindex,nofollow,noarchive/)
 

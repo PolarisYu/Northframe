@@ -43,7 +43,7 @@ Northframe integration constraints:
 ### Math and content AST
 
 Keep Unified/Remark/Rehype rather than building a Markdown parser. Evaluate
-`rehype-katex` first for speed and static MathML/HTML output, with strict trust and
+`rehype-katex` first for speed and static HTML output, with strict trust and
 error settings. If required legacy formulas exceed KaTeX support, evaluate MathJax
 explicitly rather than silently accepting broken output.
 

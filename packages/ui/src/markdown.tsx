@@ -7,7 +7,6 @@ import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import rehypeHighlight from 'rehype-highlight'
 import rehypeKatex from 'rehype-katex'
 import { common as defaultHighlightLanguages, type LanguageFn } from 'lowlight'
-import { visit } from 'unist-util-visit'
 import { MermaidDiagram } from './mermaid'
 import {
   parseGallery,
@@ -41,26 +40,6 @@ const sanitizeSchema = {
     href: ['http', 'https', 'mailto'],
     src: ['http', 'https'],
   },
-}
-
-/** Mark KaTeX block wrappers so MathML output can be laid out without CSS files. */
-function rehypeMathDisplay() {
-  return (tree: unknown) => {
-    visit(tree as Parameters<typeof visit>[0], 'element', (node) => {
-      const element = node as {
-        tagName?: string
-        properties?: { className?: unknown }
-        children?: Array<{ type?: string; tagName?: string; properties?: { display?: unknown } }>
-      }
-      if (element.tagName !== 'span') return
-      const classes = Array.isArray(element.properties?.className) ? element.properties.className as string[] : []
-      if (!classes.includes('katex')) return
-      const hasBlockMath = element.children?.some((child) => (
-        child.type === 'element' && child.tagName === 'math' && child.properties?.display === 'block'
-      ))
-      if (hasBlockMath) element.properties!.className = [...classes, 'katex-display']
-    })
-  }
 }
 
 const components: Components = {
@@ -124,10 +103,9 @@ function MarkdownBody({ content, headings, languages = defaultHighlightLanguages
           plainText: ['text', 'txt', 'plaintext', 'mermaid', 'math'],
         }],
         [rehypeSanitize, sanitizeSchema],
-        // KaTeX output is generated after sanitization and uses native MathML,
-        // so no external fonts or KaTeX stylesheet are required.
-        [rehypeKatex, { output: 'mathml', throwOnError: false, trust: false }],
-        rehypeMathDisplay,
+        // KaTeX output is generated after sanitization. Each host loads the
+        // KaTeX stylesheet and fonts; the private shell inlines them.
+        [rehypeKatex, { throwOnError: false, trust: false }],
       ]}
       components={bodyComponents}
     >

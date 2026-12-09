@@ -712,7 +712,11 @@ html.is-theme-switching::view-transition-new(root) {
 .prose pre .hljs-emphasis { font-style: italic; }
 .prose pre .hljs-strong { font-weight: 600; }
 
-/* KaTeX MathML output: no external fonts or stylesheet required. */
+/* KaTeX HTML output; each host loads the KaTeX stylesheet and fonts. */
+.prose .katex {
+  font-size: 1.05em;
+}
+
 .prose .katex-display {
   display: block;
   max-width: 100%;
@@ -720,22 +724,7 @@ html.is-theme-switching::view-transition-new(root) {
   padding: 4px 0;
   overflow-x: auto;
   overflow-y: hidden;
-}
-
-.prose math {
-  font-family: var(--font-sans);
-  font-size: 1.05em;
-}
-
-.prose .katex-display {
   text-align: center;
-}
-
-.prose .katex-display math {
-  display: block;
-  width: fit-content;
-  max-width: 100%;
-  margin-inline: auto;
 }
 
 .nf-mermaid {
