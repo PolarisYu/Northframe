@@ -121,7 +121,7 @@ function SwissResearch() {
         <div className="research-main">
           <h3>图形输出区域</h3>
           <div className="research-diagram" aria-label="Mermaid 图形输出区域示意">
-            <div>INPUT</div><span>→</span><div>FILTER</div><span>→</span><div>OUTPUT</div>
+            <div>INPUT</div><span aria-hidden="true">&gt;</span><div>FILTER</div><span aria-hidden="true">&gt;</span><div>OUTPUT</div>
           </div>
           <p className="research-caption">图 3-1 · Mermaid 接入后将在此验证 SVG 清晰度、明暗双版本、源码查看与异常定位。</p>
         </div>

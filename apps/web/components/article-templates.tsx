@@ -14,7 +14,7 @@ export interface TemplateProps {
 }
 
 function BackLink() {
-  return <Link className="text-action" href="/archive">← 返回归档</Link>
+  return <Link className="text-action" href="/archive"><span aria-hidden="true">&lt;</span> 返回归档</Link>
 }
 
 function Meta({ metadata, compact = false }: { metadata: PublicMetadata; compact?: boolean }) {

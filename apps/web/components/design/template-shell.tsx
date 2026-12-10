@@ -11,7 +11,7 @@ export function TemplateShell({ template, children }: TemplateShellProps) {
   return (
     <div className={`design-preview template-${template.slug}`} data-template={template.slug}>
       <div className="design-switcher shell">
-        <Link href="/design/">← 模板总览</Link>
+        <Link href="/design/"><span aria-hidden="true">&lt;</span> 模板总览</Link>
         <nav aria-label="切换版式">
           {templatePreviews.map((item) => (
             <Link key={item.slug} href={`/design/${item.slug}/`} aria-current={item.slug === template.slug ? 'page' : undefined}>
