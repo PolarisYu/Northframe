@@ -1347,6 +1347,11 @@ html.is-theme-switching::view-transition-new(root) {
   margin: 0 auto var(--space-6);
 }
 
+.photo-header .text-action {
+  display: inline-block;
+  margin-bottom: var(--space-3);
+}
+
 .photo-header h1 {
   margin: var(--space-3) 0 var(--space-4);
   font-size: clamp(38px, 5.5vw, 68px);
