@@ -27,7 +27,7 @@ export default function DesignIndexPage() {
               <div className="template-card-meta">{template.index} / {template.english}</div>
               <h2>{template.title}</h2>
               <p>{template.description}</p>
-              <span className="template-open">打开完整预览 →</span>
+              <span className="template-open">打开完整预览 <span aria-hidden="true">&gt;</span></span>
             </div>
           </Link>
         ))}

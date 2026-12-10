@@ -68,9 +68,9 @@ export function PhotoGallery({ photos }: { photos: DemoPhoto[] }) {
               <button type="button" onClick={() => setSelected(null)}>关闭 ×</button>
             </div>
             <div className="photo-dialog-stage">
-              <button type="button" onClick={() => setSelected(((selected ?? 0) - 1 + photos.length) % photos.length)} aria-label="上一张">←</button>
+              <button type="button" onClick={() => setSelected(((selected ?? 0) - 1 + photos.length) % photos.length)} aria-label="上一张">&lt;</button>
               <img src={active.src} alt={active.alt} />
-              <button type="button" onClick={() => setSelected(((selected ?? 0) + 1) % photos.length)} aria-label="下一张">→</button>
+              <button type="button" onClick={() => setSelected(((selected ?? 0) + 1) % photos.length)} aria-label="下一张">&gt;</button>
             </div>
             <p>{active.caption}</p>
           </div>

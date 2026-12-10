@@ -17,7 +17,7 @@ export default async function HomePage() {
           <p className="hero-description">
             硬件、软件、摄影与折腾记录。<br />不追逐信息洪流，只认真保存每一次实践。
           </p>
-          <Link className="button-primary" href="/archive">进入文章归档 <span aria-hidden="true">→</span></Link>
+          <Link className="button-primary" href="/archive">进入文章归档 <span aria-hidden="true">&gt;</span></Link>
         </div>
         <div className="hero-grid" aria-label="博客内容统计">
           <div className="grid-coordinate" aria-hidden="true">N 32° / E 118°</div>
@@ -43,7 +43,7 @@ export default async function HomePage() {
               <p className="eyebrow">LATEST ENTRY</p>
               <h2 id="featured-heading">最近更新</h2>
             </div>
-            <Link href={getPostPath(featured.metadata.slug)}>阅读全文 →</Link>
+            <Link href={getPostPath(featured.metadata.slug)}>阅读全文 <span aria-hidden="true">&gt;</span></Link>
           </div>
           <Link className="featured-story" href={getPostPath(featured.metadata.slug)}>
             <div className="featured-visual" aria-hidden="true">
