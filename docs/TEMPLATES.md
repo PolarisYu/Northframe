@@ -136,7 +136,12 @@ width, typeface and metadata presentation.
   has unique View Transition names.
 - Project Log (2026-12-07): h2 headings render as timeline nodes (vertical rail
   + accent dot), and Metro/Log side rails are now clickable chapter TOCs with
-  matching heading anchors; category/tags moved to the top metadata row. Swiss
+  matching heading anchors; category/tags moved to the top metadata row.
+- Project Log nodes (2026-12-10): each h2 node is a native `<details>`
+  disclosure, collapsed by default, with a larger 13px rail marker and a
+  `+`/`−` affordance. The TOC keeps every h2/h3 entry; following one opens the
+  containing node before scrolling to the heading. Without JavaScript the full
+  article stays visible. Swiss
   keeps its collapsible TOC available at desktop and narrow widths.
 - Heading anchors and TOC entries come from the same CommonMark/GFM AST. A
   document-wide collision-proof allocator covers duplicate/symbol-only headings,

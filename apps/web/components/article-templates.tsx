@@ -5,6 +5,7 @@ import { Markdown } from './markdown'
 import { ViewCounter } from './view-counter'
 import { ArticleToc, CollapsibleToc } from './article-toc'
 import { PhotoJournalGallery } from './photo-gallery'
+import { ProjectLogNodes } from './project-log-nodes'
 import { extractToc } from '../lib/toc'
 
 export interface TemplateProps {
@@ -150,6 +151,7 @@ export function ProjectLog({ metadata, content }: TemplateProps) {
         </aside>
         <Markdown>{content}</Markdown>
       </div>
+      <ProjectLogNodes />
     </div>
   )
 }
