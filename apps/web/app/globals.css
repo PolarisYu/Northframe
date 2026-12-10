@@ -534,9 +534,9 @@ html.is-theme-switching::view-transition-new(root) {
 
 .article-layout {
   display: grid;
-  grid-template-columns: 180px minmax(0, var(--reading));
+  grid-template-columns: 200px minmax(0, var(--reading));
   justify-content: center;
-  gap: var(--space-7);
+  gap: var(--space-6);
 }
 
 .article-aside {
@@ -549,8 +549,6 @@ html.is-theme-switching::view-transition-new(root) {
   top: 104px;
   display: flex;
   max-height: calc(100vh - 128px);
-  padding-top: var(--space-3);
-  border-top: 2px solid var(--ink);
   flex-direction: column;
 }
 
@@ -1312,8 +1310,8 @@ html.is-theme-switching::view-transition-new(root) {
 
 .research-layout {
   display: grid;
-  grid-template-columns: minmax(180px, 220px) minmax(0, 820px);
-  gap: clamp(32px, 5vw, 72px);
+  grid-template-columns: 200px minmax(0, 820px);
+  gap: var(--space-6);
   justify-content: center;
 }
 
@@ -1431,9 +1429,9 @@ html.is-theme-switching::view-transition-new(root) {
 
 .log-layout {
   display: grid;
-  grid-template-columns: 160px minmax(0, var(--reading));
+  grid-template-columns: 200px minmax(0, var(--reading));
   justify-content: center;
-  gap: var(--space-7);
+  gap: var(--space-6);
 }
 
 .log-rail {
