@@ -107,6 +107,8 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   has no view-count field. Counts will not be fabricated; if the owner later
   supplies an export or database dump, they can be imported into the service
   database.
+- Swiss Research now uses the same sticky left TOC rail as Metro/Log on wide
+  screens; the header collapsible TOC remains only below 960px.
 - Project Log nodes are now native `<details>` disclosures: collapsed by
   default, 13px rail markers, `+`/`−` affordance, an animated 220ms
   `::details-content` expansion, and TOC entries that auto-open the containing
