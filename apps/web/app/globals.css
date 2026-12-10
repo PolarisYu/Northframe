@@ -2088,10 +2088,10 @@ body.has-image-zoom .photo-gallery img {
 .template-log .prose h2::before {
   content: '';
   position: absolute;
-  left: calc(-1 * var(--space-6) - 5px);
-  top: 0.5em;
-  width: 9px;
-  height: 9px;
+  left: calc(-1 * var(--space-6) - 7px);
+  top: 0.25em;
+  width: 13px;
+  height: 13px;
   background: var(--accent);
   border: 2px solid var(--page);
   outline: 1px solid var(--accent);
@@ -2127,6 +2127,63 @@ body.has-image-zoom .photo-gallery img {
 .template-log .prose h2 + ol,
 .template-log .prose h2 + ul {
   margin-top: var(--space-3);
+}
+
+/* Each Project Log node is a native disclosure with its heading in the
+   summary, so every heading id stays addressable. */
+.log-node {
+  margin-top: var(--space-7);
+}
+
+.log-node-summary {
+  position: relative;
+  display: block;
+  padding-right: var(--space-6);
+  cursor: pointer;
+  list-style: none;
+}
+
+.log-node-summary::-webkit-details-marker {
+  display: none;
+}
+
+.template-log .log-node-summary > h2 {
+  margin: 0;
+}
+
+.log-node-summary::after {
+  content: '+';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1;
+  transform: translateY(-50%);
+  transition: color var(--motion-fast) ease;
+}
+
+.log-node[open] > .log-node-summary::after {
+  content: '−';
+  color: var(--accent);
+}
+
+.log-node-summary:hover::after {
+  color: var(--accent);
+}
+
+.log-node-summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.log-node-body {
+  padding-top: var(--space-3);
+}
+
+.log-node-body > :first-child {
+  margin-top: 0;
 }
 
 /* ── Photo mode transitions ────────────────────────────────────────────── */

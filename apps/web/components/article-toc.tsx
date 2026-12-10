@@ -23,7 +23,11 @@ export function ArticleToc({ entries }: { entries: TocEntry[] }) {
         current = headings[headings.length - 1]?.id ?? current
       } else {
         for (const heading of headings) {
-          if (heading.getBoundingClientRect().top <= 140) current = heading.id
+          const rect = heading.getBoundingClientRect()
+          // Headings inside a closed disclosure have no layout box; skip them
+          // without breaking the scan for later visible sections.
+          if (rect.width === 0 && rect.height === 0) continue
+          if (rect.top <= 140) current = heading.id
           else break
         }
       }

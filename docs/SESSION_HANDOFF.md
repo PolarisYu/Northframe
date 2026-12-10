@@ -107,6 +107,11 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   has no view-count field. Counts will not be fabricated; if the owner later
   supplies an export or database dump, they can be imported into the service
   database.
+- Project Log nodes are now native `<details>` disclosures: collapsed by
+  default, 13px rail markers, `+`/`−` affordance, TOC entries auto-open the
+  containing node before scrolling. The scroll-spy skips headings inside closed
+  nodes so the active TOC entry stays visible. Client-side DOM regrouping keeps
+  the server HTML complete for no-JS readers.
 - Two temporary unlisted review fixtures live in `content/public/posts` and on
   staging: `review-editorial-serif.md` and `review-swiss-research.md`. They cover
   the two templates unused by the migrated posts and mix zh/en/ja text with every
