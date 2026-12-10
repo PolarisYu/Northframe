@@ -23,7 +23,7 @@ Allowed values and defaults:
 | --- | --- |
 | `metro-technical` (default) | left **chapter TOC** + narrow reading column, mono metadata |
 | `editorial-serif` | centred single column, serif body, slow-reading rhythm (unchanged) |
-| `swiss-research` | research header with index/meta grid, numbered (`01 /`) section headings, collapsible TOC |
+| `swiss-research` | research header with index/meta grid, numbered (`01 /`) section headings, sticky left TOC rail on wide screens, collapsible TOC on narrow screens |
 | `photo-journal` | oversized image-forward header, wide body, figure captions, grid / polaroid-stack / lightbox viewing |
 | `project-log` | status chips + **timeline nodes from h2** + left chapter TOC |
 

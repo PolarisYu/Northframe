@@ -95,11 +95,18 @@ export function SwissResearch({ metadata, content }: TemplateProps) {
             <div><dt>阅读</dt><dd><ViewCounter slug={metadata.slug} /></dd></div>
           </dl>
         </div>
-        <CollapsibleToc entries={toc} always />
+        <CollapsibleToc entries={toc} />
       </header>
-      <article className="research-body">
-        <Markdown>{content}</Markdown>
-      </article>
+      <div className="research-layout">
+        <aside className="article-aside research-aside" aria-label="章节目录">
+          <div className="article-aside-inner">
+            <ArticleToc entries={toc} />
+          </div>
+        </aside>
+        <article className="research-body">
+          <Markdown>{content}</Markdown>
+        </article>
+      </div>
     </div>
   )
 }
