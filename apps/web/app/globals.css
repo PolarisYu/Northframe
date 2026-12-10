@@ -1312,16 +1312,9 @@ html.is-theme-switching::view-transition-new(root) {
 
 .research-layout {
   display: grid;
-  /* The rail gets the spare width; the article column is never reduced. */
-  grid-template-columns: 240px minmax(0, 820px);
-  gap: clamp(24px, 3vw, 48px);
+  grid-template-columns: minmax(180px, 220px) minmax(0, 820px);
+  gap: clamp(32px, 5vw, 72px);
   justify-content: center;
-}
-
-@media (min-width: 1200px) {
-  .research-layout {
-    grid-template-columns: 280px minmax(0, 820px);
-  }
 }
 
 .research-layout .research-body {
