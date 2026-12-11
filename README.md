@@ -8,14 +8,14 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 静态生成，私有写作与统计由一个小型服务承担。视觉语言结合 NextMe 的留白、
 文字层级与 Metro 的直角、网格、细线和克制动效。
 
-> **Alpha 已发布：`v0.1.0-alpha.2`（2026-12-06）。** 现有 VanBlog 继续作为唯一
+> **Alpha 已发布：`v0.1.0-alpha.3`（2026-12-12）。** 现有 VanBlog 继续作为唯一
 > 线上博客，未重启、未替换，也未关停；本版本只部署在私网 staging。
 > README 中出现的未来架构与 MCP 设计不代表功能已经完成。
 
-## 当前进度（2026-12-06，`v0.1.0-alpha.2`）
+## 当前进度（2026-12-12，`v0.1.0-alpha.3`）
 
 - Staging（私网）：`https://alpha.polaristation.fun` / `https://alpha-admin.polaristation.fun`
-- 仓库：`dev` 与 `main` 均包含本版本；release tag 为 `v0.1.0-alpha.2`
+- 仓库：`dev` 与 `main` 均包含本版本；release tag 为 `v0.1.0-alpha.3`
 
 ### 已实现并验证
 

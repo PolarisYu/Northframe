@@ -10,15 +10,15 @@ handles authoring and statistics. The visual language combines NextMe-inspired
 whitespace and typography with Metro-inspired square corners, grids, rules, and
 restrained motion.
 
-> **Alpha released: `v0.1.0-alpha.2` (2026-12-06).** VanBlog remains the only
+> **Alpha released: `v0.1.0-alpha.3` (2026-12-12).** VanBlog remains the only
 > production blog: it has not been restarted, replaced, or shut down; this
 > release runs on the private staging network only. Future architecture and MCP
 > documentation does not imply completed functionality.
 
-## Current progress (2026-12-06, `v0.1.0-alpha.2`)
+## Current progress (2026-12-12, `v0.1.0-alpha.3`)
 
 - Staging (private LAN): `https://alpha.polaristation.fun` / `https://alpha-admin.polaristation.fun`
-- Repository: both `dev` and `main` contain this release; the tag is `v0.1.0-alpha.2`
+- Repository: both `dev` and `main` contain this release; the tag is `v0.1.0-alpha.3`
 
 ### Implemented and verified
 

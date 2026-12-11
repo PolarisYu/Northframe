@@ -7,11 +7,10 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 ## Branch and repository
 
 - Local repo: `D:\Code\OpenSource\Northframe`
-- Branch: `dev`, tracking `origin/dev`. `main` was fast-forwarded to the
-  post-alpha.2 template/UI iteration on 2026-12-07 with owner approval.
-- Latest code commit: run `git log -1 --oneline`. The `v0.1.0-alpha.2` tag still
-  points at the earlier release commit; no new tag has been cut for the merged
-  UI iteration.
+- Branch: `dev`, tracking `origin/dev`. `main` is fast-forwarded to the
+  `v0.1.0-alpha.3` release on 2026-12-12 with owner approval.
+- Latest code commit: run `git log -1 --oneline`. The `v0.1.0-alpha.3` tag
+  points at the release commit.
 - Next work starts from `dev`, not `main`; staging deploys and verification
   commits remain on `dev` until the next owner-approved release.
 - Remote: `https://git.polaristation.fun/Polaris_Yu/Northframe.git`
