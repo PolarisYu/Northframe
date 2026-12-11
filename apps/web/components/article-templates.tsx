@@ -6,7 +6,7 @@ import { ViewCounter } from './view-counter'
 import { ArticleToc, CollapsibleToc } from './article-toc'
 import { PhotoJournalGallery } from './photo-gallery'
 import { ProjectLogNodes } from './project-log-nodes'
-import { extractToc } from '../lib/toc'
+import { extractToc, type TocEntry } from '../lib/toc'
 
 export interface TemplateProps {
   metadata: PublicMetadata
@@ -30,18 +30,30 @@ function Meta({ metadata, compact = false }: { metadata: PublicMetadata; compact
   )
 }
 
+/** Shared Photo Journal-style opening: back link, eyebrow, large title, summary, meta. */
+function PhotoStyleHeader({ metadata, label, toc }: {
+  metadata: PublicMetadata
+  label: string
+  toc?: TocEntry[]
+}) {
+  return (
+    <header className="photo-header">
+      <BackLink />
+      <p className="eyebrow">{label} / {metadata.category}</p>
+      <h1>{metadata.title}</h1>
+      <p className="photo-summary">{metadata.summary}</p>
+      <Meta metadata={metadata} compact />
+      {toc && toc.length > 0 ? <CollapsibleToc entries={toc} /> : null}
+    </header>
+  )
+}
+
 /** Metro 技术长文：左侧章节目录 + 窄阅读列的网格排版（默认模板）。 */
 export function MetroTechnical({ metadata, content }: TemplateProps) {
   const toc = extractToc(content)
   return (
     <div className="shell page-section template-metro">
-      <header className="article-header">
-        <BackLink />
-        <h1>{metadata.title}</h1>
-        <p>{metadata.summary}</p>
-        <Meta metadata={metadata} />
-        <CollapsibleToc entries={toc} />
-      </header>
+      <PhotoStyleHeader metadata={metadata} label="METRO TECHNICAL" toc={toc} />
       <div className="article-layout">
         <aside className="article-aside" aria-label="章节目录">
           <div className="article-aside-inner">
@@ -80,23 +92,7 @@ export function SwissResearch({ metadata, content }: TemplateProps) {
   const toc = extractToc(content)
   return (
     <div className="shell page-section template-research">
-      <header className="research-header">
-        <BackLink />
-        <div className="research-index" aria-hidden="true">
-          <span>DOC / {metadata.slug.toUpperCase()}</span>
-          <span>{formatDate(metadata.publishedAt)}</span>
-        </div>
-        <h1>{metadata.title}</h1>
-        <p>{metadata.summary}</p>
-        <div className="research-meta">
-          <dl>
-            <div><dt>分类</dt><dd>{metadata.category}</dd></div>
-            <div><dt>标签</dt><dd>{metadata.tags.length > 0 ? metadata.tags.join(' · ') : '—'}</dd></div>
-            <div><dt>阅读</dt><dd><ViewCounter slug={metadata.slug} /></dd></div>
-          </dl>
-        </div>
-        <CollapsibleToc entries={toc} />
-      </header>
+      <PhotoStyleHeader metadata={metadata} label="SWISS RESEARCH" toc={toc} />
       <div className="research-layout">
         <aside className="article-aside research-aside" aria-label="章节目录">
           <div className="article-aside-inner">
@@ -115,13 +111,7 @@ export function SwissResearch({ metadata, content }: TemplateProps) {
 export function PhotoJournal({ metadata, content }: TemplateProps) {
   return (
     <div className="shell page-section template-photo">
-      <header className="photo-header">
-        <BackLink />
-        <p className="eyebrow">PHOTO JOURNAL / {metadata.category}</p>
-        <h1>{metadata.title}</h1>
-        <p className="photo-summary">{metadata.summary}</p>
-        <Meta metadata={metadata} compact />
-      </header>
+      <PhotoStyleHeader metadata={metadata} label="PHOTO JOURNAL" />
       {metadata.cover ? (
         <figure className="photo-cover">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -140,18 +130,7 @@ export function ProjectLog({ metadata, content }: TemplateProps) {
   const toc = extractToc(content)
   return (
     <div className="shell page-section template-log">
-      <header className="log-header">
-        <BackLink />
-        <div className="log-status">
-          <span className="log-chip">项目日志</span>
-          <span>{metadata.category}</span>
-          <span>{formatDate(metadata.publishedAt)}</span>
-        </div>
-        <h1>{metadata.title}</h1>
-        <p>{metadata.summary}</p>
-        <Meta metadata={metadata} />
-        <CollapsibleToc entries={toc} />
-      </header>
+      <PhotoStyleHeader metadata={metadata} label="PROJECT LOG" toc={toc} />
       <div className="log-layout">
         <aside className="log-rail" aria-label="章节目录">
           <ArticleToc entries={toc} />

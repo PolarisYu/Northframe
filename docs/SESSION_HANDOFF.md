@@ -107,6 +107,9 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   has no view-count field. Counts will not be fabricated; if the owner later
   supplies an export or database dump, they can be imported into the service
   database.
+- Metro Technical, Swiss Research and Project Log now share the Photo Journal
+  header block (back link, template eyebrow, large light title, summary,
+  compact meta); Editorial Serif keeps its own serif header.
 - Swiss Research now uses the same sticky left TOC rail as Metro/Log on wide
   screens; the header collapsible TOC remains only below 960px. All three rails
   are 200px wide with a 32px gap, share the same TOC list styling, and no longer
