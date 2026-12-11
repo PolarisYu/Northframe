@@ -1347,6 +1347,7 @@ html.is-theme-switching::view-transition-new(root) {
   margin: 0 auto var(--space-6);
 }
 
+.article-header .text-action,
 .photo-header .text-action {
   display: inline-block;
   margin-bottom: var(--space-3);
