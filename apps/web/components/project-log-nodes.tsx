@@ -35,33 +35,55 @@ export function ProjectLogNodes() {
       }
     }
 
+    function openAncestors(target: Element) {
+      let opened = false
+      let node = target.closest('details')
+      while (node) {
+        if (!node.open) {
+          // A TOC jump should land exactly; skip the height animation while
+          // opening so the target's final position is already laid out.
+          node.classList.add('log-node--instant')
+          node.open = true
+          opened = true
+        }
+        node = node.parentElement?.closest('details') ?? null
+      }
+      return opened
+    }
+
+    function scrollToTarget(target: Element, opened: boolean) {
+      // Instant avoids the site-wide smooth scroll being cancelled by layout.
+      const run = () => target.scrollIntoView({ block: 'start', behavior: 'instant' })
+      if (!opened) {
+        requestAnimationFrame(run)
+        return
+      }
+      requestAnimationFrame(() => {
+        run()
+        for (const node of document.querySelectorAll('.log-node--instant')) {
+          node.classList.remove('log-node--instant')
+        }
+      })
+    }
+
     function reveal(hash: string, scroll: boolean) {
       const id = decodeURIComponent(hash.replace(/^#/, ''))
       if (!id) return
       const target = document.getElementById(id)
       if (!target) return
-      let node = target.closest('details')
-      while (node) {
-        node.open = true
-        node = node.parentElement?.closest('details') ?? null
-      }
-      if (!scroll) return
-      // Let the disclosure finish its layout before measuring the target.
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }))
-      })
+      const opened = openAncestors(target)
+      if (scroll) scrollToTarget(target, opened)
     }
 
     const onClick = (event: MouseEvent) => {
       const anchor = (event.target as Element | null)?.closest?.('.article-toc a[href^="#"]')
       if (!(anchor instanceof HTMLAnchorElement)) return
-      if (!document.getElementById(decodeURIComponent(anchor.hash.slice(1)))) return
+      const target = document.getElementById(decodeURIComponent(anchor.hash.slice(1)))
+      if (!target) return
       event.preventDefault()
-      reveal(anchor.hash, false)
-      requestAnimationFrame(() => {
-        history.pushState(null, '', anchor.hash)
-        reveal(anchor.hash, true)
-      })
+      const opened = openAncestors(target)
+      history.pushState(null, '', anchor.hash)
+      scrollToTarget(target, opened)
     }
 
     const onHashChange = () => reveal(location.hash, true)

@@ -117,7 +117,10 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 - Project Log nodes are now native `<details>` disclosures: collapsed by
   default, 13px rail markers, `+`/`−` affordance, an animated 220ms
   `::details-content` expansion, and TOC entries that auto-open the containing
-  node before scrolling. The scroll-spy skips headings inside closed
+  node before scrolling. TOC jumps open the node without the height animation
+  and scroll instantly, so h3 targets land exactly; the scroll-spy treats
+  headings in closed disclosure bodies as hidden while keeping summary headings
+  visible. The scroll-spy skips headings inside closed
   nodes so the active TOC entry stays visible. Client-side DOM regrouping keeps
   the server HTML complete for no-JS readers.
 - Two temporary unlisted review fixtures live in `content/public/posts` and on

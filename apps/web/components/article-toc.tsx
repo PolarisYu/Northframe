@@ -3,6 +3,20 @@
 import { useEffect, useRef, useState } from 'react'
 import type { TocEntry } from '../lib/toc'
 
+/** True when a heading is clipped inside a closed disclosure body. A heading
+ *  in the disclosure's own summary is still visible. */
+function insideClosedDisclosure(element: Element) {
+  let details = element.closest('details')
+  while (details) {
+    if (!details.open) {
+      const summary = details.querySelector(':scope > summary')
+      if (!summary || !summary.contains(element)) return true
+    }
+    details = details.parentElement?.closest('details') ?? null
+  }
+  return false
+}
+
 /** Sticky in-page chapter navigation with scroll-spy highlighting. */
 export function ArticleToc({ entries }: { entries: TocEntry[] }) {
   const [active, setActive] = useState(entries[0]?.id ?? '')
@@ -23,9 +37,10 @@ export function ArticleToc({ entries }: { entries: TocEntry[] }) {
         current = headings[headings.length - 1]?.id ?? current
       } else {
         for (const heading of headings) {
+          // A closed disclosure still lays its children out (clipped), so a
+          // zero-size check is not enough: skip by disclosure state instead.
+          if (insideClosedDisclosure(heading)) continue
           const rect = heading.getBoundingClientRect()
-          // Headings inside a closed disclosure have no layout box; skip them
-          // without breaking the scan for later visible sections.
           if (rect.width === 0 && rect.height === 0) continue
           if (rect.top <= 140) current = heading.id
           else break
