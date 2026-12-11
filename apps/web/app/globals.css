@@ -2176,6 +2176,10 @@ body.has-image-zoom .photo-gallery img {
   transform: translateY(0);
 }
 
+.log-node--instant::details-content {
+  transition: none;
+}
+
 .log-node-summary {
   position: relative;
   display: block;
