@@ -98,6 +98,8 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   const [ratios, setRatios] = useState<Record<number, number>>({})
   const [loadedImages, setLoadedImages] = useState<Record<number, boolean>>({})
   const [enhanced, setEnhanced] = useState(false)
+  const [modeSwitching, setModeSwitching] = useState(false)
+  const modeTimerRef = useRef<number | undefined>(undefined)
   const instanceId = useId()
   const transitionPrefix = `photo${instanceId.replace(/[^a-zA-Z0-9_-]/g, '')}`
 
@@ -204,6 +206,11 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
       })
     } else {
       setMode(next)
+      // Cheap crossfade for large galleries: one container animation instead
+      // of a View Transition snapshot of every full-resolution image.
+      setModeSwitching(true)
+      window.clearTimeout(modeTimerRef.current)
+      modeTimerRef.current = window.setTimeout(() => setModeSwitching(false), 220)
     }
   }
 
@@ -224,6 +231,7 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   useEffect(() => () => {
     for (const timer of timers.current) window.clearTimeout(timer)
     timers.current = []
+    window.clearTimeout(modeTimerRef.current)
     busyRef.current = false
     releasePhotoClip()
   }, [])
@@ -265,7 +273,7 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   }
 
   return (
-    <div className={`photo-gallery${enhanced ? ' is-enhanced' : ''}`} data-mode={mode} ref={galleryRef} onKeyDown={onGalleryKeyDown}>
+    <div className={`photo-gallery${enhanced ? ' is-enhanced' : ''}${modeSwitching ? ' is-mode-switching' : ''}`} data-mode={mode} ref={galleryRef} onKeyDown={onGalleryKeyDown}>
       {/* Instance-scoped names keep simultaneous galleries out of each other's
           document-level View Transition snapshots and stacking rules. */}
       <style>{items.map((_, i) => {

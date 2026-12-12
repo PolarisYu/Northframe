@@ -1836,6 +1836,15 @@ html.is-theme-switching::view-transition-new(root) {
 
 /* ── Photo Journal: grid / polaroid pile / lightbox ─────────────────────── */
 
+@keyframes photo-mode-in {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+
+.photo-gallery.is-mode-switching .photo-pile {
+  animation: photo-mode-in 200ms ease;
+}
+
 .photo-gallery-head {
   display: flex;
   align-items: center;
