@@ -8,6 +8,7 @@
     "./components.css": "./src/components.css",
     "./markdown": "./src/markdown.tsx",
     "./markdown-full": "./src/markdown-full.tsx",
+    "./mermaid-colors": "./src/mermaid-colors.ts",
     "./headings": "./src/headings.ts",
     "./directives": "./src/directives.ts"
   },

@@ -21,6 +21,7 @@ coverage/
 /logs/
 
 # Local tooling
+review-screenshots/
 *.log
 .DS_Store
 Thumbs.db

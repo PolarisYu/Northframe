@@ -466,10 +466,10 @@ const report = {
   media: { csv: path.resolve(mediaCsvPath), sourceRoot: '/opt/vanblog/data/static', targetRoot: 'storage/media/vanblog', rows: mediaRows },
   warnings,
   limitations: [
-    'Mermaid code blocks are preserved but not rendered as diagrams yet.',
-    'KaTeX math is preserved as source but not rendered yet.',
+    'Mermaid code blocks are preserved; the public site renders them client-side.',
+    'KaTeX math is preserved and rendered by the shared Markdown pipeline.',
     'Raw HTML is passed through the shared allowlist sanitizer; iframe embeds become PDF links.',
-    'Media files are not copied; place them at the target_file paths before publishing.',
+    'This script only reports media targets; run import-vanblog-media.mjs to copy them before publishing.',
     'VanBlog aggregate view counts are not present in the public API snapshot.',
   ],
 }
