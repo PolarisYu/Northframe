@@ -29,6 +29,14 @@ export function ArticleToc({ entries }: { entries: TocEntry[] }) {
     if (headings.length === 0) return
 
     let frame = 0
+    let activeOffset = 140
+    function measureOffset() {
+      const value = Number.parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue('--header-height'),
+      )
+      // Keep the historical 140px line on short headers; clear taller ones.
+      activeOffset = Math.max(140, (Number.isFinite(value) ? value : 73) + 32)
+    }
     function update() {
       frame = 0
       const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4
@@ -42,7 +50,7 @@ export function ArticleToc({ entries }: { entries: TocEntry[] }) {
           if (insideClosedDisclosure(heading)) continue
           const rect = heading.getBoundingClientRect()
           if (rect.width === 0 && rect.height === 0) continue
-          if (rect.top <= 140) current = heading.id
+          if (rect.top <= activeOffset) current = heading.id
           else break
         }
       }
@@ -53,16 +61,19 @@ export function ArticleToc({ entries }: { entries: TocEntry[] }) {
       frame = window.requestAnimationFrame(update)
     }
 
+    measureOffset()
     update()
     const resizeObserver = new ResizeObserver(schedule)
     resizeObserver.observe(document.body)
     window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', measureOffset)
     window.addEventListener('resize', schedule)
     window.addEventListener('hashchange', schedule)
     return () => {
       window.cancelAnimationFrame(frame)
       resizeObserver.disconnect()
       window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', measureOffset)
       window.removeEventListener('resize', schedule)
       window.removeEventListener('hashchange', schedule)
     }

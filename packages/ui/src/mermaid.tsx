@@ -2,13 +2,25 @@
 
 import React, { useEffect, useId, useRef, useState } from 'react'
 
-function parseColor(value: string): [number, number, number] | null {
+type Rgba = [number, number, number, number]
+
+function parseColor(value: string): Rgba | null {
   const match = /^rgba?\(([^)]+)\)$/.exec(value)
   if (!match) return null
-  const [r, g, b] = (match[1] ?? '').split(',').map((part) => Number.parseFloat(part))
+  const [r, g, b, a] = (match[1] ?? '').split(',').map((part) => Number.parseFloat(part))
   if (r === undefined || g === undefined || b === undefined) return null
   if (![r, g, b].every(Number.isFinite)) return null
-  return [r, g, b]
+  return [r, g, b, a === undefined || !Number.isFinite(a) ? 1 : a]
+}
+
+/** Flatten a possibly translucent fill onto an opaque background. */
+function composite([r, g, b, alpha]: Rgba, [br, bg, bb]: [number, number, number]): [number, number, number] {
+  const a = Math.min(1, Math.max(0, alpha))
+  return [
+    r * a + br * (1 - a),
+    g * a + bg * (1 - a),
+    b * a + bb * (1 - a),
+  ]
 }
 
 function relativeLuminance([r, g, b]: [number, number, number]) {
@@ -92,10 +104,14 @@ export function MermaidDiagram({ source }: { source: string }) {
     if (!root) return
     const figure = root.closest('.nf-mermaid')
     const surface = figure ? getComputedStyle(figure).backgroundColor : ''
+    const surfaceColor = parseColor(surface)
+    const surfaceRgb = surfaceColor ? composite(surfaceColor, [255, 255, 255]) : [255, 255, 255] as [number, number, number]
     for (const node of root.querySelectorAll<SVGGElement>('g.node')) {
       const shape = node.querySelector<SVGElement>('path, rect, circle, ellipse, polygon')
-      const background = parseColor(shape ? getComputedStyle(shape).fill : '') ?? parseColor(surface)
-      if (!background) continue
+      const shapeColor = shape ? parseColor(getComputedStyle(shape).fill) : null
+      // Flatten translucent fills (including transparent) over the figure so
+      // the luminance matches what is actually painted.
+      const background = shapeColor ? composite(shapeColor, surfaceRgb) : surfaceRgb
       const color = labelColorFor(background)
       for (const label of node.querySelectorAll<HTMLElement>('.nodeLabel')) label.style.color = color
       for (const text of node.querySelectorAll<SVGTextElement>('text, tspan')) text.style.fill = color
