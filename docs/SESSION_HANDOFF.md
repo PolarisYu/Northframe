@@ -90,7 +90,7 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   into `<figure>/<figcaption>`; it is off by default because that is an
   author-specific convention, not general Markdown semantics. Photo Journal has
   no chapter TOC by design. Commit `f08ad80` is deployed to staging and the
-  service restarted; the public content was resynced and release `88f413650ee6`
+  service restarted; the public content was resynced and release `79f6be6f107e`
   was promoted through the admin publish API (634 files). The live page now
   contains the sized images, 12 figure captions, the `ResizeObserver` TOC code,
   the updated CSS and KaTeX HTML math. Public/admin return 200 and VanBlog
@@ -142,9 +142,10 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   button, Escape close. Photo Journal no
   longer has previous/next controls inside the lightbox; its grid/pile
   navigation stays outside it.
-- The site header now hides while scrolling down and returns on scroll up; a
-  fixed square back-to-top button fades in after 480px and respects reduced
-  motion.
+- The site header now hides while scrolling down and returns on scroll up
+  (sticky on every width, with a direction accumulator and hysteresis); a fixed
+  square back-to-top button with the disclosure chevron fades in after 480px
+  and respects reduced motion.
 - Mermaid node labels now derive near-black or near-white text from the node
   fill luminance, fixing the low-contrast labels in dark theme (measured
   minimum contrast 15.1:1 across the sample diagram in both themes).
