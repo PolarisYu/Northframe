@@ -86,6 +86,7 @@ interface FlipEntry {
   clone: HTMLElement
   source: HTMLElement
   previousVisibility: string
+  previousTransition: string
   started?: boolean
   animation?: Animation
 }
@@ -208,6 +209,7 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
 
   function finishFlip(entry: FlipEntry) {
     entry.source.style.visibility = entry.previousVisibility
+    entry.source.style.transition = entry.previousTransition
     const at = flipRef.current.indexOf(entry)
     if (at >= 0) flipRef.current.splice(at, 1)
     if (!flipRef.current.some((other) => other.holder === entry.holder)) entry.holder.remove()
@@ -218,6 +220,7 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
       entry.animation?.cancel()
       entry.holder.remove()
       entry.source.style.visibility = entry.previousVisibility
+      entry.source.style.transition = entry.previousTransition
     }
     flipRef.current = []
   }
@@ -255,8 +258,12 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
       })
       holder.append(clone)
       const previousVisibility = card.style.visibility
+      const previousTransition = card.style.transition
+      // Freeze the card's own 520ms stack transform transition so the target
+      // rectangle is its final position, not an intermediate frame.
       card.style.visibility = 'hidden'
-      flipRef.current.push({ holder, clone, source: card, previousVisibility })
+      card.style.transition = 'none'
+      flipRef.current.push({ holder, clone, source: card, previousVisibility, previousTransition })
     }
     if (flipRef.current.length === 0) holder.remove()
   }
@@ -301,7 +308,17 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
         ],
         { duration: 320, easing: 'cubic-bezier(0.22, 0.75, 0.3, 1)' },
       )
-      entry.animation.finished.then(() => finishFlip(entry)).catch(() => {})
+      entry.animation.finished.then(() => {
+        // Reveal the real card under the clone, then fade the clone's frame
+        // out instead of snapping between the stack and grid styles.
+        entry.source.style.visibility = entry.previousVisibility
+        entry.source.style.transition = entry.previousTransition
+        entry.animation = entry.clone.animate(
+          [{ opacity: '1' }, { opacity: '0' }],
+          { duration: 140, easing: 'ease-out', fill: 'forwards' },
+        )
+        return entry.animation.finished
+      }).then(() => finishFlip(entry)).catch(() => {})
     }
   }, [mode])
 
