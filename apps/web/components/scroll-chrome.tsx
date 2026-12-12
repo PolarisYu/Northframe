@@ -10,7 +10,7 @@ export function ScrollChrome() {
 
   useEffect(() => {
     const header = document.querySelector<HTMLElement>('.site-header')
-    let lastY = window.scrollY
+    let anchorY = window.scrollY
     let headerHidden = false
     let frame = 0
 
@@ -23,11 +23,28 @@ export function ScrollChrome() {
     const update = () => {
       frame = 0
       const y = window.scrollY
-      const delta = y - lastY
-      if (y < 80) setHeaderHidden(false)
-      else if (delta > 4) setHeaderHidden(true)
-      else if (delta < -4) setHeaderHidden(false)
-      if (Math.abs(delta) > 4) lastY = y
+
+      if (y < 80) {
+        anchorY = y
+        setHeaderHidden(false)
+      } else if (!headerHidden) {
+        // Re-anchor on upward movement so the hide threshold is measured
+        // from the highest point reached, not from a stale position.
+        if (y < anchorY) anchorY = y
+        else if (y - anchorY > 48) {
+          setHeaderHidden(true)
+          anchorY = y
+        }
+      } else {
+        // Once hidden, any continued downward travel moves the anchor; a
+        // deliberate upward gesture of 24px brings the header back.
+        if (y > anchorY) anchorY = y
+        else if (anchorY - y > 24) {
+          setHeaderHidden(false)
+          anchorY = y
+        }
+      }
+
       setShowTop(y > TOP_BUTTON_THRESHOLD)
     }
 
