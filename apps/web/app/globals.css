@@ -1880,6 +1880,13 @@ html.is-theme-switching::view-transition-new(root) {
   animation: photo-mode-in 200ms ease;
 }
 
+/* Cloned cards are driven by WAAPI; never restart caption or image CSS motion. */
+.photo-flip-layer .photo-card,
+.photo-flip-layer .photo-card * {
+  animation: none !important;
+  transition: none !important;
+}
+
 .photo-gallery-head {
   display: flex;
   align-items: center;

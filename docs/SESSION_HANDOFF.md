@@ -151,6 +151,13 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   View Transitions are limited to galleries of two images or fewer. The 19-card
   gallery now mounts 6 images in stack mode and switches modes in ~15ms of
   synchronous work; captions only tokenize for the top card.
+- Photo Journal handoff fix: direct border-box geometry replaces non-uniform
+  whole-card scaling, while figure/image/caption metrics morph independently and
+  pile rotation is preserved. The real card stays visible under the fading clone
+  with CSS transitions frozen until cleanup; scroll/resize cancels stale fixed
+  clones immediately. Browser checks on all four moving cards measured 0–0.01px
+  endpoint error in both directions, stable opacity 1, no long tasks, and no
+  residual clone after an interruption. Web tests remain 37/37.
 - Post-review hardening: hidden header/back-to-top controls no longer take
   keyboard focus, scroll offsets follow the measured header height at every
   breakpoint, and Mermaid label colors composite translucent fills correctly.

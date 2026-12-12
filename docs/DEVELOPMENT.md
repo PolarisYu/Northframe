@@ -265,7 +265,10 @@ iOS 设备验证。
 - 按文章版式模板：front matter `template` 选择 5 套排版（默认 metro-technical），
   经发布 schema、Web 渲染与工作台选择器贯通；详见 `docs/TEMPLATES.md`
 - 标题锚点与目录共用 CommonMark/GFM AST 和全文唯一 ID 分配；Photo Journal
-  支持平铺/拍立得堆叠、逐字图注、灯箱、实例隔离的键盘操作与焦点恢复
+  支持平铺/拍立得堆叠、逐字图注、灯箱、实例隔离的键盘操作与焦点恢复。
+  大画廊模式切换使用最多四张克隆卡片的直接几何 FLIP，分别过渡外框、图片边框
+  和图注布局，保留旋转而不非等比缩放照片；真实卡片只显示在克隆下方，不在交接时
+  再次淡入，滚动或视口变化会立即清理克隆并显示最终布局
 - 结构化写作：白名单 `:::tip/note/info/warning/danger/success/details/gallery`
   由共享消毒管线渲染，工作台提供结构化预览；详见 `docs/DIRECTIVES.md`
 - 详见 `docs/PRIVATE.md`

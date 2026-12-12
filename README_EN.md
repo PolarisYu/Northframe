@@ -83,7 +83,9 @@ restrained motion.
   the production home page is about 162 KB on first load locally
 - A tested build-time workaround for the Next.js 16 Windows RSC export path bug
 - Restrained motion: theme crossfade, animated disclosure height, and lazy photo
-  fade-in near the viewport, with `prefers-reduced-motion` fallbacks
+  fade-in near the viewport. Gallery movement, tilt, and frame morphs preserve
+  photo aspect ratio without a handoff flash, and finish immediately on viewport
+  movement; `prefers-reduced-motion` fallbacks remain intact
 - Production exclusion of design-preview routes, navigation, and demo assets
 
 Current verification results:
