@@ -146,6 +146,11 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   (sticky on every width, with a direction accumulator and hysteresis); a fixed
   square back-to-top button with the disclosure chevron fades in after 480px
   and respects reduced motion.
+- Photo Journal performance pass 1: stack mode mounts only the visible pile
+  plus a two-card preload window (six images max) instead of every image, and
+  View Transitions are limited to galleries of two images or fewer. The 19-card
+  gallery now mounts 6 images in stack mode and switches modes in ~15ms of
+  synchronous work; captions only tokenize for the top card.
 - Post-review hardening: hidden header/back-to-top controls no longer take
   keyboard focus, scroll offsets follow the measured header height at every
   breakpoint, and Mermaid label colors composite translucent fills correctly.

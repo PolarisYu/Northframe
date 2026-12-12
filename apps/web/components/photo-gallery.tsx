@@ -16,6 +16,10 @@ type ViewMode = 'grid' | 'stack'
 /** Cards beyond the top 3 sit deeper in the pile and stay hidden. */
 const VISIBLE_PILE = 4
 
+/** View Transitions snapshot every card's full-resolution image; only use
+ *  them for tiny galleries where that cost is negligible. */
+const MAX_VIEW_TRANSITION_ITEMS = 2
+
 /**
  * Uniformly shrink overly tall portraits; never crop. Wide photos keep the
  * full pile width because shrinking them would reduce their visible area.
@@ -193,7 +197,8 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
       startViewTransition?: (callback: () => void) => unknown
     }
     if (mode === next || busyRef.current) return
-    if (doc.startViewTransition) {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (doc.startViewTransition && total <= MAX_VIEW_TRANSITION_ITEMS && !reducedMotion) {
       doc.startViewTransition(() => {
         flushSync(() => setMode(next))
       })
@@ -296,6 +301,9 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
           const pulled = Boolean(isExiting && exiting?.phase === 'pull')
           const lifted = Boolean(isEntering && entering?.phase === 'draw')
           const focusable = mode === 'grid' || (offset === 0 && !busy)
+          // Keep the pile cheap: only the visible cards plus a small preload
+          // window hold full-resolution images. Grid mode still lazy-loads.
+          const shouldLoadImage = mode === 'grid' || offset < VISIBLE_PILE + 2 || isExiting || isEntering
           const photoScale = framedPhotoScale(ratios[i] ?? 1)
           const centered = 'translateX(-50%) translateY(-50%)'
           const pullTransform = pulled && exiting
@@ -345,38 +353,40 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
                 aria-label={`放大查看：${item.caption || item.alt || `第 ${i + 1} 张照片`}`}
                 tabIndex={focusable ? 0 : -1}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={item.src}
-                  alt={item.alt}
-                  loading="lazy"
-                  decoding="async"
-                  className={loadedImages[i] ? 'is-loaded' : undefined}
-                  style={mode === 'stack'
-                    ? { '--photo-load-delay': `${Math.min(offset, VISIBLE_PILE - 1) * 45}ms` } as CSSProperties
-                    : undefined}
-                  ref={(node) => {
-                    // Cached images may finish loading before hydration, so
-                    // onLoad never fires; record their state here instead.
-                    if (node?.complete && node.naturalWidth > 0) {
-                      const ratio = node.naturalHeight / node.naturalWidth
-                      setRatios((previous) => (previous[i] === ratio ? previous : { ...previous, [i]: ratio }))
+                {shouldLoadImage ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={item.src}
+                    alt={item.alt}
+                    loading="lazy"
+                    decoding="async"
+                    className={loadedImages[i] ? 'is-loaded' : undefined}
+                    style={mode === 'stack'
+                      ? { '--photo-load-delay': `${Math.min(offset, VISIBLE_PILE - 1) * 45}ms` } as CSSProperties
+                      : undefined}
+                    ref={(node) => {
+                      // Cached images may finish loading before hydration, so
+                      // onLoad never fires; record their state here instead.
+                      if (node?.complete && node.naturalWidth > 0) {
+                        const ratio = node.naturalHeight / node.naturalWidth
+                        setRatios((previous) => (previous[i] === ratio ? previous : { ...previous, [i]: ratio }))
+                        markImageLoaded(i)
+                      }
+                    }}
+                    onLoad={(event) => {
+                      const image = event.currentTarget
+                      if (image.naturalWidth > 0) {
+                        const ratio = image.naturalHeight / image.naturalWidth
+                        setRatios((previous) => (previous[i] === ratio ? previous : { ...previous, [i]: ratio }))
+                      }
                       markImageLoaded(i)
-                    }
-                  }}
-                  onLoad={(event) => {
-                    const image = event.currentTarget
-                    if (image.naturalWidth > 0) {
-                      const ratio = image.naturalHeight / image.naturalWidth
-                      setRatios((previous) => (previous[i] === ratio ? previous : { ...previous, [i]: ratio }))
-                    }
-                    markImageLoaded(i)
-                  }}
-                  onError={() => markImageLoaded(i)}
-                />
+                    }}
+                    onError={() => markImageLoaded(i)}
+                  />
+                ) : null}
               </button>
               <figcaption>
-                {mode === 'stack'
+                {mode === 'stack' && offset === 0
                   ? <CaptionReveal text={item.caption || item.alt} />
                   : item.caption || item.alt}
               </figcaption>
