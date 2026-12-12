@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import type { GalleryItem } from '@northframe/ui/directives'
 import { ImageLightbox, type LightboxImage } from './image-lightbox'
@@ -100,6 +100,9 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   const [enhanced, setEnhanced] = useState(false)
   const [modeSwitching, setModeSwitching] = useState(false)
   const modeTimerRef = useRef<number | undefined>(undefined)
+  // Rectangles captured before switching the pile into the grid, used for a
+  // compositor-only FLIP instead of a View Transition snapshot.
+  const flipRef = useRef<Map<number, DOMRect> | null>(null)
   const instanceId = useId()
   const transitionPrefix = `photo${instanceId.replace(/[^a-zA-Z0-9_-]/g, '')}`
 
@@ -205,6 +208,16 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
         flushSync(() => setMode(next))
       })
     } else {
+      if (next === 'grid' && !reducedMotion) {
+        const rects = new Map<number, DOMRect>()
+        for (const card of galleryRef.current?.querySelectorAll<HTMLElement>('.photo-card') ?? []) {
+          const cardIndex = Number(card.dataset.index)
+          if ((cardIndex - indexRef.current + total) % total < VISIBLE_PILE) {
+            rects.set(cardIndex, card.getBoundingClientRect())
+          }
+        }
+        flipRef.current = rects.size > 0 ? rects : null
+      }
       setMode(next)
       // Cheap crossfade for large galleries: one container animation instead
       // of a View Transition snapshot of every full-resolution image.
@@ -213,6 +226,28 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
       modeTimerRef.current = window.setTimeout(() => setModeSwitching(false), 220)
     }
   }
+
+  useLayoutEffect(() => {
+    const rects = flipRef.current
+    flipRef.current = null
+    const gallery = galleryRef.current
+    if (!rects || mode !== 'grid' || !gallery) return
+    for (const [cardIndex, before] of rects) {
+      const card = gallery.querySelector<HTMLElement>(`.photo-card[data-index="${cardIndex}"]`)
+      if (!card) continue
+      const after = card.getBoundingClientRect()
+      if (after.width === 0 || after.height === 0) continue
+      const dx = before.left + before.width / 2 - (after.left + after.width / 2)
+      const dy = before.top + before.height / 2 - (after.top + after.height / 2)
+      card.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px) scale(${before.width / after.width}, ${before.height / after.height})` },
+          { transform: 'none' },
+        ],
+        { duration: 320, easing: 'cubic-bezier(0.22, 0.75, 0.3, 1)' },
+      )
+    }
+  }, [mode])
 
   function onGalleryKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey) return
