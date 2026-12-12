@@ -1497,8 +1497,7 @@ html.is-theme-switching::view-transition-new(root) {
   margin-block: var(--space-7);
 }
 
-.photo-body .prose figcaption,
-.photo-body .prose p > em:only-child {
+.photo-body .prose figcaption {
   display: block;
   margin-top: -1em;
   color: var(--muted);
@@ -1880,6 +1879,12 @@ html.is-theme-switching::view-transition-new(root) {
   animation: photo-mode-in 200ms ease;
 }
 
+/* Non-participants must disappear immediately, not drift into the pile while
+   fading out on the stack card's own 520ms/380ms transitions. */
+.photo-gallery.is-mode-switching .photo-card {
+  transition: none !important;
+}
+
 /* Cloned cards are driven by WAAPI; never restart caption or image CSS motion. */
 .photo-flip-layer .photo-card,
 .photo-flip-layer .photo-card * {
@@ -1930,6 +1935,12 @@ html.is-theme-switching::view-transition-new(root) {
   border: 0;
   background: transparent;
   cursor: zoom-in;
+  text-align: left;
+}
+
+/* Gallery captions are photo metadata, not centred prose/italic captions. */
+.photo-gallery .photo-card figcaption {
+  font-style: normal;
   text-align: left;
 }
 
