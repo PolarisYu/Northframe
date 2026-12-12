@@ -26,7 +26,6 @@ const FRAME_PROPERTIES = [
   'backgroundColor',
   'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth',
   'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor',
-  'boxShadow',
 ] as const
 
 function cssName(property: string) {
@@ -125,8 +124,8 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   const [enhanced, setEnhanced] = useState(false)
   const [modeSwitching, setModeSwitching] = useState(false)
   const modeTimerRef = useRef<number | undefined>(undefined)
-  // Clones that fly between the pile and grid rectangles, so the mode switch
-  // stays a compositor-only FLIP instead of a View Transition snapshot.
+  // Clones that fly between the pile and grid rectangles, avoiding a View
+  // Transition snapshot of the full-resolution images.
   const flipRef = useRef<FlipEntry[]>([])
   const instanceId = useId()
   const transitionPrefix = `photo${instanceId.replace(/[^a-zA-Z0-9_-]/g, '')}`
@@ -248,6 +247,15 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
     cleanupFlip()
     const gallery = galleryRef.current
     if (!gallery) return
+    const participants = [...gallery.querySelectorAll<HTMLElement>('.photo-card')]
+      .filter((card) => (Number(card.dataset.index) - indexRef.current + total) % total < VISIBLE_PILE)
+    // While a photo's intrinsic ratio is unknown the card is a placeholder and
+    // will resize mid-flight; fall back to the plain container fade.
+    for (const card of participants) {
+      const image = card.querySelector('img')
+      const cardIndex = Number(card.dataset.index)
+      if (!ratios[cardIndex] || !image || !image.complete || image.naturalWidth === 0) return
+    }
     const holder = document.createElement('div')
     holder.className = 'photo-gallery photo-flip-layer'
     holder.dataset.mode = mode
@@ -273,6 +281,8 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
         height: `${rect.height}px`,
         margin: '0',
         boxSizing: 'border-box',
+        // Grid cards have no border style; solid lets the width morph paint.
+        borderStyle: 'solid',
         transform: 'none',
         // Keep the pile's stacking order: the top card paints last.
         zIndex: String(VISIBLE_PILE - offset + 1),

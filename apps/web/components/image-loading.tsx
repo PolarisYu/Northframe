@@ -7,6 +7,7 @@ export function ImageLoading() {
   useEffect(() => {
     document.body.classList.add('has-image-loading')
     const seen = new WeakSet<HTMLImageElement>()
+    const controller = new AbortController()
     let frame = 0
 
     const track = (image: HTMLImageElement) => {
@@ -21,8 +22,8 @@ export function ImageLoading() {
         image.classList.remove('is-loading')
         image.classList.add('is-loaded')
       }
-      image.addEventListener('load', done, { once: true })
-      image.addEventListener('error', done, { once: true })
+      image.addEventListener('load', done, { once: true, signal: controller.signal })
+      image.addEventListener('error', done, { once: true, signal: controller.signal })
     }
 
     const scan = () => {
@@ -40,6 +41,7 @@ export function ImageLoading() {
     observer.observe(document.body, { childList: true, subtree: true })
     return () => {
       if (frame) cancelAnimationFrame(frame)
+      controller.abort()
       observer.disconnect()
       document.body.classList.remove('has-image-loading')
     }
