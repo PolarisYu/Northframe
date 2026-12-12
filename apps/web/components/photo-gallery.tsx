@@ -20,6 +20,9 @@ const VISIBLE_PILE = 4
  *  them for tiny galleries where that cost is negligible. */
 const MAX_VIEW_TRANSITION_ITEMS = 2
 
+const FLIP_DURATION = 320
+const FLIP_EASING = 'cubic-bezier(0.22, 0.75, 0.3, 1)'
+
 /** Figure-level properties that differ between the polaroid and grid cards. */
 const FRAME_PROPERTIES = [
   'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
@@ -28,8 +31,70 @@ const FRAME_PROPERTIES = [
   'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor',
 ] as const
 
+const IMAGE_MORPH_PROPERTIES = [
+  'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth',
+  'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor',
+  'backgroundColor',
+] as const
+
+const CAPTION_MORPH_PROPERTIES = [
+  'marginTop', 'marginRight', 'marginBottom', 'marginLeft',
+  'minHeight', 'lineHeight', 'color',
+] as const
+
 function cssName(property: string) {
   return property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+}
+
+function morphKeyframes(
+  element: Element,
+  target: Element,
+  properties: readonly string[],
+) {
+  const from = getComputedStyle(element)
+  const to = getComputedStyle(target)
+  const start: Record<string, string> = {}
+  const end: Record<string, string> = {}
+  for (const property of properties) {
+    const name = cssName(property)
+    start[property] = from.getPropertyValue(name)
+    end[property] = to.getPropertyValue(name)
+  }
+  return [start, end]
+}
+
+interface CardGeometry {
+  left: number
+  top: number
+  width: number
+  height: number
+  transform: string
+}
+
+/**
+ * Measure the border box around its transformed centre. Only rotation/scale
+ * stays in `transform`; layout translation is represented by left/top instead.
+ * This preserves the pile's tilt without scaling the clone's inner layout.
+ */
+function measureCardGeometry(card: HTMLElement): CardGeometry {
+  const rect = card.getBoundingClientRect()
+  const style = getComputedStyle(card)
+  const width = Number.parseFloat(style.width) || rect.width
+  const height = Number.parseFloat(style.height) || rect.height
+  let transform = 'none'
+  if (style.transform !== 'none') {
+    const matrix = new DOMMatrix(style.transform)
+    if (matrix.a !== 1 || matrix.b !== 0 || matrix.c !== 0 || matrix.d !== 1) {
+      transform = `matrix(${matrix.a}, ${matrix.b}, ${matrix.c}, ${matrix.d}, 0, 0)`
+    }
+  }
+  return {
+    left: rect.left + rect.width / 2 - width / 2,
+    top: rect.top + rect.height / 2 - height / 2,
+    width,
+    height,
+    transform,
+  }
 }
 
 /**
@@ -102,6 +167,7 @@ interface FlipEntry {
   previousOpacity: string
   started?: boolean
   animation?: Animation
+  detailAnimations: Animation[]
   fade?: Animation
 }
 
@@ -127,6 +193,7 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   // Clones that fly between the pile and grid rectangles, avoiding a View
   // Transition snapshot of the full-resolution images.
   const flipRef = useRef<FlipEntry[]>([])
+  const flipListenerControllerRef = useRef<AbortController | null>(null)
   const instanceId = useId()
   const transitionPrefix = `photo${instanceId.replace(/[^a-zA-Z0-9_-]/g, '')}`
 
@@ -222,23 +289,41 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   }
 
   function finishFlip(entry: FlipEntry) {
-    entry.fade?.cancel()
+    // The real card is already in its final state underneath the fading clone.
+    // Restore its inline values with transitions still frozen, then cancel the
+    // WAAPI fills so no second CSS opacity transition can start at handoff.
+    entry.source.style.transition = 'none'
     entry.source.style.visibility = entry.previousVisibility
-    entry.source.style.transition = entry.previousTransition
     entry.source.style.opacity = entry.previousOpacity
+    entry.animation?.cancel()
+    entry.fade?.cancel()
+    for (const animation of entry.detailAnimations) animation.cancel()
+    entry.clone.remove()
     const at = flipRef.current.indexOf(entry)
     if (at >= 0) flipRef.current.splice(at, 1)
     if (!flipRef.current.some((other) => other.holder === entry.holder)) entry.holder.remove()
+    if (flipRef.current.length === 0) {
+      flipListenerControllerRef.current?.abort()
+      flipListenerControllerRef.current = null
+    }
+    // Commit the final visible/opacity state before re-enabling CSS motion.
+    void entry.source.offsetWidth
+    entry.source.style.transition = entry.previousTransition
   }
 
   function cleanupFlip() {
+    flipListenerControllerRef.current?.abort()
+    flipListenerControllerRef.current = null
     for (const entry of flipRef.current) {
+      entry.source.style.transition = 'none'
+      entry.source.style.visibility = entry.previousVisibility
+      entry.source.style.opacity = entry.previousOpacity
       entry.animation?.cancel()
       entry.fade?.cancel()
+      for (const animation of entry.detailAnimations) animation.cancel()
       entry.holder.remove()
-      entry.source.style.visibility = entry.previousVisibility
+      void entry.source.offsetWidth
       entry.source.style.transition = entry.previousTransition
-      entry.source.style.opacity = entry.previousOpacity
     }
     flipRef.current = []
   }
@@ -266,28 +351,33 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
       const cardIndex = Number(card.dataset.index)
       const offset = (cardIndex - indexRef.current + total) % total
       if (offset >= VISIBLE_PILE) continue
-      const rect = card.getBoundingClientRect()
-      if (rect.width === 0 || rect.height === 0) continue
+      const geometry = measureCardGeometry(card)
+      if (geometry.width === 0 || geometry.height === 0) continue
       const clone = card.cloneNode(true) as HTMLElement
       clone.setAttribute('aria-hidden', 'true')
       for (const focusable of clone.querySelectorAll('button, [tabindex]')) focusable.setAttribute('tabindex', '-1')
       Object.assign(clone.style, {
         position: 'fixed',
-        left: `${rect.left}px`,
-        top: `${rect.top}px`,
+        left: `${geometry.left}px`,
+        top: `${geometry.top}px`,
         right: 'auto',
         bottom: 'auto',
-        width: `${rect.width}px`,
-        height: `${rect.height}px`,
+        width: `${geometry.width}px`,
+        height: `${geometry.height}px`,
         margin: '0',
         boxSizing: 'border-box',
         // Grid cards have no border style; solid lets the width morph paint.
         borderStyle: 'solid',
-        transform: 'none',
+        transform: geometry.transform,
+        transformOrigin: '50% 50%',
+        transition: 'none',
+        viewTransitionName: 'none',
         // Keep the pile's stacking order: the top card paints last.
         zIndex: String(VISIBLE_PILE - offset + 1),
         pointerEvents: 'none',
       })
+      const cloneImage = clone.querySelector('img')
+      if (cloneImage) cloneImage.style.borderStyle = 'solid'
       holder.append(clone)
       const previousVisibility = card.style.visibility
       const previousTransition = card.style.transition
@@ -296,9 +386,18 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
       // rectangle is its final position, not an intermediate frame.
       card.style.visibility = 'hidden'
       card.style.transition = 'none'
-      flipRef.current.push({ holder, clone, source: card, previousVisibility, previousTransition, previousOpacity })
+      flipRef.current.push({ holder, clone, source: card, previousVisibility, previousTransition, previousOpacity, detailAnimations: [] })
     }
-    if (flipRef.current.length === 0) holder.remove()
+    if (flipRef.current.length === 0) {
+      holder.remove()
+      return
+    }
+    // Fixed clones cannot follow a moving viewport. Restore the real layout
+    // immediately instead of leaving a detached clone at stale coordinates.
+    const controller = new AbortController()
+    flipListenerControllerRef.current = controller
+    window.addEventListener('scroll', cleanupFlip, { capture: true, passive: true, signal: controller.signal })
+    window.addEventListener('resize', cleanupFlip, { passive: true, signal: controller.signal })
   }
 
   function switchMode(next: ViewMode) {
@@ -326,64 +425,68 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
     for (const entry of [...flipRef.current]) {
       if (entry.started) continue
       entry.started = true
-      const target = entry.source.getBoundingClientRect()
-      const from = entry.clone.getBoundingClientRect()
+      const target = measureCardGeometry(entry.source)
+      const from = measureCardGeometry(entry.clone)
       if (target.width === 0 || target.height === 0 || from.width === 0 || from.height === 0) {
         finishFlip(entry)
         continue
       }
-      const dx = target.left + target.width / 2 - (from.left + from.width / 2)
-      const dy = target.top + target.height / 2 - (from.top + from.height / 2)
-      const cloneStyle = getComputedStyle(entry.clone)
-      const targetStyle = getComputedStyle(entry.source)
-      const scaleX = target.width / from.width
-      const scaleY = target.height / from.height
-      // Padding and borders are painted inside the scaled clone, so divide by
-      // the scale to land on the target's visual thickness.
-      const scaleLength = (value: string, factor: number) => {
-        const length = Number.parseFloat(value)
-        return Number.isFinite(length) ? `${length / factor}px` : value
-      }
-      const startFrame: Record<string, string> = {}
-      const endFrame: Record<string, string> = {}
-      for (const property of FRAME_PROPERTIES) {
-        const name = cssName(property)
-        startFrame[property] = cloneStyle.getPropertyValue(name)
-        endFrame[property] = targetStyle.getPropertyValue(name)
-      }
-      for (const property of ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'] as const) {
-        endFrame[property] = scaleLength(endFrame[property] ?? '0', scaleY)
-      }
-      for (const property of ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'] as const) {
-        endFrame[property] = scaleLength(endFrame[property] ?? '0', scaleX)
-      }
+      const [startFrame, endFrame] = morphKeyframes(entry.clone, entry.source, FRAME_PROPERTIES)
       entry.animation = entry.clone.animate(
         [
-          { transform: 'none', ...startFrame },
-          { transform: `translate(${dx}px, ${dy}px) scale(${scaleX}, ${scaleY})`, ...endFrame },
+          {
+            ...startFrame,
+            left: `${from.left}px`,
+            top: `${from.top}px`,
+            width: `${from.width}px`,
+            height: `${from.height}px`,
+            transform: from.transform,
+          },
+          {
+            ...endFrame,
+            left: `${target.left}px`,
+            top: `${target.top}px`,
+            width: `${target.width}px`,
+            height: `${target.height}px`,
+            transform: target.transform,
+          },
         ],
         {
-          duration: 320,
-          easing: 'cubic-bezier(0.22, 0.75, 0.3, 1)',
-          // Stay at the destination while the old and new card styles crossfade.
+          duration: FLIP_DURATION,
+          easing: FLIP_EASING,
+          // Stay at the destination while the clone fades over the real card.
           fill: 'forwards',
         },
       )
+
+      const cloneImage = entry.clone.querySelector('img')
+      const targetImage = entry.source.querySelector('img')
+      if (cloneImage && targetImage) {
+        entry.detailAnimations.push(cloneImage.animate(
+          morphKeyframes(cloneImage, targetImage, IMAGE_MORPH_PROPERTIES),
+          { duration: FLIP_DURATION, easing: FLIP_EASING, fill: 'forwards' },
+        ))
+      }
+      const cloneCaption = entry.clone.querySelector('figcaption')
+      const targetCaption = entry.source.querySelector('figcaption')
+      if (cloneCaption && targetCaption) {
+        entry.detailAnimations.push(cloneCaption.animate(
+          morphKeyframes(cloneCaption, targetCaption, CAPTION_MORPH_PROPERTIES),
+          { duration: FLIP_DURATION, easing: FLIP_EASING, fill: 'forwards' },
+        ))
+      }
+
       entry.animation.finished.then(() => {
-        // Crossfade the clone into the real card instead of popping between
-        // the stack and grid styles.
+        // Reveal the exact target underneath with its transitions still frozen.
+        // Only the clone needs to fade; fading the source as well caused a
+        // second opacity transition and a visible flash at cleanup.
         entry.source.style.visibility = entry.previousVisibility
-        entry.source.style.transition = entry.previousTransition
-        entry.source.style.opacity = '0'
-        entry.fade = entry.source.animate(
-          [{ opacity: '0' }, { opacity: '1' }],
-          { duration: 140, easing: 'ease-out', fill: 'forwards' },
-        )
-        entry.animation = entry.clone.animate(
+        entry.source.style.opacity = entry.previousOpacity
+        entry.fade = entry.clone.animate(
           [{ opacity: '1' }, { opacity: '0' }],
           { duration: 140, easing: 'ease-out', fill: 'forwards' },
         )
-        return Promise.all([entry.animation.finished, entry.fade.finished])
+        return entry.fade.finished
       }).then(() => finishFlip(entry)).catch(() => {})
     }
   }, [mode])
