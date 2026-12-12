@@ -81,6 +81,15 @@ function photoTilt(item: GalleryItem, index: number) {
 // root clip, so reference-count it instead of letting one instance clear another.
 let photoClipLocks = 0
 
+interface FlipEntry {
+  holder: HTMLDivElement
+  clone: HTMLElement
+  source: HTMLElement
+  previousVisibility: string
+  started?: boolean
+  animation?: Animation
+}
+
 export function PhotoJournalGallery({ title, items, fallback: _fallback }: PhotoGalleryProps) {
   const [mode, setMode] = useState<ViewMode>('stack')
   const [index, setIndex] = useState(0)
@@ -100,9 +109,9 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   const [enhanced, setEnhanced] = useState(false)
   const [modeSwitching, setModeSwitching] = useState(false)
   const modeTimerRef = useRef<number | undefined>(undefined)
-  // Rectangles captured before switching the pile into the grid, used for a
-  // compositor-only FLIP instead of a View Transition snapshot.
-  const flipRef = useRef<Map<number, DOMRect> | null>(null)
+  // Clones that fly between the pile and grid rectangles, so the mode switch
+  // stays a compositor-only FLIP instead of a View Transition snapshot.
+  const flipRef = useRef<FlipEntry[]>([])
   const instanceId = useId()
   const transitionPrefix = `photo${instanceId.replace(/[^a-zA-Z0-9_-]/g, '')}`
 
@@ -197,6 +206,61 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
     ))
   }
 
+  function finishFlip(entry: FlipEntry) {
+    entry.source.style.visibility = entry.previousVisibility
+    const at = flipRef.current.indexOf(entry)
+    if (at >= 0) flipRef.current.splice(at, 1)
+    if (!flipRef.current.some((other) => other.holder === entry.holder)) entry.holder.remove()
+  }
+
+  function cleanupFlip() {
+    for (const entry of flipRef.current) {
+      entry.animation?.cancel()
+      entry.holder.remove()
+      entry.source.style.visibility = entry.previousVisibility
+    }
+    flipRef.current = []
+  }
+
+  function prepareFlip() {
+    cleanupFlip()
+    const gallery = galleryRef.current
+    if (!gallery) return
+    const holder = document.createElement('div')
+    holder.className = 'photo-gallery photo-flip-layer'
+    holder.dataset.mode = mode
+    holder.style.cssText = 'position:fixed;inset:0;width:auto;height:auto;margin:0;padding:0;pointer-events:none;z-index:60;'
+    document.body.append(holder)
+
+    for (const card of gallery.querySelectorAll<HTMLElement>('.photo-card')) {
+      const cardIndex = Number(card.dataset.index)
+      if ((cardIndex - indexRef.current + total) % total >= VISIBLE_PILE) continue
+      const rect = card.getBoundingClientRect()
+      if (rect.width === 0 || rect.height === 0) continue
+      const clone = card.cloneNode(true) as HTMLElement
+      clone.setAttribute('aria-hidden', 'true')
+      for (const focusable of clone.querySelectorAll('button, [tabindex]')) focusable.setAttribute('tabindex', '-1')
+      Object.assign(clone.style, {
+        position: 'fixed',
+        left: `${rect.left}px`,
+        top: `${rect.top}px`,
+        right: 'auto',
+        bottom: 'auto',
+        width: `${rect.width}px`,
+        height: `${rect.height}px`,
+        margin: '0',
+        transform: 'none',
+        zIndex: '60',
+        pointerEvents: 'none',
+      })
+      holder.append(clone)
+      const previousVisibility = card.style.visibility
+      card.style.visibility = 'hidden'
+      flipRef.current.push({ holder, clone, source: card, previousVisibility })
+    }
+    if (flipRef.current.length === 0) holder.remove()
+  }
+
   function switchMode(next: ViewMode) {
     const doc = document as Document & {
       startViewTransition?: (callback: () => void) => unknown
@@ -208,16 +272,7 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
         flushSync(() => setMode(next))
       })
     } else {
-      if (next === 'grid' && !reducedMotion) {
-        const rects = new Map<number, DOMRect>()
-        for (const card of galleryRef.current?.querySelectorAll<HTMLElement>('.photo-card') ?? []) {
-          const cardIndex = Number(card.dataset.index)
-          if ((cardIndex - indexRef.current + total) % total < VISIBLE_PILE) {
-            rects.set(cardIndex, card.getBoundingClientRect())
-          }
-        }
-        flipRef.current = rects.size > 0 ? rects : null
-      }
+      if (!reducedMotion) prepareFlip()
       setMode(next)
       // Cheap crossfade for large galleries: one container animation instead
       // of a View Transition snapshot of every full-resolution image.
@@ -228,24 +283,25 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   }
 
   useLayoutEffect(() => {
-    const rects = flipRef.current
-    flipRef.current = null
-    const gallery = galleryRef.current
-    if (!rects || mode !== 'grid' || !gallery) return
-    for (const [cardIndex, before] of rects) {
-      const card = gallery.querySelector<HTMLElement>(`.photo-card[data-index="${cardIndex}"]`)
-      if (!card) continue
-      const after = card.getBoundingClientRect()
-      if (after.width === 0 || after.height === 0) continue
-      const dx = before.left + before.width / 2 - (after.left + after.width / 2)
-      const dy = before.top + before.height / 2 - (after.top + after.height / 2)
-      card.animate(
+    for (const entry of [...flipRef.current]) {
+      if (entry.started) continue
+      entry.started = true
+      const target = entry.source.getBoundingClientRect()
+      const from = entry.clone.getBoundingClientRect()
+      if (target.width === 0 || target.height === 0 || from.width === 0 || from.height === 0) {
+        finishFlip(entry)
+        continue
+      }
+      const dx = target.left + target.width / 2 - (from.left + from.width / 2)
+      const dy = target.top + target.height / 2 - (from.top + from.height / 2)
+      entry.animation = entry.clone.animate(
         [
-          { transform: `translate(${dx}px, ${dy}px) scale(${before.width / after.width}, ${before.height / after.height})` },
           { transform: 'none' },
+          { transform: `translate(${dx}px, ${dy}px) scale(${target.width / from.width}, ${target.height / from.height})` },
         ],
         { duration: 320, easing: 'cubic-bezier(0.22, 0.75, 0.3, 1)' },
       )
+      entry.animation.finished.then(() => finishFlip(entry)).catch(() => {})
     }
   }, [mode])
 
@@ -267,6 +323,7 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
     for (const timer of timers.current) window.clearTimeout(timer)
     timers.current = []
     window.clearTimeout(modeTimerRef.current)
+    cleanupFlip()
     busyRef.current = false
     releasePhotoClip()
   }, [])
