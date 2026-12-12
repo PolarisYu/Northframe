@@ -87,8 +87,10 @@ interface FlipEntry {
   source: HTMLElement
   previousVisibility: string
   previousTransition: string
+  previousOpacity: string
   started?: boolean
   animation?: Animation
+  fade?: Animation
 }
 
 export function PhotoJournalGallery({ title, items, fallback: _fallback }: PhotoGalleryProps) {
@@ -208,8 +210,10 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   }
 
   function finishFlip(entry: FlipEntry) {
+    entry.fade?.cancel()
     entry.source.style.visibility = entry.previousVisibility
     entry.source.style.transition = entry.previousTransition
+    entry.source.style.opacity = entry.previousOpacity
     const at = flipRef.current.indexOf(entry)
     if (at >= 0) flipRef.current.splice(at, 1)
     if (!flipRef.current.some((other) => other.holder === entry.holder)) entry.holder.remove()
@@ -218,9 +222,11 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   function cleanupFlip() {
     for (const entry of flipRef.current) {
       entry.animation?.cancel()
+      entry.fade?.cancel()
       entry.holder.remove()
       entry.source.style.visibility = entry.previousVisibility
       entry.source.style.transition = entry.previousTransition
+      entry.source.style.opacity = entry.previousOpacity
     }
     flipRef.current = []
   }
@@ -237,7 +243,8 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
 
     for (const card of gallery.querySelectorAll<HTMLElement>('.photo-card')) {
       const cardIndex = Number(card.dataset.index)
-      if ((cardIndex - indexRef.current + total) % total >= VISIBLE_PILE) continue
+      const offset = (cardIndex - indexRef.current + total) % total
+      if (offset >= VISIBLE_PILE) continue
       const rect = card.getBoundingClientRect()
       if (rect.width === 0 || rect.height === 0) continue
       const clone = card.cloneNode(true) as HTMLElement
@@ -253,17 +260,19 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
         height: `${rect.height}px`,
         margin: '0',
         transform: 'none',
-        zIndex: '60',
+        // Keep the pile's stacking order: the top card paints last.
+        zIndex: String(VISIBLE_PILE - offset + 1),
         pointerEvents: 'none',
       })
       holder.append(clone)
       const previousVisibility = card.style.visibility
       const previousTransition = card.style.transition
+      const previousOpacity = card.style.opacity
       // Freeze the card's own 520ms stack transform transition so the target
       // rectangle is its final position, not an intermediate frame.
       card.style.visibility = 'hidden'
       card.style.transition = 'none'
-      flipRef.current.push({ holder, clone, source: card, previousVisibility, previousTransition })
+      flipRef.current.push({ holder, clone, source: card, previousVisibility, previousTransition, previousOpacity })
     }
     if (flipRef.current.length === 0) holder.remove()
   }
@@ -309,15 +318,20 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
         { duration: 320, easing: 'cubic-bezier(0.22, 0.75, 0.3, 1)' },
       )
       entry.animation.finished.then(() => {
-        // Reveal the real card under the clone, then fade the clone's frame
-        // out instead of snapping between the stack and grid styles.
+        // Crossfade the clone into the real card instead of popping between
+        // the stack and grid styles.
         entry.source.style.visibility = entry.previousVisibility
         entry.source.style.transition = entry.previousTransition
+        entry.source.style.opacity = '0'
+        entry.fade = entry.source.animate(
+          [{ opacity: '0' }, { opacity: '1' }],
+          { duration: 140, easing: 'ease-out', fill: 'forwards' },
+        )
         entry.animation = entry.clone.animate(
           [{ opacity: '1' }, { opacity: '0' }],
           { duration: 140, easing: 'ease-out', fill: 'forwards' },
         )
-        return entry.animation.finished
+        return Promise.all([entry.animation.finished, entry.fade.finished])
       }).then(() => finishFlip(entry)).catch(() => {})
     }
   }, [mode])
