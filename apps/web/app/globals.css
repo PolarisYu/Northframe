@@ -2364,6 +2364,11 @@ html.is-photo-switching {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  body.has-image-loading .prose img.is-loading:not(.photo-gallery img),
+  body.has-image-loading .photo-gallery .photo-card:has(img.is-loading) .photo-zoom-trigger {
+    animation: none;
+  }
+
   .photo-card {
     transition: none !important;
   }
