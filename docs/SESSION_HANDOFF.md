@@ -157,7 +157,11 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   with CSS transitions frozen until cleanup; scroll/resize cancels stale fixed
   clones immediately. Browser checks on all four moving cards measured 0–0.01px
   endpoint error in both directions, stable opacity 1, no long tasks, and no
-  residual clone after an interruption. Web tests remain 37/37.
+  residual clone after an interruption. Non-participating cards now freeze their
+  own transitions during mode changes so they cannot drift into the pile while
+  fading out. Gallery captions are left-aligned and non-italic in clones and
+  real cards; Photo Journal no longer styles stand-alone italic paragraphs as
+  captions. Web tests remain 37/37.
 - Post-review hardening: hidden header/back-to-top controls no longer take
   keyboard focus, scroll offsets follow the measured header height at every
   breakpoint, and Mermaid label colors composite translucent fills correctly.
