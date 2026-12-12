@@ -1112,10 +1112,6 @@ html.is-theme-switching::view-transition-new(root) {
 }
 
 @media (max-width: 960px) {
-  .site-header {
-    position: relative;
-  }
-
   .header-inner {
     grid-template-columns: 1fr auto;
     padding-block: 12px 8px;
