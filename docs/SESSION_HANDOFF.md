@@ -142,6 +142,9 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   button, Escape close. Photo Journal no
   longer has previous/next controls inside the lightbox; its grid/pile
   navigation stays outside it.
+- The site header now hides while scrolling down and returns on scroll up; a
+  fixed square back-to-top button fades in after 480px and respects reduced
+  motion.
 - Mermaid node labels now derive near-black or near-white text from the node
   fill luminance, fixing the low-contrast labels in dark theme (measured
   minimum contrast 15.1:1 across the sample diagram in both themes).
