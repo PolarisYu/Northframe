@@ -345,7 +345,10 @@ html.is-theme-switching::view-transition-new(root) {
   z-index: 2;
   top: calc(16% + 16px);
   left: calc(14% + 16px);
+  /* Match the blue block's inner width (38% wide, 16px inset each side). */
+  width: calc(38% - 32px);
   max-width: 150px;
+  overflow-wrap: anywhere;
   color: var(--accent-ink);
   font-family: var(--font-mono);
   font-size: 10px;
