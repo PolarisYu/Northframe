@@ -207,6 +207,11 @@ Secure、24 小时），密码轮换立即吊销；授权页共享公开渲染�
 - 主题使用 300ms 根视图交叉淡化（View Transition），折叠区使用原生
   `details` 高度/箭头过渡，照片保持原生 `loading="lazy"` 并在加载后错峰淡入；
   无 JavaScript 时内容仍直接可见，reduced-motion 下取消动画
+- 顶栏向下滚动后收起、向上滚动 24px 后恢复；实测顶栏高度写入
+  `--header-height`，hash 跳转与焦点滚动通过 `scroll-padding-top` 留出空间。
+  隐藏时焦点不会进入顶栏，`focus-within` 会强制显示
+- 右下角回到顶部按钮在滚动 480px 后出现；隐藏时移出 tab 顺序，回顶后焦点移到
+  `#main-content`
 
 ### 版式实验室
 
@@ -223,7 +228,8 @@ Secure、24 小时），密码轮换立即吊销；授权页共享公开渲染�
 图形区域仍是设计占位；真实文章管线已支持 KaTeX HTML 与 Mermaid SVG。
 
 画廊使用原生 `<dialog>`，已实测打开、下一张、Escape 关闭与滚动恢复。
-尚未进行真实 iOS/Android 设备验证。
+已在 Android 真机（MI 6、MIX 2 的 Via / 系统 WebView）验证；尚未进行真实
+iOS 设备验证。
 
 ### 服务与安全基础
 
