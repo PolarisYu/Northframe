@@ -1,3 +1,12 @@
+:root {
+  --header-height: 73px;
+}
+
+html {
+  /* Keep hash jumps and focus scrolling clear of the sticky header. */
+  scroll-padding-top: calc(var(--header-height) + var(--space-6));
+}
+
 .site-header {
   position: sticky;
   z-index: 50;
@@ -10,6 +19,10 @@
 
 .site-header[data-hidden] {
   transform: translateY(-100%);
+}
+
+.site-header[data-hidden]:focus-within {
+  transform: translateY(0);
 }
 
 .back-to-top {
@@ -613,9 +626,9 @@ html.is-theme-switching::view-transition-new(root) {
 
 .article-aside-inner {
   position: sticky;
-  top: 104px;
+  top: calc(var(--header-height) + var(--space-6));
   display: flex;
-  max-height: calc(100vh - 128px);
+  max-height: calc(100vh - var(--header-height) - 55px);
   flex-direction: column;
 }
 
@@ -646,7 +659,6 @@ html.is-theme-switching::view-transition-new(root) {
 .prose h4,
 .prose h5,
 .prose h6 {
-  scroll-margin-top: 100px;
   color: var(--ink);
   line-height: 1.35;
 }
@@ -1505,10 +1517,10 @@ html.is-theme-switching::view-transition-new(root) {
 
 .log-rail {
   position: sticky;
-  top: 104px;
+  top: calc(var(--header-height) + var(--space-6));
   align-self: start;
   display: flex;
-  max-height: calc(100vh - 128px);
+  max-height: calc(100vh - var(--header-height) - 55px);
   padding-top: var(--space-2);
   flex-direction: column;
 }
