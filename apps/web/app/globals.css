@@ -47,6 +47,20 @@
   transform: translateY(0);
 }
 
+/* Same chevron as the details disclosures, pointing up. */
+.back-to-top-icon {
+  width: 6px;
+  height: 6px;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(225deg);
+  transition: transform 200ms cubic-bezier(0.22, 0.75, 0.3, 1);
+}
+
+.back-to-top:hover .back-to-top-icon {
+  transform: rotate(225deg) translate(-1px, -1px);
+}
+
 .back-to-top:hover {
   background: var(--ink);
   color: var(--page);

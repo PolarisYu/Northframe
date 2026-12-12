@@ -56,7 +56,7 @@ export function ScrollChrome() {
         behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
       })}
     >
-      <span aria-hidden="true">↑</span>
+      <span className="back-to-top-icon" aria-hidden="true" />
     </button>
   )
 }
