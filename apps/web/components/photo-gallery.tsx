@@ -315,7 +315,12 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
           { transform: 'none' },
           { transform: `translate(${dx}px, ${dy}px) scale(${target.width / from.width}, ${target.height / from.height})` },
         ],
-        { duration: 320, easing: 'cubic-bezier(0.22, 0.75, 0.3, 1)' },
+        {
+          duration: 320,
+          easing: 'cubic-bezier(0.22, 0.75, 0.3, 1)',
+          // Stay at the destination while the old and new card styles crossfade.
+          fill: 'forwards',
+        },
       )
       entry.animation.finished.then(() => {
         // Crossfade the clone into the real card instead of popping between
