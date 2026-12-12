@@ -8,6 +8,7 @@ import './globals.css'
 import { ThemeToggle } from './theme-toggle'
 import { ImageZoom } from '../components/image-lightbox'
 import { ScrollChrome } from '../components/scroll-chrome'
+import { ImageLoading } from '../components/image-loading'
 import { site } from '../lib/content'
 import { designPreviewsEnabled } from '../lib/design'
 
@@ -74,6 +75,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           </div>
         </footer>
         <ScrollChrome />
+        <ImageLoading />
         <ImageZoom />
       </body>
     </html>

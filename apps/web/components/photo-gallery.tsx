@@ -20,6 +20,19 @@ const VISIBLE_PILE = 4
  *  them for tiny galleries where that cost is negligible. */
 const MAX_VIEW_TRANSITION_ITEMS = 2
 
+/** Figure-level properties that differ between the polaroid and grid cards. */
+const FRAME_PROPERTIES = [
+  'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
+  'backgroundColor',
+  'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth',
+  'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor',
+  'boxShadow',
+] as const
+
+function cssName(property: string) {
+  return property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+}
+
 /**
  * Uniformly shrink overly tall portraits; never crop. Wide photos keep the
  * full pile width because shrinking them would reduce their visible area.
@@ -259,6 +272,7 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
         width: `${rect.width}px`,
         height: `${rect.height}px`,
         margin: '0',
+        boxSizing: 'border-box',
         transform: 'none',
         // Keep the pile's stacking order: the top card paints last.
         zIndex: String(VISIBLE_PILE - offset + 1),
@@ -310,10 +324,33 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
       }
       const dx = target.left + target.width / 2 - (from.left + from.width / 2)
       const dy = target.top + target.height / 2 - (from.top + from.height / 2)
+      const cloneStyle = getComputedStyle(entry.clone)
+      const targetStyle = getComputedStyle(entry.source)
+      const scaleX = target.width / from.width
+      const scaleY = target.height / from.height
+      // Padding and borders are painted inside the scaled clone, so divide by
+      // the scale to land on the target's visual thickness.
+      const scaleLength = (value: string, factor: number) => {
+        const length = Number.parseFloat(value)
+        return Number.isFinite(length) ? `${length / factor}px` : value
+      }
+      const startFrame: Record<string, string> = {}
+      const endFrame: Record<string, string> = {}
+      for (const property of FRAME_PROPERTIES) {
+        const name = cssName(property)
+        startFrame[property] = cloneStyle.getPropertyValue(name)
+        endFrame[property] = targetStyle.getPropertyValue(name)
+      }
+      for (const property of ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'] as const) {
+        endFrame[property] = scaleLength(endFrame[property] ?? '0', scaleY)
+      }
+      for (const property of ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'] as const) {
+        endFrame[property] = scaleLength(endFrame[property] ?? '0', scaleX)
+      }
       entry.animation = entry.clone.animate(
         [
-          { transform: 'none' },
-          { transform: `translate(${dx}px, ${dy}px) scale(${target.width / from.width}, ${target.height / from.height})` },
+          { transform: 'none', ...startFrame },
+          { transform: `translate(${dx}px, ${dy}px) scale(${scaleX}, ${scaleY})`, ...endFrame },
         ],
         {
           duration: 320,
