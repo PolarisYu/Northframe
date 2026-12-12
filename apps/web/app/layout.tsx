@@ -7,6 +7,7 @@ import 'katex/dist/katex.min.css'
 import './globals.css'
 import { ThemeToggle } from './theme-toggle'
 import { ImageZoom } from '../components/image-lightbox'
+import { ScrollChrome } from '../components/scroll-chrome'
 import { site } from '../lib/content'
 import { designPreviewsEnabled } from '../lib/design'
 
@@ -72,6 +73,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             </div>
           </div>
         </footer>
+        <ScrollChrome />
         <ImageZoom />
       </body>
     </html>
