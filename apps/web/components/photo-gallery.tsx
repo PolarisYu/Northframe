@@ -478,14 +478,18 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
 
       entry.animation.finished.then(() => {
         // Reveal the exact target underneath with its transitions still frozen.
-        // Only the clone needs to fade; fading the source as well caused a
-        // second opacity transition and a visible flash at cleanup.
+        // Only the clone layer needs to fade; fading the source as well caused
+        // a second opacity transition and a visible flash at cleanup.
         entry.source.style.visibility = entry.previousVisibility
         entry.source.style.opacity = entry.previousOpacity
-        entry.fade = entry.clone.animate(
-          [{ opacity: '1' }, { opacity: '0' }],
-          { duration: 140, easing: 'ease-out', fill: 'forwards' },
-        )
+        // Fade the whole clone layer as one composite. Fading each clone
+        // independently makes the top photo transparent to the other moving
+        // clones first, so a lower photo briefly ghosts through the top one.
+        entry.fade = flipRef.current.find((other) => other.holder === entry.holder && other.fade)?.fade
+          ?? entry.holder.animate(
+            [{ opacity: '1' }, { opacity: '0' }],
+            { duration: 140, easing: 'ease-out', fill: 'forwards' },
+          )
         return entry.fade.finished
       }).then(() => finishFlip(entry)).catch(() => {})
     }

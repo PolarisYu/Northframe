@@ -63,8 +63,9 @@ restrained motion.
   Editorial Serif, Swiss Research, Photo Journal or Project Log; writing stays
   plain Markdown and the workbench has a template selector. Headings and TOCs
   share AST-derived anchors; Photo Journal adds grid/polaroid viewing with
-  left-aligned photo captions and no stand-alone italic-paragraph caption
-  convention; every article image opens a shared zoom lightbox (`docs/TEMPLATES.md`)
+  consistently spaced, left-aligned photo captions and no stand-alone
+  italic-paragraph caption convention; every article image opens a shared zoom
+  lightbox (`docs/TEMPLATES.md`)
 - Structured writing: allowlisted `:::tip/note/info/warning/danger/success/
   details/gallery` directives rendered through the shared sanitized pipeline,
   with a structured preview in the workbench (`docs/DIRECTIVES.md`)
@@ -85,8 +86,9 @@ restrained motion.
 - A tested build-time workaround for the Next.js 16 Windows RSC export path bug
 - Restrained motion: theme crossfade, animated disclosure height, and lazy photo
   fade-in near the viewport. Gallery movement, tilt, and frame morphs preserve
-  photo aspect ratio without a handoff flash, and finish immediately on viewport
-  movement; `prefers-reduced-motion` fallbacks remain intact
+  photo aspect ratio without a handoff flash; one composite clone-layer fade
+  prevents photos from ghosting through each other. Transitions finish immediately
+  on viewport movement; `prefers-reduced-motion` fallbacks remain intact
 - Production exclusion of design-preview routes, navigation, and demo assets
 
 Current verification results:

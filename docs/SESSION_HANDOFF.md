@@ -159,9 +159,16 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   endpoint error in both directions, stable opacity 1, no long tasks, and no
   residual clone after an interruption. Non-participating cards now freeze their
   own transitions during mode changes so they cannot drift into the pile while
-  fading out. Gallery captions are left-aligned and non-italic in clones and
-  real cards; Photo Journal no longer styles stand-alone italic paragraphs as
-  captions. Web tests remain 37/37.
+  fading out. The 140ms handoff fades the entire clone holder as one composite
+  instead of fading clones independently; the owner's `/post/17/` video exposed
+  lower clones showing through the top photo with the old approach. At the paused
+  midpoint, all clones now retain opacity 1 while only the holder fades, and the
+  screenshot no longer has photo-through-photo ghosting; DeepSeek V4.1 Flash
+  1017 reviewed the shared-animation lifecycle and found no race or cross-gallery
+  defect. Gallery captions are left-aligned and non-italic, with matching 0.04em
+  letter spacing in clones and real cards (the mismatch previously made filenames
+  look doubled during the fade). Photo Journal no longer styles stand-alone
+  italic paragraphs as captions. Web tests remain 37/37.
 - Post-review hardening: hidden header/back-to-top controls no longer take
   keyboard focus, scroll offsets follow the measured header height at every
   breakpoint, and Mermaid label colors composite translucent fills correctly.

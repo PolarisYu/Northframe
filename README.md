@@ -50,7 +50,7 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 - 按文章版式模板：front matter `template` 选择 Metro 技术长文、Editorial Serif、
   Swiss Research、Photo Journal、Project Log 五套排版；写作仍是普通 Markdown，
   工作台提供版式选择器；目录/标题共用 AST 锚点，Photo Journal 支持平铺、
-  拍立得翻阅，照片配文统一左对齐，不把独立斜体段落解释为图注；
+  拍立得翻阅，照片配文统一左对齐和字距，不把独立斜体段落解释为图注；
   全站正文图片支持单击放大（`docs/TEMPLATES.md`）
 - 结构化写作：白名单 `:::tip / note / info / warning / danger / success /
   details / gallery` 指令，共享消毒管线渲染，工作台提供结构化预览
@@ -68,8 +68,9 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
   首屏约 162 KB（Brotli）
 - Windows 下 Next.js 16 RSC 静态导出路径问题的构建期规范化及回归测试
 - 基础动效：主题切换交叉淡入、折叠区高度过渡、照片接近视口后懒加载淡入；
-  画廊翻阅/平铺保留位移、旋转和外框过渡，不再非等比挤压照片或在交接时闪烁，
-  滚动/视口变化时立即完成交接；`prefers-reduced-motion` 下自动降级
+  画廊翻阅/平铺保留位移、旋转和外框过渡，不再非等比挤压照片或在交接时闪烁；
+  克隆层作为整体淡出，避免照片相互透出，滚动/视口变化时立即完成交接；
+  `prefers-reduced-motion` 下自动降级
 - 正式构建排除版式实验室的路由、导航入口和演示素材
 
 当前验证结果：
