@@ -100,7 +100,11 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   `<!--more-->` / `<!-- more -->` marker removed. Bodies were verified against a
   pre-edit backup to be byte-identical apart from marker removal. Backups:
   `I:\Backup\Northframe\posts-2026-12-13` locally, and
-  `content/posts-backup-20261213.tar.gz` on staging. The live page now
+  `content/posts-backup-20261213.tar.gz` on staging.
+- Follow-up (2026-12-13): `13.md` now sets the Caddy wordmark as its cover and the
+  card renders logo/SVG covers with `object-fit: contain` (16/16 posts have a
+  cover); the commented-out image line in `5x7-dot-matrix.md` was removed. Live
+  release `6b8bc1ca1363`. The live page now
   contains the sized images, 12 figure captions, the `ResizeObserver` TOC code,
   the updated CSS and KaTeX HTML math. Public/admin return 200 and VanBlog
   stays 200.
