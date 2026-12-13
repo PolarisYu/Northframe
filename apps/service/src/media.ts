@@ -5,6 +5,7 @@ import sharp, { type Metadata, type OutputInfo } from 'sharp'
 
 export const MAX_UPLOAD_BYTES = 12 * 1024 * 1024
 export const MAX_MEDIA_EDGE = 2560
+export const GALLERY_MEDIA_EDGES = [960, 1600] as const
 const MAX_INPUT_PIXELS = 40_000_000
 const WEBP_QUALITY = 82
 const WEBP_EFFORT = 4
@@ -92,12 +93,14 @@ async function fileExists(filePath: string) {
   }
 }
 
-export async function storeProcessedImage(mediaRoot: string, data: Buffer): Promise<StoredImage> {
-  const digest = createHash('sha256').update(data).digest('hex')
-  const relativePath = path.posix.join(digest.slice(0, 2), digest.slice(2, 4), `${digest}.webp`)
+async function writeMediaFile(mediaRoot: string, relativePath: string, data: Buffer) {
+  const segments = relativePath.split('/')
+  if (!relativePath || relativePath.includes('\\') || path.posix.isAbsolute(relativePath)
+    || segments.some((segment) => !segment || segment === '.' || segment === '..')) {
+    throw new MediaError('Invalid media path')
+  }
   const root = path.resolve(mediaRoot)
   await mkdir(root, { recursive: true, mode: 0o755 })
-
   const directory = path.join(root, ...relativePath.split('/').slice(0, -1))
   await mkdir(directory, { recursive: true, mode: 0o755 })
 
@@ -108,14 +111,11 @@ export async function storeProcessedImage(mediaRoot: string, data: Buffer): Prom
     throw new MediaError('Invalid media path')
   }
 
-  const target = path.join(realDirectory, `${digest}.webp`)
+  const target = path.join(realDirectory, path.posix.basename(relativePath))
   if (!target.startsWith(realDirectory + path.sep)) throw new MediaError('Invalid media path')
+  if (await fileExists(target)) return
 
-  if (await fileExists(target)) {
-    return { relativePath, url: `/media/${relativePath}`, digest }
-  }
-
-  const temporary = path.join(realDirectory, `.${digest}.${randomUUID()}.tmp`)
+  const temporary = path.join(realDirectory, `.${path.posix.basename(relativePath)}.${randomUUID()}.tmp`)
   try {
     await writeFile(temporary, data, { flag: 'wx', mode: 0o644 })
     try {
@@ -127,8 +127,34 @@ export async function storeProcessedImage(mediaRoot: string, data: Buffer): Prom
   } finally {
     await rm(temporary, { force: true })
   }
+}
 
+export async function storeProcessedImage(mediaRoot: string, data: Buffer): Promise<StoredImage> {
+  const digest = createHash('sha256').update(data).digest('hex')
+  const relativePath = path.posix.join(digest.slice(0, 2), digest.slice(2, 4), `${digest}.webp`)
+  await writeMediaFile(mediaRoot, relativePath, data)
   return { relativePath, url: `/media/${relativePath}`, digest }
+}
+
+export function galleryMediaVariantPath(relativePath: string, edge: number) {
+  if (!GALLERY_MEDIA_EDGES.includes(edge as (typeof GALLERY_MEDIA_EDGES)[number]) || !relativePath.toLowerCase().endsWith('.webp')) {
+    throw new MediaError('Invalid gallery media variant')
+  }
+  return `${relativePath.slice(0, -5)}.gallery-${edge}.webp`
+}
+
+/** Gallery-only display derivatives; the content-addressed original stays intact. */
+export async function storeGalleryMediaVariants(mediaRoot: string, relativePath: string, original: Buffer) {
+  for (const edge of GALLERY_MEDIA_EDGES) {
+    const variantPath = galleryMediaVariantPath(relativePath, edge)
+    const absoluteVariant = path.join(path.resolve(mediaRoot), ...variantPath.split('/'))
+    if (await fileExists(absoluteVariant)) continue
+    const variant = await sharp(original, { limitInputPixels: MAX_INPUT_PIXELS, animated: false })
+      .resize({ width: edge, height: edge, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: WEBP_QUALITY, effort: WEBP_EFFORT })
+      .toBuffer()
+    await writeMediaFile(mediaRoot, variantPath, variant)
+  }
 }
 
 export interface MediaEntry {
@@ -252,6 +278,13 @@ export async function deleteMedia(mediaRoot: string, digest: string): Promise<vo
   })
   if (!info) throw new MediaError('Media not found', 404)
   if (!info.isFile() || info.isSymbolicLink()) throw new MediaError('Media path is not a regular file')
+  // Delete derivatives first so a failure cannot strand them without an original.
+  for (const edge of GALLERY_MEDIA_EDGES) {
+    const variant = path.join(root, ...galleryMediaVariantPath(relativePath, edge).split('/'))
+    await unlink(variant).catch((error: unknown) => {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    })
+  }
   await unlink(target)
   // Remove the cd/ab directories only when they are empty; never recursive.
   await rmdir(realDirectory).catch(() => undefined)

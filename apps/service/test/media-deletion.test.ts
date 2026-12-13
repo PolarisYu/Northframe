@@ -7,6 +7,7 @@ import test from 'node:test'
 import type { FastifyInstance } from 'fastify'
 import sharp from 'sharp'
 import { buildApp } from '../src/app'
+import { galleryMediaVariantPath, GALLERY_MEDIA_EDGES } from '../src/media'
 import { hashPassword } from '../src/password'
 
 const ADMIN_PASSWORD = 'test-password-12345'
@@ -125,6 +126,10 @@ test('media list, referenced-deletion conflict, and final removal', async (t) =>
   })
   assert.equal(removed.statusCode, 204)
   await assert.rejects(() => access(path.join(mediaRoot, ...url.replace('/media/', '').split('/'))))
+  for (const edge of GALLERY_MEDIA_EDGES) {
+    const variant = galleryMediaVariantPath(url.replace('/media/', ''), edge)
+    await assert.rejects(() => access(path.join(mediaRoot, ...variant.split('/'))))
+  }
   await assert.rejects(() => readdir(path.join(mediaRoot, digest.slice(0, 2), digest.slice(2, 4))))
 
   const missing = await app.inject({

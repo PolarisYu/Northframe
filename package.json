@@ -16,6 +16,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "node --test scripts/test/*.test.mjs && npm test --workspaces --if-present",
     "check:editor-fidelity": "node scripts/check-vditor-fidelity.mjs",
+    "media:gallery-variants": "node scripts/generate-gallery-media-variants.mjs",
     "test:artifacts": "node scripts/check-public-build.mjs",
     "test:production-build": "npm run build && npm run test:artifacts && node scripts/check-production-design-exclusion.mjs",
     "verify:alpha": "npm run typecheck && npm test && npm run test:production-build && npm audit --omit=dev"

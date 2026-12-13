@@ -11,7 +11,7 @@ import { loadPublicPosts, privateMetadataSchema, readPublicPost, slugSchema } fr
 import { loadConfig, type AppConfig } from './config'
 import { AuthService } from './auth'
 import { openDatabase } from './database'
-import { processImage, storeProcessedImage, deleteMedia, findMediaReferences, listMedia, mediaDigestFromRelativePath, resolveMediaFile, MAX_UPLOAD_BYTES, MediaError } from './media'
+import { processImage, storeProcessedImage, storeGalleryMediaVariants, deleteMedia, findMediaReferences, listMedia, mediaDigestFromRelativePath, resolveMediaFile, MAX_UPLOAD_BYTES, MediaError } from './media'
 import {
   deleteDraft,
   DraftConflictError,
@@ -249,6 +249,7 @@ export async function buildApp(
 
     const processed = await processImage(input)
     const stored = await storeProcessedImage(config.mediaRoot, processed.data)
+    await storeGalleryMediaVariants(config.mediaRoot, stored.relativePath, processed.data)
     reply.header('cache-control', 'no-store')
     return reply.send({
       url: stored.url,
