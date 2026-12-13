@@ -2,11 +2,28 @@ import Link from 'next/link'
 import type { PublicPost } from '@northframe/content'
 import { formatDate } from '../lib/content'
 import { getPostPath } from '../lib/routes'
+import { previewImage } from '../lib/preview-image'
+import { CARD_IMAGE_SIZES, galleryImageSrcSet } from './gallery-media'
 
 export function PostCard({ post, index }: { post: PublicPost; index: number }) {
   const { metadata } = post
+  const preview = previewImage(post)
+  const srcSet = preview ? galleryImageSrcSet(preview.src) : undefined
   return (
     <article className="post-card">
+      {preview ? (
+        <div className="post-card-visual">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={preview.src}
+            srcSet={srcSet}
+            sizes={srcSet ? CARD_IMAGE_SIZES : undefined}
+            alt={preview.alt}
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+      ) : null}
       <div className="post-card-topline">
         <span className="post-index">{String(index + 1).padStart(2, '0')}</span>
         <span>{metadata.category}</span>
