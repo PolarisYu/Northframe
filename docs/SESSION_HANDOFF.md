@@ -116,7 +116,14 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   `docs/ADMIN.md`. Decisions: edit published posts in place, self-host comments in
   SQLite, use taxonomy aliases by default plus a dry-run rewrite tool for true
   renames. Service tests are now 55; admin navigation was verified in the local
-  Vite build with no console errors. The live page now
+  Vite build with no console errors.
+- Phase A deployment (2026-12-14): the admin bundle and service were rebuilt on
+  staging and the service restarted; `https://alpha-admin.polaristation.fun`
+  serves the new shell, `/api/v1/admin/posts` answers 401 without a session and
+  404 on the public host, and the logged-in console lists 18 posts. A pre-existing
+  CSP console error from a Vite-inlined KaTeX font was fixed by setting
+  `assetsInlineLimit: 0` for the admin build; the console is now clean. Commits
+  `159407b` (phase A) and `531127a` (font assets). The live page now
   contains the sized images, 12 figure captions, the `ResizeObserver` TOC code,
   the updated CSS and KaTeX HTML math. Public/admin return 200 and VanBlog
   stays 200.
