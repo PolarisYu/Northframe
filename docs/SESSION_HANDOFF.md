@@ -90,7 +90,7 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   into `<figure>/<figcaption>`; it is off by default because that is an
   author-specific convention, not general Markdown semantics. Photo Journal has
   no chapter TOC by design. Commit `f08ad80` is deployed to staging and the
-  service restarted; the public content was resynced and release `84cb3ad1b7fe`
+  service restarted; the public content was resynced and release `3475937d89bd`
   was promoted through the admin publish API (634 files). Gallery variant deployment
   used service → backfill → web order, with 386 generated files and no failures. The live page now
   contains the sized images, 12 figure captions, the `ResizeObserver` TOC code,
