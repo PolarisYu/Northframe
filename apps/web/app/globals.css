@@ -1941,6 +1941,7 @@ html.is-theme-switching::view-transition-new(root) {
 /* Gallery captions are photo metadata, not centred prose/italic captions. */
 .photo-gallery .photo-card figcaption {
   font-style: normal;
+  letter-spacing: 0.04em;
   text-align: left;
 }
 
