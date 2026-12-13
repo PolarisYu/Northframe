@@ -10,10 +10,27 @@ import {
 } from './auth'
 import { notifyAuthenticationChanged, onAuthenticationChanged } from './auth-events'
 import { LoginForm } from './login-form'
+import { PostsPanel } from './posts-panel'
 import { PublishPanel } from './publish-panel'
 import { StatsPanel } from './stats-panel'
 
 const EditorLab = lazy(() => import('./editor').then((module) => ({ default: module.EditorLab })))
+
+const VIEWS = [
+  { id: 'posts', label: '文章' },
+  { id: 'overview', label: '概览' },
+  { id: 'editor', label: 'Editor Lab' },
+  { id: 'publish', label: '发布' },
+  { id: 'stats', label: '统计' },
+] as const
+
+type View = (typeof VIEWS)[number]['id']
+
+function readView(): View {
+  if (typeof window === 'undefined') return 'posts'
+  const hash = window.location.hash.replace(/^#\/?/, '')
+  return VIEWS.some((item) => item.id === hash) ? (hash as View) : 'posts'
+}
 
 type Authentication =
   | { status: 'loading' }
@@ -25,7 +42,18 @@ export function App() {
   const [authentication, setAuthentication] = useState<Authentication>({ status: 'loading' })
   const [overview, setOverview] = useState<AdminOverview | null>(null)
   const [logoutError, setLogoutError] = useState('')
-  const [view, setView] = useState<'overview' | 'editor'>('overview')
+  const [view, setView] = useState<View>(() => readView())
+
+  function go(next: View) {
+    setView(next)
+    if (typeof window !== 'undefined') window.location.hash = `/${next}`
+  }
+
+  useEffect(() => {
+    const onHashChange = () => setView(readView())
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
 
   function applySession(session: SessionState) {
     if (!session.configured) setAuthentication({ status: 'unconfigured' })
@@ -157,33 +185,57 @@ export function App() {
       ) : null}
 
       {authentication.status === 'authenticated' ? (
-        <>
-          <nav className="console-tabs" aria-label="控制台视图">
-            <button type="button" aria-pressed={view === 'overview'} onClick={() => setView('overview')}>权限概览</button>
-            <button type="button" aria-pressed={view === 'editor'} onClick={() => setView('editor')}>Editor Lab</button>
+        <div className="console-body">
+          <nav className="console-nav" aria-label="控制台视图">
+            {VIEWS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={view === item.id}
+                onClick={() => go(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
           </nav>
-          {view === 'overview' ? (
-            <section className="console-main">
-              <p className="eyebrow">AUTHENTICATED / CONTROLLED ALPHA</p>
-              <h1>安全边界已就绪。</h1>
-              <p>当前会话有效。媒体上传与版本化草稿读写已开放；公开发布和 MCP 写入仍保持关闭。</p>
-              <div className="capability-grid">
-                <Capability label="公开文章" value={overview ? String(overview.publicArticleCount) : '—'} enabled />
-                <Capability label="媒体上传" value={overview?.capabilities.mediaUpload ? 'ENABLED' : 'DISABLED'} enabled={overview?.capabilities.mediaUpload === true} />
-                <Capability label="草稿写入" value={overview?.capabilities.editorWrite ? 'ENABLED' : 'DISABLED'} enabled={overview?.capabilities.editorWrite === true} />
-                <Capability label="发布" value={overview?.capabilities.publish ? 'ENABLED' : 'DISABLED'} enabled={overview?.capabilities.publish === true} />
-                <Capability label="MCP" value="DESIGN ONLY" />
-              </div>
-              {logoutError ? <p className="form-error" role="alert">{logoutError}</p> : null}
-              {authentication.status === 'authenticated' ? <StatsPanel /> : null}
-              {authentication.status === 'authenticated' ? <PublishPanel csrfToken={authentication.csrfToken} /> : null}
-            </section>
-          ) : (
-            <Suspense fallback={<div className="editor-loading" role="status">正在按需加载编辑器…</div>}>
-              <EditorLab csrfToken={authentication.csrfToken} />
-            </Suspense>
-          )}
-        </>
+          <div className="console-view">
+            {view === 'posts' ? <PostsPanel /> : null}
+            {view === 'overview' ? (
+              <section className="console-main">
+                <p className="eyebrow">AUTHENTICATED / CONTROLLED ALPHA</p>
+                <h1>安全边界已就绪。</h1>
+                <p>当前会话有效。媒体上传、版本化草稿与发布管线已开放；MCP 写入仍保持关闭。</p>
+                <div className="capability-grid">
+                  <Capability label="公开文章" value={overview ? String(overview.publicArticleCount) : '—'} enabled />
+                  <Capability label="媒体上传" value={overview?.capabilities.mediaUpload ? 'ENABLED' : 'DISABLED'} enabled={overview?.capabilities.mediaUpload === true} />
+                  <Capability label="草稿写入" value={overview?.capabilities.editorWrite ? 'ENABLED' : 'DISABLED'} enabled={overview?.capabilities.editorWrite === true} />
+                  <Capability label="发布" value={overview?.capabilities.publish ? 'ENABLED' : 'DISABLED'} enabled={overview?.capabilities.publish === true} />
+                  <Capability label="MCP" value="DESIGN ONLY" />
+                </div>
+                {logoutError ? <p className="form-error" role="alert">{logoutError}</p> : null}
+              </section>
+            ) : null}
+            {view === 'publish' ? (
+              <section className="console-main">
+                <p className="eyebrow">RELEASE / PIPELINE</p>
+                <h1>发布</h1>
+                <PublishPanel csrfToken={authentication.csrfToken} />
+              </section>
+            ) : null}
+            {view === 'stats' ? (
+              <section className="console-main">
+                <p className="eyebrow">READING / AGGREGATE</p>
+                <h1>统计</h1>
+                <StatsPanel />
+              </section>
+            ) : null}
+            {view === 'editor' ? (
+              <Suspense fallback={<div className="editor-loading" role="status">正在按需加载编辑器…</div>}>
+                <EditorLab csrfToken={authentication.csrfToken} />
+              </Suspense>
+            ) : null}
+          </div>
+        </div>
       ) : null}
     </main>
   )

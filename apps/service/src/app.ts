@@ -214,6 +214,33 @@ export async function buildApp(
     publicArticleCount: posts.length,
   }))
 
+  // Read-only article inventory for the console. Reads the public content root on
+  // every request so a finished publish build is visible without a restart.
+  app.get('/api/v1/admin/posts', {
+    preHandler: requireAdmin,
+  }, async (_request, reply) => {
+    const published = await loadPublicPosts(config.publicContentRoot)
+    reply.header('cache-control', 'no-store')
+    return {
+      posts: published
+        .map((post) => ({
+          slug: post.metadata.slug,
+          title: post.metadata.title,
+          summary: post.metadata.summary,
+          category: post.metadata.category,
+          tags: post.metadata.tags,
+          publishedAt: post.metadata.publishedAt,
+          updatedAt: post.metadata.updatedAt ?? null,
+          top: post.metadata.top,
+          template: post.metadata.template,
+          visibility: post.metadata.visibility,
+          cover: post.metadata.cover ?? null,
+          views: database.getViews(post.metadata.slug),
+        }))
+        .sort((a, b) => (b.updatedAt ?? b.publishedAt).localeCompare(a.updatedAt ?? a.publishedAt)),
+    }
+  })
+
   app.post('/api/v1/admin/media', {
     preHandler: [requireAdmin, requireCsrf],
   }, async (request, reply) => {
