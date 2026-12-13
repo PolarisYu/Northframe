@@ -15,5 +15,8 @@ export default defineConfig({
   },
   build: {
     sourcemap: false,
+    // Keep fonts and other assets as files: the admin CSP is `font-src 'self'`,
+    // so Vite's small-asset data: inlining would be blocked.
+    assetsInlineLimit: 0,
   },
 })
