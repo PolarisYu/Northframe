@@ -8,7 +8,7 @@ import type { FastifyInstance } from 'fastify'
 import sharp from 'sharp'
 import { buildApp } from '../src/app'
 import { hashPassword } from '../src/password'
-import { processImage, storeProcessedImage } from '../src/media'
+import { galleryMediaVariantPath, GALLERY_MEDIA_EDGES, processImage, storeGalleryMediaVariants, storeProcessedImage } from '../src/media'
 
 const ADMIN_PASSWORD = 'test-password-12345'
 const adminHash = await hashPassword(ADMIN_PASSWORD)
@@ -102,6 +102,24 @@ test('storeProcessedImage is content-addressed and idempotent', async (t) => {
   assert.deepEqual(await readFile(path.join(root, ...first.relativePath.split('/'))), data)
 })
 
+test('gallery variants preserve aspect ratio and cap their long edges', async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), 'northframe-gallery-variants-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const original = await sharp({
+    create: { width: 2400, height: 1200, channels: 3, background: '#3366cc' },
+  }).webp().toBuffer()
+  const stored = await storeProcessedImage(root, original)
+  await storeGalleryMediaVariants(root, stored.relativePath, original)
+
+  for (const edge of GALLERY_MEDIA_EDGES) {
+    const variant = galleryMediaVariantPath(stored.relativePath, edge)
+    const metadata = await sharp(await readFile(path.join(root, ...variant.split('/')))).metadata()
+    assert.equal(metadata.width, edge)
+    assert.equal(metadata.height, edge / 2)
+    assert.equal(metadata.format, 'webp')
+  }
+})
+
 test('media upload requires authentication, CSRF, an image and the file field', async (t) => {
   const { app, mediaRoot } = await service(t)
   const png = await makePng()
@@ -192,4 +210,12 @@ test('a successful upload stores WebP and serves it with immutable caching', asy
   assert.equal(served.statusCode, 200)
   assert.equal(served.headers['content-type'], 'image/webp')
   assert.match(String(served.headers['cache-control']), /immutable/)
+
+  for (const edge of GALLERY_MEDIA_EDGES) {
+    const variantUrl = `/media/${galleryMediaVariantPath(uploaded.url.replace(/^\/media\//, ''), edge)}`
+    const variant = await app.inject({ method: 'GET', url: variantUrl, headers: originHeaders(ADMIN_ORIGIN) })
+    assert.equal(variant.statusCode, 200)
+    assert.equal(variant.headers['content-type'], 'image/webp')
+    assert.match(String(variant.headers['cache-control']), /immutable/)
+  }
 })

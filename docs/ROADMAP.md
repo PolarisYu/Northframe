@@ -80,7 +80,9 @@ build. See `docs/DRAFTS.md`.
   Mermaid SVG, tables, and sanitized raw HTML — **implemented**
 - Golden fixtures and visual regression tests for every imported formula/diagram
   style — **still open**
-- AST-derived heading IDs/TOC and a build-time content-hashed image pipeline
+- AST-derived heading IDs/TOC are implemented. The image pipeline now generates
+  960/1600 px Photo Journal WebP derivatives; build-time content-hashed variants
+  for all article images and AVIF remain open
 - Read-only VanBlog snapshot importer with dry-run inventory — **implemented**
 - Preserve public slugs, dates, categories, tags, aggregate views, drafts, and
   media — **partial**: views and private password remain open

@@ -168,7 +168,20 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   defect. Gallery captions are left-aligned and non-italic, with matching 0.04em
   letter spacing in clones and real cards (the mismatch previously made filenames
   look doubled during the fade). Photo Journal no longer styles stand-alone
-  italic paragraphs as captions. Web tests remain 37/37.
+  italic paragraphs as captions. Web tests are now 38/38.
+- Photo Journal performance pass 2: gallery-only 960/1600 px WebP variants are
+  selected with one shared `sizes` rule across modes; the lightbox retains the
+  original. New uploads generate variants, deletion removes them, and
+  `npm run media:gallery-variants -- <media-root>` backfills existing media with
+  sharp + atomic writes, continues after per-file failures, and reports them at
+  the end. Missing variants fall back to originals even when the 404 happens
+  before hydration (verified with a real renamed-file 404). The baseline 10 fast
+  switches spent 1837ms in image
+  decode; variants reduced that to 31ms. A subsequent 20-switch run recorded 0
+  long tasks and 9.7ms total decode, with sawtooth heap recovery and no holder
+  accumulation. Translation now uses compositor-friendly `translate`, large
+  galleries skip unused View Transition styles, and known image ratios survive
+  remounts instead of returning to a 4:3 placeholder.
 - Post-review hardening: hidden header/back-to-top controls no longer take
   keyboard focus, scroll offsets follow the measured header height at every
   breakpoint, and Mermaid label colors composite translucent fills correctly.

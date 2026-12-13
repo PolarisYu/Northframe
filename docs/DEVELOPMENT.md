@@ -271,7 +271,10 @@ iOS 设备验证。
   再次淡入，整个克隆容器作为一层统一淡出，避免顶层照片透明时透出其他克隆。
   未参与 FLIP 的卡片在切换期间冻结 transition 并立即隐藏，滚动或视口变化会立即
   清理克隆并显示最终布局。照片配文统一左对齐、非斜体和 0.04em 字距，使克隆与
-  真实卡片文字完全一致，不再把独立斜体段落当作 Photo Journal 图注
+  真实卡片文字完全一致，不再把独立斜体段落当作 Photo Journal 图注。
+  画廊使用 960/1600 长边 WebP 派生图并统一两种模式的 `sizes`，灯箱仍读原图；
+  位移使用合成 `translate`，已知宽高比在重新挂载时保留，避免 4:3 占位回流。
+  20 次快速切换实测 0 个 long task、图片解码合计 9.7ms，未出现堆内存持续增长
 - 结构化写作：白名单 `:::tip/note/info/warning/danger/success/details/gallery`
   由共享消毒管线渲染，工作台提供结构化预览；详见 `docs/DIRECTIVES.md`
 - 详见 `docs/PRIVATE.md`

@@ -165,6 +165,17 @@ Before deploying, back up:
 - `.env.production`
 - `content/` if it is hosted on the same machine
 
+When upgrading an existing media root that predates Photo Journal variants,
+backfill its 960/1600 px display derivatives once after deploying the new code:
+
+```sh
+npm run media:gallery-variants -- /srv/northframe/storage/media
+```
+
+New uploads generate these variants automatically; originals remain unchanged.
+Use this order: deploy the service, run the backfill, then publish the web export.
+Inspect the command's `failed` list and non-zero exit status before proceeding.
+
 For rollback, check out the previous commit, run `npm ci && npm run build`, and
 restart. Keep the previous database/media backup; schema migrations are not yet
 implemented.

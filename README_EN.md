@@ -43,6 +43,8 @@ restrained motion.
   bottom toolbar
 - Authenticated media upload with sharp auto-rotate, a 2560 px long-edge cap,
   WebP conversion, content-addressed storage, and immutable `/media` caching;
+  Photo Journal uses 960/1600 px display derivatives to avoid repeated original
+  decodes while the lightbox retains original quality;
   media listing and referenced-safe deletion (409 with reference locations when
   public posts or drafts still use the file) plus a workbench media panel
 - Versioned server drafts: separate `content/drafts/`, atomic writes, SHA-256

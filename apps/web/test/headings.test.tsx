@@ -3,6 +3,7 @@ import test from 'node:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Markdown } from '../components/markdown'
 import { framedPhotoScale, PhotoJournalGallery } from '../components/photo-gallery'
+import { GALLERY_IMAGE_SIZES, galleryImageSrcSet } from '../components/gallery-media'
 import { CollapsibleToc } from '../components/article-toc'
 import { extractToc } from '../lib/toc'
 
@@ -83,11 +84,24 @@ test('overly tall photos shrink uniformly without cropping wide photos', () => {
   assert.ok(Math.abs(framedPhotoScale(1.75) - 1.2 / 1.75) < 1e-12)
 })
 
+test('gallery media uses the same display derivatives in both modes', () => {
+  assert.equal(
+    galleryImageSrcSet('/media/ab/cd/photo.webp'),
+    '/media/ab/cd/photo.gallery-960.webp 960w, /media/ab/cd/photo.gallery-1600.webp 1600w',
+  )
+  assert.equal(galleryImageSrcSet('/media/photo.png'), undefined)
+  assert.equal(galleryImageSrcSet('https://example.com/photo.webp'), undefined)
+  assert.equal(galleryImageSrcSet('/media/photo.gallery-960.webp'), undefined)
+  assert.equal(GALLERY_IMAGE_SIZES, '(max-width: 640px) calc(100vw - 34px), 620px')
+})
+
 test('gallery SSR is deterministic and only the top card is keyboard-focusable', () => {
   const first = renderToStaticMarkup(<PhotoJournalGallery {...galleryProps} />)
   const second = renderToStaticMarkup(<PhotoJournalGallery {...galleryProps} />)
   assert.equal(first, second)
   assert.match(first, /aria-label="旅行：照片查看器"/)
+  assert.match(first, /srcSet="\/media\/a.gallery-960.webp 960w, \/media\/a.gallery-1600.webp 1600w"/)
+  assert.match(first, /sizes="\(max-width: 640px\) calc\(100vw - 34px\), 620px"/)
   assert.deepEqual(
     [...first.matchAll(/class="photo-zoom-trigger"[^>]*tabindex="(-?\d+)"/g)].map((match) => match[1]),
     ['0', '-1'],

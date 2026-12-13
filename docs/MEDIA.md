@@ -38,6 +38,8 @@ rate-limited to 30 uploads per admin/IP per 10 minutes.
 - Long edge: capped at 2560 px, never enlarged
 - EXIF orientation is applied, metadata is not copied to the output
 - Output: WebP quality 82, effort 4
+- Gallery display derivatives: 960 px and 1600 px long-edge WebP, generated from
+  the processed original without enlargement
 
 `sharp` performs decode, rotate, resize and encode in-process. It is a native
 dependency; npm installs the platform binary. The server never trusts the client
@@ -69,6 +71,33 @@ Media is public by design and is intended to be served from the same public
 origin as the site. In development Vite proxies `/media` to the service on 4100.
 Production must serve `/media` from the public origin; the static export itself
 does not copy the media tree yet.
+
+## Photo Journal display variants
+
+Photo Journal images use `srcSet` with 960 px and 1600 px long-edge variants.
+Both grid and stack use the same `sizes` rule so a mode switch does not select a
+new resource. This avoids repeatedly decoding 2560 px originals for a 620 px
+display; article images and the zoom lightbox still use the original file.
+Variants sit beside the original as `<name>.gallery-960.webp` and
+`<name>.gallery-1600.webp`, use the same immutable public `/media` cache policy,
+and are removed together with the original.
+
+New uploads generate both variants automatically (including originals whose
+long edge is below 960 px), and existing variant files are not re-encoded on
+duplicate uploads. If a variant is missing or fails to load, Photo Journal
+falls back to the original URL for the rest of the page session. Backfill an
+existing media root once with:
+
+```sh
+npm run media:gallery-variants -- /absolute/path/to/storage/media
+```
+
+The backfill skips existing variants and symbolic links, decodes through sharp,
+and writes each variant through a same-directory temporary file plus atomic
+rename. Original files are never rewritten. A corrupt source is reported in the
+final `failed` list without stopping other files; the command then exits non-zero
+so deployment automation must inspect the report. Deploy the service first,
+backfill media second, and publish the web export last.
 
 ## Editor integration
 
@@ -105,6 +134,6 @@ Northframe tokens.
 ## Not implemented yet
 
 - Private media and article-scoped access
-- Responsive variants / AVIF fallback
+- AVIF fallback (960/1600 WebP gallery variants are implemented)
 - Copying media into the static release output during publish
 - Quotas, per-article attachment lists, and migration of VanBlog media

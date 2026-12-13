@@ -4,6 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { flushSync } from 'react-dom'
 import type { GalleryItem } from '@northframe/ui/directives'
 import { ImageLightbox, type LightboxImage } from './image-lightbox'
+import { GALLERY_IMAGE_SIZES, galleryImageSrcSet } from './gallery-media'
 
 interface PhotoGalleryProps {
   title: string
@@ -73,8 +74,8 @@ interface CardGeometry {
 
 /**
  * Measure the border box around its transformed centre. Only rotation/scale
- * stays in `transform`; layout translation is represented by left/top instead.
- * This preserves the pile's tilt without scaling the clone's inner layout.
+ * stays in `transform`; translation uses left/top plus the individual
+ * `translate` property. This preserves tilt without scaling the inner layout.
  */
 function measureCardGeometry(card: HTMLElement): CardGeometry {
   const rect = card.getBoundingClientRect()
@@ -187,6 +188,7 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   const [pileHeight, setPileHeight] = useState<number | null>(null)
   const [ratios, setRatios] = useState<Record<number, number>>({})
   const [loadedImages, setLoadedImages] = useState<Record<number, boolean>>({})
+  const [variantErrors, setVariantErrors] = useState<Record<number, boolean>>({})
   const [enhanced, setEnhanced] = useState(false)
   const [modeSwitching, setModeSwitching] = useState(false)
   const modeTimerRef = useRef<number | undefined>(undefined)
@@ -436,16 +438,16 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
         [
           {
             ...startFrame,
-            left: `${from.left}px`,
-            top: `${from.top}px`,
+            translate: '0px 0px',
             width: `${from.width}px`,
             height: `${from.height}px`,
             transform: from.transform,
           },
           {
             ...endFrame,
-            left: `${target.left}px`,
-            top: `${target.top}px`,
+            // Equivalent to left/top interpolation, but composited independently
+            // of the local rotate/scale matrix and the layout-based size morph.
+            translate: `${target.left - from.left}px ${target.top - from.top}px`,
             width: `${target.width}px`,
             height: `${target.height}px`,
             transform: target.transform,
@@ -558,10 +560,10 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
     <div className={`photo-gallery${enhanced ? ' is-enhanced' : ''}${modeSwitching ? ' is-mode-switching' : ''}`} data-mode={mode} ref={galleryRef} onKeyDown={onGalleryKeyDown}>
       {/* Instance-scoped names keep simultaneous galleries out of each other's
           document-level View Transition snapshots and stacking rules. */}
-      <style>{items.map((_, i) => {
+      {total <= MAX_VIEW_TRANSITION_ITEMS ? <style>{items.map((_, i) => {
         const offset = (i - index + total) % total
         return `::view-transition-group(${transitionPrefix}-card-${i}){z-index:${total - offset};}`
-      }).join('')}</style>
+      }).join('')}</style> : null}
       <div className="photo-gallery-head">
         {title ? <p className="nf-gallery-title">{title}</p> : null}
         <div className="photo-gallery-switch" role="group" aria-label="照片查看方式">
@@ -592,9 +594,11 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
           const lifted = Boolean(isEntering && entering?.phase === 'draw')
           const focusable = mode === 'grid' || (offset === 0 && !busy)
           // Keep the pile cheap: only the visible cards plus a small preload
-          // window hold full-resolution images. Grid mode still lazy-loads.
+          // window hold gallery images. Grid mode still lazy-loads.
           const shouldLoadImage = mode === 'grid' || offset < VISIBLE_PILE + 2 || isExiting || isEntering
-          const photoScale = framedPhotoScale(ratios[i] ?? 1)
+          const srcSet = variantErrors[i] ? undefined : galleryImageSrcSet(item.src)
+          const ratio = ratios[i]
+          const photoScale = framedPhotoScale(ratio ?? 1)
           const centered = 'translateX(-50%) translateY(-50%)'
           const pullTransform = pulled && exiting
             ? `${centered} translateX(${exiting.direction * 120}%) rotate(${exiting.direction * 9}deg) scale(1.02)`
@@ -647,14 +651,27 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={item.src}
+                    srcSet={srcSet}
+                    sizes={srcSet ? GALLERY_IMAGE_SIZES : undefined}
                     alt={item.alt}
                     loading="lazy"
                     decoding="async"
                     className={loadedImages[i] ? 'is-loaded' : undefined}
-                    style={mode === 'stack'
-                      ? { '--photo-load-delay': `${Math.min(offset, VISIBLE_PILE - 1) * 45}ms` } as CSSProperties
-                      : undefined}
+                    style={{
+                      // Keep the known intrinsic ratio across mode remounts;
+                      // only unknown images use the generic 4:3 placeholder.
+                      aspectRatio: ratio ? `${1 / ratio}` : undefined,
+                      ...(mode === 'stack'
+                        ? { '--photo-load-delay': `${Math.min(offset, VISIBLE_PILE - 1) * 45}ms` } as CSSProperties
+                        : {}),
+                    }}
                     ref={(node) => {
+                      // A derivative can fail before hydration attaches onError.
+                      if (node?.complete && node.naturalWidth === 0 && node.srcset && node.currentSrc !== item.src) {
+                        setVariantErrors((previous) => (
+                          previous[i] ? previous : { ...previous, [i]: true }
+                        ))
+                      }
                       // Cached images may finish loading before hydration, so
                       // onLoad never fires; record their state here instead.
                       if (node?.complete && node.naturalWidth > 0) {
@@ -671,7 +688,16 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
                       }
                       markImageLoaded(i)
                     }}
-                    onError={() => markImageLoaded(i)}
+                    onError={(event) => {
+                      const image = event.currentTarget
+                      // A missing derivative must never hide the original photo.
+                      if (image.srcset && image.currentSrc !== item.src) {
+                        setVariantErrors((previous) => (
+                          previous[i] ? previous : { ...previous, [i]: true }
+                        ))
+                      }
+                      markImageLoaded(i)
+                    }}
                   />
                 ) : null}
               </button>
