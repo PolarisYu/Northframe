@@ -90,9 +90,17 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   into `<figure>/<figcaption>`; it is off by default because that is an
   author-specific convention, not general Markdown semantics. Photo Journal has
   no chapter TOC by design. Commit `f08ad80` is deployed to staging and the
-  service restarted; the public content was resynced and release `ca21aa2f4a1b`
+  service restarted; the public content was resynced and release `856b864babfc`
   was promoted through the admin publish API (634 files). Gallery variant deployment
-  used service → backfill → web order, with 386 generated files and no failures. The live page now
+  used service → backfill → web order, with 386 generated files and no failures.
+- Content formatting pass (2026-12-13): all 16 migrated posts got canonical front
+  matter order, a rewritten 62–113 character teaser `summary` (the "more"-before
+  text; Northframe has no `<!--more-->` split), a `cover` pointing at a real local
+  image (15/16; only `13.md` has no suitable image), and every legacy
+  `<!--more-->` / `<!-- more -->` marker removed. Bodies were verified against a
+  pre-edit backup to be byte-identical apart from marker removal. Backups:
+  `I:\Backup\Northframe\posts-2026-12-13` locally, and
+  `content/posts-backup-20261213.tar.gz` on staging. The live page now
   contains the sized images, 12 figure captions, the `ResizeObserver` TOC code,
   the updated CSS and KaTeX HTML math. Public/admin return 200 and VanBlog
   stays 200.
