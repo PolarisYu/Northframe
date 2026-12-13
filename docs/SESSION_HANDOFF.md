@@ -186,6 +186,9 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   off-site links and icons narrower than 400px. Uses the 960/1600 derivatives, so
   the home page never decodes a 2560px original. 17 of the 18 migrated posts now
   get a thumbnail; the remaining one only has a 379px logo. Web tests are 51/51.
+- The "latest entry" block uses the same preview image, keeping the `01` marker;
+  posts without a usable image keep the original Metro grid graphic, so the hero
+  never shows an empty frame. Covered by `FeaturedVisual` unit tests (52 total).
 - Photo Journal performance pass 2: gallery-only 960/1600 px WebP variants are
   selected with one shared `sizes` rule across modes; the lightbox retains the
   original. New uploads generate variants, deletion removes them, and

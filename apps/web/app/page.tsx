@@ -2,11 +2,14 @@ import Link from 'next/link'
 import { getListedPosts } from '../lib/content'
 import { getPostPath } from '../lib/routes'
 import { PostCard } from '../components/post-card'
+import { FeaturedVisual } from '../components/featured-visual'
+import { previewImage } from '../lib/preview-image'
 
 export default async function HomePage() {
   const posts = await getListedPosts()
   const categories = new Set(posts.map((post) => post.metadata.category))
   const [featured, ...rest] = posts
+  const featuredImage = featured ? previewImage(featured) : null
 
   return (
     <>
@@ -46,11 +49,7 @@ export default async function HomePage() {
             <Link href={getPostPath(featured.metadata.slug)}>阅读全文 <span aria-hidden="true">&gt;</span></Link>
           </div>
           <Link className="featured-story" href={getPostPath(featured.metadata.slug)}>
-            <div className="featured-visual" aria-hidden="true">
-              <span className="visual-number">01</span>
-              <span className="visual-label">NORTHFRAME / CONTENT FIRST</span>
-              <span className="visual-cross">+</span>
-            </div>
+            <FeaturedVisual image={featuredImage} />
             <div className="featured-copy">
               <span className="category-label">{featured.metadata.category}</span>
               <h3>{featured.metadata.title}</h3>

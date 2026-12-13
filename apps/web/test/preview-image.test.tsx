@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import type { PublicPost } from '@northframe/content'
 import { firstBodyImage, previewImage } from '../lib/preview-image'
 import { PostCard } from '../components/post-card'
+import { FeaturedVisual } from '../components/featured-visual'
 
 test('front matter cover wins over the first body image', () => {
   const image = previewImage({
@@ -83,6 +84,22 @@ function post(overrides: Partial<PublicPost['metadata']> = {}, content = ''): Pu
     excerpt: '摘要',
   }
 }
+
+test('the featured visual shows the cover, and the original graphic without one', () => {
+  const withCover = renderToStaticMarkup(<FeaturedVisual image={{ src: '/media/aa/bb/hero.webp', alt: '封面' }} />)
+  assert.match(withCover, /featured-visual has-cover/)
+  assert.match(withCover, /src="\/media\/aa\/bb\/hero.webp"/)
+  assert.match(withCover, /srcSet="\/media\/aa\/bb\/hero\.gallery-960\.webp 960w/)
+  assert.match(withCover, /class="visual-index">01</)
+  assert.doesNotMatch(withCover, /visual-label/)
+
+  const withoutCover = renderToStaticMarkup(<FeaturedVisual image={null} />)
+  assert.match(withoutCover, /class="featured-visual"/)
+  assert.doesNotMatch(withoutCover, /has-cover/)
+  assert.doesNotMatch(withoutCover, /<img/)
+  assert.match(withoutCover, /class="visual-number">01</)
+  assert.match(withoutCover, /NORTHFRAME \/ CONTENT FIRST/)
+})
 
 test('the preview card renders the image only when one exists', () => {
   const withImage = renderToStaticMarkup(<PostCard post={post({}, '![](/media/aa/bb/card.webp)')} index={0} />)
