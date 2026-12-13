@@ -91,7 +91,8 @@ visibility: public
 - `cover` accepts `/media/...` or `https://...`. Home and archive cards use it, or
   the first usable body image (Markdown or `<img>`) when it is absent. Skip code
   fences, off-site links and icons narrower than 400 px. `photo-journal` also
-  renders it as the article's hero.
+  renders it as the article's hero. Wordmarks and SVG logos are displayed with
+  `object-fit: contain` so their edges are never cropped.
 - `visibility` stays `public` for listed posts, `unlisted` for review fixtures.
 - Legacy `<!--more-->` and `<!-- more -->` lines are not used and should be
   removed; the article body itself is never rewritten by formatting passes.
