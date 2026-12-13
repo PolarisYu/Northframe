@@ -178,7 +178,9 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   its toolbar, the visible height grows, and Chromium rewrites the scroll offset
   because the article ends at the gallery. On-device probes exonerated focus,
   scroll anchoring, image remounting, pile height and the hit area; the pile no
-  longer reflows, and the residual slide is documented in `docs/KNOWN_ISSUES.md`.
+  longer reflows. The owner decided on 2026-12-13 not to add trailing scroll room
+  for this; the limitation and that decision are recorded in
+  `docs/KNOWN_ISSUES.md`.
 - Photo Journal performance pass 2: gallery-only 960/1600 px WebP variants are
   selected with one shared `sizes` rule across modes; the lightbox retains the
   original. New uploads generate variants, deletion removes them, and
