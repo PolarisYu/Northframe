@@ -181,6 +181,11 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   longer reflows. The owner decided on 2026-12-13 not to add trailing scroll room
   for this; the limitation and that decision are recorded in
   `docs/KNOWN_ISSUES.md`.
+- Home/archive cards now show a preview image: front matter `cover` wins, otherwise
+  the first usable body image (Markdown or migrated `<img>`), skipping fenced code,
+  off-site links and icons narrower than 400px. Uses the 960/1600 derivatives, so
+  the home page never decodes a 2560px original. 17 of the 18 migrated posts now
+  get a thumbnail; the remaining one only has a 379px logo. Web tests are 51/51.
 - Photo Journal performance pass 2: gallery-only 960/1600 px WebP variants are
   selected with one shared `sizes` rule across modes; the lightbox retains the
   original. New uploads generate variants, deletion removes them, and

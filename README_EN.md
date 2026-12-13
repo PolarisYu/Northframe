@@ -22,7 +22,9 @@ restrained motion.
 
 ### Implemented and verified
 
-- Metro × NextMe home, archive, article, search, about, and tools pages
+- Metro × NextMe home, archive, article, search, about, and tools pages; home and
+  archive cards show a 16:9 thumbnail from the front-matter `cover` or the first
+  usable body photo
 - Five dedicated interactive layout previews: technical, editorial Serif,
   research, photography, and project log
 - Full-screen photo gallery with previous/next controls, arrow keys, Escape,

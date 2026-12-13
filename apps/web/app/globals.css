@@ -538,6 +538,21 @@ html.is-theme-switching::view-transition-new(root) {
   background: var(--surface-subtle);
 }
 
+/* Cover or first article photo, bled to the card edges above the text. */
+.post-card-visual {
+  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) var(--space-5);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-subtle);
+  overflow: hidden;
+}
+
+.post-card-visual img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
 .post-card-topline,
 .post-card-footer {
   display: flex;
