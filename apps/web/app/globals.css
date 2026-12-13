@@ -1945,6 +1945,12 @@ html.is-theme-switching::view-transition-new(root) {
   text-align: left;
 }
 
+/* The pile reserves a fixed height and swaps cards inside it. Excluding it from
+   scroll anchoring keeps the page from shifting when a card remounts. */
+.photo-gallery .photo-pile {
+  overflow-anchor: none;
+}
+
 /* ── Stack: one continuous pile; the top card is always square ─────────── */
 
 .photo-gallery[data-mode='stack'] .photo-pile {
@@ -2371,9 +2377,10 @@ body.has-image-zoom .photo-gallery img {
 
 /* ── Photo mode transitions ────────────────────────────────────────────── */
 
-/* While a photo is being pulled out it travels past the page edge; clip it so
-   the document never grows a horizontal scrollbar. */
-html.is-photo-switching {
+/* A pulled photo travels past the page edge. Clip horizontally for the whole
+   document instead of toggling root overflow per step: changing the root
+   scroll container mid-gesture makes some Android WebViews jump the page. */
+html {
   overflow-x: clip;
 }
 

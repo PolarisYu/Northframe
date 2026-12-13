@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom'
 import type { GalleryItem } from '@northframe/ui/directives'
 import { ImageLightbox, type LightboxImage } from './image-lightbox'
 import { GALLERY_IMAGE_SIZES, galleryImageSrcSet } from './gallery-media'
+import { fetchImageRatio } from './webp-size'
 
 interface PhotoGalleryProps {
   title: string
@@ -155,9 +156,8 @@ function photoTilt(item: GalleryItem, index: number) {
   return Number((((hash >>> 0) % span) / 100 - MAX_PHOTO_TILT).toFixed(2))
 }
 
-// A pulled card can cross the page edge. Multiple gallery instances share the
-// root clip, so reference-count it instead of letting one instance clear another.
-let photoClipLocks = 0
+// A pulled card can cross the page edge; the root clip is applied by CSS so no
+// instance needs to toggle document-level styles during a gesture.
 
 interface FlipEntry {
   holder: HTMLDivElement
@@ -181,12 +181,12 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
   const galleryRef = useRef<HTMLDivElement>(null)
   const pileRef = useRef<HTMLDivElement>(null)
   const timers = useRef<number[]>([])
-  const clipTimerRef = useRef<number | undefined>(undefined)
-  const clipHeldRef = useRef(false)
   const busyRef = useRef(false)
   const indexRef = useRef(0)
   const [pileHeight, setPileHeight] = useState<number | null>(null)
   const [ratios, setRatios] = useState<Record<number, number>>({})
+  const ratiosRef = useRef<Record<number, number>>({})
+  const pileWidthRef = useRef(0)
   const [loadedImages, setLoadedImages] = useState<Record<number, boolean>>({})
   const [variantErrors, setVariantErrors] = useState<Record<number, boolean>>({})
   const [enhanced, setEnhanced] = useState(false)
@@ -201,22 +201,6 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
 
   const total = items.length
   const busy = Boolean(exiting || entering)
-
-  function releasePhotoClip() {
-    window.clearTimeout(clipTimerRef.current)
-    clipTimerRef.current = undefined
-    if (!clipHeldRef.current) return
-    clipHeldRef.current = false
-    photoClipLocks = Math.max(0, photoClipLocks - 1)
-    if (photoClipLocks === 0) document.documentElement.classList.remove('is-photo-switching')
-  }
-
-  function acquirePhotoClip() {
-    if (clipHeldRef.current) return
-    clipHeldRef.current = true
-    photoClipLocks += 1
-    document.documentElement.classList.add('is-photo-switching')
-  }
 
   function focusCurrentCard() {
     const button = galleryRef.current?.querySelector<HTMLButtonElement>(
@@ -243,11 +227,6 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const drawDuration = reducedMotion ? 0 : 260
     const settleDuration = reducedMotion ? 0 : 560
-    if (!reducedMotion && mode === 'stack') {
-      // Clip only for the visible travel, without allowing a scrollbar flash.
-      acquirePhotoClip()
-      clipTimerRef.current = window.setTimeout(releasePhotoClip, drawDuration + settleDuration + 80)
-    }
     if (delta < 0) {
       // Previous mirrors Next: the bottom card is drawn fully out to the left
       // (opposite direction), then slides back onto the top of the pile.
@@ -511,41 +490,100 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
     setEnhanced(true)
   }, [])
 
+  useEffect(() => {
+    ratiosRef.current = ratios
+  }, [ratios])
+
   useEffect(() => () => {
     for (const timer of timers.current) window.clearTimeout(timer)
     timers.current = []
     window.clearTimeout(modeTimerRef.current)
     cleanupFlip()
     busyRef.current = false
-    releasePhotoClip()
   }, [])
 
-  // Keep the pile at the height of the tallest complete polaroid, including
-  // wrapped captions, so the copy below never shifts while switching photos.
+  // Learn every photo's ratio from the container header, not from decoded
+  // pixels, so the pile height is known before the first flip.
+  useEffect(() => {
+    if (items.length === 0 || typeof fetch !== 'function') return
+    const controller = new AbortController()
+    const ratioHolder = ratiosRef.current
+    const queue = items
+      .map((item, i) => ({ i, item }))
+      .filter(({ i }) => !ratioHolder[i])
+    let cursor = 0
+    const worker = async () => {
+      while (cursor < queue.length) {
+        const entry = queue[cursor++]
+        if (!entry) continue
+        const url = galleryImageSrcSet(entry.item.src)?.split(' ')[0] ?? entry.item.src
+        const ratio = await fetchImageRatio(url, controller.signal)
+        if (controller.signal.aborted) return
+        if (!ratio || !Number.isFinite(ratio) || ratio <= 0) continue
+        setRatios((previous) => (
+          previous[entry.i] === ratio ? previous : { ...previous, [entry.i]: ratio }
+        ))
+      }
+    }
+    void Promise.all(Array.from({ length: Math.min(4, queue.length) }, worker))
+    return () => controller.abort()
+    // Ratios are only prefetched once per gallery; later updates are internal.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items])
+
+  // Reserve one fixed height for the pile: the tallest photo the gallery can
+  // show, including its frame and caption. Deriving it from every known ratio
+  // (not only the mounted cards) stops the area from shrinking mid-browse,
+  // which moved the page under the reader on mobile.
   useEffect(() => {
     const pile = pileRef.current
     if (!pile || mode !== 'stack') return
-    const cards = Array.from(pile.querySelectorAll<HTMLElement>('.photo-card'))
 
     function measure() {
+      const currentPile = pileRef.current
+      if (!currentPile) return
+      const cards = Array.from(currentPile.querySelectorAll<HTMLElement>('.photo-card'))
+      if (cards.length === 0) return
+      const pileWidth = currentPile.clientWidth
+      if (pileWidth === 0) return
+      const known = Object.entries(ratiosRef.current)
+        .filter(([index]) => Number(index) < total)
+        .map(([, value]) => value)
+        .filter((value) => value > 0)
+      const fallback = known.length > 0 ? Math.max(...known) : 0.75
       let tallest = 0
       for (const card of cards) {
-        const image = card.querySelector('img')
-        const cardIndex = Number(card.getAttribute('data-index'))
-        const ratio = ratios[cardIndex]
-        const inner = image?.clientWidth ?? 0
-        if (!image || inner === 0 || !ratio) continue
-        tallest = Math.max(tallest, card.offsetHeight)
+        const ratio = ratiosRef.current[Number(card.dataset.index)] ?? fallback
+        const style = getComputedStyle(card)
+        const border = (Number.parseFloat(style.borderTopWidth) || 0) * 2
+        const padding = (Number.parseFloat(style.paddingTop) || 0) * 2
+        const cardWidth = pileWidth * framedPhotoScale(ratio)
+        const imageHeight = Math.max(0, cardWidth - border - padding) * ratio
+        const caption = card.querySelector('figcaption')
+        const captionStyle = caption ? getComputedStyle(caption) : null
+        const captionHeight = caption
+          ? caption.offsetHeight + (Number.parseFloat(captionStyle?.marginTop ?? '0') || 0)
+          : 0
+        tallest = Math.max(tallest, imageHeight + border + padding + captionHeight)
       }
-      if (tallest > 0) setPileHeight(Math.ceil(tallest))
+      if (tallest <= 0) return
+      const next = Math.ceil(tallest)
+      const widthChanged = pileWidthRef.current !== pileWidth
+      pileWidthRef.current = pileWidth
+      // Grow only. An unknown ratio is estimated conservatively, and shrinking
+      // later would shift everything below the gallery.
+      setPileHeight((previous) => (previous === null || widthChanged ? next : Math.max(previous, next)))
     }
 
     measure()
-    const observer = new ResizeObserver(measure)
+    if (typeof ResizeObserver !== 'function') return
+    const observer = new ResizeObserver(() => {
+      const width = pileRef.current?.clientWidth ?? 0
+      if (width !== pileWidthRef.current) measure()
+    })
     observer.observe(pile)
-    for (const card of cards) observer.observe(card)
     return () => observer.disconnect()
-  }, [mode, ratios])
+  }, [mode, ratios, total])
 
   if (total === 0) {
     return (
@@ -620,7 +658,9 @@ export function PhotoJournalGallery({ title, items, fallback: _fallback }: Photo
                   // returning, the card drops behind the stack so it visibly
                   // reinserts at the bottom instead of landing on top.
                   zIndex: pulled ? '40' : String(Math.max(VISIBLE_PILE - offset, 0) + 1),
-                  opacity: visible || isExiting || isEntering ? '1' : '0',
+                  // Fade the finished photo out while it slides back to the
+                  // bottom of the pile instead of hiding it in one frame.
+                  opacity: visible || pulled || isEntering ? '1' : '0',
                   pointerEvents: offset === 0 && !busy ? 'auto' : 'none',
                 }
               : {
