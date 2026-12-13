@@ -585,6 +585,13 @@ html.is-theme-switching::view-transition-new(root) {
   object-fit: cover;
 }
 
+/* Wordmarks and logos would lose their edges in a 16:9 crop. */
+.post-card-visual img[src$='.svg'] {
+  padding: var(--space-5);
+  background: var(--surface);
+  object-fit: contain;
+}
+
 .post-card-topline,
 .post-card-footer {
   display: flex;
