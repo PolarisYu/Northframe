@@ -63,6 +63,39 @@ The editor toolbar has a **版式** selector:
 If a document has no front matter, the selector reports that it cannot apply a
 template — add metadata first (or start from a new server draft).
 
+## Article front-matter standard
+
+Keep one canonical key order so articles stay diffable and the strict schema
+reports the same field first:
+
+```yaml
+---
+title: "标题"
+slug: "slug"
+summary: "一句话导语"
+publishedAt: "2026-01-01T00:00:00.000Z"
+updatedAt: "2026-02-01T00:00:00.000Z"   # optional
+category: "电子"
+tags: ["STM32", "硬件"]
+cover: /media/vanblog/xxxx.webp          # optional
+top: 0
+template: metro-technical
+visibility: public
+---
+```
+
+- `summary` is what home cards, search, RSS and the page description show. There
+  is **no `<!--more-->` splitting**: write it as a self-contained 40–90 character
+  teaser (what the post covers and why to read it), with no Markdown markers and
+  no line breaks. Do not start with "前言" / "进度".
+- `cover` accepts `/media/...` or `https://...`. Home and archive cards use it, or
+  the first usable body image (Markdown or `<img>`) when it is absent. Skip code
+  fences, off-site links and icons narrower than 400 px. `photo-journal` also
+  renders it as the article's hero.
+- `visibility` stays `public` for listed posts, `unlisted` for review fixtures.
+- Legacy `<!--more-->` and `<!-- more -->` lines are not used and should be
+  removed; the article body itself is never rewritten by formatting passes.
+
 ## Writing differences
 
 Templates do **not** introduce separate writing formats. Every template renders
