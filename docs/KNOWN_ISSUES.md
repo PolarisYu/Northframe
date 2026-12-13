@@ -15,11 +15,16 @@
 - Not caused by: focus (buttons keep `preventScroll`/were temporarily removed from
   the tab order), scroll anchoring (disabled globally with no effect), image
   remounting, the pile height, or the button hit area.
-- Current status: the pile keeps one fixed height, so the gallery itself no longer
-  reflows. The remaining slide is the browser's own toolbar-driven scroll rewrite
-  and cannot be overridden from the page without changing layout. Workarounds for
-  readers: disable Via's toolbar auto-hide, or read with a browser that keeps its
-  chrome.
+- Current status: accepted as a browser limitation. The pile keeps one fixed height,
+  so the gallery itself no longer reflows; the remaining slide is the browser's own
+  toolbar-driven scroll rewrite.
+- Decision (2026-12-13, owner): do not work around this. Reserving trailing scroll
+  room below the gallery would avoid the clamp, but the owner rejected the extra
+  blank page tail as too expensive a trade-off.
+- Reader workaround: disable Via's toolbar auto-hide, or use a browser that keeps
+  its chrome while the page is being tapped.
+- Do not "fix" this by disabling the flip animation, shrinking the pile, or moving
+  the buttons; none of those were the cause and all were measured and ruled out.
 
 ## Next.js 16 static export on Windows
 
