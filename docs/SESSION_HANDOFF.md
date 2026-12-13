@@ -169,7 +169,16 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   defect. Gallery captions are left-aligned and non-italic, with matching 0.04em
   letter spacing in clones and real cards (the mismatch previously made filenames
   look doubled during the fade). Photo Journal no longer styles stand-alone
-  italic paragraphs as captions. Web tests are now 38/38.
+  italic paragraphs as captions.
+- Photo Journal pile height is now computed once from every photo's WebP header
+  bytes (no pixel decode) and pinned, so flipping no longer shrinks the area when
+  the current four are landscape; the exiting card fades out over 380ms as it
+  slides back to the bottom. Web tests are 42/42 after adding header parsing.
+- Android Via still slides the page when the next arrow is tapped: Via retracts
+  its toolbar, the visible height grows, and Chromium rewrites the scroll offset
+  because the article ends at the gallery. On-device probes exonerated focus,
+  scroll anchoring, image remounting, pile height and the hit area; the pile no
+  longer reflows, and the residual slide is documented in `docs/KNOWN_ISSUES.md`.
 - Photo Journal performance pass 2: gallery-only 960/1600 px WebP variants are
   selected with one shared `sizes` rule across modes; the lightbox retains the
   original. New uploads generate variants, deletion removes them, and
