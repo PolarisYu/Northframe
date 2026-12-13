@@ -439,6 +439,38 @@ html.is-theme-switching::view-transition-new(root) {
   content: '';
 }
 
+/* With a real cover the visual becomes the photo itself; the Metro frame only
+   returns when a post has no usable image. */
+.featured-visual.has-cover {
+  background-image: none;
+}
+
+.featured-visual.has-cover::before {
+  content: none;
+}
+
+.featured-visual.has-cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.visual-index {
+  position: absolute;
+  z-index: 1;
+  top: var(--space-4);
+  left: var(--space-4);
+  padding: 3px 8px;
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
 .visual-number {
   position: absolute;
   z-index: 1;
