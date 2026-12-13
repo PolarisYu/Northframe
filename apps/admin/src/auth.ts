@@ -26,6 +26,21 @@ export interface AdminOverview {
   publicArticleCount: number
 }
 
+export interface AdminPostSummary {
+  slug: string
+  title: string
+  summary: string
+  category: string
+  tags: string[]
+  publishedAt: string
+  updatedAt: string | null
+  top: number
+  template: string
+  visibility: 'public' | 'unlisted' | 'password'
+  cover: string | null
+  views: number
+}
+
 async function json(response: Response) {
   const value: unknown = await response.json().catch(() => null)
   if (typeof value === 'object' && value !== null) return value as Record<string, unknown>
@@ -314,4 +329,14 @@ export async function fetchOverview(): Promise<AdminOverview> {
   })
   if (!response.ok) throw new ApiError(await errorMessage(response, 'Unable to load the administration overview'), response.status)
   return response.json() as Promise<AdminOverview>
+}
+
+export async function fetchAdminPosts(): Promise<AdminPostSummary[]> {
+  const response = await fetch('/api/v1/admin/posts', {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, 'Unable to load the article list'), response.status)
+  const body = await response.json() as { posts?: AdminPostSummary[] }
+  return Array.isArray(body.posts) ? body.posts : []
 }

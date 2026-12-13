@@ -194,6 +194,7 @@ npm run test:production-build
 - `docs/DEPLOYMENT.md`：生产部署、Caddy、systemd、验证与回滚
 - `docs/ALPHA_RELEASE.md`：首个 Alpha 的范围、发布门禁与 staging 清单
 - `docs/DEVELOPMENT.md`：完整技术栈、架构、功能状态、命令与接手手册
+- `docs/ADMIN.md`：后台控制台的阶段计划、决策与安全要求
 - `docs/AUTHENTICATION.md`：管理员初始化、Session、CSRF 与认证边界
 - `SECURITY.md`：安全边界与 alpha 安全验收要求
 - `docs/ROADMAP.md`：实施阶段及旧博客切换限制

@@ -236,6 +236,7 @@ browser sourcemaps.
 - `docs/ALPHA_RELEASE.md` — first Alpha scope, release gate, and staging checklist
 - `docs/DEVELOPMENT.md` — full technical stack, architecture, feature status,
   commands, and session-handoff guide
+- `docs/ADMIN.md` — console phases, decisions, and security requirements
 - `docs/AUTHENTICATION.md` — administrator setup, sessions, CSRF, and auth boundaries
 - `SECURITY.md` — boundaries and alpha security gates
 - `docs/ROADMAP.md` — implementation phases and cutover restrictions

@@ -104,7 +104,19 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 - Follow-up (2026-12-13): `13.md` now sets the Caddy wordmark as its cover and the
   card renders logo/SVG covers with `object-fit: contain` (16/16 posts have a
   cover); the commented-out image line in `5x7-dot-matrix.md` was removed. Live
-  release `6b8bc1ca1363`. The live page now
+  release `6b8bc1ca1363`.
+- Authoring console phase A (2026-12-14): the console now has a persistent left
+  navigation with hash routes (文章 / 概览 / Editor Lab / 发布 / 统计) and a
+  read-only article inventory. `GET /api/v1/admin/posts` (admin-only, no-store)
+  reads the public content root per request and returns title, summary, category,
+  tags, template, visibility, cover, views and timestamps; the UI adds search,
+  category filtering, sorting and a link to each live page. Phases B–F (in-place
+  article editing with revision snapshots, media library, `content/site.yaml`
+  settings, self-hosted comments/guestbook, backup and audit log) are designed in
+  `docs/ADMIN.md`. Decisions: edit published posts in place, self-host comments in
+  SQLite, use taxonomy aliases by default plus a dry-run rewrite tool for true
+  renames. Service tests are now 55; admin navigation was verified in the local
+  Vite build with no console errors. The live page now
   contains the sized images, 12 figure captions, the `ResizeObserver` TOC code,
   the updated CSS and KaTeX HTML math. Public/admin return 200 and VanBlog
   stays 200.
