@@ -1,8 +1,8 @@
 # Authoring console
 
-Status: phases A–E are implemented on `dev` (shell, inventory, in-place article
+Status: phases A–F are implemented on `dev` (shell, inventory, in-place article
 editing with revisions, media library, build-time site settings, comments and
-guestbook). Phase F is designed here and not yet built.
+guestbook, backups/release history/audit log).
 
 The console is a Vite SPA served only on `NORTHFRAME_ADMIN_ORIGIN`. It talks to the
 Fastify service with a session cookie and a per-session CSRF token; every mutation
@@ -21,6 +21,8 @@ is admin-host only, rate limited, and audited by the existing auth layer.
 - Public and private media upload; referenced-safe deletion
 - Self-hosted comments and guestbook with pending-first moderation, replies,
   blocklist, honeypot/minimum-time and rate limiting
+- Operations: streamed tar.gz backups with SHA-256 verification and safe
+  restore, archived release history with direct rollback, mutation audit log
 - Publish build, status polling and rollback
 - Article inventory with search, category filter, sorting and live links
 - **In-place article editing (phase B)**: Vditor body editor, metadata form, ETag
@@ -194,11 +196,35 @@ Runtime writes use the service and SQLite; static pages fetch the same-origin AP
 - Threads show approved replies; replies can target approved comments on the
   same page. Bodies are never rendered as HTML.
 
-## Phase F — operations
+## Phase F — operations (implemented 2026-12-15)
 
-- Backup/restore of `content/` and `storage/` (media, SQLite) with a checksum
-- Release history with one-click rollback (extend the publish panel)
-- Audit log of mutations: actor, action, target, timestamp — never the body
+- **Backups**: `GET/POST /api/v1/admin/backups` creates a streamed `.tar.gz`
+  containing `content/`, `storage/media/`, `storage/private-media/`,
+  `storage/media-library.json` and a SQLite `VACUUM INTO` snapshot. A sidecar
+  manifest records file counts, sizes and SHA-256; `GET …/:id/download`,
+  `POST …/:id/verify` and `DELETE …/:id` are admin-only (`POST/DELETE` require
+  CSRF). The console **备份** view lists, creates, downloads, verifies, restores
+  and deletes archives. Limits: 20,000 files / 1 GiB extracted restore, 256 MiB
+  database snapshot.
+- **Restore**: archive checksum is verified first, then a safety backup is
+  created. Path traversal, symlinks, non-file tar entries and unknown archive
+  prefixes are rejected before extraction. `content/` and media directories are
+  swapped atomically; the SQLite snapshot is staged as
+  `storage/northframe.db.restore-pending` and applied on the next service start
+  before SQLite opens, so the live WAL database is never overwritten in place.
+  The API reports `restartRequired`.
+- **Release history**: `release.json` retains up to four older release entries
+  and their directories under `releases/history/<id>`. Promotion archives the
+  previous release; `POST /api/v1/admin/publish/rollback` accepts an optional
+  `releaseId` (12 lowercase hex chars) to restore any archived release, while
+  the existing no-body call still swaps the previous release. The publish panel
+  lists history with per-release rollback confirmation.
+- **Audit log**: `audit_log` stores only actor, action, target and timestamp
+  (pruned to the newest 5,000 entries). Mutations across auth/account, articles,
+  revisions, drafts, media, site settings, comments, publish/rollback, backups
+  and restore call the audit helper; request bodies, passwords, comment bodies
+  and media contents are never recorded. `GET /api/v1/admin/audit` supports
+  `action`, `limit`, `offset`; the console **审计** view shows and filters it.
 
 ## UI consistency review — 2026-12-14
 
