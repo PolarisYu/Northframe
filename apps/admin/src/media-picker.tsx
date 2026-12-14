@@ -12,6 +12,7 @@ export function MediaPicker({
   const [items, setItems] = useState<MediaLibraryItem[] | null>(null)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
+  const [limit, setLimit] = useState(120)
 
   useEffect(() => {
     let active = true
@@ -21,7 +22,10 @@ export function MediaPicker({
     return () => { active = false }
   }, [])
 
-  const visible = (items ?? []).filter((item) => !query || item.url.toLowerCase().includes(query.toLowerCase()))
+  const filtered = (items ?? []).filter((item) => !query || item.url.toLowerCase().includes(query.toLowerCase()))
+  // Hundreds of migrated photos would otherwise mount at once and stall the page.
+  const visible = filtered.slice(0, limit)
+  const remaining = filtered.length - visible.length
 
   return (
     <div className="media-picker" role="dialog" aria-label="选择媒体">
@@ -53,7 +57,14 @@ export function MediaPicker({
           </button>
         ))}
       </div>
-      {items && visible.length === 0 ? <p className="panel-note">没有匹配的媒体。</p> : null}
+      {items && filtered.length === 0 ? <p className="panel-note">没有匹配的媒体。</p> : null}
+      {remaining > 0 ? (
+        <div className="media-picker-more">
+          <button type="button" onClick={() => setLimit((current) => current + 120)}>
+            加载更多（还有 {remaining} 张）
+          </button>
+        </div>
+      ) : null}
     </div>
   )
 }
