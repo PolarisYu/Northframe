@@ -21,8 +21,8 @@ function shortDate(value: string | null) {
   return new Date(value).toLocaleDateString('zh-CN')
 }
 
-function shortRelease(id: string | null | undefined) {
-  return id ? id.slice(0, 12) : '—'
+function shortRelease(id: string | null | undefined, length = 12) {
+  return id ? id.slice(0, length) : '—'
 }
 
 export function OverviewPanel({
@@ -95,7 +95,8 @@ export function OverviewPanel({
             />
             <Metric
               label="线上版本"
-              value={shortRelease(overview.release.current?.id)}
+              value={shortRelease(overview.release.current?.id, 8)}
+              title={overview.release.current?.id}
               hint={overview.release.current
                 ? `${overview.release.current.files} 文件 · ${shortDate(overview.release.current.builtAt)}`
                 : '尚未发布'}
@@ -200,17 +201,24 @@ function Metric({
   label,
   value,
   hint,
+  title,
   accent = false,
   onClick,
 }: {
   label: string
   value: string
   hint: string
+  title?: string | undefined
   accent?: boolean
   onClick: () => void
 }) {
   return (
-    <button type="button" className={accent ? 'overview-metric is-accent' : 'overview-metric'} onClick={onClick}>
+    <button
+      type="button"
+      className={accent ? 'overview-metric is-accent' : 'overview-metric'}
+      title={title}
+      onClick={onClick}
+    >
       <span>{label}</span>
       <strong>{value}</strong>
       <small>{hint}</small>
