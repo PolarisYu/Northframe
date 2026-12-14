@@ -282,6 +282,9 @@ iOS 设备验证。
   支持回复、屏蔽词、蜜罐、最短提交时间与 IP HMAC 限流（不保存 IP）；后台
   审核队列支持通过/拒绝/批量删除，文章页与 `/guestbook/` 共用公开 API，见
   `docs/ADMIN.md`
+- 运维：流式 tar.gz 备份（content、媒体、SQLite `VACUUM INTO` 快照 + SHA-256
+  清单）、校验后恢复与待恢复数据库重启切换；最多四个历史发布版本及按 ID 回滚；
+  仅记录 actor/action/target/时间的审计日志，见 `docs/ADMIN.md`
 - 发布管线：草稿经完整公开 schema 校验后 promote 到公开内容根；固定参数、
   串行、限时的 Next.js 构建，canary/版式排除扫描，原子 promote 与回滚；
   详见 `docs/PUBLISH.md`

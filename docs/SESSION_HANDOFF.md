@@ -518,22 +518,36 @@ password or `.env.production` into the repository.
   delete. Service 90 tests, admin 52, web 58, content 12, root scripts 2;
   typecheck and production/artifact builds pass.
 
+- Phase F operations (2026-12-15, `e352970`): streamed tar.gz backups of
+  content/media/SQLite `VACUUM INTO` snapshot with sidecar SHA-256 manifest and
+  admin list/create/download/verify/delete; restore verifies checksum, creates a
+  safety backup, rejects unsafe paths and swaps content/media while staging the
+  DB snapshot for next-start application. Release history keeps the last four
+  archived releases and supports direct rollback by `releaseId` from the publish
+  panel. Audit log records actor/action/target/time (max 5,000) without bodies;
+  **审计** view filters it. Staging backup created (210.3 MB, 622 files) and
+  verified; staging audit shows backup create/verify. Service 93 tests, admin 52,
+  web 58, content 12, root scripts 2; typecheck/build pass.
+
 ## Immediate next work order (2026-12-15)
 
-Branch `dev` is clean and in sync with `origin/dev` after phases A–E, the admin
+Branch `dev` is clean and in sync with `origin/dev` after phases A–F, the admin
 UI consistency review, and the overview/account work; staging runs the same
 source. Public web release is `b01079e51896` (650 files, includes `/guestbook/`
 and 留言板 navigation), and the admin bundle on staging is built from the latest
 commit.
 
-1. Resume: read `docs/ADMIN.md` (console phases) and the "Phase E comments"
+1. Resume: read `docs/ADMIN.md` (console phases) and the "Phase F operations"
    bullet above; then run `npm run typecheck` and `npm test`.
-2. Next feature: **phase F** — backup/restore of `content/` and `storage/` with a
-   checksum, release history with one-click rollback in the publish panel, and an
-   audit log of mutations (actor/action/target/timestamp, never request bodies).
-3. Then review the remaining design debt in `docs/ADMIN.md` (Editor Lab action
+2. Remaining polish: review design debt in `docs/ADMIN.md` (Editor Lab action
    bar, native confirm/prompt, global theme ownership, forced-colors, real 360 px
-   device review).
+   device review), and do a restore drill against a disposable staging/local copy
+   (staging only had backup create/verify; no live restore was run).
+3. Open items: a revision-history screenshot needs an owner-approved write on
+   staging; the Via toolbar scroll quirk is accepted and documented in
+   `docs/KNOWN_ISSUES.md`.
+4. Production is still VanBlog. No DNS/Caddy/cutover work without separate owner
+   approval.
 4. Open items: a revision-history screenshot needs an owner-approved write on
    staging; the Via toolbar scroll quirk is accepted and documented in
    `docs/KNOWN_ISSUES.md`.
