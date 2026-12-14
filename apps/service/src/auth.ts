@@ -108,31 +108,31 @@ export class AuthService {
     reply: FastifyReply,
   ) {
     if (!this.config.admin.configured) {
-      throw new AccountError('Administrator authentication is not configured', 503)
+      throw new AccountError('管理员认证尚未配置', 503)
     }
     const current = this.currentCredentials()
     if (!(await verifyPassword(input.currentPassword, current.passwordHash))) {
-      throw new AccountError('Current password is incorrect', 401)
+      throw new AccountError('当前密码不正确。', 401)
     }
 
     const username = input.username?.trim() || current.username
     if (!/^[a-zA-Z0-9_.-]{1,64}$/.test(username)) {
-      throw new AccountError('Username may contain 1-64 letters, digits, dots, dashes or underscores')
+      throw new AccountError('用户名只能包含 1–64 个字母、数字、点、短横线或下划线。')
     }
     const newPassword = input.newPassword ?? ''
     if (newPassword.length > 0 && (newPassword.length < 16 || newPassword.length > 256)) {
-      throw new AccountError('New password must contain 16-256 characters')
+      throw new AccountError('新密码需为 16–256 个字符。')
     }
     if (username === current.username && newPassword.length === 0) {
-      throw new AccountError('Nothing to change')
+      throw new AccountError('用户名和新密码都没有变化。')
     }
 
     let passwordHash = current.passwordHash
     if (newPassword.length > 0) {
       try {
         passwordHash = await hashPassword(newPassword)
-      } catch (error) {
-        throw new AccountError(error instanceof Error ? error.message : 'Invalid password')
+      } catch {
+        throw new AccountError('新密码需为 16–256 个字符。')
       }
     }
     const updatedAt = new Date(this.now()).toISOString()

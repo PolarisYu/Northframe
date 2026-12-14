@@ -339,7 +339,7 @@ export async function buildApp(
       listMediaStore(config.privateMediaRoot, 'private'),
       readSiteSettings(config.siteSettingsPath).catch(() => null),
     ])
-    const views = database.listViews(500)
+    const views = database.listViews(1_000)
     const viewMap = new Map(views.map((row) => [row.slug, row]))
     const listed = livePosts.filter((post) => post.metadata.visibility === 'public')
     const categories = new Set(livePosts.map((post) => post.metadata.category))
