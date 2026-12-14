@@ -167,11 +167,16 @@ export interface MediaEntry {
 /** Read-only inventory that also covers migrated media outside the CAS layout. */
 export interface MediaLibraryEntry {
   url: string
+  /** Smaller same-directory derivative for the picker grid, when available. */
+  preview: string
   bytes: number
 }
 
 const LIBRARY_LIMIT = 2_000
 const LIBRARY_EXTENSIONS = /\.(webp|jpe?g|png|gif|avif|svg)$/i
+// Decoding a multi-megapixel original per grid cell stalls the picker; raster
+// files without a 960 px derivative are only listed when they are small.
+const LIBRARY_MAX_UNDERIVED_BYTES = 512 * 1024
 
 export async function listMediaLibrary(mediaRoot: string): Promise<MediaLibraryEntry[]> {
   const canonicalRoot = await realpath(mediaRoot).catch(() => null)
@@ -193,8 +198,18 @@ export async function listMediaLibrary(mediaRoot: string): Promise<MediaLibraryE
       if (!child.isFile() || !LIBRARY_EXTENSIONS.test(child.name)) continue
       const info = await stat(full).catch(() => null)
       if (!info) continue
+
+      const toUrl = (file: string) => `/media/${path.relative(root, file).split(path.sep).join('/')}`
+      const isSvg = /\.svg$/i.test(child.name)
+      const derivative = /\.webp$/i.test(child.name)
+        ? full.replace(/\.webp$/i, '.gallery-960.webp')
+        : null
+      const hasDerivative = derivative ? await lstat(derivative).then(() => true, () => false) : false
+
+      if (!isSvg && !hasDerivative && info.size > LIBRARY_MAX_UNDERIVED_BYTES) continue
       entries.push({
-        url: `/media/${path.relative(root, full).split(path.sep).join('/')}`,
+        url: toUrl(full),
+        preview: hasDerivative && derivative ? toUrl(derivative) : toUrl(full),
         bytes: info.size,
       })
     }

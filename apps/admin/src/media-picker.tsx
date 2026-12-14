@@ -12,7 +12,7 @@ export function MediaPicker({
   const [items, setItems] = useState<MediaLibraryItem[] | null>(null)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
-  const [limit, setLimit] = useState(120)
+  const [limit, setLimit] = useState(60)
 
   useEffect(() => {
     let active = true
@@ -53,7 +53,7 @@ export function MediaPicker({
             title={item.url}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={item.url} alt="" loading="lazy" decoding="async" />
+            <img src={item.preview} alt="" loading="lazy" decoding="async" />
           </button>
         ))}
       </div>
