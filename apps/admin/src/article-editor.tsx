@@ -209,7 +209,7 @@ export function ArticleEditor({
       setFields((previous) => (previous ? { ...previous, cover: uploaded.url } : previous))
       setNotice(`封面已上传：${uploaded.width}×${uploaded.height}，已转换为 WebP`)
     } catch (reason) {
-      setNotice(reason instanceof Error ? reason.message : '封面上传失败')
+      setError(reason instanceof Error ? reason.message : '封面上传失败')
     } finally {
       setCoverUploading(false)
     }
@@ -266,11 +266,12 @@ export function ArticleEditor({
           <h1>{fields.title || slug}</h1>
         </div>
         <div className="article-editor-actions">
-          {dirty ? <span className="article-state is-dirty">未保存</span> : <span className="article-state">已同步</span>}
+          {dirty ? <span className="article-state is-dirty" aria-live="polite">未保存</span> : <span className="article-state" aria-live="polite">已同步</span>}
           {savedAt ? <span className="article-state">保存于 {new Date(savedAt).toLocaleTimeString('zh-CN')}</span> : null}
           <button type="button" onClick={() => void save()} disabled={busy || !dirty}>保存</button>
           <button
             type="button"
+            className="is-primary"
             onClick={() => { void save().then((ok) => { if (ok) onNavigate('publish') }) }}
             disabled={busy}
           >
@@ -280,7 +281,7 @@ export function ArticleEditor({
         </div>
       </header>
 
-      {error ? <p className="form-error" role="alert">{error}</p> : null}
+      {error && !conflict ? <p className="form-error" role="alert">{error}</p> : null}
       {conflict ? (
         <div className="article-conflict" role="alert">
           <span>本地修改与服务器版本冲突。</span>

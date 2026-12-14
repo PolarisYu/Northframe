@@ -151,13 +151,6 @@
   font-size: 11px;
 }
 
-.panel-note {
-  padding: 16px;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.7;
-}
-
 .workbench-context dl {
   margin: 0;
 }

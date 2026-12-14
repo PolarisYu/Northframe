@@ -28,7 +28,16 @@ export function MarkdownEditor({
   onChangeRef.current = onChange
 
   useEffect(() => {
-    const isDark = document.documentElement.dataset.theme === 'dark'
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const isDarkTheme = () => {
+      const selected = document.documentElement.dataset.theme
+      return selected === 'dark' || ((selected === undefined || selected === '') && media.matches)
+    }
+    const applyTheme = () => {
+      const isDark = isDarkTheme()
+      editorRef.current?.setTheme(isDark ? 'dark' : 'classic', isDark ? 'dark' : 'light')
+    }
+    const isDark = isDarkTheme()
     const theme = isDark ? 'dark' : 'classic'
     // Content themes ship as light.css / dark.css, unlike the editor's "classic".
     const contentTheme = isDark ? 'dark' : 'light'
@@ -112,9 +121,15 @@ export function MarkdownEditor({
       },
       after: () => {
         editorRef.current = vditor
+        applyTheme()
       },
     })
+    const observer = new MutationObserver(applyTheme)
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    media.addEventListener('change', applyTheme)
     return () => {
+      observer.disconnect()
+      media.removeEventListener('change', applyTheme)
       editorRef.current = null
       vditor.destroy()
     }

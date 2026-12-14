@@ -188,10 +188,11 @@ export function SettingsPanel({
           <p>设置保存在 content/site.yaml，作为公开静态构建的输入；不是运行时数据库配置。</p>
         </div>
         <div className="settings-actions">
-          <span className={dirty ? 'article-state is-dirty' : 'article-state'}>{dirty ? `未保存 · ${changes.length} 项` : '已同步'}</span>
+          <span className={dirty ? 'article-state is-dirty' : 'article-state'} aria-live="polite">{dirty ? `未保存 · ${changes.length} 项` : '已同步'}</span>
           <button type="button" onClick={() => void save()} disabled={busy || !dirty}>保存</button>
           <button
             type="button"
+            className="is-primary"
             onClick={() => { void save().then((ok) => { if (ok) onNavigate('publish') }) }}
             disabled={busy}
           >
@@ -203,7 +204,7 @@ export function SettingsPanel({
       {!document.exists ? (
         <p className="settings-default-note">site.yaml 尚不存在，当前显示内置默认值；首次保存会创建该文件。</p>
       ) : null}
-      {error ? <p className="form-error" role="alert">{error}</p> : null}
+      {error && !conflict ? <p className="form-error" role="alert">{error}</p> : null}
       {notice ? <p className="panel-note" role="status">{notice}</p> : null}
       {conflict ? (
         <div className="article-conflict" role="alert">

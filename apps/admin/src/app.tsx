@@ -210,19 +210,20 @@ export function App() {
 
       {authentication.status === 'authenticated' ? (
         <div className="console-body">
+          <a className="skip-link" href="#console-view">跳到当前工作区</a>
           <nav className="console-nav" aria-label="控制台视图">
             {VIEWS.map((item) => (
               <button
                 key={item.id}
                 type="button"
-                aria-pressed={view === item.id}
+                aria-current={view === item.id ? 'page' : undefined}
                 onClick={() => go(item.id)}
               >
                 {item.label}
               </button>
             ))}
           </nav>
-          <div className="console-view">
+          <div className="console-view" id="console-view" tabIndex={-1}>
             {view === 'posts' ? (
               articleSlug ? (
                 <ArticleEditor
