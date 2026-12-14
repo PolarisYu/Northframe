@@ -1,8 +1,8 @@
 # Authoring console
 
-Status: phases A and B are implemented on `dev` (shell, inventory, in-place article
-editing with revisions, unpublish and trash). Phases C–F are designed here and not
-yet built.
+Status: phases A–D are implemented on `dev` (shell, inventory, in-place article
+editing with revisions, media library, build-time site settings). Phases E–F are
+designed here and not yet built.
 
 The console is a Vite SPA served only on `NORTHFRAME_ADMIN_ORIGIN`. It talks to the
 Fastify service with a session cookie and a per-session CSRF token; every mutation
@@ -11,6 +11,10 @@ is admin-host only, rate limited, and audited by the existing auth layer.
 ## Current capabilities
 
 - Login / logout, session refresh across tabs, credential rotation
+- Overview workspace: article/draft/media/reading counts, recent updates, release
+  and settings status, account/MCP status
+- Account settings: change the console username/password with current-password
+  verification; environment credentials remain the recovery source
 - Capability overview, aggregate reading statistics
 - Vditor IR editor with browser recovery and Markdown source/preview split
 - Versioned server drafts: create, open, save, conflict detection, delete
@@ -25,8 +29,8 @@ is admin-host only, rate limited, and audited by the existing auth layer.
 
 ## Phase A — shell and inventory (done)
 
-- Persistent left navigation: 文章 / 概览 / Editor Lab / 发布 / 统计, with hash
-  routes (`#/posts`) so a refresh keeps the view
+- Persistent left navigation: 概览 / 文章 / 媒体 / 设置 / Editor Lab / 发布 / 统计,
+  with hash routes (`#/posts`) so a refresh keeps the view
 - `GET /api/v1/admin/posts`: admin-only, `no-store`, reads the public content root
   on every request so a finished publish is visible without a restart
 - Read-only list by design: no editing yet, and the UI says so
@@ -127,6 +131,37 @@ remain build-time input, not runtime database state.
   production CSP is unchanged.
 - Private-article runtime pages (`apps/service/src/private.ts`) are not
   connected to these settings in this phase; they keep their existing shell.
+
+## Admin account, overview and MCP preparation
+
+Implemented on `dev` (2026-12-14):
+
+- **Overview** is the first navigation item. `GET /api/v1/admin/overview` returns
+  live public/unlisted/draft counts, categories/tags, public/private media counts
+  and bytes, aggregate views, current/previous release, five recently updated
+  posts, site-settings state, account source and capability flags. The console
+  renders metric cards, a recent-update list, release/settings facts, account/MCP
+  facts and compact capability chips.
+- **User menu**: the header shows a square Windows-8-style default user tile, the
+  username and a chevron. Clicking it opens a dropdown with 用户设置, 站点设置 and
+  注销. Logout is no longer a separate header button.
+- **用户设置** (`#/account`): `GET/PUT /api/v1/admin/account`. Updates require the
+  current password, CSRF, the admin hostname and an account-specific rate limit.
+  A single form can change the username, the password, or both. Saving revokes
+  every session and clears the cookies, so the user must log in again.
+- **Credential precedence**: environment credentials are the bootstrap and
+  recovery source. The first console change writes a single row to
+  `admin_account` in SQLite; this row then takes precedence. Changing either the
+  environment username or password hash clears the row on the next service start,
+  restoring environment access. The account page states this explicitly.
+- **MCP preparation**: the account page shows the planned PUBLIC/AUTHOR/PUBLISH
+  scopes, the independent-bearer-token requirement and the current *not enabled*
+  state. The credential button is disabled; no MCP server, token or CSP relaxation
+  is included. `docs/MCP.md` remains the design source of truth.
+
+Tests cover the summary/overview shape, wrong current password, short password,
+invalid username, successful username+password change, old session and old
+password rejection, environment recovery, CSRF, anonymous and public-host access.
 
 ## Phase E — comments and guestbook
 

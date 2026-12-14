@@ -1,6 +1,8 @@
 # Northframe MCP interface
 
-Status: design requirement for alpha; not yet enabled.
+Status: design requirement for alpha; not yet enabled. The console account page
+shows the planned PUBLIC/AUTHOR/PUBLISH scopes and a disabled credential action,
+but no MCP server, token generation or CSP relaxation exists yet.
 
 Northframe will expose an optional Model Context Protocol (MCP) interface using
 Streamable HTTP. It is disabled by default and binds to loopback during local

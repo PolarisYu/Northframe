@@ -494,11 +494,23 @@ password or `.env.production` into the repository.
   design debt (Editor Lab action-bar IA, native confirm/prompt, app-bar theme
   ownership, forced-colors and real 360 px review) is recorded in `docs/ADMIN.md`.
 
+- Admin overview and account work (2026-12-14, `f72bb31` plus follow-up):
+  概览 moved to the top and now summarizes public/unlisted/draft counts,
+  categories/tags, public/private media storage, aggregate views, current and
+  previous release, five recent updates, site-settings state and account/MCP
+  status. The header uses a Windows-8-style user tile and a dropdown with 用户设置 /
+  站点设置 / 注销. `#/account` changes the username and/or password after verifying
+  the current password, revokes all sessions and returns to login; a SQLite
+  `admin_account` override takes precedence while environment credentials remain
+  the reset path. MCP remains design-only with a disabled credential action.
+  Service 86 tests, admin 52, web 58, content 12, root scripts 2; typecheck clean.
+
 ## Immediate next work order (2026-12-14)
 
-Branch `dev` is clean and in sync with `origin/dev` after phase D and the admin
-UI consistency review; staging runs the same source. Public web release is
-`554e8fe999ee`, and the admin bundle on staging is built from the latest commit.
+Branch `dev` is clean and in sync with `origin/dev` after phase D, the admin UI
+consistency review, and the overview/account work; staging runs the same source.
+Public web release is `554e8fe999ee`, and the admin bundle on staging is built
+from the latest commit.
 
 1. Resume: read `docs/ADMIN.md` (console phases) and the "Phase D site settings"
    bullet above; then run `npm run typecheck` and `npm test`.
