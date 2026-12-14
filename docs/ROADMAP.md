@@ -102,12 +102,12 @@ blog. Full design and acceptance criteria live in `docs/ADMIN.md`.
 
 - **A (done)**: persistent navigation with hash routes and a read-only article
   inventory (`GET /api/v1/admin/posts`) with search, category filter and sorting
-- **B**: edit published posts in place, revision snapshots, unpublish/delete with a
-  trash folder, metadata panel and inline publish
-- **C**: media library grid, multi-upload, copy Markdown, alt/caption metadata,
+- **B (done)**: edit published posts in place, revision snapshots, unpublish/delete
+  with a trash folder, metadata panel and inline publish
+- **C (done)**: media library grid, multi-upload, copy Markdown, alt/caption metadata,
   orphan cleanup
-- **D**: `content/site.yaml` site settings edited in the console and applied by a
-  rebuild
+- **D (done)**: `content/site.yaml` site settings edited in the console and applied
+  by a rebuild; analytics remains a disabled placeholder
 - **E**: self-hosted comments in SQLite plus a moderation queue and a guestbook page
 - **F**: backup/restore, release history and an audit log
 

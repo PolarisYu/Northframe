@@ -6,6 +6,7 @@ import test from 'node:test'
 import type { FastifyInstance } from 'fastify'
 import { buildApp } from '../src/app'
 import { hashPassword } from '../src/password'
+import { publicBuildEnvironment } from '../src/publish'
 
 const ADMIN_PASSWORD = 'test-password-12345'
 const adminHash = await hashPassword(ADMIN_PASSWORD)
@@ -14,6 +15,24 @@ const ADMIN_ORIGIN = 'http://127.0.0.1:5173'
 function originHeaders(origin: string) {
   return { origin, host: new URL(origin).host }
 }
+
+test('public builds receive only the fixed content, settings and origin inputs', () => {
+  const env = publicBuildEnvironment({
+    publicContentRoot: '/srv/content/public',
+    siteSettingsPath: '/srv/content/site.yaml',
+    publicOrigin: 'https://blog.example.com',
+  })
+  assert.equal(env.NORTHFRAME_PUBLIC_CONTENT_ROOT, '/srv/content/public')
+  assert.equal(env.NORTHFRAME_SITE_SETTINGS_PATH, '/srv/content/site.yaml')
+  assert.equal(env.NORTHFRAME_SITE_URL, 'https://blog.example.com')
+  assert.equal(env.NODE_ENV, 'production')
+  const publicRoot = path.resolve('/srv/content/public')
+  const fallback = publicBuildEnvironment({
+    publicContentRoot: publicRoot,
+    publicOrigin: 'https://blog.example.com',
+  })
+  assert.equal(fallback.NORTHFRAME_SITE_SETTINGS_PATH, path.join(path.dirname(publicRoot), 'site.yaml'))
+})
 
 type PublishStatus = {
   state: string

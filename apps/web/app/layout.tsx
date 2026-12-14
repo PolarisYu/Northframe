@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import '@northframe/ui/tokens.css'
 import '@northframe/ui/components.css'
 import 'katex/dist/katex.min.css'
@@ -9,19 +9,12 @@ import { ThemeToggle } from './theme-toggle'
 import { ImageZoom } from '../components/image-lightbox'
 import { ScrollChrome } from '../components/scroll-chrome'
 import { ImageLoading } from '../components/image-loading'
-import { site } from '../lib/content'
+import { site, siteSettings } from '../lib/site'
+import { accentCssVariables } from '../lib/accent'
+import { buildSiteMetadata } from '../lib/site-metadata'
 import { designPreviewsEnabled } from '../lib/design'
 
-export const metadata: Metadata = {
-  metadataBase: new URL(site.url),
-  title: {
-    default: site.name,
-    template: `%s | ${site.name}`,
-  },
-  description: site.description,
-  applicationName: site.name,
-  robots: { index: true, follow: true },
-}
+export const metadata: Metadata = buildSiteMetadata(siteSettings, site.url)
 
 const themeBootstrap = `try{const t=localStorage.getItem('nf-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}`
 
@@ -35,8 +28,12 @@ function SearchIcon() {
 }
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+  const accentStyle = accentCssVariables(siteSettings.appearance) as CSSProperties
+  const navigation = designPreviewsEnabled
+    ? [...siteSettings.navigation, { label: '版式', href: '/design' }]
+    : siteSettings.navigation
   return (
-    <html lang="zh-CN" suppressHydrationWarning>
+    <html lang="zh-CN" suppressHydrationWarning style={accentStyle}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
       </head>
@@ -45,15 +42,19 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <header className="site-header">
           <div className="header-inner">
             <Link className="brand" href="/" aria-label={`${site.name} 首页`}>
-              <span className="brand-mark" aria-hidden="true">N</span>
+              {siteSettings.identity.logo ? (
+                // Dynamic public/HTTPS settings cannot use a statically configured next/image loader.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="brand-logo" src={siteSettings.identity.logo} alt="" />
+              ) : <span className="brand-mark" aria-hidden="true">N</span>}
               <span>{site.name}</span>
             </Link>
             <nav className="main-nav" aria-label="主导航">
-              <Link href="/">首页</Link>
-              <Link href="/archive">归档</Link>
-              <Link href="/c/tools">工具</Link>
-              <Link href="/about">关于</Link>
-              {designPreviewsEnabled ? <Link href="/design">版式</Link> : null}
+              {navigation.map((item, index) => (
+                item.href.startsWith('/')
+                  ? <Link key={`${index}-${item.href}`} href={item.href}>{item.label}</Link>
+                  : <a key={`${index}-${item.href}`} href={item.href} rel="noopener noreferrer">{item.label}</a>
+              ))}
             </nav>
             <div className="header-actions">
               <Link className="text-action search-link" href="/search" aria-label="搜索公开文章"><SearchIcon /><span>搜索</span></Link>
@@ -66,11 +67,21 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           <div className="footer-inner">
             <div>
               <strong>{site.name}</strong>
-              <p>把复杂留给构建，把简单留给阅读。</p>
+              {siteSettings.footer.text ? <p>{siteSettings.footer.text}</p> : null}
+              {siteSettings.footer.links.length > 0 || siteSettings.social.length > 0 ? (
+                <nav className="footer-links" aria-label="页脚与社交链接">
+                  {[...siteSettings.footer.links, ...siteSettings.social].map((item, index) => (
+                    item.href.startsWith('/')
+                      ? <Link key={`${index}-${item.href}`} href={item.href}>{item.label}</Link>
+                      : <a key={`${index}-${item.href}`} href={item.href} rel="noopener noreferrer">{item.label}</a>
+                  ))}
+                </nav>
+              ) : null}
             </div>
             <div className="footer-meta">
-              <span>Powered by {site.engine}</span>
-              <span>© 2025–2026 Polaris</span>
+              {siteSettings.footer.credit ? <span>{siteSettings.footer.credit}</span> : null}
+              {siteSettings.footer.copyright ? <span>{siteSettings.footer.copyright}</span> : null}
+              {siteSettings.footer.icp ? <span>{siteSettings.footer.icp}</span> : null}
             </div>
           </div>
         </footer>

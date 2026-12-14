@@ -62,6 +62,12 @@ import {
 import { hashArticlePassword } from './password'
 import YAML from 'yaml'
 import { installSecurityHooks, isPublicClientRequest, staticContentSecurityPolicy } from './security'
+import {
+  readSiteSettings,
+  SiteSettingsConflictError,
+  SiteSettingsError,
+  writeSiteSettings,
+} from './site-settings'
 
 function hostPattern(origin: string) {
   const hostname = new URL(origin).hostname.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -128,6 +134,7 @@ export async function buildApp(
   const publish = new PublishManager({
     repoRoot: config.repoRoot,
     publicContentRoot: config.publicContentRoot,
+    siteSettingsPath: config.siteSettingsPath,
     publicOrigin: config.publicOrigin,
     webOutputRoot: config.webOutputRoot,
     now: options.now,
@@ -157,6 +164,9 @@ export async function buildApp(
       return reply.code(409).send({ error: error.message, currentDigest: error.currentDigest })
     }
     if (error instanceof DraftConflictError) {
+      return reply.code(409).send({ error: error.message, currentDigest: error.currentDigest })
+    }
+    if (error instanceof SiteSettingsConflictError) {
       return reply.code(409).send({ error: error.message, currentDigest: error.currentDigest })
     }
     const statusCode = error.statusCode && error.statusCode >= 400 && error.statusCode < 500
@@ -206,6 +216,13 @@ export async function buildApp(
     if (value === undefined) return null
     const digest = /^(?:W\/)?"?([a-f0-9]{64})"?$/.exec(value.trim())?.[1]
     if (!digest) throw new ArticleError('If-Match must contain the article SHA-256 ETag')
+    return digest
+  }
+
+  function parseSettingsIfMatch(value: string | undefined) {
+    if (value === undefined) return null
+    const digest = /^(?:W\/)?"?([a-f0-9]{64})"?$/.exec(value.trim())?.[1]
+    if (!digest) throw new SiteSettingsError('If-Match must contain the settings SHA-256 ETag')
     return digest
   }
 
@@ -430,6 +447,24 @@ export async function buildApp(
     if (expected === null) throw new ArticleError('If-Match is required to delete an article')
     await trashArticle(config.publicContentRoot, slug, expected)
     return reply.code(204).send()
+  })
+
+  app.get('/api/v1/admin/site-settings', {
+    preHandler: requireAdmin,
+  }, async (_request, reply) => {
+    reply.header('cache-control', 'no-store')
+    return readSiteSettings(config.siteSettingsPath)
+  })
+
+  app.put<{ Body: { settings?: unknown } }>('/api/v1/admin/site-settings', {
+    preHandler: [requireAdmin, requireCsrf],
+    bodyLimit: 80 * 1024,
+  }, async (request) => {
+    const identity = request.adminIdentity!
+    const rate = articleLimiter.consume(`settings:${identity.username}:${request.ip}`, 30, 10 * 60 * 1000)
+    if (!rate.allowed) throw new SiteSettingsError('Site settings write rate limit exceeded', 429)
+    const expected = parseSettingsIfMatch(request.headers['if-match'])
+    return writeSiteSettings(config.siteSettingsPath, request.body?.settings, expected)
   })
 
   app.post('/api/v1/admin/media', {

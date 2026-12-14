@@ -1,3 +1,5 @@
+import type { SiteSettings } from '@northframe/content/site'
+
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
     super(message)
@@ -598,4 +600,56 @@ export async function deleteMediaLibrary(
   })
   if (!response.ok) throw new ApiError(await errorMessage(response, '删除失败'), response.status)
   return response.json() as Promise<MediaDeleteResult>
+}
+
+export interface SiteSettingsDocument {
+  settings: SiteSettings
+  yaml: string
+  digest: string | null
+  exists: boolean
+}
+
+export async function getSiteSettings(): Promise<SiteSettingsDocument> {
+  const response = await fetch('/api/v1/admin/site-settings', {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '无法读取站点设置'), response.status)
+  const value = await json(response)
+  if (!value.settings || typeof value.settings !== 'object') throw new Error('Invalid site settings response')
+  return value as unknown as SiteSettingsDocument
+}
+
+/** The settings file changed after this editor loaded it. */
+export class SiteSettingsSaveConflict extends Error {
+  constructor(readonly currentDigest: string | null) {
+    super('服务器上的站点设置已变化，请重新加载后再保存。')
+    this.name = 'SiteSettingsSaveConflict'
+  }
+}
+
+export async function putSiteSettings(
+  settings: SiteSettings,
+  digest: string | null,
+  csrfToken: string,
+): Promise<SiteSettingsDocument> {
+  const response = await fetch('/api/v1/admin/site-settings', {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json',
+      'x-csrf-token': csrfToken,
+      ...(digest ? { 'if-match': `"${digest}"` } : {}),
+    },
+    body: JSON.stringify({ settings }),
+  })
+  if (response.status === 409) {
+    const value = await json(response)
+    throw new SiteSettingsSaveConflict(typeof value.currentDigest === 'string' ? value.currentDigest : null)
+  }
+  if (!response.ok) throw new ApiError(await errorMessage(response, '保存站点设置失败'), response.status)
+  const value = await json(response)
+  if (!value.settings || typeof value.settings !== 'object') throw new Error('Invalid site settings save response')
+  return value as unknown as SiteSettingsDocument
 }

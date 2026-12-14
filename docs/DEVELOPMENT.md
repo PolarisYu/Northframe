@@ -143,6 +143,18 @@ TS 包在 Node ESM 下并不适合未经打包的直接生产运行。
 开发默认是 `examples/content/public`，不会递归读取其 sibling 的 private/draft
 目录。
 
+站点展示设置由 `NORTHFRAME_SITE_SETTINGS_PATH` 指向的 YAML 提供，默认是公开
+内容根的 sibling `site.yaml`（真实内容 `content/site.yaml`，示例
+`examples/content/site.yaml`）。共享 `@northframe/content/site` Zod schema
+覆盖身份、导航、页脚、SEO、社交链接和浅/暗强调色；缺文件使用与现有站点一致的
+默认值，非法文件直接使构建失败。服务配置拒绝把设置路径放进公开内容、草稿、
+私有内容或静态 release 根。发布子进程只收到固定路径，不接收任意 shell 字符串。
+
+控制台 **设置** 页通过 `GET/PUT /api/v1/admin/site-settings` 读写；PUT 需要
+CSRF 与 SHA-256 `If-Match`，冲突返回 409，文件串行原子替换。保存只改源设置，
+“保存并发布”跳到发布视图；设置随后烘入 HTML/RSS/OG。Analytics 的
+`snippetId` 目前仅是受限预留字段，不输出脚本；私有文章运行页不在本期接入。
+
 每篇文章是 `<slug>.md`，Front Matter 主要包括：
 
 - `title`、`slug`、`summary`

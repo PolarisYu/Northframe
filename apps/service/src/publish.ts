@@ -38,6 +38,8 @@ export interface PublishManagerOptions {
   repoRoot: string
   /** Public Markdown input for the build. */
   publicContentRoot: string
+  /** Public, non-secret YAML settings consumed by the static build. */
+  siteSettingsPath?: string | undefined
   /** Canonical public origin used for RSS/sitemap/canonical URLs. */
   publicOrigin: string
   /** The directory the running service serves; promoted atomically. */
@@ -75,6 +77,21 @@ function killProcessTree(pid: number | undefined) {
     } catch {
       // The process already exited.
     }
+  }
+}
+
+export function publicBuildEnvironment(
+  options: Pick<PublishManagerOptions, 'publicContentRoot' | 'siteSettingsPath' | 'publicOrigin'>,
+): NodeJS.ProcessEnv {
+  return {
+    PATH: process.env.PATH ?? '',
+    SYSTEMROOT: process.env.SYSTEMROOT ?? '',
+    NODE_ENV: 'production',
+    // Fixed, server-controlled build inputs only. No shell, no content strings.
+    NORTHFRAME_PUBLIC_CONTENT_ROOT: options.publicContentRoot,
+    NORTHFRAME_SITE_SETTINGS_PATH: options.siteSettingsPath
+      ?? path.join(path.dirname(options.publicContentRoot), 'site.yaml'),
+    NORTHFRAME_SITE_URL: options.publicOrigin,
   }
 }
 
@@ -250,14 +267,7 @@ export class PublishManager {
       const webSource = path.join(this.options.repoRoot, 'apps', 'web')
       const output = path.join(webSource, 'out')
       const nextCli = path.join(this.options.repoRoot, 'node_modules', 'next', 'dist', 'bin', 'next')
-      const env = {
-        PATH: process.env.PATH ?? '',
-        SYSTEMROOT: process.env.SYSTEMROOT ?? '',
-        NODE_ENV: 'production',
-        // Fixed, server-controlled build inputs only. No shell, no content strings.
-        NORTHFRAME_PUBLIC_CONTENT_ROOT: this.options.publicContentRoot,
-        NORTHFRAME_SITE_URL: this.options.publicOrigin,
-      }
+      const env = publicBuildEnvironment(this.options)
       await this.runStep([nextCli, 'build'], webSource, env)
       await this.runStep([path.join(this.options.repoRoot, 'scripts', 'normalize-static-export.mjs'), output], webSource, env)
       await this.runStep([path.join(this.options.repoRoot, 'scripts', 'precompress-static.mjs'), output], webSource, env)

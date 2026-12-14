@@ -95,13 +95,38 @@ confirmed in the UI.
 
 ## Phase D — site settings
 
-Static export means settings are build-time input, not runtime state.
+Status: implemented on `dev`; the final test run and staging verification are
+still in progress. Settings remain build-time input, not runtime database state.
 
-- `content/site.yaml`, validated by Zod, read by the web build
-- Admin form groups: identity (name, description, logo, favicon), navigation and
-  footer, SEO defaults, social links, accent colour, analytics snippet id, ICP
-- Save writes atomically; the console then offers a rebuild
-- A diff preview shows what will change on the site before publishing
+- `content/site.yaml` is validated by the shared `@northframe/content/site`
+  Zod schema. The build resolves `NORTHFRAME_SITE_SETTINGS_PATH` first, then
+  `<public content root>/../site.yaml`; the example tree uses
+  `examples/content/site.yaml`. A missing file falls back to defaults that
+  reproduce the current public site's name, description, navigation, footer,
+  title template, colours and RSS copy verbatim.
+- `GET/PUT /api/v1/admin/site-settings` is admin-host only, uses the session
+  and CSRF protection on writes, is `no-store`, body-bounded and rate-limited.
+  Reads reject symbolic links and files above 64 KiB. Saves use a SHA-256
+  digest with `If-Match`; stale writes return 409 with the current digest.
+  Writes are serialized and replace the file atomically.
+- The console's **设置** view covers identity (name, description, logo,
+  favicon), navigation, footer text/credit/copyright/links/ICP, SEO defaults
+  (title template, description, default image), social links, and separate
+  light/dark accent colours. It includes a field-level change preview, save,
+  a "save and publish" hand-off to the publish view, and the shared media
+  picker for logo, favicon and the SEO image.
+- Saving only changes `content/site.yaml`; the public site is rebuilt and
+  promoted as a separate step. The console does not mutate the live release.
+- The web build reads `NORTHFRAME_SITE_SETTINGS_PATH` on the server and bakes
+  the settings into the layout (brand, navigation, footer and accent variables),
+  metadata (title template, description, favicon, and Open Graph/Twitter when
+  a default image is configured) and RSS. Article Open Graph images use
+  front-matter `cover`, falling back to `seo.image`.
+- Analytics is **not enabled**. `analytics.snippetId` is only a restricted
+  placeholder identifier; no third-party script or beacon is loaded and the
+  production CSP is unchanged.
+- Private-article runtime pages (`apps/service/src/private.ts`) are not
+  connected to these settings in this phase; they keep their existing shell.
 
 ## Phase E — comments and guestbook
 

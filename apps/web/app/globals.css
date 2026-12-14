@@ -151,6 +151,13 @@ body.has-image-loading .photo-gallery .photo-card img.is-loading {
   font-weight: 700;
 }
 
+.brand-logo {
+  display: block;
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
 .main-nav,
 .header-actions {
   display: flex;
@@ -1070,6 +1077,20 @@ html.is-theme-switching::view-transition-new(root) {
   text-align: right;
   flex-direction: column;
   gap: var(--space-2);
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: var(--space-4);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  gap: var(--space-3) var(--space-5);
+}
+
+.footer-links a:hover {
+  color: var(--accent);
 }
 
 .search-panel {

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import path from 'node:path'
 import test from 'node:test'
 import { loadConfig } from '../src/config'
 
@@ -18,4 +19,33 @@ test('prevents SQLite state from being placed inside the public static root', ()
 
 test('rejects origins containing embedded credentials', () => {
   assert.throws(() => loadConfig({ NORTHFRAME_PUBLIC_ORIGIN: 'https://user:password@example.com' }))
+})
+
+test('resolves site settings beside the public content root by default', () => {
+  const config = loadConfig({ NORTHFRAME_PUBLIC_CONTENT_ROOT: '/tmp/northframe-content/public' })
+  assert.equal(config.siteSettingsPath, path.resolve('/tmp/northframe-content/site.yaml'))
+  const custom = loadConfig({ NORTHFRAME_SITE_SETTINGS_PATH: '/tmp/custom-site.yaml' })
+  assert.equal(custom.siteSettingsPath, path.resolve('/tmp/custom-site.yaml'))
+})
+
+test('keeps site settings out of the static release root', () => {
+  assert.throws(() => loadConfig({
+    NORTHFRAME_WEB_OUTPUT_ROOT: '/tmp/northframe-public',
+    NORTHFRAME_SITE_SETTINGS_PATH: '/tmp/northframe-public/site.yaml',
+  }))
+})
+
+test('site settings cannot point into public, draft or private content', () => {
+  for (const [root, settings] of [
+    ['/tmp/content/public', '/tmp/content/public/site.yaml'],
+    ['/tmp/content/drafts', '/tmp/content/drafts/site.yaml'],
+    ['/tmp/content/private', '/tmp/content/private/site.yaml'],
+  ]) {
+    assert.throws(() => loadConfig({
+      NORTHFRAME_PUBLIC_CONTENT_ROOT: '/tmp/content/public',
+      NORTHFRAME_DRAFTS_ROOT: '/tmp/content/drafts',
+      NORTHFRAME_PRIVATE_CONTENT_ROOT: '/tmp/content/private',
+      NORTHFRAME_SITE_SETTINGS_PATH: settings,
+    }), root)
+  }
 })
