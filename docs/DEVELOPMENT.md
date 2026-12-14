@@ -278,6 +278,10 @@ iOS 设备验证。
 - 独立媒体库页面：公开/私有双存储、960 派生图分批网格、多文件拖拽上传、
   URL/Markdown/HTML 复制、alt/说明 sidecar（`storage/media-library.json`）、
   引用位置与孤儿扫描；批量清理在服务端再次校验引用，见 `docs/MEDIA.md`
+- 自建评论与留言板：SQLite `comments`/`comment_blocklist`，公开提交待审核优先，
+  支持回复、屏蔽词、蜜罐、最短提交时间与 IP HMAC 限流（不保存 IP）；后台
+  审核队列支持通过/拒绝/批量删除，文章页与 `/guestbook/` 共用公开 API，见
+  `docs/ADMIN.md`
 - 发布管线：草稿经完整公开 schema 校验后 promote 到公开内容根；固定参数、
   串行、限时的 Next.js 构建，canary/版式排除扫描，原子 promote 与回滚；
   详见 `docs/PUBLISH.md`

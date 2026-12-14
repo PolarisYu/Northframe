@@ -1,8 +1,8 @@
 # Authoring console
 
-Status: phases A–D are implemented on `dev` (shell, inventory, in-place article
-editing with revisions, media library, build-time site settings). Phases E–F are
-designed here and not yet built.
+Status: phases A–E are implemented on `dev` (shell, inventory, in-place article
+editing with revisions, media library, build-time site settings, comments and
+guestbook). Phase F is designed here and not yet built.
 
 The console is a Vite SPA served only on `NORTHFRAME_ADMIN_ORIGIN`. It talks to the
 Fastify service with a session cookie and a per-session CSRF token; every mutation
@@ -19,6 +19,8 @@ is admin-host only, rate limited, and audited by the existing auth layer.
 - Vditor IR editor with browser recovery and Markdown source/preview split
 - Versioned server drafts: create, open, save, conflict detection, delete
 - Public and private media upload; referenced-safe deletion
+- Self-hosted comments and guestbook with pending-first moderation, replies,
+  blocklist, honeypot/minimum-time and rate limiting
 - Publish build, status polling and rollback
 - Article inventory with search, category filter, sorting and live links
 - **In-place article editing (phase B)**: Vditor body editor, metadata form, ETag
@@ -163,19 +165,34 @@ Tests cover the summary/overview shape, wrong current password, short password,
 invalid username, successful username+password change, old session and old
 password rejection, environment recovery, CSRF, anonymous and public-host access.
 
-## Phase E — comments and guestbook
+## Phase E — comments and guestbook (implemented 2026-12-15)
 
-Runtime writes need the service and SQLite; there is no static-only option.
+Runtime writes use the service and SQLite; static pages fetch the same-origin API.
 
-- `comments` table: id, page slug, parent id, author, body, status
-  (`pending`/`approved`/`rejected`), created_at, optional site URL
-- IP addresses are never stored; a salted hash is used for rate limiting only
-- Public `GET /api/v1/comments?page=…` returns approved comments only
-- `POST /api/v1/comments` is rate limited, has a honeypot and a minimum
-  time-to-submit, and defaults to `pending`
-- Admin moderation queue with approve/reject/bulk actions and a blocklist
-- A "留言板" page template reuses the same storage with a dedicated page slug
-- Bodies render as escaped plain text with safe link handling; no HTML
+- SQLite `comments` table: id, page slug, nullable parent id, author, optional
+  https website, body, status (`pending`/`approved`/`rejected`), created_at,
+  reviewed_at. `comment_blocklist` stores admin-managed terms.
+- IP addresses are never stored. A random salt in `admin_metadata` keys an
+  in-memory HMAC for rate limiting only.
+- Public `GET /api/v1/comments?page=…` returns approved comments for a public
+  article slug or `guestbook` only; `cache-control: no-store`.
+- `POST /api/v1/comments` validates page existence, author/body/website/parent,
+  enforces a 2.5 s minimum submit time, honeypot, per-page/IP and global IP
+  rate limits, and defaults to `pending`. Blocklist hits are stored as
+  `rejected`. Honeypot submissions return a generic 202 without writing.
+- Admin `GET /api/v1/admin/comments`, `PATCH /:id`, `POST /bulk` (approve,
+  reject, delete) and `GET/PUT /blocklist` require admin host, session and CSRF.
+- Console **评论** view has pending/approved/rejected/all tabs with counts, page
+  filter, select/bulk actions, per-item approve/reject/delete, and blocklist
+  editor. Overview shows pending/approved comment counts.
+- Public article pages append the `Comments` client component; `/guestbook/`
+  reuses the same storage with page key `guestbook`. The default navigation and
+  `examples/content/site.yaml` include 留言板; existing real `site.yaml` files can
+  add it through 设置. Bodies render as React-escaped plain text with preserved
+  newlines; website links are accepted only as `https://` and use
+  `rel="noopener noreferrer nofollow"`.
+- Threads show approved replies; replies can target approved comments on the
+  same page. Bodies are never rendered as HTML.
 
 ## Phase F — operations
 

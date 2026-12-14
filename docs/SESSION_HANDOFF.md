@@ -505,20 +505,35 @@ password or `.env.production` into the repository.
   the reset path. MCP remains design-only with a disabled credential action.
   Service 86 tests, admin 52, web 58, content 12, root scripts 2; typecheck clean.
 
-## Immediate next work order (2026-12-14)
+- Phase E comments/guestbook (2026-12-15, `912cded`): SQLite `comments` and
+  `comment_blocklist`, public pending-first submission with honeypot, 2.5 s
+  minimum submit time, per-page/IP + global IP rate limits (HMAC salt from
+  `admin_metadata`, no IP storage), reviewed-only public GET, replies to approved
+  comments, admin pending/approved/rejected/all queue with page filter, bulk
+  approve/reject/delete and blocklist editor. Article pages append the client
+  comment section; `/guestbook/` uses page key `guestbook`. Default site
+  navigation and staging `content/site.yaml` now include 留言板; staging release
+  `b01079e51896` (650 files) promotes it. Staging end-to-end verified: submit →
+  pending → approve → public display with newline/website link → reply mode →
+  delete. Service 90 tests, admin 52, web 58, content 12, root scripts 2;
+  typecheck and production/artifact builds pass.
 
-Branch `dev` is clean and in sync with `origin/dev` after phase D, the admin UI
-consistency review, and the overview/account work; staging runs the same source.
-Public web release is `554e8fe999ee`, and the admin bundle on staging is built
-from the latest commit.
+## Immediate next work order (2026-12-15)
 
-1. Resume: read `docs/ADMIN.md` (console phases) and the "Phase D site settings"
+Branch `dev` is clean and in sync with `origin/dev` after phases A–E, the admin
+UI consistency review, and the overview/account work; staging runs the same
+source. Public web release is `b01079e51896` (650 files, includes `/guestbook/`
+and 留言板 navigation), and the admin bundle on staging is built from the latest
+commit.
+
+1. Resume: read `docs/ADMIN.md` (console phases) and the "Phase E comments"
    bullet above; then run `npm run typecheck` and `npm test`.
-2. Next feature: **phase E** — self-hosted comments/guestbook in SQLite with a
-   moderation queue, honeypot/minimum-time and rate limiting. Keep public bodies
-   escaped plain text, never store IP addresses, and use only salted rate-limit
-   hashes as documented in `docs/ADMIN.md`.
-3. Then **phase F** — backup/restore, release history and the audit log.
+2. Next feature: **phase F** — backup/restore of `content/` and `storage/` with a
+   checksum, release history with one-click rollback in the publish panel, and an
+   audit log of mutations (actor/action/target/timestamp, never request bodies).
+3. Then review the remaining design debt in `docs/ADMIN.md` (Editor Lab action
+   bar, native confirm/prompt, global theme ownership, forced-colors, real 360 px
+   device review).
 4. Open items: a revision-history screenshot needs an owner-approved write on
    staging; the Via toolbar scroll quirk is accepted and documented in
    `docs/KNOWN_ISSUES.md`.
