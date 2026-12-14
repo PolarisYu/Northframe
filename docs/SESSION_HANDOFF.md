@@ -484,11 +484,21 @@ password or `.env.production` into the repository.
   A regression test covers gzip/brotli CSP hashing.
 - Local dev is intentionally stopped; do not start it without checking owner intent
 
+- Admin UI consistency review (2026-12-14): `7926ee5`, `45a9675` and `689d704`
+  align workspace padding/title scale, wide media layout, eager hint styles,
+  explicit primary/disabled buttons, status/danger colours, table overflow,
+  dialog focus/Escape/restore, navigation/live-region semantics and Vditor theme
+  following. Light/dark staging screenshots show no overflow or console errors;
+  picker focus restoration and light/dark Vditor switching were exercised. Full
+  regression: service 82, admin 52, web 58, content 12, root scripts 2. Remaining
+  design debt (Editor Lab action-bar IA, native confirm/prompt, app-bar theme
+  ownership, forced-colors and real 360 px review) is recorded in `docs/ADMIN.md`.
+
 ## Immediate next work order (2026-12-14)
 
-Branch `dev` is clean and in sync with `origin/dev` after the phase D commit;
-staging runs the same source. Public web release is `554e8fe999ee`, and the admin
-bundle on staging is built from the latest commit.
+Branch `dev` is clean and in sync with `origin/dev` after phase D and the admin
+UI consistency review; staging runs the same source. Public web release is
+`554e8fe999ee`, and the admin bundle on staging is built from the latest commit.
 
 1. Resume: read `docs/ADMIN.md` (console phases) and the "Phase D site settings"
    bullet above; then run `npm run typecheck` and `npm test`.

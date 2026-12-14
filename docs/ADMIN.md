@@ -148,6 +148,47 @@ Runtime writes need the service and SQLite; there is no static-only option.
 - Release history with one-click rollback (extend the publish panel)
 - Audit log of mutations: actor, action, target, timestamp — never the body
 
+## UI consistency review — 2026-12-14
+
+A full console review covered the article inventory/editor, media library/picker,
+settings, overview, publish, statistics and Editor Lab, in light and dark themes.
+Static review was performed by DeepSeek V4.1 Flash (`opencode-go`; the Volcano
+provider quota was exhausted), with browser verification on staging.
+
+Fixed in `7926ee5`, `45a9675` and `689d704`:
+
+- Authenticated workspaces now share the compact inventory rhythm instead of a
+  70 px marketing heading and `12vh` gutter. The media view has its own 1440 px
+  wide layout; overview cards auto-fit all five capabilities.
+- `.panel-note` and `.editor-loading` belong to the eager console stylesheet, so
+  hints no longer change after lazily opening Editor Lab. Media search inputs
+  match the 13 px toolbar typography.
+- Explicit `.is-primary` actions replace position-based selectors; buttons have
+  shared hover/disabled treatment. Destructive actions use `--danger`, unsaved /
+  conflict / publish states use warning/success/danger as appropriate, and
+  duplicate conflict/error announcements were removed.
+- The statistics table has a horizontal scroll container and tabular numeric
+  alignment. Disclosure metrics and mobile 44 px hit targets are aligned.
+- The media picker is an `aria-modal` dialog with focus trapping, Escape close,
+  background scroll locking and focus restoration. Navigation uses
+  `aria-current`, media selection `aria-pressed`, and save/publish states have
+  live regions; a skip link is available.
+- Article Vditor follows both system theme and `data-theme` changes instead of
+  reading the theme only once.
+
+Deliberately left as follow-up design debt, **not** represented as fixed:
+
+- Editor Lab still has a dense, distinct 15-action workbench bar. Consolidating
+  it requires an information-architecture decision, not a cosmetic CSS patch.
+- Restore/cleanup/duplicate still use native `confirm`/`prompt`; move these to a
+  shared console confirmation pattern in a later interaction pass.
+- Console theme ownership still needs a single app-bar control; Editor Lab's
+  global theme button predates the other views.
+- Forced-colors coverage, tab arrow-key behavior, remaining label semantics and
+  complete `--space-*` token adoption/dead-CSS cleanup need a separate pass.
+  Browser screenshots were captured at 1000 px, so real 360 px device review is
+  still required even though the mobile CSS rules are present.
+
 ## Decisions
 
 | Topic | Decision |
