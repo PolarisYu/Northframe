@@ -52,7 +52,9 @@ export function OverviewPanel({
           <span className={`overview-chip is-${overview?.release.state ?? 'idle'}`}>
             {overview ? RELEASE_STATES[overview.release.state] : '读取中'}
           </span>
-          <span>线上版本 {shortRelease(overview?.release.current?.id)}</span>
+          <span title={overview?.release.current?.id}>
+            线上版本 {shortRelease(overview?.release.current?.id, 8)}
+          </span>
         </div>
       </header>
 
