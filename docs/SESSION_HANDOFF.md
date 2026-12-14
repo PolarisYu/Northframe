@@ -460,23 +460,26 @@ password or `.env.production` into the repository.
   A regression test covers gzip/brotli CSP hashing.
 - Local dev is intentionally stopped; do not start it without checking owner intent
 
-## Immediate next work order
+## Immediate next work order (2026-12-14)
 
-1. Read this file and run `git status --short --branch`, `npm run typecheck`,
-   `npm test`.
-2. If local dev is needed, start it deliberately and verify ports; it was stopped
-   because of abnormal Node CPU.
-3. ~~Redeploy staging with a dedicated release root~~ **Done 2026-12-05**:
-   `NORTHFRAME_WEB_OUTPUT_ROOT=…/storage/releases/current`, seeded with the
-   previous export, two real publish builds and a verified rollback over HTTPS.
-4. ~~Private media delivery~~ **Done**. ~~Per-article templates~~ **Done**.
-   ~~Structured directives/galleries~~ **Done**. ~~VanBlog migration dry-run and
-   staging publication~~ **Done 2026-12-08** (`docs/VANBLOG_MIGRATION.md`).
-   Next: owner content/visual review, private-password and view-count decisions,
-   then a separately approved production cutover rehearsal.
-5. ~~Only after owner confirmation: tag `v0.1.0-alpha.1` and consider `main`.~~
-   **Done 2026-12-06** (owner-approved): `main` fast-forwarded to `dev` and the
-   annotated tag `v0.1.0-alpha.1` was created.
+Branch `dev` is clean and in sync with `origin/dev` at `18b1d25`; staging runs the
+same source. Public web release is `6b8bc1ca1363` (page content unchanged since),
+and the admin bundle on staging is built from the latest commit.
+
+1. Resume: read `docs/ADMIN.md` (console phases) and the "Phase B2" / "Preview
+   fixes" bullets above; then run `npm run typecheck` and `npm test`.
+2. Next feature: **phase C** — the standalone media page (thumbnail grid, multi-file
+   upload, copy URL/Markdown/HTML, alt/caption metadata, reference and orphan
+   scan). `GET /api/v1/admin/media/library` and the cover picker already exist and
+   must keep working.
+3. Then **phase D** — `content/site.yaml` site settings edited in the console and
+   applied by a rebuild; then **phase E** — self-hosted comments/guestbook in
+   SQLite with a moderation queue.
+4. Open items: a revision-history screenshot needs an owner-approved write on
+   staging; the Via toolbar scroll quirk is accepted and documented in
+   `docs/KNOWN_ISSUES.md`.
+5. Production is still VanBlog. No DNS/Caddy/cutover work without separate owner
+   approval.
 
 ## Useful commands
 
