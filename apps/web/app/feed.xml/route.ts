@@ -1,4 +1,5 @@
-import { getListedPosts, site } from '../../lib/content'
+import { getListedPosts } from '../../lib/content'
+import { site, siteSettings } from '../../lib/site'
 import { getPostUrl } from '../../lib/routes'
 
 export const dynamic = 'force-static'
@@ -29,7 +30,7 @@ export async function GET() {
     <channel>
       <title>${xml(site.name)}</title>
       <link>${xml(site.url)}</link>
-      <description>${xml(site.description)}</description>
+      <description>${xml(siteSettings.seo.description || site.description)}</description>
       <language>zh-CN</language>${items}
     </channel>
   </rss>`

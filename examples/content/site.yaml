@@ -1,0 +1,30 @@
+identity:
+  name: "Polari_S_tation"
+  description: "记录硬件、软件、摄影，以及把想法变成现实的过程。"
+  logo: ""
+  favicon: ""
+navigation:
+  - label: "首页"
+    href: "/"
+  - label: "归档"
+    href: "/archive"
+  - label: "工具"
+    href: "/c/tools"
+  - label: "关于"
+    href: "/about"
+footer:
+  text: "把复杂留给构建，把简单留给阅读。"
+  credit: "Powered by Northframe"
+  copyright: "© 2025–2026 Polaris"
+  links: []
+  icp: ""
+seo:
+  titleTemplate: "%s | Polari_S_tation"
+  description: "记录硬件、软件、摄影，以及把想法变成现实的过程。"
+  image: ""
+social: []
+appearance:
+  accentColor: "#0078d4"
+  accentColorDark: "#4cb5f5"
+analytics:
+  snippetId: ""

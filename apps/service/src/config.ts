@@ -17,6 +17,7 @@ const environmentSchema = z.object({
   NORTHFRAME_SERVICE_HOST: z.string().min(1).default('127.0.0.1'),
   NORTHFRAME_SERVICE_PORT: port.default(4100),
   NORTHFRAME_PUBLIC_CONTENT_ROOT: z.string().optional(),
+  NORTHFRAME_SITE_SETTINGS_PATH: z.string().optional(),
   NORTHFRAME_PRIVATE_CONTENT_ROOT: z.string().optional(),
   NORTHFRAME_DRAFTS_ROOT: z.string().optional(),
   NORTHFRAME_STORAGE_ROOT: z.string().optional(),
@@ -104,6 +105,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     parsed.NORTHFRAME_PUBLIC_CONTENT_ROOT,
     path.join('..', '..', 'examples', 'content', 'public'),
   )
+  const siteSettingsPath = parsed.NORTHFRAME_SITE_SETTINGS_PATH
+    ? path.resolve(parsed.NORTHFRAME_SITE_SETTINGS_PATH)
+    : path.join(path.dirname(publicContentRoot), 'site.yaml')
   // apps/service/src (dev/tests) or apps/service/dist (bundled) → app root.
   const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..')
   const storageRoot = absoluteFromWorkspace(parsed.NORTHFRAME_STORAGE_ROOT, path.join('..', '..', 'storage'))
@@ -125,6 +129,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     ['NORTHFRAME_PRIVATE_MEDIA_ROOT', privateMediaRoot],
     ['NORTHFRAME_DRAFTS_ROOT', draftsRoot],
     ['NORTHFRAME_PRIVATE_CONTENT_ROOT', privateContentRoot],
+    ['NORTHFRAME_SITE_SETTINGS_PATH', siteSettingsPath],
   ] as const) {
     const relativeToWeb = path.relative(webOutputRoot, root)
     if (!relativeToWeb.startsWith('..') && !path.isAbsolute(relativeToWeb)) {
@@ -139,6 +144,18 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   const privateRelativeToPublic = path.relative(publicContentRoot, privateContentRoot)
   if (!privateRelativeToPublic.startsWith('..') && !path.isAbsolute(privateRelativeToPublic)) {
     throw new Error('NORTHFRAME_PRIVATE_CONTENT_ROOT must be outside NORTHFRAME_PUBLIC_CONTENT_ROOT')
+  }
+  // Settings are public build input and must never point into drafts/private
+  // content, even when an operator overrides the path explicitly.
+  for (const [label, root] of [
+    ['NORTHFRAME_DRAFTS_ROOT', draftsRoot],
+    ['NORTHFRAME_PRIVATE_CONTENT_ROOT', privateContentRoot],
+    ['NORTHFRAME_PUBLIC_CONTENT_ROOT', publicContentRoot],
+  ] as const) {
+    const relative = path.relative(root, siteSettingsPath)
+    if (!relative.startsWith('..') && !path.isAbsolute(relative)) {
+      throw new Error(`NORTHFRAME_SITE_SETTINGS_PATH must be outside ${label}`)
+    }
   }
 
   return {
@@ -159,6 +176,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     allowedOrigins,
     allowedHosts,
     publicContentRoot,
+    siteSettingsPath,
     draftsRoot,
     privateContentRoot,
     storageRoot,

@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { DEFAULT_SITE_SETTINGS, siteSettingsSchema } from '../src/site'
+
+test('default site settings satisfy the public schema', () => {
+  assert.deepEqual(siteSettingsSchema.parse(DEFAULT_SITE_SETTINGS), DEFAULT_SITE_SETTINGS)
+})
+
+test('defaults preserve the existing public site byte-for-byte', () => {
+  assert.equal(DEFAULT_SITE_SETTINGS.identity.name, 'Polari_S_tation')
+  assert.equal(DEFAULT_SITE_SETTINGS.identity.description, '记录硬件、软件、摄影，以及把想法变成现实的过程。')
+  assert.deepEqual(DEFAULT_SITE_SETTINGS.navigation, [
+    { label: '首页', href: '/' },
+    { label: '归档', href: '/archive' },
+    { label: '工具', href: '/c/tools' },
+    { label: '关于', href: '/about' },
+  ])
+  assert.equal(DEFAULT_SITE_SETTINGS.footer.text, '把复杂留给构建，把简单留给阅读。')
+  assert.equal(DEFAULT_SITE_SETTINGS.footer.credit, 'Powered by Northframe')
+  assert.equal(DEFAULT_SITE_SETTINGS.footer.copyright, '© 2025–2026 Polaris')
+  assert.equal(DEFAULT_SITE_SETTINGS.seo.titleTemplate, '%s | Polari_S_tation')
+  assert.equal(DEFAULT_SITE_SETTINGS.appearance.accentColor, '#0078d4')
+  assert.equal(DEFAULT_SITE_SETTINGS.appearance.accentColorDark, '#4cb5f5')
+})
+
+test('site settings reject unknown fields, unsafe links and arbitrary analytics markup', () => {
+  assert.equal(siteSettingsSchema.safeParse({ ...DEFAULT_SITE_SETTINGS, extra: true }).success, false)
+  const javascriptLink = structuredClone(DEFAULT_SITE_SETTINGS)
+  javascriptLink.navigation[0]!.href = 'javascript:alert(1)'
+  assert.equal(siteSettingsSchema.safeParse(javascriptLink).success, false)
+  const protocolRelative = structuredClone(DEFAULT_SITE_SETTINGS)
+  protocolRelative.identity.logo = '//evil.example/logo.png'
+  assert.equal(siteSettingsSchema.safeParse(protocolRelative).success, false)
+  const markup = structuredClone(DEFAULT_SITE_SETTINGS)
+  markup.analytics.snippetId = '<script>alert(1)</script>'
+  assert.equal(siteSettingsSchema.safeParse(markup).success, false)
+})
+
+test('settings allow public assets, HTTPS and mailto links', () => {
+  const settings = structuredClone(DEFAULT_SITE_SETTINGS)
+  settings.identity.logo = '/media/ab/cd/logo.webp'
+  settings.identity.favicon = '/favicon.ico'
+  settings.social = [
+    { label: 'GitHub', href: 'https://github.com/example' },
+    { label: 'Email', href: 'mailto:hello@example.com' },
+  ]
+  assert.equal(siteSettingsSchema.safeParse(settings).success, true)
+})
+
+test('title template and accent colour are constrained', () => {
+  const badTitle = structuredClone(DEFAULT_SITE_SETTINGS)
+  badTitle.seo.titleTemplate = 'No placeholder'
+  assert.equal(siteSettingsSchema.safeParse(badTitle).success, false)
+  const twoTitles = structuredClone(DEFAULT_SITE_SETTINGS)
+  twoTitles.seo.titleTemplate = '%s | %s'
+  assert.equal(siteSettingsSchema.safeParse(twoTitles).success, false)
+  const badColour = structuredClone(DEFAULT_SITE_SETTINGS)
+  badColour.appearance.accentColor = 'red; background: url(https://evil.example)'
+  assert.equal(siteSettingsSchema.safeParse(badColour).success, false)
+  const badDarkColour = structuredClone(DEFAULT_SITE_SETTINGS)
+  badDarkColour.appearance.accentColorDark = 'transparent'
+  assert.equal(siteSettingsSchema.safeParse(badDarkColour).success, false)
+})
+
+test('navigation rejects reserved paths and duplicate destinations', () => {
+  for (const href of ['/admin', '/api/v1/views', '/private/secret', '/design', '/media/%2e%2e/private']) {
+    const settings = structuredClone(DEFAULT_SITE_SETTINGS)
+    settings.navigation[0]!.href = href
+    assert.equal(siteSettingsSchema.safeParse(settings).success, false, href)
+  }
+  const duplicate = structuredClone(DEFAULT_SITE_SETTINGS)
+  duplicate.navigation[1]!.href = '/'
+  assert.equal(siteSettingsSchema.safeParse(duplicate).success, false)
+})
+
+test('analytics identifiers accept UUIDs but never markup', () => {
+  const settings = structuredClone(DEFAULT_SITE_SETTINGS)
+  settings.analytics.snippetId = '123e4567-e89b-42d3-a456-426614174000'
+  assert.equal(siteSettingsSchema.safeParse(settings).success, true)
+  settings.analytics.snippetId = 'id" onload="alert(1)'
+  assert.equal(siteSettingsSchema.safeParse(settings).success, false)
+})
