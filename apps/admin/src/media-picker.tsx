@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { listMediaLibrary, type MediaLibraryItem } from './auth'
 
 /** Simple media library dialog used by the cover field. */
@@ -13,6 +13,44 @@ export function MediaPicker({
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
   const [limit, setLimit] = useState(60)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    searchRef.current?.focus()
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation()
+        onClose()
+        return
+      }
+      if (event.key !== 'Tab') return
+      const focusable = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+      ) ?? []).filter((element) => element.getClientRects().length > 0)
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (!first || !last) return
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = previousOverflow
+      previousFocus?.focus()
+    }
+  }, [onClose])
 
   useEffect(() => {
     let active = true
@@ -28,11 +66,12 @@ export function MediaPicker({
   const remaining = filtered.length - visible.length
 
   return (
-    <div className="media-picker" role="dialog" aria-label="选择媒体">
+    <div ref={dialogRef} className="media-picker" role="dialog" aria-modal="true" aria-label="选择媒体">
       <header className="media-picker-head">
         <strong>媒体库</strong>
         <span>{visible.length} / {items?.length ?? 0}</span>
         <input
+          ref={searchRef}
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
