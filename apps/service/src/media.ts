@@ -170,6 +170,7 @@ export interface MediaLibraryEntry {
   /** Smaller same-directory derivative for the picker grid, when available. */
   preview: string
   bytes: number
+  modifiedAt: string
 }
 
 const LIBRARY_LIMIT = 2_000
@@ -177,6 +178,9 @@ const LIBRARY_EXTENSIONS = /\.(webp|jpe?g|png|gif|avif|svg)$/i
 // Decoding a multi-megapixel original per grid cell stalls the picker; raster
 // files without a 960 px derivative are only listed when they are small.
 const LIBRARY_MAX_UNDERIVED_BYTES = 512 * 1024
+// Derivatives are generated siblings, not separate library items; listing them
+// would duplicate every photo and make an orphan scan lie about the original.
+const GALLERY_VARIANT_FILE = /\.gallery-\d+\.webp$/i
 
 export async function listMediaLibrary(mediaRoot: string): Promise<MediaLibraryEntry[]> {
   const canonicalRoot = await realpath(mediaRoot).catch(() => null)
@@ -196,6 +200,7 @@ export async function listMediaLibrary(mediaRoot: string): Promise<MediaLibraryE
         continue
       }
       if (!child.isFile() || !LIBRARY_EXTENSIONS.test(child.name)) continue
+      if (GALLERY_VARIANT_FILE.test(child.name)) continue
       const info = await stat(full).catch(() => null)
       if (!info) continue
 
@@ -211,6 +216,7 @@ export async function listMediaLibrary(mediaRoot: string): Promise<MediaLibraryE
         url: toUrl(full),
         preview: hasDerivative && derivative ? toUrl(derivative) : toUrl(full),
         bytes: info.size,
+        modifiedAt: info.mtime.toISOString(),
       })
     }
   }
@@ -255,7 +261,7 @@ export async function listMedia(mediaRoot: string): Promise<MediaEntry[]> {
   return entries
 }
 
-async function markdownFilesUnder(root: string): Promise<string[]> {
+export async function markdownFilesUnder(root: string): Promise<string[]> {
   const found: string[] = []
   async function walk(directory: string) {
     const entries = await readdir(directory, { withFileTypes: true }).catch((error: unknown) => {

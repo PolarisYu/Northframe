@@ -67,30 +67,42 @@ export function MarkdownEditor({
       upload: {
         max: 12 * 1024 * 1024,
         accept: 'image/jpeg,image/png,image/webp,image/avif,image/gif',
-        multiple: false,
+        multiple: true,
         filename: (name) => name.replace(/[^a-zA-Z0-9._-]/g, '_'),
         validate: (files) => {
-          const file = files[0]
-          if (!file || !/^image\/(jpeg|png|webp|avif|gif)$/.test(file.type)) {
-            return '只支持 JPEG、PNG、WebP、AVIF 或静态 GIF。'
+          if (files.length === 0) return '没有选择图片。'
+          for (const file of files) {
+            if (!/^image\/(jpeg|png|webp|avif|gif)$/.test(file.type)) {
+              return '只支持 JPEG、PNG、WebP、AVIF 或静态 GIF。'
+            }
+            if (file.size > 12 * 1024 * 1024) return '图片不能超过 12 MiB。'
           }
-          if (file.size > 12 * 1024 * 1024) return '图片不能超过 12 MiB。'
           return true
         },
         handler: async (files) => {
-          const file = files[0]
-          if (!file) return '没有选择图片'
-          try {
-            const uploaded = await uploadMedia(file, csrfToken)
-            const alt = file.name.replace(/[[\]]/g, '')
-            editorRef.current?.insertMD(`\n![${alt}](${uploaded.url})\n`)
-            onNotice?.(`已上传 ${uploaded.width}×${uploaded.height}，转换为 WebP`)
-            return ''
-          } catch (error) {
-            const message = error instanceof Error ? error.message : '图片上传失败'
+          const selected = files.slice(0, 10)
+          if (selected.length === 0) return '没有选择图片'
+          const failures: string[] = []
+          let uploadedCount = 0
+          for (const file of selected) {
+            try {
+              const uploaded = await uploadMedia(file, csrfToken)
+              const alt = file.name.replace(/[[\]]/g, '')
+              // One insert per file keeps the cursor after each image; Vditor
+              // calls this handler for drag-and-drop, paste and toolbar picks.
+              editorRef.current?.insertMD(`\n![${alt}](${uploaded.url})\n`)
+              uploadedCount += 1
+            } catch (error) {
+              failures.push(`${file.name}: ${error instanceof Error ? error.message : '图片上传失败'}`)
+            }
+          }
+          if (uploadedCount > 0) onNotice?.(`已上传 ${uploadedCount} 张图片并转为 WebP`)
+          if (failures.length > 0) {
+            const message = failures.join('；')
             onNotice?.(message)
             return message
           }
+          return ''
         },
       },
       input: (markdown) => {

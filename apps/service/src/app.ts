@@ -11,7 +11,19 @@ import { loadPublicPosts, privateMetadataSchema, readPublicPost, slugSchema } fr
 import { loadConfig, type AppConfig } from './config'
 import { AuthService } from './auth'
 import { openDatabase } from './database'
-import { processImage, storeProcessedImage, storeGalleryMediaVariants, deleteMedia, findMediaReferences, listMedia, listMediaLibrary, mediaDigestFromRelativePath, resolveMediaFile, MAX_UPLOAD_BYTES, MediaError } from './media'
+import { processImage, storeProcessedImage, storeGalleryMediaVariants, deleteMedia, findMediaReferences, listMedia, mediaDigestFromRelativePath, resolveMediaFile, MAX_UPLOAD_BYTES, MediaError } from './media'
+import {
+  deleteLibraryItems,
+  describeLibraryItem,
+  listMediaStore,
+  mediaRootBytes,
+  readMediaMetadata,
+  resolveLibraryFile,
+  saveMediaMetadata,
+  scanLibraryUsage,
+  type MediaScanRoot,
+  type MediaStore,
+} from './media-library'
 import {
   deleteDraft,
   DraftConflictError,
@@ -195,6 +207,39 @@ export async function buildApp(
     const digest = /^(?:W\/)?"?([a-f0-9]{64})"?$/.exec(value.trim())?.[1]
     if (!digest) throw new ArticleError('If-Match must contain the article SHA-256 ETag')
     return digest
+  }
+
+  const mediaMetadataPath = path.join(config.storageRoot, 'media-library.json')
+
+  /**
+   * Public media covers uploads and the migrated VanBlog files; private media
+   * keeps its own store and is only visible through the authenticated console.
+   */
+  function mediaLibraryContext(request: FastifyRequest): {
+    store: MediaStore
+    mediaRoot: string
+    scanRoots: MediaScanRoot[]
+  } {
+    const raw = (request.query as { store?: unknown } | undefined)?.store
+    if (raw !== undefined && raw !== 'public' && raw !== 'private') {
+      throw new MediaError('Invalid media store')
+    }
+    const store: MediaStore = raw === 'private' ? 'private' : 'public'
+    if (store === 'private') {
+      return {
+        store,
+        mediaRoot: config.privateMediaRoot,
+        scanRoots: [{ store: 'private', root: config.privateContentRoot }],
+      }
+    }
+    return {
+      store,
+      mediaRoot: config.mediaRoot,
+      scanRoots: [
+        { store: 'public', root: config.publicContentRoot },
+        { store: 'drafts', root: config.draftsRoot },
+      ],
+    }
   }
 
   app.get('/api/v1/health', async () => ({
@@ -440,14 +485,104 @@ export async function buildApp(
     media: await listMedia(config.mediaRoot),
   }))
 
-  // Read-only library for pickers: includes migrated media that is not stored in
-  // the content-addressed layout (for example `media/vanblog/*.webp`).
-  app.get('/api/v1/admin/media/library', {
+  // Read-only library for pickers and the media page: includes migrated media
+  // that is not stored in the content-addressed layout (for example
+  // `media/vanblog/*.webp`). `store=private` lists the article-scoped store.
+  app.get<{ Querystring: { store?: string } }>('/api/v1/admin/media/library', {
     preHandler: requireAdmin,
-  }, async (_request, reply) => {
+  }, async (request, reply) => {
+    const { store, mediaRoot } = mediaLibraryContext(request)
+    const [items, metadata, totalBytes] = await Promise.all([
+      listMediaStore(mediaRoot, store),
+      readMediaMetadata(mediaMetadataPath),
+      mediaRootBytes(mediaRoot),
+    ])
     reply.header('cache-control', 'no-store')
-    return { items: await listMediaLibrary(config.mediaRoot) }
+    return {
+      store,
+      totalBytes,
+      items: items.map((item) => ({
+        ...item,
+        alt: metadata[item.url]?.alt ?? '',
+        caption: metadata[item.url]?.caption ?? '',
+      })),
+    }
   })
+
+  app.get<{ Querystring: { store?: string; url?: string } }>('/api/v1/admin/media/library/info', {
+    preHandler: requireAdmin,
+  }, async (request, reply) => {
+    const context = mediaLibraryContext(request)
+    const url = request.query.url
+    if (typeof url !== 'string' || !url) throw new MediaError('Media URL is required')
+    reply.header('cache-control', 'no-store')
+    return {
+      item: await describeLibraryItem({
+        ...context,
+        url,
+        metadataPath: mediaMetadataPath,
+      }),
+    }
+  })
+
+  app.put<{ Querystring: { store?: string }; Body: { url?: unknown; alt?: unknown; caption?: unknown } }>(
+    '/api/v1/admin/media/library/metadata',
+    { preHandler: [requireAdmin, requireCsrf], bodyLimit: 8 * 1024 },
+    async (request) => {
+      const context = mediaLibraryContext(request)
+      const body = request.body ?? {}
+      if (typeof body.url !== 'string' || !body.url) throw new MediaError('Media URL is required')
+      // The sidecar may only describe a file that exists inside this store.
+      await resolveLibraryFile(context.mediaRoot, context.store, body.url)
+      const identity = request.adminIdentity!
+      const rate = mediaLimiter.consume(`media:${identity.username}:${request.ip}`, 120, 10 * 60 * 1000)
+      if (!rate.allowed) {
+        throw new MediaError('Media rate limit exceeded', 429)
+      }
+      const metadata = await saveMediaMetadata(mediaMetadataPath, body.url, body.alt, body.caption)
+      return { url: body.url, ...metadata }
+    },
+  )
+
+  app.get<{ Querystring: { store?: string } }>('/api/v1/admin/media/library/usage', {
+    preHandler: requireAdmin,
+  }, async (request, reply) => {
+    const context = mediaLibraryContext(request)
+    const identity = request.adminIdentity!
+    const rate = mediaLimiter.consume(`media-scan:${identity.username}:${request.ip}`, 60, 10 * 60 * 1000)
+    if (!rate.allowed) {
+      return reply.code(429).header('retry-after', rate.retryAfterSeconds).send({
+        error: 'Media scan rate limit exceeded',
+      })
+    }
+    const entries = await listMediaStore(context.mediaRoot, context.store)
+    reply.header('cache-control', 'no-store')
+    return scanLibraryUsage(entries, context.scanRoots)
+  })
+
+  app.post<{ Querystring: { store?: string }; Body: { urls?: unknown } }>(
+    '/api/v1/admin/media/library/delete',
+    { preHandler: [requireAdmin, requireCsrf], bodyLimit: 64 * 1024 },
+    async (request) => {
+      const context = mediaLibraryContext(request)
+      const body = request.body ?? {}
+      if (!Array.isArray(body.urls) || body.urls.length === 0 || body.urls.length > 200) {
+        throw new MediaError('Provide between 1 and 200 media URLs')
+      }
+      if (!body.urls.every((url): url is string => typeof url === 'string' && url.length > 0)) {
+        throw new MediaError('Invalid media URL list')
+      }
+      const identity = request.adminIdentity!
+      const rate = mediaLimiter.consume(`media-delete:${identity.username}:${request.ip}`, 20, 10 * 60 * 1000)
+      if (!rate.allowed) throw new MediaError('Media delete rate limit exceeded', 429)
+      return deleteLibraryItems({
+        ...context,
+        urls: body.urls,
+        metadataPath: mediaMetadataPath,
+      })
+    },
+  )
+
 
   app.delete<{ Params: { digest: string } }>('/api/v1/admin/media/:digest', {
     preHandler: [requireAdmin, requireCsrf],
@@ -688,6 +823,22 @@ export async function buildApp(
       url: `/private-media${entry.url.replace('/media', '')}`,
     })),
   }))
+
+  // The console needs a thumbnail for private media; the public site only serves
+  // these files through an article grant. Admin authentication is enough here.
+  app.get<{ Params: { digest: string } }>('/api/v1/admin/private-media/:digest/file', {
+    preHandler: requireAdmin,
+  }, async (request, reply) => {
+    const digest = request.params.digest
+    if (!/^[a-f0-9]{64}$/.test(digest)) throw new MediaError('Invalid media digest')
+    const relative = path.posix.join(digest.slice(0, 2), digest.slice(2, 4), `${digest}.webp`)
+    const filePath = await resolveMediaFile(config.privateMediaRoot, relative)
+    if (!filePath) return reply.code(404).send({ error: 'Media not found' })
+    reply.header('cache-control', 'private, no-store')
+    reply.header('x-robots-tag', 'noindex, nofollow, noarchive')
+    reply.header('x-content-type-options', 'nosniff')
+    return reply.type('image/webp').send(createReadStream(filePath))
+  })
 
   app.post('/api/v1/admin/private-media', {
     preHandler: [requireAdmin, requireCsrf],

@@ -468,18 +468,134 @@ export async function restoreAdminRevision(
   return { digest: typeof value.digest === 'string' ? value.digest : '' }
 }
 
+export type MediaLibraryStore = 'public' | 'private'
+
 export interface MediaLibraryItem {
   url: string
   preview: string
   bytes: number
+  modifiedAt: string
+  alt: string
+  caption: string
 }
 
-export async function listMediaLibrary(): Promise<MediaLibraryItem[]> {
-  const response = await fetch('/api/v1/admin/media/library', {
+export interface MediaLibraryListing {
+  store: MediaLibraryStore
+  totalBytes: number
+  items: MediaLibraryItem[]
+}
+
+export async function fetchMediaLibrary(store: MediaLibraryStore = 'public'): Promise<MediaLibraryListing> {
+  const response = await fetch(`/api/v1/admin/media/library?store=${store}`, {
     credentials: 'same-origin',
     headers: { accept: 'application/json' },
   })
   if (!response.ok) throw new ApiError(await errorMessage(response, '无法读取媒体库'), response.status)
   const value = await json(response)
-  return Array.isArray(value.items) ? value.items as MediaLibraryItem[] : []
+  const items = Array.isArray(value.items) ? value.items as MediaLibraryItem[] : []
+  return {
+    store: value.store === 'private' ? 'private' : 'public',
+    totalBytes: typeof value.totalBytes === 'number' ? value.totalBytes : 0,
+    items,
+  }
+}
+
+export async function listMediaLibrary(): Promise<MediaLibraryItem[]> {
+  return (await fetchMediaLibrary('public')).items
+}
+
+export interface MediaLibraryReference {
+  store: 'public' | 'drafts' | 'private'
+  file: string
+}
+
+export interface MediaLibraryDetail extends MediaLibraryItem {
+  width: number | null
+  height: number | null
+  references: MediaLibraryReference[]
+}
+
+export async function fetchMediaLibraryInfo(
+  store: MediaLibraryStore,
+  url: string,
+): Promise<MediaLibraryDetail> {
+  const response = await fetch(
+    `/api/v1/admin/media/library/info?store=${store}&url=${encodeURIComponent(url)}`,
+    { credentials: 'same-origin', headers: { accept: 'application/json' } },
+  )
+  if (!response.ok) throw new ApiError(await errorMessage(response, '无法读取媒体详情'), response.status)
+  const value = await json(response)
+  if (!value.item || typeof value.item !== 'object') throw new Error('Invalid media detail response')
+  return value.item as MediaLibraryDetail
+}
+
+export async function saveMediaLibraryMetadata(
+  store: MediaLibraryStore,
+  url: string,
+  alt: string,
+  caption: string,
+  csrfToken: string,
+): Promise<{ alt: string; caption: string }> {
+  const response = await fetch(`/api/v1/admin/media/library/metadata?store=${store}`, {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json',
+      'x-csrf-token': csrfToken,
+    },
+    body: JSON.stringify({ url, alt, caption }),
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '保存说明失败'), response.status)
+  const value = await json(response)
+  return {
+    alt: typeof value.alt === 'string' ? value.alt : '',
+    caption: typeof value.caption === 'string' ? value.caption : '',
+  }
+}
+
+export interface MediaLibraryUsage {
+  total: number
+  orphanCount: number
+  orphans: string[]
+  references: Record<string, MediaLibraryReference[]>
+}
+
+export async function fetchMediaLibraryUsage(store: MediaLibraryStore): Promise<MediaLibraryUsage> {
+  const response = await fetch(`/api/v1/admin/media/library/usage?store=${store}`, {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '无法扫描引用'), response.status)
+  return response.json() as Promise<MediaLibraryUsage>
+}
+
+export interface MediaDeleteSkip {
+  url: string
+  reason: 'referenced' | 'invalid' | 'not-found' | 'derivative'
+  references?: MediaLibraryReference[]
+}
+
+export interface MediaDeleteResult {
+  deleted: string[]
+  skipped: MediaDeleteSkip[]
+}
+
+export async function deleteMediaLibrary(
+  store: MediaLibraryStore,
+  urls: string[],
+  csrfToken: string,
+): Promise<MediaDeleteResult> {
+  const response = await fetch(`/api/v1/admin/media/library/delete?store=${store}`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json',
+      'x-csrf-token': csrfToken,
+    },
+    body: JSON.stringify({ urls }),
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '删除失败'), response.status)
+  return response.json() as Promise<MediaDeleteResult>
 }
