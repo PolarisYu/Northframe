@@ -1,7 +1,8 @@
 # Media upload and WebP pipeline
 
-Status: authenticated admin upload, listing and referenced-safe deletion are
-implemented and tested on `dev`. Publishing and private media remain disabled.
+Status: authenticated admin upload, the standalone library page, metadata,
+orphan scanning, listing and referenced-safe deletion are implemented and tested
+on `dev`. Private media uses a separate store and article-scoped grants.
 
 ## Endpoint
 
@@ -72,6 +73,32 @@ origin as the site. In development Vite proxies `/media` to the service on 4100.
 Production must serve `/media` from the public origin; the static export itself
 does not copy the media tree yet.
 
+## Library page, metadata and orphan scan
+
+The console **媒体** page manages both stores:
+
+- `GET /api/v1/admin/media/library?store=public|private` returns
+  `{ store, totalBytes, items: [{ url, preview, bytes, modifiedAt, alt, caption }] }`.
+  Public entries include migrated files outside the content-addressed layout;
+  generated `.gallery-*.webp` siblings are not listed as separate items.
+- `GET …/library/info?url=…` adds `width`, `height`, and every Markdown file that
+  references the URL. Dimensions are read lazily through sharp (buffer input, so
+  no file handle is held on Windows).
+- `PUT …/library/metadata` stores alt text (300 chars) and caption (1000 chars).
+  The sidecar is `storage/media-library.json`, deliberately outside the served
+  media root; writes are serialised and atomic.
+- `GET …/library/usage` scans public articles, drafts, or private content once and
+  returns referenced locations plus the orphan list.
+- `POST …/library/delete` accepts 1–200 URLs, re-checks references, deletes the
+  original plus gallery derivatives, and removes empty CAS directories. Files that
+  are still referenced are returned as skipped with their locations.
+- Private thumbnails use `GET /api/v1/admin/private-media/:digest/file`, which
+  requires an authenticated admin session; the public site still serves private
+  media only through `/private/<slug>/media/...` with an article grant.
+
+An orphan is only a candidate for cleanup; the UI requires confirmation before
+deleting all unreferenced files in the current store.
+
 ## Photo Journal display variants
 
 Photo Journal images use `srcSet` with 960 px and 1600 px long-edge variants.
@@ -101,9 +128,9 @@ backfill media second, and publish the web export last.
 
 ## Editor integration
 
-Vditor's custom upload handler now:
+Vditor's custom upload handler in the workbench now:
 
-1. validates type/size on the client as a fast fail
+1. validates each type/size on the client as a fast fail
 2. uploads through the authenticated API with the session CSRF token
 3. restores the last editor selection and inserts
    `![name](/media/...webp)`
@@ -111,8 +138,10 @@ Vditor's custom upload handler now:
    appends at the end of the document
 5. reports the compressed size and saving percentage in the workbench notice
 
-The upload button remains the existing Vditor toolbar control, styled by
-Northframe tokens.
+The article editor's focused Vditor uses the same authenticated pipeline, now with
+multiple files and paste-to-upload through the Vditor upload handler; it inserts
+each image at the current cursor with `insertMD`. The upload button remains the
+existing Vditor toolbar control, styled by Northframe tokens.
 
 ## Listing and deletion
 
@@ -133,7 +162,6 @@ Northframe tokens.
 
 ## Not implemented yet
 
-- Private media and article-scoped access
 - AVIF fallback (960/1600 WebP gallery variants are implemented)
 - Copying media into the static release output during publish
-- Quotas, per-article attachment lists, and migration of VanBlog media
+- Quotas, per-article attachment lists, and a scheduled orphan sweep
