@@ -2248,11 +2248,15 @@
 }
 
 .overview-metric strong {
+  overflow: hidden;
+  max-width: 100%;
   color: var(--ink);
   font-family: var(--font-mono);
   font-size: 24px;
   font-weight: 500;
   line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .overview-metric.is-accent strong {
@@ -2425,6 +2429,17 @@
 @media (max-width: 1080px) {
   .overview-columns {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .console-header {
+    gap: 8px;
+    padding-inline: 16px;
+  }
+
+  .account-name {
+    max-width: 76px;
   }
 }
 
