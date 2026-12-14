@@ -177,7 +177,7 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   and deleted single and multi-file batches; metadata saved; a private item showed
   `3509 × 2481` and its private reference; paste-to-upload inserted an image into
   the article editor without saving the article. Service 75 tests, admin 49,
-  typecheck clean.
+  typecheck clean. `f63ec36` stores metadata under the canonical resolved URL.
 - The private SFX article was rebuilt from its full local VanBlog Markdown
   backup (the public API only exposed metadata), with five images moved into the
   article-scoped private media store and a new owner-provided password. It is
