@@ -28,7 +28,10 @@ export function MarkdownEditor({
   onChangeRef.current = onChange
 
   useEffect(() => {
-    const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'classic'
+    const isDark = document.documentElement.dataset.theme === 'dark'
+    const theme = isDark ? 'dark' : 'classic'
+    // Content themes ship as light.css / dark.css, unlike the editor's "classic".
+    const contentTheme = isDark ? 'dark' : 'light'
     const vditor = new Vditor(containerId, {
       value,
       mode: 'ir',
@@ -57,7 +60,7 @@ export function MarkdownEditor({
         hljs: { enable: true, lineNumber: true, style: 'github-dark' },
         markdown: { sanitize: true, inlineMath: true, gfmAutoLink: false },
         math: { engine: 'KaTeX' },
-        theme: { current: theme, path: '/vendor/vditor/dist/css/content-theme' },
+        theme: { current: contentTheme, path: '/vendor/vditor/dist/css/content-theme' },
       },
       link: { isOpen: false },
       image: { isPreview: false },
