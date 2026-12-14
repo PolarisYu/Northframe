@@ -533,14 +533,14 @@ export async function buildApp(
       const body = request.body ?? {}
       if (typeof body.url !== 'string' || !body.url) throw new MediaError('Media URL is required')
       // The sidecar may only describe a file that exists inside this store.
-      await resolveLibraryFile(context.mediaRoot, context.store, body.url)
+      const resolved = await resolveLibraryFile(context.mediaRoot, context.store, body.url)
       const identity = request.adminIdentity!
       const rate = mediaLimiter.consume(`media:${identity.username}:${request.ip}`, 120, 10 * 60 * 1000)
       if (!rate.allowed) {
         throw new MediaError('Media rate limit exceeded', 429)
       }
-      const metadata = await saveMediaMetadata(mediaMetadataPath, body.url, body.alt, body.caption)
-      return { url: body.url, ...metadata }
+      const metadata = await saveMediaMetadata(mediaMetadataPath, resolved.url, body.alt, body.caption)
+      return { url: resolved.url, ...metadata }
     },
   )
 
