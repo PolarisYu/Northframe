@@ -34,7 +34,7 @@ export function OverviewPanel({
   overview: AdminOverview | null
   error: string
   onOpenArticle: (slug: string) => void
-  onNavigate: (target: 'posts' | 'media' | 'settings' | 'publish' | 'account') => void
+  onNavigate: (target: 'posts' | 'media' | 'comments' | 'settings' | 'publish' | 'account') => void
 }) {
   return (
     <section className="console-main overview-page">
@@ -94,6 +94,18 @@ export function OverviewPanel({
               value={String(overview.views.total)}
               hint={`${overview.views.trackedArticles} 篇有记录`}
               onClick={() => onNavigate('posts')}
+            />
+            <Metric
+              label="待审核评论"
+              value={String(overview.comments.pending)}
+              hint={`共 ${overview.comments.total} 条评论`}
+              onClick={() => onNavigate('comments')}
+            />
+            <Metric
+              label="已通过评论"
+              value={String(overview.comments.approved)}
+              hint={`${overview.comments.rejected} 条已拒绝`}
+              onClick={() => onNavigate('comments')}
             />
             <Metric
               label="线上版本"

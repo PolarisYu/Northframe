@@ -61,6 +61,29 @@ export function openDatabase(storageRoot: string) {
       ON article_grants(slug);
     CREATE INDEX IF NOT EXISTS idx_article_grants_expiry
       ON article_grants(expires_at);
+
+    CREATE TABLE IF NOT EXISTS comments (
+      id INTEGER PRIMARY KEY,
+      page TEXT NOT NULL,
+      parent_id INTEGER REFERENCES comments(id) ON DELETE SET NULL,
+      author TEXT NOT NULL,
+      website TEXT NOT NULL DEFAULT '',
+      body TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'approved', 'rejected')),
+      created_at TEXT NOT NULL,
+      reviewed_at TEXT
+    ) STRICT;
+
+    CREATE INDEX IF NOT EXISTS idx_comments_page_status
+      ON comments(page, status, created_at);
+    CREATE INDEX IF NOT EXISTS idx_comments_status_created
+      ON comments(status, created_at);
+
+    CREATE TABLE IF NOT EXISTS comment_blocklist (
+      term TEXT PRIMARY KEY,
+      created_at TEXT NOT NULL
+    ) STRICT;
   `)
 
   const recordStatement = database.prepare(`
@@ -137,6 +160,69 @@ export function openDatabase(storageRoot: string) {
       updated_at = excluded.updated_at
   `)
   const clearAdminAccountStatement = database.prepare('DELETE FROM admin_account WHERE id = 1')
+  const insertCommentStatement = database.prepare(`
+    INSERT INTO comments (page, parent_id, author, website, body, status, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+    RETURNING id
+  `)
+  const listApprovedCommentsStatement = database.prepare(`
+    SELECT id, page, parent_id, author, website, body, created_at
+    FROM comments
+    WHERE page = ? AND status = 'approved'
+    ORDER BY created_at ASC, id ASC
+    LIMIT 500
+  `)
+  const getCommentStatement = database.prepare(`
+    SELECT id, page, parent_id, author, website, body, status, created_at, reviewed_at
+    FROM comments WHERE id = ?
+  `)
+  const listCommentsStatement = database.prepare(`
+    SELECT id, page, parent_id, author, website, body, status, created_at, reviewed_at
+    FROM comments
+    ORDER BY created_at DESC, id DESC
+    LIMIT ? OFFSET ?
+  `)
+  const listCommentsByStatusStatement = database.prepare(`
+    SELECT id, page, parent_id, author, website, body, status, created_at, reviewed_at
+    FROM comments
+    WHERE status = ?
+    ORDER BY created_at DESC, id DESC
+    LIMIT ? OFFSET ?
+  `)
+  const listCommentsByPageStatement = database.prepare(`
+    SELECT id, page, parent_id, author, website, body, status, created_at, reviewed_at
+    FROM comments
+    WHERE page = ?
+    ORDER BY created_at DESC, id DESC
+    LIMIT ? OFFSET ?
+  `)
+  const listCommentsByStatusAndPageStatement = database.prepare(`
+    SELECT id, page, parent_id, author, website, body, status, created_at, reviewed_at
+    FROM comments
+    WHERE status = ? AND page = ?
+    ORDER BY created_at DESC, id DESC
+    LIMIT ? OFFSET ?
+  `)
+  const countCommentsStatement = database.prepare('SELECT COUNT(*) AS count FROM comments')
+  const countCommentsByStatusStatement = database.prepare('SELECT COUNT(*) AS count FROM comments WHERE status = ?')
+  const countCommentsByPageStatement = database.prepare('SELECT COUNT(*) AS count FROM comments WHERE page = ?')
+  const countCommentsByStatusAndPageStatement = database.prepare(
+    'SELECT COUNT(*) AS count FROM comments WHERE status = ? AND page = ?',
+  )
+  const commentCountsStatement = database.prepare(
+    'SELECT status, COUNT(*) AS count FROM comments GROUP BY status',
+  )
+  const updateCommentStatusStatement = database.prepare(
+    'UPDATE comments SET status = ?, reviewed_at = ? WHERE id = ?',
+  )
+  const deleteCommentStatement = database.prepare('DELETE FROM comments WHERE id = ?')
+  const listBlocklistStatement = database.prepare(
+    'SELECT term FROM comment_blocklist ORDER BY term ASC',
+  )
+  const insertBlocklistStatement = database.prepare(
+    'INSERT INTO comment_blocklist (term, created_at) VALUES (?, ?) ON CONFLICT(term) DO NOTHING',
+  )
+  const clearBlocklistStatement = database.prepare('DELETE FROM comment_blocklist')
 
   function recordView(slug: string) {
     database.exec('BEGIN IMMEDIATE')
@@ -217,6 +303,113 @@ export function openDatabase(storageRoot: string) {
     },
     clearAdminAccount: () => {
       clearAdminAccountStatement.run()
+    },
+    createComment: (input: {
+      page: string
+      parentId: number | null
+      author: string
+      website: string
+      body: string
+      status: 'pending' | 'approved' | 'rejected'
+      createdAt: string
+    }) => {
+      const row = insertCommentStatement.get(
+        input.page,
+        input.parentId,
+        input.author,
+        input.website,
+        input.body,
+        input.status,
+        input.createdAt,
+      ) as { id: number }
+      return row.id
+    },
+    listApprovedComments: (page: string) =>
+      listApprovedCommentsStatement.all(page) as Array<{
+        id: number
+        page: string
+        parent_id: number | null
+        author: string
+        website: string
+        body: string
+        created_at: string
+      }>,
+    getComment: (id: number) =>
+      getCommentStatement.get(id) as {
+        id: number
+        page: string
+        parent_id: number | null
+        author: string
+        website: string
+        body: string
+        status: string
+        created_at: string
+        reviewed_at: string | null
+      } | undefined,
+    listComments: (options: { status?: string | undefined; page?: string | undefined; limit?: number; offset?: number }) => {
+      const limit = options.limit ?? 100
+      const offset = options.offset ?? 0
+      if (options.status && options.page) {
+        return listCommentsByStatusAndPageStatement.all(options.status, options.page, limit, offset)
+      }
+      if (options.status) return listCommentsByStatusStatement.all(options.status, limit, offset)
+      if (options.page) return listCommentsByPageStatement.all(options.page, limit, offset)
+      return listCommentsStatement.all(limit, offset)
+    },
+    countComments: (options: { status?: string | undefined; page?: string | undefined }) => {
+      if (options.status && options.page) {
+        return (countCommentsByStatusAndPageStatement.get(options.status, options.page) as { count: number }).count
+      }
+      if (options.status) {
+        return (countCommentsByStatusStatement.get(options.status) as { count: number }).count
+      }
+      if (options.page) return (countCommentsByPageStatement.get(options.page) as { count: number }).count
+      return (countCommentsStatement.get() as { count: number }).count
+    },
+    commentCounts: () => {
+      const counts = { pending: 0, approved: 0, rejected: 0, total: 0 }
+      for (const row of commentCountsStatement.all() as Array<{ status: keyof typeof counts; count: number }>) {
+        if (row.status in counts) counts[row.status] = row.count
+        counts.total += row.count
+      }
+      return counts
+    },
+    updateCommentStatus: (ids: number[], status: 'pending' | 'approved' | 'rejected', reviewedAt: string) => {
+      database.exec('BEGIN IMMEDIATE')
+      try {
+        let updated = 0
+        for (const id of ids) updated += Number(updateCommentStatusStatement.run(status, reviewedAt, id).changes)
+        database.exec('COMMIT')
+        return updated
+      } catch (error) {
+        database.exec('ROLLBACK')
+        throw error
+      }
+    },
+    deleteComments: (ids: number[]) => {
+      database.exec('BEGIN IMMEDIATE')
+      try {
+        let deleted = 0
+        for (const id of ids) deleted += Number(deleteCommentStatement.run(id).changes)
+        database.exec('COMMIT')
+        return deleted
+      } catch (error) {
+        database.exec('ROLLBACK')
+        throw error
+      }
+    },
+    listCommentBlocklist: () =>
+      (listBlocklistStatement.all() as Array<{ term: string }>).map((row) => row.term),
+    replaceCommentBlocklist: (terms: string[], createdAt: string) => {
+      database.exec('BEGIN IMMEDIATE')
+      try {
+        clearBlocklistStatement.run()
+        for (const term of terms) insertBlocklistStatement.run(term, createdAt)
+        database.exec('COMMIT')
+      } catch (error) {
+        database.exec('ROLLBACK')
+        throw error
+      }
     },
     createGrant: (input: { slug: string; tokenHash: string; passwordDigest: string; createdAt: string; expiresAt: string }) => {
       createGrantStatement.run(input.slug, input.tokenHash, input.passwordDigest, input.createdAt, input.expiresAt)

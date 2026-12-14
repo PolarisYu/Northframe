@@ -2576,3 +2576,244 @@ html {
   opacity: 0.25;
   cursor: default;
 }
+
+/* ── Public comments and guestbook ─────────────────────────────────────── */
+
+.guestbook-page {
+  max-width: 860px;
+}
+
+.guestbook-intro {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.comments-section {
+  width: min(calc(100% - 48px), 760px);
+  margin: 72px auto 96px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+
+.guestbook-page .comments-section {
+  width: 100%;
+  margin: 36px 0 80px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.comments-section-head h2 {
+  margin: 0 0 8px;
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
+
+.comments-section-head p:last-child {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.comment-list,
+.comment-children {
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.comment-item {
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+
+.comment-item.is-reply {
+  margin-left: 24px;
+  padding-left: 16px;
+  border-left: 2px solid var(--line);
+  border-top: 0;
+}
+
+.comment-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  gap: 6px 12px;
+}
+
+.comment-meta strong {
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+.comment-meta a {
+  color: var(--accent);
+}
+
+.comment-meta button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 10px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.comment-meta button:hover {
+  color: var(--accent);
+}
+
+.comment-body {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.comments-empty,
+.comments-error,
+.comments-notice {
+  margin: 18px 0 0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.comments-empty {
+  color: var(--muted);
+}
+
+.comments-error {
+  color: var(--danger);
+}
+
+.comments-notice {
+  color: var(--success);
+}
+
+.comment-form {
+  margin-top: 36px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.comment-form h3 {
+  margin: 0 0 14px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.comment-reply-target {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding: 8px 10px;
+  border-left: 2px solid var(--accent);
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-size: 11px;
+  gap: 10px;
+}
+
+.comment-reply-target button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 11px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.comment-form-row {
+  display: grid;
+  margin-bottom: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.comment-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.comment-form label > span {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.comment-form input,
+.comment-form textarea {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  background: var(--page);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.comment-form textarea {
+  line-height: 1.7;
+  resize: vertical;
+}
+
+.comment-form-body {
+  margin-bottom: 14px;
+}
+
+.comment-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.comment-form > button[type='submit'] {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--page);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.comment-form > button[type='submit']:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.comment-form-note {
+  margin: 10px 0 0;
+  color: var(--faint);
+  font-size: 10px;
+}
+
+@media (max-width: 640px) {
+  .comments-section {
+    width: calc(100% - 32px);
+    margin-top: 48px;
+  }
+
+  .comment-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .comment-item.is-reply {
+    margin-left: 10px;
+    padding-left: 12px;
+  }
+}
