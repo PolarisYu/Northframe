@@ -167,6 +167,17 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   contains the sized images, 12 figure captions, the `ResizeObserver` TOC code,
   the updated CSS and KaTeX HTML math. Public/admin return 200 and VanBlog
   stays 200.
+- Phase C media library (2026-12-14, `66dba36`): a standalone **媒体** view with
+  public/private stores, a 60-per-batch thumbnail grid, multi-file drag-and-drop,
+  search/sort, per-item and total storage, copy URL/Markdown/HTML, dimensions,
+  alt/caption saved to `storage/media-library.json`, reference locations, an
+  orphan scan and confirmed cleanup. Gallery derivatives are no longer listed as
+  separate items, so the public library reports 201 originals (not 587 files).
+  Staging verified: 201 items / 210.5 MB, one orphan found by the scan; uploaded
+  and deleted single and multi-file batches; metadata saved; a private item showed
+  `3509 × 2481` and its private reference; paste-to-upload inserted an image into
+  the article editor without saving the article. Service 75 tests, admin 49,
+  typecheck clean.
 - The private SFX article was rebuilt from its full local VanBlog Markdown
   backup (the public API only exposed metadata), with five images moved into the
   article-scoped private media store and a new owner-provided password. It is
@@ -462,19 +473,18 @@ password or `.env.production` into the repository.
 
 ## Immediate next work order (2026-12-14)
 
-Branch `dev` is clean and in sync with `origin/dev` at `18b1d25`; staging runs the
-same source. Public web release is `6b8bc1ca1363` (page content unchanged since),
-and the admin bundle on staging is built from the latest commit.
+Branch `dev` is clean and in sync with `origin/dev` after the phase C commit;
+staging runs the same source. Public web release is `6b8bc1ca1363` (page content
+unchanged since), and the admin bundle on staging is built from the latest commit.
 
-1. Resume: read `docs/ADMIN.md` (console phases) and the "Phase B2" / "Preview
-   fixes" bullets above; then run `npm run typecheck` and `npm test`.
-2. Next feature: **phase C** — the standalone media page (thumbnail grid, multi-file
-   upload, copy URL/Markdown/HTML, alt/caption metadata, reference and orphan
-   scan). `GET /api/v1/admin/media/library` and the cover picker already exist and
-   must keep working.
-3. Then **phase D** — `content/site.yaml` site settings edited in the console and
-   applied by a rebuild; then **phase E** — self-hosted comments/guestbook in
-   SQLite with a moderation queue.
+1. Resume: read `docs/ADMIN.md` (console phases) and the "Phase C media library"
+   bullet above; then run `npm run typecheck` and `npm test`.
+2. Next feature: **phase D** — `content/site.yaml` site settings validated by Zod,
+   edited in the console (identity, navigation/footer, SEO, social, accent,
+   analytics) and applied by a rebuild, with a diff preview.
+3. Then **phase E** — self-hosted comments/guestbook in SQLite with a moderation
+   queue, honeypot/minimum-time and rate limiting; then **phase F** — backup/restore,
+   release history and the audit log.
 4. Open items: a revision-history screenshot needs an owner-approved write on
    staging; the Via toolbar scroll quirk is accepted and documented in
    `docs/KNOWN_ISSUES.md`.

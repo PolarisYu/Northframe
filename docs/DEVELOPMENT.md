@@ -255,14 +255,17 @@ iOS 设备验证。
 - `NORTHFRAME_ADMIN_ORIGIN` 与公开站使用不同 hostname，认证 API 在 Public hostname 返回 404
 - 管理端通过焦点/可见性事件及无 Token 的 BroadcastChannel 同步多标签页会话
 
-管理员认证细节见 `docs/AUTHENTICATION.md`。当前认证开放只读状态接口和认证
-媒体上传（`mediaUpload: true`），`editorWrite`、`publish` 和 `mcp` 均明确返回 false。
+管理员认证细节见 `docs/AUTHENTICATION.md`。当前认证开放文章读写与修订、媒体上传与
+独立媒体库、版本化草稿、发布与回滚以及聚合统计；MCP 仍只保留设计文档。
 
 - 版本化草稿读写：`content/drafts/`、原子写入、SHA-256 ETag/`If-Match`、
   409 冲突（含 `currentDigest`）、per-slug 串行化 check-then-write、
   admin-only no-store API 与写入限流；详见 `docs/DRAFTS.md`
 - 媒体列表与引用安全删除：扫描公开文章与草稿引用，被引用返回 409 与引用
   位置，未引用才删除并清理空目录；工作台媒体面板两步确认，见 `docs/MEDIA.md`
+- 独立媒体库页面：公开/私有双存储、960 派生图分批网格、多文件拖拽上传、
+  URL/Markdown/HTML 复制、alt/说明 sidecar（`storage/media-library.json`）、
+  引用位置与孤儿扫描；批量清理在服务端再次校验引用，见 `docs/MEDIA.md`
 - 发布管线：草稿经完整公开 schema 校验后 promote 到公开内容根；固定参数、
   串行、限时的 Next.js 构建，canary/版式排除扫描，原子 promote 与回滚；
   详见 `docs/PUBLISH.md`
@@ -300,7 +303,8 @@ iOS 设备验证。
 6. MCP 服务实现
 7. 完整浏览器 XSS、真机、备份恢复与上线验收
 
-后台 Vite 应用当前提供管理员登录、注销、权限状态页、隔离 Editor Lab、认证媒体上传和版本化草稿读写。
+后台 Vite 应用当前提供管理员登录、注销、文章列表与原位编辑、独立媒体库、
+权限状态页、隔离 Editor Lab、认证媒体上传和版本化草稿读写。
 实验区当前使用 Vditor 4.0.1 IR，支持合法 Markdown 原位渲染、自托管公式/Mermaid
 资源、IndexedDB 本地恢复和 96 节合成长文测试；它通过 React.lazy 按需加载，文档面板
 连接真实服务器草稿（不连接发布或 MCP 接口）。草稿 API 契约与冲突模型见 `docs/DRAFTS.md`。`editor-layout.ts` 会根据 UA、指针类型、窗口尺寸与长宽比选择

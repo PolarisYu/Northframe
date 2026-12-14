@@ -38,6 +38,10 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
   并通过 `/media` 以一年 immutable 缓存提供；Photo Journal 使用 960/1600
   长边派生图避免反复解码原图，灯箱仍保留原图；媒体列表与引用安全删除
   （被公开文章或草稿引用时 409 并给出引用位置）及工作台媒体面板
+- 独立媒体库页面：公开图床 / 私有媒体双标签、60 张分批缩略图、搜索与排序、
+  多文件与拖拽上传、URL/Markdown/HTML 复制、可编辑 alt/说明
+  （`storage/media-library.json`）、引用位置、孤儿扫描与确认后批量清理；
+  私有媒体缩略图只经管理员认证路由提供
 - 版本化服务器草稿：独立 `content/drafts/`、原子写入、SHA-256 ETag/`If-Match`、
   409 冲突保护、admin-only no-store API；工作台文档面板已接入新建/打开/保存、
   冲突重载与 IndexedDB 关联恢复（`docs/DRAFTS.md`）
@@ -92,7 +96,7 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统。公开前�
 - MCP 服务实现；目前只有权限和协议设计文档
 - 面向生产的正式切换（DNS/流量切换需单独批准与演练）
 
-管理后台目前具备**管理员认证、权限状态页、Editor Lab、媒体上传与引用安全删除、版本化草稿、私有文章/私有媒体、发布与回滚，以及聚合阅读统计**。发布操作只更新 Northframe 自己的产物目录，不会触碰 VanBlog。
+管理后台目前具备**管理员认证、权限状态页、文章列表与原位编辑、独立媒体库、Editor Lab、媒体上传与引用安全删除、版本化草稿、私有文章/私有媒体、发布与回滚，以及聚合阅读统计**。发布操作只更新 Northframe 自己的产物目录，不会触碰 VanBlog。
 
 编辑器目前使用 Vditor 4.0.1 IR：移动/触屏为单栏即时渲染，宽屏桌面为 Markdown 源码 + 渲染预览，可手动切换自动/单栏/双栏。运行资源全部自托管、不使用外部 CDN；IndexedDB 本地恢复、自适应布局与移动端光标/工具栏处理已实现。编辑器内的公式与 Mermaid 由 Vditor 自带渲染；公开站现使用 KaTeX MathML 与按需加载的 Mermaid SVG，仍缺少全量视觉回归快照。早期 Cherry Workbench 曾完成桌面验收，因 Cherry Core 不提供 Typora 式逐行即时渲染（IR），当前已切换到 Vditor IR；Cherry 与 CodeMirror 源码保留为未接入的回退方案。详见 `docs/IR_EDITOR.md`。
 
