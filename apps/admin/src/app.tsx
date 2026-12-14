@@ -10,6 +10,9 @@ import {
 } from './auth'
 import { notifyAuthenticationChanged, onAuthenticationChanged } from './auth-events'
 import { LoginForm } from './login-form'
+import { AccountMenu } from './account-menu'
+import { AccountPanel } from './account-panel'
+import { OverviewPanel } from './overview-panel'
 import { PostsPanel } from './posts-panel'
 import { ArticleEditor } from './article-editor'
 import { MediaPanel } from './media-panel'
@@ -20,22 +23,23 @@ import { StatsPanel } from './stats-panel'
 const EditorLab = lazy(() => import('./editor').then((module) => ({ default: module.EditorLab })))
 
 const VIEWS = [
+  { id: 'overview', label: '概览' },
   { id: 'posts', label: '文章' },
   { id: 'media', label: '媒体' },
   { id: 'settings', label: '设置' },
-  { id: 'overview', label: '概览' },
   { id: 'editor', label: 'Editor Lab' },
   { id: 'publish', label: '发布' },
   { id: 'stats', label: '统计' },
 ] as const
 
-type View = (typeof VIEWS)[number]['id']
+type View = (typeof VIEWS)[number]['id'] | 'account'
 
 function readView(): View {
-  if (typeof window === 'undefined') return 'posts'
+  if (typeof window === 'undefined') return 'overview'
   const hash = window.location.hash.replace(/^#\/?/, '')
   if (hash.startsWith('posts/')) return 'posts'
-  return VIEWS.some((item) => item.id === hash) ? (hash as View) : 'posts'
+  if (hash === 'account') return 'account'
+  return VIEWS.some((item) => item.id === hash) ? (hash as View) : 'overview'
 }
 
 function readArticleSlug(): string | null {
@@ -54,6 +58,7 @@ type Authentication =
 export function App() {
   const [authentication, setAuthentication] = useState<Authentication>({ status: 'loading' })
   const [overview, setOverview] = useState<AdminOverview | null>(null)
+  const [overviewError, setOverviewError] = useState('')
   const [logoutError, setLogoutError] = useState('')
   const [view, setView] = useState<View>(() => readView())
   const [articleSlug, setArticleSlug] = useState<string | null>(() => readArticleSlug())
@@ -99,16 +104,21 @@ export function App() {
   useEffect(() => {
     if (authentication.status !== 'authenticated') {
       setOverview(null)
+      setOverviewError('')
       return
     }
     let active = true
+    setOverviewError('')
     fetchOverview().then((result) => {
       if (active) setOverview(result)
     }).catch((reason) => {
       if (!active) return
       if (reason instanceof ApiError && reason.status === 401) {
         setAuthentication({ status: 'anonymous' })
-      } else setOverview(null)
+      } else {
+        setOverview(null)
+        setOverviewError(reason instanceof Error ? reason.message : '无法读取概览')
+      }
     })
     return () => { active = false }
   }, [authentication])
@@ -170,10 +180,13 @@ export function App() {
           <span>LOCAL AUTHORING CONSOLE</span>
         </div>
         {authentication.status === 'authenticated' ? (
-          <div className="console-account">
-            <span>{authentication.user.username}</span>
-            <button type="button" onClick={performLogout}>注销</button>
-          </div>
+          <AccountMenu
+            username={authentication.user.username}
+            logoutError={logoutError}
+            onOpenAccount={() => go('account')}
+            onOpenSettings={() => go('settings')}
+            onLogout={() => { void performLogout() }}
+          />
         ) : null}
       </header>
 
@@ -242,19 +255,22 @@ export function App() {
               <SettingsPanel csrfToken={authentication.csrfToken} onNavigate={(target) => go(target)} />
             ) : null}
             {view === 'overview' ? (
-              <section className="console-main">
-                <p className="eyebrow">AUTHENTICATED / CONTROLLED ALPHA</p>
-                <h1>安全边界已就绪。</h1>
-                <p>当前会话有效。媒体上传、版本化草稿与发布管线已开放；MCP 写入仍保持关闭。</p>
-                <div className="capability-grid">
-                  <Capability label="公开文章" value={overview ? String(overview.publicArticleCount) : '—'} enabled />
-                  <Capability label="媒体上传" value={overview?.capabilities.mediaUpload ? 'ENABLED' : 'DISABLED'} enabled={overview?.capabilities.mediaUpload === true} />
-                  <Capability label="草稿写入" value={overview?.capabilities.editorWrite ? 'ENABLED' : 'DISABLED'} enabled={overview?.capabilities.editorWrite === true} />
-                  <Capability label="发布" value={overview?.capabilities.publish ? 'ENABLED' : 'DISABLED'} enabled={overview?.capabilities.publish === true} />
-                  <Capability label="MCP" value="DESIGN ONLY" />
-                </div>
-                {logoutError ? <p className="form-error" role="alert">{logoutError}</p> : null}
-              </section>
+              <OverviewPanel
+                overview={overview}
+                error={overviewError}
+                onOpenArticle={openArticle}
+                onNavigate={(target) => go(target)}
+              />
+            ) : null}
+            {view === 'account' ? (
+              <AccountPanel
+                csrfToken={authentication.csrfToken}
+                username={authentication.user.username}
+                onCredentialsChanged={(message) => {
+                  setAuthentication({ status: 'anonymous', message })
+                  notifyAuthenticationChanged()
+                }}
+              />
             ) : null}
             {view === 'publish' ? (
               <section className="console-main">
@@ -279,14 +295,5 @@ export function App() {
         </div>
       ) : null}
     </main>
-  )
-}
-
-function Capability({ label, value, enabled = false }: { label: string; value: string; enabled?: boolean }) {
-  return (
-    <div className={enabled ? 'capability capability-enabled' : 'capability'}>
-      <span>{label}</span>
-      <strong>{value}</strong>
-    </div>
   )
 }

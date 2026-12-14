@@ -28,6 +28,8 @@ test('a blocked IP returns before creating account-specific limiter keys', async
   const database = {
     getMetadata: () => undefined,
     setMetadata: () => undefined,
+    getAdminAccount: () => undefined,
+    clearAdminAccount: () => undefined,
     revokeAllSessions: () => undefined,
     deleteExpiredSessions: () => undefined,
   } as unknown as ReturnType<typeof openDatabase>
