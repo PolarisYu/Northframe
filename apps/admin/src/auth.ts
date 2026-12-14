@@ -470,6 +470,7 @@ export async function restoreAdminRevision(
 
 export interface MediaLibraryItem {
   url: string
+  preview: string
   bytes: number
 }
 

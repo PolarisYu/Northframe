@@ -226,6 +226,8 @@ test('the media library lists migrated files outside the content-addressed layou
 
   await mkdir(path.join(mediaRoot, 'vanblog'), { recursive: true })
   await writeFile(path.join(mediaRoot, 'vanblog', 'photo.webp'), Buffer.alloc(2048, 1))
+  await writeFile(path.join(mediaRoot, 'vanblog', 'photo.gallery-960.webp'), Buffer.alloc(512, 2))
+  await writeFile(path.join(mediaRoot, 'vanblog', 'huge.png'), Buffer.alloc(600 * 1024, 3))
   await writeFile(path.join(mediaRoot, 'vanblog', 'logo.svg'), Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'))
   await writeFile(path.join(mediaRoot, 'vanblog', 'notes.txt'), 'not an image')
   await writeFile(path.join(mediaRoot, 'vanblog', '.photo.tmp'), 'tmp')
@@ -238,11 +240,18 @@ test('the media library lists migrated files outside the content-addressed layou
   assert.equal(response.statusCode, 200, response.body)
   assert.match(String(response.headers['cache-control']), /no-store/)
 
-  const urls = (response.json().items as Array<{ url: string; bytes: number }>).map((item) => item.url)
+  const items = response.json().items as Array<{ url: string; preview: string; bytes: number }>
+  const urls = items.map((item) => item.url)
   assert.ok(urls.includes('/media/vanblog/photo.webp'))
   assert.ok(urls.includes('/media/vanblog/logo.svg'))
   assert.ok(!urls.some((url) => url.endsWith('notes.txt')))
   assert.ok(!urls.some((url) => url.endsWith('.photo.tmp')))
+  // A 960 derivative is used for the grid, and an underived 600 KB PNG is skipped.
+  assert.equal(
+    items.find((item) => item.url.endsWith('photo.webp'))?.preview,
+    '/media/vanblog/photo.gallery-960.webp',
+  )
+  assert.ok(!urls.includes('/media/vanblog/huge.png'))
 
   const anonymous = await app.inject({
     method: 'GET',
