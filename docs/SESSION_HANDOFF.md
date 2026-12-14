@@ -135,7 +135,12 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   to end on a temporary content copy: no false dirty state, save + revision,
   409 + reload, unpublish to draft, delete to trash. Tests: admin 44, service 65,
   web 52; typecheck clean. Known limitation: the body pane is a textarea, Vditor
-  reuse is the next step. The live page now
+  reuse is the next step.
+- Phase B deployment (2026-12-14): admin bundle and service rebuilt on staging and
+  the service restarted. Verified over HTTPS: anonymous `GET /api/v1/admin/posts/13`
+  returns 401, the public host returns 404, an authenticated session receives the
+  article body, and the editor page for `/post/13/` loads with 已同步 state and no
+  console errors. No staging article was written during verification. The live page now
   contains the sized images, 12 figure captions, the `ResizeObserver` TOC code,
   the updated CSS and KaTeX HTML math. Public/admin return 200 and VanBlog
   stays 200.
