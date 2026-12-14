@@ -198,7 +198,7 @@
   letter-spacing: -0.045em;
 }
 
-.console-main.media-page {
+.console-view > .console-main.media-page {
   max-width: 1440px;
 }
 
