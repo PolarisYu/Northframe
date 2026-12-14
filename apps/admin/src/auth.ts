@@ -419,3 +419,66 @@ export async function trashAdminArticle(slug: string, digest: string, csrfToken:
     throw new ApiError(await errorMessage(response, '删除失败'), response.status)
   }
 }
+
+export interface ArticleRevision {
+  name: string
+  bytes: number
+  modifiedAt: string
+}
+
+export async function listAdminRevisions(slug: string): Promise<ArticleRevision[]> {
+  const response = await fetch(`/api/v1/admin/posts/${encodeURIComponent(slug)}/revisions`, {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '无法读取修订历史'), response.status)
+  const value = await json(response)
+  return Array.isArray(value.revisions) ? value.revisions as ArticleRevision[] : []
+}
+
+export async function readAdminRevision(slug: string, name: string): Promise<{ content: string; digest: string }> {
+  const response = await fetch(`/api/v1/admin/posts/${encodeURIComponent(slug)}/revisions/${encodeURIComponent(name)}`, {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '无法读取该修订'), response.status)
+  const value = await json(response)
+  if (typeof value.content !== 'string') throw new Error('Invalid revision response')
+  return { content: value.content, digest: typeof value.digest === 'string' ? value.digest : '' }
+}
+
+export async function restoreAdminRevision(
+  slug: string,
+  name: string,
+  digest: string,
+  csrfToken: string,
+): Promise<{ digest: string }> {
+  const response = await fetch(`/api/v1/admin/posts/${encodeURIComponent(slug)}/revisions/${encodeURIComponent(name)}/restore`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', accept: 'application/json', 'x-csrf-token': csrfToken, 'if-match': `"${digest}"` },
+    body: '{}',
+  })
+  if (response.status === 409) {
+    const value = await json(response)
+    throw new ArticleSaveConflict(typeof value.currentDigest === 'string' ? value.currentDigest : null)
+  }
+  if (!response.ok) throw new ApiError(await errorMessage(response, '恢复失败'), response.status)
+  const value = await json(response)
+  return { digest: typeof value.digest === 'string' ? value.digest : '' }
+}
+
+export interface MediaLibraryItem {
+  url: string
+  bytes: number
+}
+
+export async function listMediaLibrary(): Promise<MediaLibraryItem[]> {
+  const response = await fetch('/api/v1/admin/media/library', {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '无法读取媒体库'), response.status)
+  const value = await json(response)
+  return Array.isArray(value.items) ? value.items as MediaLibraryItem[] : []
+}

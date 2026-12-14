@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
+import { parse } from 'yaml'
 import {
   ApiError,
   fetchAdminPosts,
   getAdminArticle,
+  putDraft,
   trashAdminArticle,
   unpublishAdminArticle,
   type AdminPostSummary,
 } from './auth'
+import { composeDocument, fieldsFromMetadata, splitDocument } from './article-document'
 
 const SORTS = [
   { id: 'updated', label: '最近更新' },
@@ -48,6 +51,7 @@ export function PostsPanel({
   const [sort, setSort] = useState<SortId>('updated')
   const [confirming, setConfirming] = useState<{ slug: string; kind: 'unpublish' | 'trash' } | null>(null)
   const [busySlug, setBusySlug] = useState('')
+  const [notice, setNotice] = useState('')
 
   async function load() {
     setError('')
@@ -82,6 +86,37 @@ export function PostsPanel({
       return byDate(b) - byDate(a)
     })
   }, [posts, category, query, sort])
+
+  async function duplicate(slug: string) {
+    const target = window.prompt('新草稿 slug（小写字母、数字、连字符）', `${slug}-copy`)
+    if (!target) return
+    if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(target)) {
+      setError('slug 只能使用小写字母、数字和连字符。')
+      return
+    }
+    if (target === slug) {
+      setError('新 slug 不能与原文章相同。')
+      return
+    }
+    setBusySlug(slug)
+    setError('')
+    setNotice('')
+    try {
+      const article = await getAdminArticle(slug)
+      const parts = splitDocument(article.content)
+      if (!parts) throw new Error('文章缺少 front matter')
+      const metadata = parse(parts.front) as Record<string, unknown>
+      const fields = fieldsFromMetadata(metadata, slug)
+      fields.slug = target
+      fields.title = `${fields.title}（副本）`
+      await putDraft(target, composeDocument(fields, parts.body), null, csrfToken)
+      setNotice(`已创建草稿 ${target}，可在 Editor Lab 继续编辑。`)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '复制失败')
+    } finally {
+      setBusySlug('')
+    }
+  }
 
   async function runAction(slug: string, kind: 'unpublish' | 'trash') {
     setBusySlug(slug)
@@ -139,6 +174,13 @@ export function PostsPanel({
       </div>
 
       {error ? <p className="form-error" role="alert">{error}</p> : null}
+      {notice ? (
+        <p className="panel-note" role="status">
+          {notice}
+          {' '}
+          <button type="button" onClick={() => { window.location.hash = '/editor' }}>打开 Editor Lab</button>
+        </p>
+      ) : null}
       {!posts && !error ? <p className="panel-note">正在读取文章清单…</p> : null}
       {posts && visible.length === 0 ? <p className="panel-note">没有匹配的文章。</p> : null}
 
@@ -164,6 +206,7 @@ export function PostsPanel({
               </p>
               <div className="post-entry-actions">
                 <button type="button" onClick={() => onOpen(post.slug)}>编辑</button>
+                <button type="button" onClick={() => void duplicate(post.slug)} disabled={busySlug === post.slug}>复制</button>
                 {confirming?.slug === post.slug && confirming.kind === 'unpublish' ? (
                   <>
                     <button type="button" onClick={() => void runAction(post.slug, 'unpublish')} disabled={busySlug === post.slug}>确认下线</button>

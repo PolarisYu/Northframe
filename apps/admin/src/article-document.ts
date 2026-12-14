@@ -45,6 +45,23 @@ export function tagsToText(tags: string[]) {
   return tags.join(', ')
 }
 
+/** Map parsed front matter onto the console form, tolerating missing fields. */
+export function fieldsFromMetadata(metadata: Record<string, unknown>, fallbackSlug: string): ArticleFields {
+  return {
+    title: String(metadata.title ?? ''),
+    slug: String(metadata.slug ?? fallbackSlug),
+    summary: String(metadata.summary ?? ''),
+    publishedAt: String(metadata.publishedAt ?? ''),
+    updatedAt: typeof metadata.updatedAt === 'string' ? metadata.updatedAt : '',
+    category: String(metadata.category ?? ''),
+    tags: Array.isArray(metadata.tags) ? metadata.tags.map(String) : [],
+    cover: typeof metadata.cover === 'string' ? metadata.cover : '',
+    top: typeof metadata.top === 'number' ? metadata.top : 0,
+    template: String(metadata.template ?? 'metro-technical'),
+    visibility: String(metadata.visibility ?? 'public'),
+  }
+}
+
 export function textToTags(text: string) {
   const seen = new Set<string>()
   return text

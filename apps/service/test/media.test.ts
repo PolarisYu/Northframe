@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { access, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
@@ -218,4 +218,36 @@ test('a successful upload stores WebP and serves it with immutable caching', asy
     assert.equal(variant.headers['content-type'], 'image/webp')
     assert.match(String(variant.headers['cache-control']), /immutable/)
   }
+})
+
+test('the media library lists migrated files outside the content-addressed layout', async (t) => {
+  const { app, mediaRoot } = await service(t)
+  const auth = await login(app)
+
+  await mkdir(path.join(mediaRoot, 'vanblog'), { recursive: true })
+  await writeFile(path.join(mediaRoot, 'vanblog', 'photo.webp'), Buffer.alloc(2048, 1))
+  await writeFile(path.join(mediaRoot, 'vanblog', 'logo.svg'), Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'))
+  await writeFile(path.join(mediaRoot, 'vanblog', 'notes.txt'), 'not an image')
+  await writeFile(path.join(mediaRoot, 'vanblog', '.photo.tmp'), 'tmp')
+
+  const response = await app.inject({
+    method: 'GET',
+    url: '/api/v1/admin/media/library',
+    headers: { ...originHeaders(ADMIN_ORIGIN), cookie: auth.cookie },
+  })
+  assert.equal(response.statusCode, 200, response.body)
+  assert.match(String(response.headers['cache-control']), /no-store/)
+
+  const urls = (response.json().items as Array<{ url: string; bytes: number }>).map((item) => item.url)
+  assert.ok(urls.includes('/media/vanblog/photo.webp'))
+  assert.ok(urls.includes('/media/vanblog/logo.svg'))
+  assert.ok(!urls.some((url) => url.endsWith('notes.txt')))
+  assert.ok(!urls.some((url) => url.endsWith('.photo.tmp')))
+
+  const anonymous = await app.inject({
+    method: 'GET',
+    url: '/api/v1/admin/media/library',
+    headers: originHeaders(ADMIN_ORIGIN),
+  })
+  assert.equal(anonymous.statusCode, 401)
 })
