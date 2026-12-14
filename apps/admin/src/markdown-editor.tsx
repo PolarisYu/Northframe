@@ -55,7 +55,7 @@ export function MarkdownEditor({
       ],
       preview: {
         delay: 200,
-        maxWidth: 0,
+        maxWidth: 760,
         mode: 'editor',
         hljs: { enable: true, lineNumber: true, style: 'github-dark' },
         markdown: { sanitize: true, inlineMath: true, gfmAutoLink: false },
