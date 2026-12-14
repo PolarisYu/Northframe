@@ -153,6 +153,23 @@
   min-width: 0;
 }
 
+/* Authenticated workspaces share the compact article inventory rhythm. Login
+   and first-run setup intentionally keep the centred, spacious presentation. */
+.console-view > .console-main:not(.article-editor) {
+  max-width: 1080px;
+  padding: 48px 32px 80px;
+}
+
+.console-view > .console-main:not(.article-editor) h1 {
+  font-size: clamp(34px, 4vw, 48px);
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+}
+
+.console-main.media-page {
+  max-width: 1440px;
+}
+
 /* ── Article inventory ─────────────────────────────────────────────────── */
 
 .posts-panel {
@@ -430,15 +447,15 @@
 .capability-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: 48px;
+  margin-top: 32px;
   border-top: 1px solid var(--line);
   border-left: 1px solid var(--line);
 }
 
 .capability {
   display: flex;
-  min-height: 120px;
-  padding: 20px;
+  min-height: 96px;
+  padding: 16px;
   border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   background: var(--surface);
@@ -460,7 +477,7 @@
 
 .capability-enabled strong {
   color: var(--accent);
-  font-size: 28px;
+  font-size: 20px;
 }
 
 @media (max-width: 760px) {
@@ -582,6 +599,7 @@
 
 .stats-table {
   width: 100%;
+  min-width: 680px;
   border-collapse: collapse;
   font-size: 12px;
 }
@@ -793,6 +811,11 @@
 .article-danger-confirm {
   display: flex;
   gap: 8px;
+}
+
+.article-danger-confirm button:first-child {
+  border-color: var(--danger);
+  color: var(--danger);
 }
 
 @media (max-width: 900px) {
@@ -1140,8 +1163,8 @@
 }
 
 .media-toolbar button.is-danger {
-  border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
-  color: var(--accent);
+  border-color: color-mix(in srgb, var(--danger) 60%, var(--line));
+  color: var(--danger);
 }
 
 .media-orphan-toggle {
@@ -1407,9 +1430,9 @@
 .media-detail-danger > button {
   min-height: 34px;
   padding: 0 12px;
-  border: 1px solid color-mix(in srgb, var(--accent) 60%, var(--line));
+  border: 1px solid color-mix(in srgb, var(--danger) 60%, var(--line));
   background: transparent;
-  color: var(--accent);
+  color: var(--danger);
   font-size: 11px;
 }
 
@@ -1427,7 +1450,7 @@
 }
 
 .media-detail-confirm span {
-  color: var(--accent);
+  color: var(--danger);
   font-size: 11px;
 }
 
@@ -1734,5 +1757,11 @@
 
   .settings-diff > div {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .console-view > .console-main:not(.article-editor) {
+    padding: 32px 20px 64px;
   }
 }
