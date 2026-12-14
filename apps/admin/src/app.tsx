@@ -11,6 +11,7 @@ import {
 import { notifyAuthenticationChanged, onAuthenticationChanged } from './auth-events'
 import { LoginForm } from './login-form'
 import { PostsPanel } from './posts-panel'
+import { ArticleEditor } from './article-editor'
 import { PublishPanel } from './publish-panel'
 import { StatsPanel } from './stats-panel'
 
@@ -29,7 +30,15 @@ type View = (typeof VIEWS)[number]['id']
 function readView(): View {
   if (typeof window === 'undefined') return 'posts'
   const hash = window.location.hash.replace(/^#\/?/, '')
+  if (hash.startsWith('posts/')) return 'posts'
   return VIEWS.some((item) => item.id === hash) ? (hash as View) : 'posts'
+}
+
+function readArticleSlug(): string | null {
+  if (typeof window === 'undefined') return null
+  const hash = window.location.hash.replace(/^#\/?/, '')
+  const match = /^posts\/([a-z0-9][a-z0-9-]{0,79})$/.exec(hash)
+  return match?.[1] ?? null
 }
 
 type Authentication =
@@ -43,14 +52,25 @@ export function App() {
   const [overview, setOverview] = useState<AdminOverview | null>(null)
   const [logoutError, setLogoutError] = useState('')
   const [view, setView] = useState<View>(() => readView())
+  const [articleSlug, setArticleSlug] = useState<string | null>(() => readArticleSlug())
 
   function go(next: View) {
     setView(next)
+    setArticleSlug(null)
     if (typeof window !== 'undefined') window.location.hash = `/${next}`
   }
 
+  function openArticle(slug: string) {
+    setView('posts')
+    setArticleSlug(slug)
+    if (typeof window !== 'undefined') window.location.hash = `/posts/${slug}`
+  }
+
   useEffect(() => {
-    const onHashChange = () => setView(readView())
+    const onHashChange = () => {
+      setView(readView())
+      setArticleSlug(readArticleSlug())
+    }
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
@@ -199,7 +219,17 @@ export function App() {
             ))}
           </nav>
           <div className="console-view">
-            {view === 'posts' ? <PostsPanel /> : null}
+            {view === 'posts' ? (
+              articleSlug ? (
+                <ArticleEditor
+                  slug={articleSlug}
+                  csrfToken={authentication.csrfToken}
+                  onNavigate={(target) => go(target)}
+                />
+              ) : (
+                <PostsPanel csrfToken={authentication.csrfToken} onOpen={openArticle} />
+              )
+            ) : null}
             {view === 'overview' ? (
               <section className="console-main">
                 <p className="eyebrow">AUTHENTICATED / CONTROLLED ALPHA</p>
