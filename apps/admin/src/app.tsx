@@ -12,6 +12,7 @@ import { notifyAuthenticationChanged, onAuthenticationChanged } from './auth-eve
 import { LoginForm } from './login-form'
 import { PostsPanel } from './posts-panel'
 import { ArticleEditor } from './article-editor'
+import { MediaPanel } from './media-panel'
 import { PublishPanel } from './publish-panel'
 import { StatsPanel } from './stats-panel'
 
@@ -19,6 +20,7 @@ const EditorLab = lazy(() => import('./editor').then((module) => ({ default: mod
 
 const VIEWS = [
   { id: 'posts', label: '文章' },
+  { id: 'media', label: '媒体' },
   { id: 'overview', label: '概览' },
   { id: 'editor', label: 'Editor Lab' },
   { id: 'publish', label: '发布' },
@@ -229,6 +231,9 @@ export function App() {
               ) : (
                 <PostsPanel csrfToken={authentication.csrfToken} onOpen={openArticle} />
               )
+            ) : null}
+            {view === 'media' ? (
+              <MediaPanel csrfToken={authentication.csrfToken} />
             ) : null}
             {view === 'overview' ? (
               <section className="console-main">
