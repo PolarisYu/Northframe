@@ -17,6 +17,8 @@ import { PostsPanel } from './posts-panel'
 import { ArticleEditor } from './article-editor'
 import { MediaPanel } from './media-panel'
 import { CommentsPanel } from './comments-panel'
+import { AuditPanel } from './audit-panel'
+import { BackupPanel } from './backup-panel'
 import { SettingsPanel } from './settings-panel'
 import { PublishPanel } from './publish-panel'
 import { StatsPanel } from './stats-panel'
@@ -31,6 +33,8 @@ const VIEWS = [
   { id: 'settings', label: '设置' },
   { id: 'editor', label: 'Editor Lab' },
   { id: 'publish', label: '发布' },
+  { id: 'backups', label: '备份' },
+  { id: 'audit', label: '审计' },
   { id: 'stats', label: '统计' },
 ] as const
 
@@ -283,6 +287,12 @@ export function App() {
                 <h1>发布</h1>
                 <PublishPanel csrfToken={authentication.csrfToken} />
               </section>
+            ) : null}
+            {view === 'backups' ? (
+              <BackupPanel csrfToken={authentication.csrfToken} />
+            ) : null}
+            {view === 'audit' ? (
+              <AuditPanel />
             ) : null}
             {view === 'stats' ? (
               <section className="console-main">

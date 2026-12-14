@@ -84,6 +84,17 @@ export function openDatabase(storageRoot: string) {
       term TEXT PRIMARY KEY,
       created_at TEXT NOT NULL
     ) STRICT;
+
+    CREATE TABLE IF NOT EXISTS audit_log (
+      id INTEGER PRIMARY KEY,
+      actor TEXT NOT NULL,
+      action TEXT NOT NULL,
+      target TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    ) STRICT;
+
+    CREATE INDEX IF NOT EXISTS idx_audit_log_created
+      ON audit_log(created_at, id);
   `)
 
   const recordStatement = database.prepare(`
@@ -223,6 +234,27 @@ export function openDatabase(storageRoot: string) {
     'INSERT INTO comment_blocklist (term, created_at) VALUES (?, ?) ON CONFLICT(term) DO NOTHING',
   )
   const clearBlocklistStatement = database.prepare('DELETE FROM comment_blocklist')
+  const insertAuditStatement = database.prepare(`
+    INSERT INTO audit_log (actor, action, target, created_at)
+    VALUES (?, ?, ?, ?)
+  `)
+  const pruneAuditStatement = database.prepare(`
+    DELETE FROM audit_log WHERE id NOT IN (
+      SELECT id FROM audit_log ORDER BY id DESC LIMIT 5000
+    )
+  `)
+  const listAuditStatement = database.prepare(`
+    SELECT id, actor, action, target, created_at
+    FROM audit_log ORDER BY id DESC LIMIT ? OFFSET ?
+  `)
+  const listAuditByActionStatement = database.prepare(`
+    SELECT id, actor, action, target, created_at
+    FROM audit_log WHERE action = ? ORDER BY id DESC LIMIT ? OFFSET ?
+  `)
+  const countAuditStatement = database.prepare('SELECT COUNT(*) AS count FROM audit_log')
+  const countAuditByActionStatement = database.prepare(
+    'SELECT COUNT(*) AS count FROM audit_log WHERE action = ?',
+  )
 
   function recordView(slug: string) {
     database.exec('BEGIN IMMEDIATE')
@@ -411,6 +443,28 @@ export function openDatabase(storageRoot: string) {
         throw error
       }
     },
+    recordAudit: (input: { actor: string; action: string; target: string; createdAt?: string }) => {
+      insertAuditStatement.run(
+        input.actor.slice(0, 80),
+        input.action.slice(0, 80),
+        input.target.slice(0, 500),
+        input.createdAt ?? new Date().toISOString(),
+      )
+      pruneAuditStatement.run()
+    },
+    listAudit: (options: { action?: string | undefined; limit?: number; offset?: number } = {}) => {
+      const limit = options.limit ?? 100
+      const offset = options.offset ?? 0
+      return options.action
+        ? listAuditByActionStatement.all(options.action, limit, offset)
+        : listAuditStatement.all(limit, offset)
+    },
+    countAudit: (options: { action?: string | undefined } = {}) => {
+      const row = options.action
+        ? countAuditByActionStatement.get(options.action)
+        : countAuditStatement.get()
+      return (row as { count: number }).count
+    },
     createGrant: (input: { slug: string; tokenHash: string; passwordDigest: string; createdAt: string; expiresAt: string }) => {
       createGrantStatement.run(input.slug, input.tokenHash, input.passwordDigest, input.createdAt, input.expiresAt)
     },
@@ -424,6 +478,9 @@ export function openDatabase(storageRoot: string) {
     },
     deleteExpiredGrants: (now: string) => {
       deleteExpiredGrantsStatement.run(now)
+    },
+    backupTo: (filePath: string) => {
+      database.prepare('VACUUM INTO ?').run(filePath)
     },
     close: () => database.close(),
   }

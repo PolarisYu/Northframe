@@ -23,6 +23,7 @@ export interface PublishStatus {
   state: PublishState
   current: ReleaseInfo | null
   previous: ReleaseInfo | null
+  history: ReleaseInfo[]
   startedAt: string | null
   lastError: string | null
   logTail: string[]
@@ -31,7 +32,10 @@ export interface PublishStatus {
 interface ReleaseManifest {
   current: ReleaseInfo | null
   previous: ReleaseInfo | null
+  history?: ReleaseInfo[]
 }
+
+const MAX_RELEASE_HISTORY = 4
 
 export interface PublishManagerOptions {
   /** Repository/application root containing apps/web and scripts. */
@@ -99,6 +103,7 @@ export class PublishManager {
   private state: PublishState = 'idle'
   private current: ReleaseInfo | null = null
   private previous: ReleaseInfo | null = null
+  private history: ReleaseInfo[] = []
   private startedAt: string | null = null
   private lastError: string | null = null
   private logTail: string[] = []
@@ -121,6 +126,7 @@ export class PublishManager {
       const manifest = JSON.parse(await readFile(this.manifestPath, 'utf8')) as ReleaseManifest
       this.current = manifest.current ?? null
       this.previous = manifest.previous ?? null
+      this.history = Array.isArray(manifest.history) ? manifest.history.slice(0, MAX_RELEASE_HISTORY) : []
     } catch {
       // No manifest yet: the first build starts from an empty release history.
     }
@@ -131,6 +137,7 @@ export class PublishManager {
       state: this.state,
       current: this.current,
       previous: this.previous,
+      history: [...this.history],
       startedAt: this.startedAt,
       lastError: this.lastError,
       logTail: [...this.logTail],
@@ -199,8 +206,61 @@ export class PublishManager {
     return { started: true, id }
   }
 
-  async rollback() {
+  async rollback(targetId?: string) {
     this.assertIdle()
+    if (!targetId) return this.rollbackPrevious()
+    if (this.current?.id === targetId) throw new PublishError('This release is already active')
+    if (this.previous?.id === targetId) return this.rollbackPrevious()
+
+    const index = this.history.findIndex((release) => release.id === targetId)
+    if (index < 0) throw new PublishError('Release not found in history', 404)
+    const targetInfo = this.history[index]!
+    const live = this.options.webOutputRoot
+    const releasesRoot = path.dirname(live)
+    const previous = path.join(releasesRoot, 'previous')
+    const historyDir = path.join(releasesRoot, 'history')
+    const targetDir = path.join(historyDir, targetId)
+    if (!(await exists(targetDir))) throw new PublishError('Release directory is missing', 404)
+
+    const oldCurrent = this.current
+    const oldPrevious = this.previous
+    const holding = path.join(releasesRoot, `rollback-${randomUUID().replaceAll('-', '').slice(0, 12)}`)
+    let archivedPrevious = false
+    try {
+      if (oldPrevious && await exists(previous)) {
+        await mkdir(historyDir, { recursive: true })
+        const previousTarget = path.join(historyDir, oldPrevious.id)
+        if (await exists(previousTarget)) await rm(previousTarget, { recursive: true, force: true })
+        await rename(previous, previousTarget)
+        archivedPrevious = true
+      }
+      if (await exists(live)) await rename(live, holding)
+      await rename(targetDir, live)
+      if (await exists(holding)) await rename(holding, previous)
+    } catch (error) {
+      if (!(await exists(live)) && (await exists(holding))) await rename(holding, live).catch(() => undefined)
+      if (archivedPrevious && oldPrevious && !(await exists(previous))) {
+        const archived = path.join(historyDir, oldPrevious.id)
+        if (await exists(archived)) await rename(archived, previous).catch(() => undefined)
+      }
+      throw new PublishError(error instanceof Error ? error.message : 'Rollback failed', 500)
+    }
+
+    this.history = [
+      ...(oldPrevious && oldPrevious.id !== targetId ? [oldPrevious] : []),
+      ...this.history.filter((release) => (
+        release.id !== targetId && release.id !== oldPrevious?.id
+      )),
+    ].slice(0, MAX_RELEASE_HISTORY)
+    this.current = targetInfo
+    this.previous = oldCurrent
+    await this.pruneHistory()
+    await this.writeManifest()
+    this.log(`Rolled back to release ${targetInfo.id}.`)
+    return this.getStatus()
+  }
+
+  private async rollbackPrevious() {
     if (!this.previous) throw new PublishError('No previous release to roll back to')
     const live = this.options.webOutputRoot
     const previous = path.join(path.dirname(live), 'previous')
@@ -227,13 +287,18 @@ export class PublishManager {
 
   private async promote(staging: string, release: ReleaseInfo) {
     const live = this.options.webOutputRoot
-    const previous = path.join(path.dirname(live), 'previous')
+    const releasesRoot = path.dirname(live)
+    const previous = path.join(releasesRoot, 'previous')
     const hadLive = await exists(live)
     const oldCurrent = this.current
 
     try {
-      if (await exists(previous)) await rm(previous, { recursive: true, force: true })
-      if (hadLive) await rename(live, previous)
+      if (hadLive) {
+        if (await exists(previous)) await this.archivePrevious()
+        await rename(live, previous)
+      } else if (await exists(previous)) {
+        await rm(previous, { recursive: true, force: true })
+      }
       await rename(staging, live)
     } catch (error) {
       if (!(await exists(live)) && (await exists(previous))) {
@@ -244,11 +309,44 @@ export class PublishManager {
 
     this.previous = hadLive ? oldCurrent : null
     this.current = release
+    await this.pruneHistory()
     await this.writeManifest()
   }
 
+  private async archivePrevious() {
+    const releasesRoot = path.dirname(this.options.webOutputRoot)
+    const previous = path.join(releasesRoot, 'previous')
+    if (!(await exists(previous))) return
+    const info = this.previous
+    if (!info) {
+      await rm(previous, { recursive: true, force: true })
+      return
+    }
+    const historyDir = path.join(releasesRoot, 'history')
+    await mkdir(historyDir, { recursive: true })
+    const target = path.join(historyDir, info.id)
+    if (await exists(target)) await rm(target, { recursive: true, force: true })
+    await rename(previous, target)
+    this.history = [info, ...this.history.filter((release) => release.id !== info.id)]
+  }
+
+  private async pruneHistory() {
+    this.history = this.history.slice(0, MAX_RELEASE_HISTORY)
+    const historyDir = path.join(path.dirname(this.options.webOutputRoot), 'history')
+    if (!(await exists(historyDir))) return
+    const keep = new Set(this.history.map((release) => release.id))
+    for (const entry of await readdir(historyDir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || keep.has(entry.name)) continue
+      await rm(path.join(historyDir, entry.name), { recursive: true, force: true }).catch(() => undefined)
+    }
+  }
+
   private async writeManifest() {
-    const manifest: ReleaseManifest = { current: this.current, previous: this.previous }
+    const manifest: ReleaseManifest = {
+      current: this.current,
+      previous: this.previous,
+      history: this.history,
+    }
     const target = this.manifestPath
     const temporary = `${target}.${randomUUID()}.tmp`
     await writeFile(temporary, JSON.stringify(manifest, null, 2), { mode: 0o644 })

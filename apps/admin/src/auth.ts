@@ -337,6 +337,7 @@ export interface PublishStatus {
   state: 'idle' | 'building' | 'scanning' | 'promoting' | 'failed'
   current: ReleaseInfo | null
   previous: ReleaseInfo | null
+  history: ReleaseInfo[]
   startedAt: string | null
   lastError: string | null
   logTail: string[]
@@ -360,11 +361,16 @@ export async function startPublishBuild(csrfToken: string): Promise<void> {
   if (!response.ok) throw new ApiError(await errorMessage(response, 'Unable to start the publish build'), response.status)
 }
 
-export async function rollbackPublish(csrfToken: string): Promise<PublishStatus> {
+export async function rollbackPublish(csrfToken: string, releaseId?: string): Promise<PublishStatus> {
   const response = await fetch('/api/v1/admin/publish/rollback', {
     method: 'POST',
     credentials: 'same-origin',
-    headers: { 'x-csrf-token': csrfToken, accept: 'application/json' },
+    headers: {
+      'content-type': 'application/json',
+      'x-csrf-token': csrfToken,
+      accept: 'application/json',
+    },
+    body: JSON.stringify(releaseId ? { releaseId } : {}),
   })
   if (!response.ok) throw new ApiError(await errorMessage(response, 'Rollback failed'), response.status)
   return response.json() as Promise<PublishStatus>
@@ -788,6 +794,106 @@ export async function saveCommentBlocklist(terms: string[], csrfToken: string): 
   if (!response.ok) throw new ApiError(await errorMessage(response, '保存屏蔽词失败'), response.status)
   const value = await json(response)
   return Array.isArray(value.terms) ? value.terms as string[] : []
+}
+
+export interface BackupManifest {
+  id: string
+  file: string
+  createdAt: string
+  bytes: number
+  sha256: string
+  files: number
+  contentFiles: number
+  mediaFiles: number
+  databaseBytes: number
+}
+
+export async function fetchBackups(): Promise<BackupManifest[]> {
+  const response = await fetch('/api/v1/admin/backups', {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '无法读取备份列表'), response.status)
+  const value = await json(response)
+  return Array.isArray(value.backups) ? value.backups as BackupManifest[] : []
+}
+
+export async function createBackup(csrfToken: string): Promise<BackupManifest> {
+  const response = await fetch('/api/v1/admin/backups', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { accept: 'application/json', 'x-csrf-token': csrfToken },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '创建备份失败'), response.status)
+  return response.json() as Promise<BackupManifest>
+}
+
+export async function verifyBackup(id: string, csrfToken: string): Promise<{ ok: boolean; expected: string; actual: string }> {
+  const response = await fetch(`/api/v1/admin/backups/${encodeURIComponent(id)}/verify`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { accept: 'application/json', 'x-csrf-token': csrfToken },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '校验备份失败'), response.status)
+  return response.json() as Promise<{ ok: boolean; expected: string; actual: string }>
+}
+
+export async function deleteBackup(id: string, csrfToken: string): Promise<void> {
+  const response = await fetch(`/api/v1/admin/backups/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    credentials: 'same-origin',
+    headers: { accept: 'application/json', 'x-csrf-token': csrfToken },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '删除备份失败'), response.status)
+}
+
+export async function restoreBackup(id: string, csrfToken: string): Promise<{
+  restored: boolean
+  restartRequired: boolean
+  safetyBackup: BackupManifest
+  files: number
+  bytes: number
+  contentRestored: boolean
+  mediaRestored: boolean
+  privateMediaRestored: boolean
+}> {
+  const response = await fetch(`/api/v1/admin/backups/${encodeURIComponent(id)}/restore`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', accept: 'application/json', 'x-csrf-token': csrfToken },
+    body: JSON.stringify({ confirm: 'RESTORE' }),
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '恢复备份失败'), response.status)
+  return response.json()
+}
+
+export interface AuditEntry {
+  id: number
+  actor: string
+  action: string
+  target: string
+  created_at: string
+}
+
+export async function fetchAudit(options: {
+  action?: string | undefined
+  limit?: number
+  offset?: number
+} = {}): Promise<{ entries: AuditEntry[]; total: number }> {
+  const params = new URLSearchParams()
+  if (options.action) params.set('action', options.action)
+  if (options.limit) params.set('limit', String(options.limit))
+  if (options.offset) params.set('offset', String(options.offset))
+  const response = await fetch(`/api/v1/admin/audit?${params.toString()}`, {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '无法读取审计日志'), response.status)
+  const value = await json(response)
+  return {
+    entries: Array.isArray(value.entries) ? value.entries as AuditEntry[] : [],
+    total: typeof value.total === 'number' ? value.total : 0,
+  }
 }
 
 export interface SiteSettingsDocument {

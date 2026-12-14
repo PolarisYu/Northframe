@@ -9,7 +9,7 @@ function releaseLabel(release: PublishStatus['current']) {
 export function PublishPanel({ csrfToken }: { csrfToken: string }) {
   const [status, setStatus] = useState<PublishStatus | null>(null)
   const [error, setError] = useState('')
-  const [confirmRollback, setConfirmRollback] = useState(false)
+  const [confirmRollback, setConfirmRollback] = useState<string | null>(null)
 
   async function refresh() {
     try {
@@ -42,15 +42,15 @@ export function PublishPanel({ csrfToken }: { csrfToken: string }) {
     }
   }
 
-  async function rollback() {
-    if (!confirmRollback) {
-      setConfirmRollback(true)
+  async function rollback(target = 'previous') {
+    if (confirmRollback !== target) {
+      setConfirmRollback(target)
       return
     }
-    setConfirmRollback(false)
+    setConfirmRollback(null)
     setError('')
     try {
-      setStatus(await rollbackPublish(csrfToken))
+      setStatus(await rollbackPublish(csrfToken, target === 'previous' ? undefined : target))
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : '回滚失败')
     }
@@ -72,9 +72,32 @@ export function PublishPanel({ csrfToken }: { csrfToken: string }) {
           {building ? '构建中…' : '发布站点'}
         </button>
         <button type="button" onClick={() => void rollback()} disabled={building || !status?.previous}>
-          {confirmRollback ? '确认回滚？' : '回滚到上一版本'}
+          {confirmRollback === 'previous' ? '确认回滚上一版本？' : '回滚到上一版本'}
         </button>
       </div>
+      {status && status.history.length > 0 ? (
+        <div className="publish-history">
+          <h3>历史版本</h3>
+          <ul>
+            {status.history.map((release) => (
+              <li key={release.id}>
+                <code>{release.id}</code>
+                <span>{release.files} 文件 · {new Date(release.builtAt).toLocaleString('zh-CN')}</span>
+                <button
+                  type="button"
+                  onClick={() => void rollback(release.id)}
+                  disabled={building}
+                >
+                  {confirmRollback === release.id ? '确认回滚？' : '回滚到此版本'}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {confirmRollback && confirmRollback !== 'previous' ? (
+            <button type="button" className="publish-history-cancel" onClick={() => setConfirmRollback(null)}>取消回滚</button>
+          ) : null}
+        </div>
+      ) : null}
       {status?.lastError ? <p className="form-error" role="alert">最近失败：{status.lastError}</p> : null}
       {error ? <p className="form-error" role="alert">{error}</p> : null}
       {status && status.logTail.length > 0 ? (

@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { createReadStream, existsSync, readFileSync } from 'node:fs'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, stat } from 'node:fs/promises'
 import path from 'node:path'
 import Fastify, { LogController, type FastifyError, type FastifyReply, type FastifyRequest } from 'fastify'
 import fastifyCookie from '@fastify/cookie'
@@ -48,7 +48,7 @@ import {
   writeArticle,
 } from './articles'
 import { BoundedRateLimiter } from './rate-limit'
-import { PublishManager } from './publish'
+import { PublishError, PublishManager } from './publish'
 import {
   checkArticlePassword,
   articleReferencesPrivateMedia,
@@ -68,6 +68,16 @@ import {
   SiteSettingsError,
   writeSiteSettings,
 } from './site-settings'
+import {
+  applyPendingDatabaseRestore,
+  BackupError,
+  createBackup,
+  deleteBackup,
+  listBackups,
+  restoreBackup,
+  verifyBackup,
+  type BackupManifest,
+} from './backup'
 import {
   adminComment,
   assertSubmitTiming,
@@ -132,6 +142,7 @@ export async function buildApp(
       redact: ['req.headers.authorization', 'req.headers.cookie', 'req.headers["x-csrf-token"]'],
     },
   })
+  await applyPendingDatabaseRestore(config.storageRoot)
   const database = openDatabase(config.storageRoot)
   let commentHashSalt = database.getMetadata('comment_hash_salt')
   if (!commentHashSalt) {
@@ -244,6 +255,24 @@ export async function buildApp(
   }
 
   const mediaMetadataPath = path.join(config.storageRoot, 'media-library.json')
+  const backupsDir = path.join(config.storageRoot, 'backups')
+  const backupOptions = {
+    contentRoot: path.dirname(config.publicContentRoot),
+    storageRoot: config.storageRoot,
+    mediaRoot: config.mediaRoot,
+    privateMediaRoot: config.privateMediaRoot,
+    backupsDir,
+    database,
+  }
+
+  /** Audit metadata only: actor, action, target and timestamp; never request bodies. */
+  function recordAudit(request: FastifyRequest, action: string, target: string) {
+    database.recordAudit({
+      actor: request.adminIdentity?.username ?? 'visitor',
+      action,
+      target,
+    })
+  }
 
   /**
    * Public media covers uploads and the migrated VanBlog files; private media
@@ -296,7 +325,11 @@ export async function buildApp(
       },
     },
   }, async (request, reply) => {
-    return auth.login(request.body.username, request.body.password, request, reply)
+    const result = await auth.login(request.body.username, request.body.password, request, reply)
+    if (reply.statusCode === 200) {
+      database.recordAudit({ actor: request.body.username, action: 'auth.login', target: 'console' })
+    }
+    return result
   })
 
   app.get('/api/v1/auth/session', async (request, reply) => {
@@ -306,6 +339,7 @@ export async function buildApp(
   app.post('/api/v1/auth/logout', {
     preHandler: [requireAdmin, requireCsrf],
   }, async (request, reply) => {
+    recordAudit(request, 'auth.logout', request.adminIdentity!.username)
     return auth.logout(request.adminIdentity!, reply)
   })
 
@@ -342,7 +376,9 @@ export async function buildApp(
           error: 'Account change rate limit exceeded',
         })
       }
-      return auth.changeCredentials(request.body, reply)
+      const result = await auth.changeCredentials(request.body, reply)
+      recordAudit(request, 'account.update', result.username)
+      return result
     },
   )
 
@@ -430,6 +466,7 @@ export async function buildApp(
       status,
       createdAt: new Date().toISOString(),
     })
+    recordAudit(request, 'comment.submit', `${page}#${id}${status === 'rejected' ? ' (blocklist)' : ''}`)
     reply.header('cache-control', 'no-store')
     return reply.code(201).send({ accepted: true, id, status: 'pending' })
   })
@@ -490,6 +527,7 @@ export async function buildApp(
       terms.push(term)
     }
     database.replaceCommentBlocklist(terms, new Date().toISOString())
+    recordAudit(request, 'comments.blocklist', `${terms.length} terms`)
     return { terms: database.listCommentBlocklist() }
   })
 
@@ -512,11 +550,17 @@ export async function buildApp(
     },
     async (request) => {
       const { ids, action } = request.body
-      if (action === 'delete') {
-        return { updated: database.deleteComments(ids) }
-      }
-      const status = action === 'approve' ? 'approved' : 'rejected'
-      return { updated: database.updateCommentStatus(ids, status, new Date().toISOString()) }
+      const result = action === 'delete'
+        ? { updated: database.deleteComments(ids) }
+        : {
+            updated: database.updateCommentStatus(
+              ids,
+              action === 'approve' ? 'approved' : 'rejected',
+              new Date().toISOString(),
+            ),
+          }
+      recordAudit(request, `comments.bulk.${action}`, ids.slice(0, 20).join(','))
+      return result
     },
   )
 
@@ -538,8 +582,100 @@ export async function buildApp(
     if (!existing) throw new CommentError('评论不存在。', 404)
     const status = validateCommentStatus(request.body.status)
     database.updateCommentStatus([id], status, new Date().toISOString())
+    recordAudit(request, `comments.status.${status}`, `#${id}`)
     const updated = database.getComment(id)
     return { comment: adminComment(updated as Parameters<typeof adminComment>[0]) }
+  })
+
+  app.get<{ Querystring: { action?: string; limit?: string; offset?: string } }>(
+    '/api/v1/admin/audit',
+    { preHandler: requireAdmin },
+    async (request, reply) => {
+      const action = typeof request.query.action === 'string' && request.query.action.trim()
+        ? request.query.action.trim()
+        : undefined
+      const limit = Math.min(500, Math.max(1, Number.parseInt(request.query.limit ?? '100', 10) || 100))
+      const offset = Math.max(0, Number.parseInt(request.query.offset ?? '0', 10) || 0)
+      reply.header('cache-control', 'no-store')
+      return {
+        entries: database.listAudit({ action, limit, offset }),
+        total: database.countAudit({ action }),
+      }
+    },
+  )
+
+  function validateBackupId(raw: string) {
+    if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(raw)) throw new BackupError('无效的备份 ID。')
+    return raw
+  }
+
+  app.get('/api/v1/admin/backups', {
+    preHandler: requireAdmin,
+  }, async (_request, reply) => {
+    reply.header('cache-control', 'no-store')
+    return { backups: await listBackups(backupsDir) }
+  })
+
+  app.post('/api/v1/admin/backups', {
+    preHandler: [requireAdmin, requireCsrf],
+  }, async (request, reply) => {
+    const identity = request.adminIdentity!
+    const rate = mediaLimiter.consume(`backup:${identity.username}:${request.ip}`, 4, 60 * 60 * 1000)
+    if (!rate.allowed) {
+      return reply.code(429).header('retry-after', rate.retryAfterSeconds).send({
+        error: '备份创建过于频繁，请稍后再试。',
+      })
+    }
+    const manifest = await createBackup(backupOptions)
+    recordAudit(request, 'backup.create', manifest.id)
+    return reply.code(201).send(manifest)
+  })
+
+  app.get<{ Params: { id: string } }>('/api/v1/admin/backups/:id/download', {
+    preHandler: requireAdmin,
+  }, async (request, reply) => {
+    const id = validateBackupId(request.params.id)
+    const archive = path.join(backupsDir, `${id}.tar.gz`)
+    const info = await stat(archive).catch(() => null)
+    if (!info || !info.isFile()) throw new BackupError('备份不存在。', 404)
+    reply.header('cache-control', 'no-store')
+    reply.header('content-disposition', `attachment; filename="${id}.tar.gz"`)
+    reply.type('application/gzip')
+    return reply.send(createReadStream(archive))
+  })
+
+  app.post<{ Params: { id: string } }>('/api/v1/admin/backups/:id/verify', {
+    preHandler: [requireAdmin, requireCsrf],
+  }, async (request) => {
+    const id = validateBackupId(request.params.id)
+    const result = await verifyBackup(backupsDir, id)
+    recordAudit(request, 'backup.verify', `${id} ${result.ok ? 'ok' : 'failed'}`)
+    return { id, ...result }
+  })
+
+  app.post<{ Params: { id: string }; Body?: { confirm?: string } }>('/api/v1/admin/backups/:id/restore', {
+    preHandler: [requireAdmin, requireCsrf],
+    bodyLimit: 2048,
+  }, async (request) => {
+    const identity = request.adminIdentity!
+    const rate = mediaLimiter.consume(`restore:${identity.username}:${request.ip}`, 2, 30 * 60 * 1000)
+    if (!rate.allowed) throw new BackupError('恢复操作过于频繁，请稍后再试。', 429)
+    if (request.body?.confirm !== 'RESTORE') {
+      throw new BackupError('请输入 RESTORE 确认恢复。')
+    }
+    const id = validateBackupId(request.params.id)
+    const result = await restoreBackup(backupOptions, id)
+    recordAudit(request, 'backup.restore', `${id} safety=${result.safetyBackup.id}`)
+    return result
+  })
+
+  app.delete<{ Params: { id: string } }>('/api/v1/admin/backups/:id', {
+    preHandler: [requireAdmin, requireCsrf],
+  }, async (request, reply) => {
+    const id = validateBackupId(request.params.id)
+    await deleteBackup(backupsDir, id)
+    recordAudit(request, 'backup.delete', id)
+    return reply.code(204).send()
   })
 
   app.get('/api/v1/admin/overview', {
@@ -686,6 +822,7 @@ export async function buildApp(
     const expected = parseArticleIfMatch(request.headers['if-match'])
     if (expected === null) throw new ArticleError('If-Match is required to update an article')
     const saved = await writeArticle(config.publicContentRoot, slug, request.body.content, expected)
+    recordAudit(request, 'article.save', slug)
     reply.header('etag', `"${saved.digest}"`)
     return reply.send({ digest: saved.digest })
   })
@@ -729,6 +866,7 @@ export async function buildApp(
       request.params.name,
       expected,
     )
+    recordAudit(request, 'article.revision.restore', `${slug}/${request.params.name}`)
     reply.header('etag', `"${restored.digest}"`)
     return reply.send({ digest: restored.digest })
   })
@@ -746,6 +884,7 @@ export async function buildApp(
       })
     }
     const unpublished = await unpublishArticle(config.publicContentRoot, config.draftsRoot, slug)
+    recordAudit(request, 'article.unpublish', slug)
     return reply.send({ slug, digest: unpublished.digest })
   })
 
@@ -764,6 +903,7 @@ export async function buildApp(
     const expected = parseArticleIfMatch(request.headers['if-match'])
     if (expected === null) throw new ArticleError('If-Match is required to delete an article')
     await trashArticle(config.publicContentRoot, slug, expected)
+    recordAudit(request, 'article.delete', slug)
     return reply.code(204).send()
   })
 
@@ -782,7 +922,9 @@ export async function buildApp(
     const rate = articleLimiter.consume(`settings:${identity.username}:${request.ip}`, 30, 10 * 60 * 1000)
     if (!rate.allowed) throw new SiteSettingsError('Site settings write rate limit exceeded', 429)
     const expected = parseSettingsIfMatch(request.headers['if-match'])
-    return writeSiteSettings(config.siteSettingsPath, request.body?.settings, expected)
+    const result = await writeSiteSettings(config.siteSettingsPath, request.body?.settings, expected)
+    recordAudit(request, 'site-settings.save', 'content/site.yaml')
+    return result
   })
 
   app.post('/api/v1/admin/media', {
@@ -821,6 +963,7 @@ export async function buildApp(
     const processed = await processImage(input)
     const stored = await storeProcessedImage(config.mediaRoot, processed.data)
     await storeGalleryMediaVariants(config.mediaRoot, stored.relativePath, processed.data)
+    recordAudit(request, 'media.upload', stored.url)
     reply.header('cache-control', 'no-store')
     return reply.send({
       url: stored.url,
@@ -893,6 +1036,7 @@ export async function buildApp(
         throw new MediaError('Media rate limit exceeded', 429)
       }
       const metadata = await saveMediaMetadata(mediaMetadataPath, resolved.url, body.alt, body.caption)
+      recordAudit(request, 'media.metadata', resolved.url)
       return { url: resolved.url, ...metadata }
     },
   )
@@ -928,11 +1072,13 @@ export async function buildApp(
       const identity = request.adminIdentity!
       const rate = mediaLimiter.consume(`media-delete:${identity.username}:${request.ip}`, 20, 10 * 60 * 1000)
       if (!rate.allowed) throw new MediaError('Media delete rate limit exceeded', 429)
-      return deleteLibraryItems({
+      const result = await deleteLibraryItems({
         ...context,
         urls: body.urls,
         metadataPath: mediaMetadataPath,
       })
+      recordAudit(request, 'media.library.delete', `${result.deleted.length} deleted, ${result.skipped.length} skipped`)
+      return result
     },
   )
 
@@ -958,6 +1104,7 @@ export async function buildApp(
       return reply.code(409).send({ error: 'Media is referenced by existing content', references })
     }
     await deleteMedia(config.mediaRoot, digest)
+    recordAudit(request, 'media.delete', digest)
     return reply.code(204).send()
   })
 
@@ -982,6 +1129,7 @@ export async function buildApp(
       throw new DraftError(`Draft is not publishable: ${error instanceof Error ? error.message : 'invalid metadata'}`)
     }
     const promoted = await promoteDraftToPublic(config.publicContentRoot, slug, draft.content)
+    recordAudit(request, 'draft.promote', slug)
     return reply.send({ slug, digest: promoted.digest, promoted: true })
   })
 
@@ -1120,6 +1268,7 @@ export async function buildApp(
     const removedPublic = await removePublicPost(config.publicContentRoot, slug)
     // Rotating (or newly setting) the password revokes all previous grants.
     database.revokeGrants(slug)
+    recordAudit(request, 'draft.promote-private', slug)
     return reply.send({ slug, promoted: 'private', removedPublic })
   })
 
@@ -1161,12 +1310,23 @@ export async function buildApp(
         error: 'Publish rate limit exceeded',
       })
     }
-    return reply.code(202).send(await publish.build())
+    const started = await publish.build()
+    recordAudit(request, 'publish.build', started.id)
+    return reply.code(202).send(started)
   })
 
-  app.post('/api/v1/admin/publish/rollback', {
+  app.post<{ Body?: { releaseId?: string } }>('/api/v1/admin/publish/rollback', {
     preHandler: [requireAdmin, requireCsrf],
-  }, async () => publish.rollback())
+    bodyLimit: 2048,
+  }, async (request) => {
+    const releaseId = request.body?.releaseId
+    if (releaseId !== undefined && (typeof releaseId !== 'string' || !/^[a-f0-9]{12}$/.test(releaseId))) {
+      throw new PublishError('Invalid release id')
+    }
+    const result = await publish.rollback(releaseId)
+    recordAudit(request, 'publish.rollback', releaseId ?? 'previous')
+    return result
+  })
 
   app.get('/api/v1/admin/private-media', {
     preHandler: requireAdmin,
@@ -1222,6 +1382,7 @@ export async function buildApp(
     }
     const processed = await processImage(input)
     const stored = await storeProcessedImage(config.privateMediaRoot, processed.data)
+    recordAudit(request, 'private-media.upload', stored.url)
     reply.header('cache-control', 'no-store')
     return reply.send({
       url: `/private-media${stored.url.replace('/media', '')}`,
@@ -1252,6 +1413,7 @@ export async function buildApp(
       return reply.code(409).send({ error: 'Private media is referenced by existing content', references })
     }
     await deleteMedia(config.privateMediaRoot, digest)
+    recordAudit(request, 'private-media.delete', digest)
     return reply.code(204).send()
   })
 
@@ -1296,6 +1458,7 @@ export async function buildApp(
     }
     const expected = parseIfMatch(request.headers['if-match'])
     const saved = await writeDraft(config.draftsRoot, slug, request.body.content, expected)
+    recordAudit(request, 'draft.save', slug)
     reply.header('etag', `"${saved.digest}"`)
     return reply.send({ slug, digest: saved.digest })
   })
@@ -1314,6 +1477,7 @@ export async function buildApp(
     const expected = parseIfMatch(request.headers['if-match'])
     if (expected === null) throw new DraftError('If-Match is required to delete a draft')
     await deleteDraft(config.draftsRoot, slug, expected)
+    recordAudit(request, 'draft.delete', slug)
     return reply.code(204).send()
   })
 
