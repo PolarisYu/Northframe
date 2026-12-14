@@ -25,7 +25,8 @@ NORTHFRAME_ADMIN_ORIGIN=http://127.0.0.1:5173
 NORTHFRAME_TRUST_PROXY=false
 ```
 
-Restart the service after changing `.env`. Do not reuse the local development
+Restart the service after changing `.env`. A changed environment username or hash
+also clears a console-saved credential override. Do not reuse the local development
 password for any public deployment. Production additionally requires HTTPS
 `NORTHFRAME_PUBLIC_ORIGIN` / `NORTHFRAME_ADMIN_ORIGIN` and explicit proxy IP
 configuration when applicable.
@@ -47,7 +48,23 @@ cannot bypass the boundary.
 - bounded work-factor parsing to avoid hostile hash resource settings
 - generic login errors; password verification runs even when the username differs
 
-No administrator password is stored in SQLite or written to application logs.
+No administrator plaintext password is stored in SQLite or written to application
+logs. When the username/password is changed from the console, only a fresh scrypt
+hash is stored in the singleton `admin_account` row.
+
+## Console credential override
+
+- Environment credentials (`NORTHFRAME_ADMIN_USERNAME` /
+  `NORTHFRAME_ADMIN_PASSWORD_HASH`) bootstrap authentication and remain the
+  recovery source.
+- `PUT /api/v1/admin/account` verifies the current password, validates the new
+  username/password, writes `admin_account`, revokes every session and clears the
+  cookies. The user must log in again.
+- A startup environment-version digest is stored in `admin_metadata`. Changing
+  either environment credential clears `admin_account` on the next start, so an
+  operator can always recover access from deployment configuration.
+- The account page never displays the password hash and requires CSRF, the admin
+  hostname and a dedicated rate limit.
 
 ## Session model
 
