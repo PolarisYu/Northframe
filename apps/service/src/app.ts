@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { createReadStream, existsSync, readFileSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
@@ -68,6 +68,17 @@ import {
   SiteSettingsError,
   writeSiteSettings,
 } from './site-settings'
+import {
+  adminComment,
+  assertSubmitTiming,
+  COMMENT_GUESTBOOK_PAGE,
+  CommentError,
+  matchesBlocklist,
+  normalizeCommentInput,
+  publicComment,
+  validateCommentPage,
+  validateCommentStatus,
+} from './comments'
 
 function hostPattern(origin: string) {
   const hostname = new URL(origin).hostname.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -122,6 +133,11 @@ export async function buildApp(
     },
   })
   const database = openDatabase(config.storageRoot)
+  let commentHashSalt = database.getMetadata('comment_hash_salt')
+  if (!commentHashSalt) {
+    commentHashSalt = randomBytes(32).toString('hex')
+    database.setMetadata('comment_hash_salt', commentHashSalt)
+  }
   const posts = await loadPublicPosts(config.publicContentRoot)
   const publicSlugs = new Set(posts.map((post) => post.metadata.slug))
   const authLimiter = new BoundedRateLimiter(2_000)
@@ -130,6 +146,7 @@ export async function buildApp(
   const draftLimiter = new BoundedRateLimiter(2_000)
   const articleLimiter = new BoundedRateLimiter(2_000)
   const privateLimiter = new BoundedRateLimiter(2_000)
+  const commentLimiter = new BoundedRateLimiter(5_000)
   const auth = new AuthService(config, database, authLimiter, options.now)
   const publish = new PublishManager({
     repoRoot: config.repoRoot,
@@ -329,6 +346,202 @@ export async function buildApp(
     },
   )
 
+  async function assertCommentPageExists(page: string) {
+    if (page === COMMENT_GUESTBOOK_PAGE) return
+    const live = await loadPublicPosts(config.publicContentRoot)
+    if (!live.some((post) => post.metadata.slug === page)) {
+      throw new CommentError('页面不存在。', 404)
+    }
+  }
+
+  function commentIpHash(request: FastifyRequest) {
+    return createHmac('sha256', commentHashSalt as string).update(request.ip).digest('hex')
+  }
+
+  app.get<{ Querystring: { page?: string } }>('/api/v1/comments', async (request, reply) => {
+    const page = validateCommentPage(request.query.page)
+    await assertCommentPageExists(page)
+    reply.header('cache-control', 'no-store')
+    return {
+      comments: database.listApprovedComments(page).map(publicComment),
+    }
+  })
+
+  app.post<{
+    Body: {
+      page: string
+      author: string
+      body: string
+      website?: string
+      parentId?: number
+      honeypot?: string
+      startedAt: number
+    }
+  }>('/api/v1/comments', {
+    bodyLimit: 16 * 1024,
+    schema: {
+      body: {
+        type: 'object',
+        required: ['page', 'author', 'body', 'startedAt'],
+        additionalProperties: false,
+        properties: {
+          page: { type: 'string', minLength: 1, maxLength: 80 },
+          author: { type: 'string', minLength: 0, maxLength: 200 },
+          body: { type: 'string', minLength: 0, maxLength: 4_000 },
+          website: { type: 'string', maxLength: 300 },
+          parentId: { type: 'integer', minimum: 1 },
+          honeypot: { type: 'string', maxLength: 200 },
+          startedAt: { type: 'number' },
+        },
+      },
+    },
+  }, async (request, reply) => {
+    const payload = request.body
+    if (typeof payload.honeypot === 'string' && payload.honeypot.trim().length > 0) {
+      return reply.code(202).send({ accepted: true })
+    }
+    const page = validateCommentPage(payload.page)
+    await assertCommentPageExists(page)
+    assertSubmitTiming(payload.startedAt)
+    const comment = normalizeCommentInput(payload)
+    if (comment.parentId !== null) {
+      const parent = database.getComment(comment.parentId)
+      if (!parent || parent.page !== page || parent.status !== 'approved') {
+        throw new CommentError('回复的评论不存在或尚未通过审核。')
+      }
+    }
+
+    const ipHash = commentIpHash(request)
+    const perPage = commentLimiter.consume(`comment:page:${ipHash}:${page}`, 5, 10 * 60 * 1000)
+    const perIp = commentLimiter.consume(`comment:ip:${ipHash}`, 20, 10 * 60 * 1000)
+    if (!perPage.allowed || !perIp.allowed) {
+      return reply.code(429).header('retry-after', Math.max(perPage.retryAfterSeconds, perIp.retryAfterSeconds)).send({
+        error: '评论提交过于频繁，请稍后再试。',
+      })
+    }
+    const terms = database.listCommentBlocklist()
+    const status = matchesBlocklist(terms, comment.author, comment.body, comment.website) ? 'rejected' : 'pending'
+    const id = database.createComment({
+      page,
+      parentId: comment.parentId,
+      author: comment.author,
+      website: comment.website,
+      body: comment.body,
+      status,
+      createdAt: new Date().toISOString(),
+    })
+    reply.header('cache-control', 'no-store')
+    return reply.code(201).send({ accepted: true, id, status: 'pending' })
+  })
+
+  app.get<{ Querystring: { status?: string; page?: string; limit?: string; offset?: string } }>(
+    '/api/v1/admin/comments',
+    { preHandler: requireAdmin },
+    async (request, reply) => {
+      const rawStatus = request.query.status ?? 'pending'
+      const status = rawStatus === 'all' ? undefined : validateCommentStatus(rawStatus)
+      const page = request.query.page ? validateCommentPage(request.query.page) : undefined
+      const limit = Math.min(200, Math.max(1, Number.parseInt(request.query.limit ?? '100', 10) || 100))
+      const offset = Math.max(0, Number.parseInt(request.query.offset ?? '0', 10) || 0)
+      const rows = database.listComments({ status, page, limit, offset })
+      reply.header('cache-control', 'no-store')
+      return {
+        comments: rows.map((row) => adminComment(row as Parameters<typeof adminComment>[0])),
+        counts: database.commentCounts(),
+        total: database.countComments({ status, page }),
+      }
+    },
+  )
+
+  app.get('/api/v1/admin/comments/blocklist', {
+    preHandler: requireAdmin,
+  }, async (_request, reply) => {
+    reply.header('cache-control', 'no-store')
+    return { terms: database.listCommentBlocklist() }
+  })
+
+  app.put<{ Body: { terms: string[] } }>('/api/v1/admin/comments/blocklist', {
+    preHandler: [requireAdmin, requireCsrf],
+    bodyLimit: 16 * 1024,
+    schema: {
+      body: {
+        type: 'object',
+        required: ['terms'],
+        additionalProperties: false,
+        properties: {
+          terms: {
+            type: 'array',
+            maxItems: 100,
+            items: { type: 'string', minLength: 1, maxLength: 100 },
+          },
+        },
+      },
+    },
+  }, async (request) => {
+    const seen = new Set<string>()
+    const terms: string[] = []
+    for (const raw of request.body.terms) {
+      const term = raw.replace(/[\u0000-\u001f]/g, '').trim()
+      if (!term) continue
+      if (term.length > 80) throw new CommentError('屏蔽词不能超过 80 个字符。')
+      const key = term.toLowerCase()
+      if (seen.has(key)) continue
+      seen.add(key)
+      terms.push(term)
+    }
+    database.replaceCommentBlocklist(terms, new Date().toISOString())
+    return { terms: database.listCommentBlocklist() }
+  })
+
+  app.post<{ Body: { ids: number[]; action: 'approve' | 'reject' | 'delete' } }>(
+    '/api/v1/admin/comments/bulk',
+    {
+      preHandler: [requireAdmin, requireCsrf],
+      bodyLimit: 16 * 1024,
+      schema: {
+        body: {
+          type: 'object',
+          required: ['ids', 'action'],
+          additionalProperties: false,
+          properties: {
+            ids: { type: 'array', minItems: 1, maxItems: 200, items: { type: 'integer', minimum: 1 } },
+            action: { type: 'string', enum: ['approve', 'reject', 'delete'] },
+          },
+        },
+      },
+    },
+    async (request) => {
+      const { ids, action } = request.body
+      if (action === 'delete') {
+        return { updated: database.deleteComments(ids) }
+      }
+      const status = action === 'approve' ? 'approved' : 'rejected'
+      return { updated: database.updateCommentStatus(ids, status, new Date().toISOString()) }
+    },
+  )
+
+  app.patch<{ Params: { id: string }; Body: { status: string } }>('/api/v1/admin/comments/:id', {
+    preHandler: [requireAdmin, requireCsrf],
+    bodyLimit: 4096,
+    schema: {
+      body: {
+        type: 'object',
+        required: ['status'],
+        additionalProperties: false,
+        properties: { status: { type: 'string', enum: ['pending', 'approved', 'rejected'] } },
+      },
+    },
+  }, async (request) => {
+    const id = Number.parseInt(request.params.id, 10)
+    if (!Number.isSafeInteger(id) || id < 1) throw new CommentError('无效的评论 ID。')
+    const existing = database.getComment(id)
+    if (!existing) throw new CommentError('评论不存在。', 404)
+    const status = validateCommentStatus(request.body.status)
+    database.updateCommentStatus([id], status, new Date().toISOString())
+    const updated = database.getComment(id)
+    return { comment: adminComment(updated as Parameters<typeof adminComment>[0]) }
+  })
+
   app.get('/api/v1/admin/overview', {
     preHandler: requireAdmin,
   }, async (_request, reply) => {
@@ -392,6 +605,7 @@ export async function buildApp(
         total: views.reduce((total, row) => total + row.views, 0),
         trackedArticles: views.length,
       },
+      comments: database.commentCounts(),
       release: {
         state: publishStatus.state,
         current: publishStatus.current,

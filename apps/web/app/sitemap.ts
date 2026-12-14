@@ -9,6 +9,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: site.url, changeFrequency: 'weekly', priority: 1 },
     { url: new URL('/archive', site.url).href, changeFrequency: 'weekly', priority: 0.8 },
+    { url: new URL('/guestbook', site.url).href, changeFrequency: 'weekly', priority: 0.6 },
     ...posts.map((post) => ({
       url: getPostUrl(post.metadata.slug, site.url),
       lastModified: new Date(post.metadata.updatedAt ?? post.metadata.publishedAt),

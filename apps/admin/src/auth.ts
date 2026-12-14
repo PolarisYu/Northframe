@@ -46,6 +46,7 @@ export interface AdminOverview {
     total: number
     trackedArticles: number
   }
+  comments: CommentCounts
   release: {
     state: PublishStatus['state']
     current: ReleaseInfo | null
@@ -673,6 +674,120 @@ export async function deleteMediaLibrary(
   })
   if (!response.ok) throw new ApiError(await errorMessage(response, '删除失败'), response.status)
   return response.json() as Promise<MediaDeleteResult>
+}
+
+export type CommentStatus = 'pending' | 'approved' | 'rejected'
+
+export interface CommentCounts {
+  pending: number
+  approved: number
+  rejected: number
+  total: number
+}
+
+export interface AdminComment {
+  id: number
+  page: string
+  parentId: number | null
+  author: string
+  website: string
+  body: string
+  status: CommentStatus
+  createdAt: string
+  reviewedAt: string | null
+}
+
+export async function fetchAdminComments(options: {
+  status?: CommentStatus | 'all'
+  page?: string
+  limit?: number
+  offset?: number
+} = {}): Promise<{ comments: AdminComment[]; counts: CommentCounts; total: number }> {
+  const params = new URLSearchParams()
+  params.set('status', options.status ?? 'pending')
+  if (options.page) params.set('page', options.page)
+  if (options.limit) params.set('limit', String(options.limit))
+  if (options.offset) params.set('offset', String(options.offset))
+  const response = await fetch(`/api/v1/admin/comments?${params.toString()}`, {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '无法读取评论'), response.status)
+  const value = await json(response)
+  return {
+    comments: Array.isArray(value.comments) ? value.comments as AdminComment[] : [],
+    counts: value.counts && typeof value.counts === 'object'
+      ? value.counts as CommentCounts
+      : { pending: 0, approved: 0, rejected: 0, total: 0 },
+    total: typeof value.total === 'number' ? value.total : 0,
+  }
+}
+
+export async function updateCommentStatus(
+  id: number,
+  status: CommentStatus,
+  csrfToken: string,
+): Promise<AdminComment> {
+  const response = await fetch(`/api/v1/admin/comments/${id}`, {
+    method: 'PATCH',
+    credentials: 'same-origin',
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json',
+      'x-csrf-token': csrfToken,
+    },
+    body: JSON.stringify({ status }),
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '更新评论状态失败'), response.status)
+  const value = await json(response)
+  if (!value.comment || typeof value.comment !== 'object') throw new Error('Invalid comment response')
+  return value.comment as AdminComment
+}
+
+export async function bulkUpdateComments(
+  ids: number[],
+  action: 'approve' | 'reject' | 'delete',
+  csrfToken: string,
+): Promise<{ updated: number }> {
+  const response = await fetch('/api/v1/admin/comments/bulk', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json',
+      'x-csrf-token': csrfToken,
+    },
+    body: JSON.stringify({ ids, action }),
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '批量操作失败'), response.status)
+  const value = await json(response)
+  return { updated: typeof value.updated === 'number' ? value.updated : 0 }
+}
+
+export async function fetchCommentBlocklist(): Promise<string[]> {
+  const response = await fetch('/api/v1/admin/comments/blocklist', {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '无法读取屏蔽词'), response.status)
+  const value = await json(response)
+  return Array.isArray(value.terms) ? value.terms as string[] : []
+}
+
+export async function saveCommentBlocklist(terms: string[], csrfToken: string): Promise<string[]> {
+  const response = await fetch('/api/v1/admin/comments/blocklist', {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json',
+      'x-csrf-token': csrfToken,
+    },
+    body: JSON.stringify({ terms }),
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '保存屏蔽词失败'), response.status)
+  const value = await json(response)
+  return Array.isArray(value.terms) ? value.terms as string[] : []
 }
 
 export interface SiteSettingsDocument {

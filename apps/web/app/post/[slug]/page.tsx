@@ -4,6 +4,7 @@ import { getPost, getPosts } from '../../../lib/content'
 import { site, siteSettings } from '../../../lib/site'
 import { getPostPath } from '../../../lib/routes'
 import { ArticleTemplate } from '../../../components/article-templates'
+import { Comments } from '../../../components/comments'
 
 export const dynamicParams = false
 
@@ -49,5 +50,10 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
   // Layout is chosen per article from front matter (`template:`), defaulting to
   // the Metro technical template.
-  return <ArticleTemplate metadata={post.metadata} content={post.content} />
+  return (
+    <>
+      <ArticleTemplate metadata={post.metadata} content={post.content} />
+      <Comments page={post.metadata.slug} />
+    </>
+  )
 }

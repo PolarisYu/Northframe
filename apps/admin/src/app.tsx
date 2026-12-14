@@ -16,6 +16,7 @@ import { OverviewPanel } from './overview-panel'
 import { PostsPanel } from './posts-panel'
 import { ArticleEditor } from './article-editor'
 import { MediaPanel } from './media-panel'
+import { CommentsPanel } from './comments-panel'
 import { SettingsPanel } from './settings-panel'
 import { PublishPanel } from './publish-panel'
 import { StatsPanel } from './stats-panel'
@@ -26,6 +27,7 @@ const VIEWS = [
   { id: 'overview', label: '概览' },
   { id: 'posts', label: '文章' },
   { id: 'media', label: '媒体' },
+  { id: 'comments', label: '评论' },
   { id: 'settings', label: '设置' },
   { id: 'editor', label: 'Editor Lab' },
   { id: 'publish', label: '发布' },
@@ -250,6 +252,9 @@ export function App() {
             ) : null}
             {view === 'media' ? (
               <MediaPanel csrfToken={authentication.csrfToken} />
+            ) : null}
+            {view === 'comments' ? (
+              <CommentsPanel csrfToken={authentication.csrfToken} onOpenArticle={openArticle} />
             ) : null}
             {view === 'settings' ? (
               <SettingsPanel csrfToken={authentication.csrfToken} onNavigate={(target) => go(target)} />
