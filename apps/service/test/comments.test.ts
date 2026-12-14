@@ -247,6 +247,63 @@ test('public comment input is validated and rate limited', async (t) => {
   assert.equal(otherPage.statusCode, 201, otherPage.body)
 })
 
+test('audit log records mutations without storing request bodies', async (t) => {
+  const { app } = await service(t)
+  const auth = await login(app)
+
+  const anonymous = await app.inject({
+    method: 'GET',
+    url: '/api/v1/admin/audit',
+    headers: originHeaders(ADMIN_ORIGIN),
+  })
+  assert.equal(anonymous.statusCode, 401)
+  const publicHost = await app.inject({
+    method: 'GET',
+    url: '/api/v1/admin/audit',
+    headers: { host: 'localhost:3000', cookie: auth.cookie },
+  })
+  assert.equal(publicHost.statusCode, 404)
+
+  const secretBody = 'SENSITIVE_BODY_CANARY_7c41'
+  const submitted = await submit(app, { body: secretBody })
+  assert.equal(submitted.statusCode, 201, submitted.body)
+  const id = submitted.json().id as number
+  await approve(app, auth, id)
+
+  const audit = await app.inject({
+    method: 'GET',
+    url: '/api/v1/admin/audit?limit=50',
+    headers: adminHeaders(auth, false),
+  })
+  assert.equal(audit.statusCode, 200, audit.body)
+  const entries = audit.json().entries as Array<{
+    actor: string
+    action: string
+    target: string
+    created_at: string
+  }>
+  const actions = entries.map((entry) => entry.action)
+  assert.ok(actions.includes('auth.login'))
+  assert.ok(actions.includes('comment.submit'))
+  assert.ok(actions.includes('comments.status.approved'))
+  const loginEntry = entries.find((entry) => entry.action === 'auth.login')
+  assert.equal(loginEntry?.actor, 'admin')
+  const submittedEntry = entries.find((entry) => entry.action === 'comment.submit')
+  assert.equal(submittedEntry?.actor, 'visitor')
+  assert.equal(submittedEntry?.target, `guestbook#${id}`)
+  assert.ok(!JSON.stringify(entries).includes(secretBody))
+
+  const filtered = await app.inject({
+    method: 'GET',
+    url: '/api/v1/admin/audit?action=comments.status.approved',
+    headers: adminHeaders(auth, false),
+  })
+  assert.equal(filtered.statusCode, 200)
+  assert.equal(filtered.json().entries.length, 1)
+  assert.equal(filtered.json().entries[0].target, `#${id}`)
+  assert.equal(filtered.json().total, 1)
+})
+
 test('admin moderation supports bulk actions, CSRF and host boundaries', async (t) => {
   const { app } = await service(t)
   const auth = await login(app)

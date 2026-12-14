@@ -38,6 +38,7 @@ type PublishStatus = {
   state: string
   current: { id: string; files: number } | null
   previous: { id: string } | null
+  history: Array<{ id: string }>
   lastError: string | null
 }
 
@@ -202,6 +203,59 @@ test('rollback swaps the live and previous releases', async (t) => {
   assert.equal(rolledBack.json().current.id, first.current!.id)
   assert.equal(rolledBack.json().previous.id, second.current!.id)
   assert.equal(await readFile(path.join(webOutputRoot, 'index.html'), 'utf8'), '<!doctype html><title>v1</title>')
+})
+
+test('older releases stay in history and can be restored directly', async (t) => {
+  let version = 'v1'
+  const runner = async (stagingDir: string, log: (line: string) => void) => validBuild(version)(stagingDir, log)
+  const { app, webOutputRoot } = await service(t, runner)
+  const auth = await login(app)
+
+  const build = async (next: string) => {
+    version = next
+    await app.inject({ method: 'POST', url: '/api/v1/admin/publish/build', headers: writeHeaders(auth) })
+    const settled = await waitSettled(app, auth)
+    assert.equal(settled.state, 'idle', settled.lastError ?? undefined)
+    return settled
+  }
+
+  const first = await build('v1')
+  await build('v2')
+  const third = await build('v3')
+  assert.ok(third.previous)
+  assert.equal(third.history.length, 1)
+  assert.equal(third.history[0]?.id, first.current!.id)
+
+  const restored = await app.inject({
+    method: 'POST',
+    url: '/api/v1/admin/publish/rollback',
+    headers: { ...writeHeaders(auth), 'content-type': 'application/json' },
+    payload: { releaseId: first.current!.id },
+  })
+  assert.equal(restored.statusCode, 200, restored.body)
+  assert.equal(restored.json().current.id, first.current!.id)
+  assert.equal(restored.json().previous.id, third.current!.id)
+  assert.equal(restored.json().history.length, 1)
+  assert.equal(restored.json().history[0].id, third.previous!.id)
+  assert.equal(await readFile(path.join(webOutputRoot, 'index.html'), 'utf8'), '<!doctype html><title>v1</title>')
+
+  const back = await app.inject({
+    method: 'POST',
+    url: '/api/v1/admin/publish/rollback',
+    headers: { ...writeHeaders(auth), 'content-type': 'application/json' },
+    payload: {},
+  })
+  assert.equal(back.statusCode, 200, back.body)
+  assert.equal(back.json().current.id, third.current!.id)
+  assert.equal(await readFile(path.join(webOutputRoot, 'index.html'), 'utf8'), '<!doctype html><title>v3</title>')
+
+  const missing = await app.inject({
+    method: 'POST',
+    url: '/api/v1/admin/publish/rollback',
+    headers: { ...writeHeaders(auth), 'content-type': 'application/json' },
+    payload: { releaseId: 'ffffffffffff' },
+  })
+  assert.equal(missing.statusCode, 404)
 })
 
 test('publish endpoints enforce authentication, CSRF and the admin hostname', async (t) => {
