@@ -60,7 +60,7 @@ export function PublishPanel({ csrfToken }: { csrfToken: string }) {
     <section className="publish-panel" aria-label="站点发布">
       <div className="publish-heading">
         <strong>站点发布</strong>
-        <span data-publish-state={status?.state ?? 'unknown'}>{status ? status.state : '加载中'}</span>
+        <span data-publish-state={status?.state ?? 'unknown'} aria-live="polite">{status ? status.state : '加载中'}</span>
       </div>
       <dl className="publish-releases">
         <div><dt>当前版本</dt><dd>{releaseLabel(status?.current ?? null)}</dd></div>
@@ -68,7 +68,7 @@ export function PublishPanel({ csrfToken }: { csrfToken: string }) {
         {status?.startedAt ? <div><dt>最近构建</dt><dd>{new Date(status.startedAt).toLocaleString('zh-CN')}</dd></div> : null}
       </dl>
       <div className="publish-actions">
-        <button type="button" onClick={() => void start()} disabled={building || !status}>
+        <button type="button" className="is-primary" onClick={() => void start()} disabled={building || !status}>
           {building ? '构建中…' : '发布站点'}
         </button>
         <button type="button" onClick={() => void rollback()} disabled={building || !status?.previous}>

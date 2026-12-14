@@ -376,6 +376,7 @@ export function MediaPanel({ csrfToken }: { csrfToken: string }) {
                 key={item.url}
                 type="button"
                 className={selected?.url === item.url ? 'media-card is-selected' : 'media-card'}
+                aria-pressed={selected?.url === item.url}
                 onClick={() => void selectItem(item)}
                 title={item.url}
               >

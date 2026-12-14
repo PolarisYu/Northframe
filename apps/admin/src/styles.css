@@ -143,7 +143,7 @@
   color: var(--ink);
 }
 
-.console-nav button[aria-pressed='true'] {
+.console-nav button[aria-current='page'] {
   border-left-color: var(--accent);
   background: var(--surface-subtle);
   color: var(--ink);
@@ -151,6 +151,38 @@
 
 .console-view {
   min-width: 0;
+}
+
+/* Shared by every view, including when the lazy editor chunk was never loaded. */
+.panel-note {
+  margin: 12px 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.editor-loading {
+  margin: 32px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.console-view button:not(:disabled):hover {
+  border-color: var(--line-strong);
+}
+
+.console-view button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.console-view button.is-primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--page);
 }
 
 /* Authenticated workspaces share the compact article inventory rhythm. Login
@@ -336,7 +368,7 @@
     white-space: nowrap;
   }
 
-  .console-nav button[aria-pressed='true'] {
+  .console-nav button[aria-current='page'] {
     border-left-color: transparent;
     border-bottom-color: var(--accent);
   }
@@ -423,6 +455,18 @@
   font-size: 13px;
 }
 
+.console-view .form-error {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-left: 2px solid var(--danger);
+  background: color-mix(in srgb, var(--danger) 5%, var(--surface));
+}
+
+.publish-panel > .form-error,
+.stats-panel > .form-error {
+  margin: 12px 16px;
+}
+
 .form-note {
   margin: 0;
   color: var(--faint);
@@ -446,7 +490,7 @@
 
 .capability-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   margin-top: 32px;
   border-top: 1px solid var(--line);
   border-left: 1px solid var(--line);
@@ -518,6 +562,20 @@
 .publish-heading span {
   color: var(--muted);
   text-transform: uppercase;
+}
+
+.publish-heading span[data-publish-state='idle'] {
+  color: var(--success);
+}
+
+.publish-heading span[data-publish-state='building'],
+.publish-heading span[data-publish-state='scanning'],
+.publish-heading span[data-publish-state='promoting'] {
+  color: var(--accent);
+}
+
+.publish-heading span[data-publish-state='failed'] {
+  color: var(--danger);
 }
 
 .publish-releases {
@@ -623,6 +681,14 @@
   font-family: var(--font-mono);
 }
 
+.stats-table th:nth-child(3),
+.stats-table th:nth-child(4),
+.stats-table td:nth-child(3),
+.stats-table td:nth-child(4) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ── Article editor ────────────────────────────────────────────────────── */
 
 .post-entry-actions {
@@ -672,11 +738,11 @@
 }
 
 .article-editor-actions button {
-  min-height: 36px;
+  min-height: 38px;
   padding: 0 12px;
   border: 1px solid var(--line);
   background: var(--surface);
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .article-state {
@@ -686,16 +752,17 @@
 }
 
 .article-state.is-dirty {
-  color: var(--accent);
+  color: var(--warning);
 }
 
 .article-conflict {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
   margin-top: 16px;
   padding: 12px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--warning);
   font-size: 13px;
   gap: 12px;
 }
@@ -703,9 +770,9 @@
 .article-conflict button {
   min-height: 32px;
   padding: 0 10px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--warning);
   background: var(--surface);
-  color: var(--accent);
+  color: var(--warning);
 }
 
 .article-meta {
@@ -911,6 +978,7 @@
   padding: 0 12px;
   border: 1px solid var(--line);
   background: var(--surface);
+  font-size: 13px;
 }
 
 .media-picker-head button {
@@ -1147,19 +1215,20 @@
 .media-toolbar input[type='search'] {
   flex: 1;
   min-width: 220px;
-  min-height: 38px;
+  min-height: 40px;
   padding: 0 12px;
   border: 1px solid var(--line);
   background: var(--surface);
+  font-size: 13px;
 }
 
 .media-toolbar select,
 .media-toolbar button {
-  min-height: 38px;
+  min-height: 40px;
   padding: 0 12px;
   border: 1px solid var(--line);
   background: var(--surface);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .media-toolbar button.is-danger {
@@ -1511,12 +1580,6 @@
   white-space: nowrap;
 }
 
-.settings-actions button:nth-last-child(2) {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--page);
-}
-
 .settings-default-note {
   padding: 12px 14px;
   border-left: 2px solid var(--accent);
@@ -1713,7 +1776,7 @@
 }
 
 .settings-diff ins {
-  color: var(--accent);
+  color: var(--success);
 }
 
 .settings-source pre {
@@ -1763,5 +1826,34 @@
 @media (max-width: 760px) {
   .console-view > .console-main:not(.article-editor) {
     padding: 32px 20px 64px;
+  }
+}
+
+/* Shared disclosure metrics and mobile hit targets. */
+.article-revisions > summary,
+.settings-preview > summary,
+.settings-source > summary {
+  padding: 12px 16px;
+  font-size: 11px;
+}
+
+.article-revisions > summary:hover,
+.settings-preview > summary:hover,
+.settings-source > summary:hover {
+  background: var(--surface-subtle);
+}
+
+@media (max-width: 760px) {
+  .article-editor-actions button,
+  .settings-actions button,
+  .publish-actions button,
+  .posts-toolbar button,
+  .media-toolbar button,
+  .post-entry-actions button,
+  .settings-link-actions button,
+  .article-revision-list button,
+  .media-detail-confirm button,
+  .media-detail-danger button {
+    min-height: 44px;
   }
 }

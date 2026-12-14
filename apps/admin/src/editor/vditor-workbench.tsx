@@ -938,7 +938,7 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
     >
       <div className="workbench-bar">
         <div className="workbench-document">
-          <span className="workbench-kicker">EDITOR WORKBENCH / INSTANT RENDERING LAB</span>
+          <span className="eyebrow">EDITOR WORKBENCH / INSTANT RENDERING LAB</span>
           <h1>即时渲染写作台</h1>
         </div>
         <div className="workbench-actions">
