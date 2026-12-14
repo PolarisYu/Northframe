@@ -164,6 +164,46 @@ export interface MediaEntry {
   modifiedAt: string
 }
 
+/** Read-only inventory that also covers migrated media outside the CAS layout. */
+export interface MediaLibraryEntry {
+  url: string
+  bytes: number
+}
+
+const LIBRARY_LIMIT = 2_000
+const LIBRARY_EXTENSIONS = /\.(webp|jpe?g|png|gif|avif|svg)$/i
+
+export async function listMediaLibrary(mediaRoot: string): Promise<MediaLibraryEntry[]> {
+  const canonicalRoot = await realpath(mediaRoot).catch(() => null)
+  if (!canonicalRoot) return []
+  const root: string = canonicalRoot
+  const entries: MediaLibraryEntry[] = []
+
+  async function walk(directory: string, depth: number) {
+    if (entries.length >= LIBRARY_LIMIT) return
+    const children = await readdir(directory, { withFileTypes: true }).catch(() => [])
+    for (const child of children) {
+      if (entries.length >= LIBRARY_LIMIT) return
+      if (child.isSymbolicLink() || child.name.startsWith('.')) continue
+      const full = path.join(directory, child.name)
+      if (child.isDirectory()) {
+        if (depth < 3) await walk(full, depth + 1)
+        continue
+      }
+      if (!child.isFile() || !LIBRARY_EXTENSIONS.test(child.name)) continue
+      const info = await stat(full).catch(() => null)
+      if (!info) continue
+      entries.push({
+        url: `/media/${path.relative(root, full).split(path.sep).join('/')}`,
+        bytes: info.size,
+      })
+    }
+  }
+
+  await walk(root, 0)
+  return entries.sort((a, b) => b.bytes - a.bytes)
+}
+
 export interface MediaReference {
   store: 'public' | 'drafts' | 'private'
   file: string

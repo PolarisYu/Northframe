@@ -17,9 +17,11 @@ is admin-host only, rate limited, and audited by the existing auth layer.
 - Public and private media upload; referenced-safe deletion
 - Publish build, status polling and rollback
 - Article inventory with search, category filter, sorting and live links
-- **In-place article editing (phase B)**: metadata form, Markdown body with live
-  preview, ETag conflict detection, revision snapshots, unpublish to drafts and
-  delete to `content/trash`
+- **In-place article editing (phase B)**: Vditor body editor, metadata form, ETag
+  conflict detection, revision snapshots with view/restore, duplicate to draft,
+  unpublish to drafts and delete to `content/trash`
+- **Cover field**: manual path, media-library picker (includes migrated media) and
+  drag-and-drop upload that stores WebP and fills the path
 
 ## Phase A — shell and inventory (done)
 
@@ -41,19 +43,31 @@ is admin-host only, rate limited, and audited by the existing auth layer.
 - `DELETE` moves the file to `content/trash/<ISO>-<slug>.md` and requires
   `If-Match`, so a stale tab cannot delete newer content
 - Console: an article editor with the canonical front-matter form (title, summary,
-  category, tags, cover, template, visibility, top), a Markdown body pane with the
-  shared sanitized preview, dirty tracking, `Ctrl/Cmd+S`, a conflict banner with
-  reload, and inline unpublish/delete confirmations
-- Saving only changes the source; the console offers "保存并发布" which jumps to the
-  publish view, because the static site is rebuilt from the content tree
+  category, tags, cover, template, visibility, top), a Vditor IR body editor with
+  the shared self-hosted assets, dirty tracking, `Ctrl/Cmd+S`, a conflict banner
+  with reload, inline unpublish/delete confirmations, and a revision list with
+  view/restore
+- Revision endpoints: `GET …/revisions` (newest first, 100 max), `GET
+  …/revisions/:name`, and `POST …/revisions/:name/restore` (current digest via
+  `If-Match`, snapshots the current file before restoring)
+- Duplicate: the list copies an article into a new draft (`slug` + `（副本）`
+  title) through the existing draft API; no new server route
+- Cover: manual path, media-library picker, and drag-and-drop upload (JPEG/PNG/
+  WebP/AVIF/GIF → WebP via the existing upload pipeline)
+- `GET /api/v1/admin/media/library`: read-only inventory that also lists migrated
+  media outside the content-addressed layout (used by the cover picker)
 
-Known limitation: the body pane is a monospace textarea plus preview. Replacing it
-with the Vditor editor (same component as drafts) is the next step.
+Saving only changes the source; the console offers "保存并发布" which jumps to the
+publish view, because the static site is rebuilt from the content tree.
 
 Acceptance (verified end to end against a temporary content copy): opening a post
-is not immediately dirty, a save updates the file and writes one revision, an
-external edit produces a 409 with a reload action, unpublish creates the draft and
-removes the source, and delete lands in the trash folder.
+is not immediately dirty, a save updates the file, writes one revision and the
+revision list refreshes, an external edit produces a 409 with a reload action,
+viewing and restoring a revision works (the pre-restore version is snapshotted),
+the media picker lists migrated media and fills the cover, dropping a PNG uploads
+and fills the cover, unpublish creates the draft and removes the source, delete
+lands in the trash folder, and duplicate creates a new draft with a rewritten
+slug.
 
 ## Phase C — media library
 
@@ -63,6 +77,10 @@ removes the source, and delete lands in the trash folder.
 - Copy URL / Markdown / HTML with the current dimensions
 - Editable alt text and caption stored in a sidecar metadata file
 - Reference locations, orphan scan, and bulk cleanup of unreferenced files
+
+Implemented so far: the read-only `media/library` endpoint, the cover picker built
+on it, and drag-and-drop upload for covers. The standalone management page and the
+remaining items above are still open.
 
 ## Phase D — site settings
 

@@ -140,7 +140,18 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   the service restarted. Verified over HTTPS: anonymous `GET /api/v1/admin/posts/13`
   returns 401, the public host returns 404, an authenticated session receives the
   article body, and the editor page for `/post/13/` loads with 已同步 state and no
-  console errors. No staging article was written during verification. The live page now
+  console errors. No staging article was written during verification.
+- Phase B2 (2026-12-14): the body pane is now a Vditor IR editor using the existing
+  self-hosted assets; revisions have an API (`GET …/revisions`, `GET
+  …/revisions/:name`, `POST …/restore`) and a console panel with view/restore; the
+  list gained "复制为新草稿"; the cover field keeps manual input and adds a media
+  picker plus drag-and-drop upload, backed by a new read-only
+  `GET /api/v1/admin/media/library` that also lists migrated media (592 files on
+  the preview root). Verified locally against a temporary content copy: Vditor
+  loads and saves, a revision appears after saving, view/restore works and
+  snapshots the pre-restore version, the picker fills the cover, dropping a PNG
+  uploads and fills it, and duplicate creates `blog-copy` style drafts. Tests:
+  admin 44, service 71, web 52; typecheck clean. The live page now
   contains the sized images, 12 figure captions, the `ResizeObserver` TOC code,
   the updated CSS and KaTeX HTML math. Public/admin return 200 and VanBlog
   stays 200.

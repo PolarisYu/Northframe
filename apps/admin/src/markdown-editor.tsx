@@ -1,0 +1,123 @@
+import { useEffect, useId, useRef } from 'react'
+import Vditor from 'vditor'
+import 'vditor/dist/index.css'
+import './editor/vditor-workbench.css'
+import { uploadMedia } from './auth'
+import { normaliseVditorMarkdown } from './editor/vditor-serialization'
+
+/**
+ * A focused Vditor instance for published articles. Unlike the draft workbench it
+ * owns no drafts, recovery or preview panes: the body is Markdown in, Markdown out.
+ */
+export function MarkdownEditor({
+  value,
+  csrfToken,
+  onChange,
+  onNotice,
+}: {
+  value: string
+  csrfToken: string
+  onChange: (markdown: string) => void
+  onNotice?: (message: string) => void
+}) {
+  const rawId = useId()
+  const containerId = `article-vditor-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`
+  const editorRef = useRef<Vditor | null>(null)
+  const latestRef = useRef(value)
+  const onChangeRef = useRef(onChange)
+  onChangeRef.current = onChange
+
+  useEffect(() => {
+    const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'classic'
+    const vditor = new Vditor(containerId, {
+      value,
+      mode: 'ir',
+      lang: 'zh_CN',
+      height: '100%',
+      placeholder: '正文 Markdown。拖入图片会自动上传并插入链接。',
+      theme,
+      icon: 'ant',
+      cdn: '/vendor/vditor',
+      cache: { enable: false },
+      typewriterMode: false,
+      toolbarConfig: { pin: true },
+      counter: { enable: true, type: 'text' },
+      outline: { enable: false, position: 'left' },
+      toolbar: [
+        'headings', 'bold', 'italic', 'strike', '|',
+        'list', 'ordered-list', 'check', 'quote', '|',
+        'code', 'inline-code', 'link', 'upload', 'table', '|',
+        'undo', 'redo', '|',
+        'fullscreen',
+      ],
+      preview: {
+        delay: 200,
+        maxWidth: 0,
+        mode: 'editor',
+        hljs: { enable: true, lineNumber: true, style: 'github-dark' },
+        markdown: { sanitize: true, inlineMath: true, gfmAutoLink: false },
+        math: { engine: 'KaTeX' },
+        theme: { current: theme, path: '/vendor/vditor/dist/css/content-theme' },
+      },
+      link: { isOpen: false },
+      image: { isPreview: false },
+      upload: {
+        max: 12 * 1024 * 1024,
+        accept: 'image/jpeg,image/png,image/webp,image/avif,image/gif',
+        multiple: false,
+        filename: (name) => name.replace(/[^a-zA-Z0-9._-]/g, '_'),
+        validate: (files) => {
+          const file = files[0]
+          if (!file || !/^image\/(jpeg|png|webp|avif|gif)$/.test(file.type)) {
+            return '只支持 JPEG、PNG、WebP、AVIF 或静态 GIF。'
+          }
+          if (file.size > 12 * 1024 * 1024) return '图片不能超过 12 MiB。'
+          return true
+        },
+        handler: async (files) => {
+          const file = files[0]
+          if (!file) return '没有选择图片'
+          try {
+            const uploaded = await uploadMedia(file, csrfToken)
+            const alt = file.name.replace(/[[\]]/g, '')
+            editorRef.current?.insertMD(`\n![${alt}](${uploaded.url})\n`)
+            onNotice?.(`已上传 ${uploaded.width}×${uploaded.height}，转换为 WebP`)
+            return ''
+          } catch (error) {
+            const message = error instanceof Error ? error.message : '图片上传失败'
+            onNotice?.(message)
+            return message
+          }
+        },
+      },
+      input: (markdown) => {
+        const normalised = normaliseVditorMarkdown(markdown)
+        latestRef.current = normalised
+        onChangeRef.current(normalised)
+      },
+      after: () => {
+        editorRef.current = vditor
+      },
+    })
+    return () => {
+      editorRef.current = null
+      vditor.destroy()
+    }
+    // The editor is created once per article; external value changes are synced below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [containerId])
+
+  // Reloading or restoring a revision replaces the value from outside the editor.
+  useEffect(() => {
+    const editor = editorRef.current
+    if (!editor?.vditor || value === latestRef.current) return
+    latestRef.current = value
+    editor.setValue(value, false)
+  }, [value])
+
+  return (
+    <div className="vditor-workbench article-vditor">
+      <div id={containerId} />
+    </div>
+  )
+}

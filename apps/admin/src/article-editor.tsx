@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { parse } from 'yaml'
-import { Markdown } from '@northframe/ui/markdown'
 import {
   composeDocument,
+  fieldsFromMetadata,
   splitDocument,
   tagsToText,
   textToTags,
@@ -12,10 +12,17 @@ import {
   ArticleSaveConflict,
   ApiError,
   getAdminArticle,
+  listAdminRevisions,
   putAdminArticle,
+  readAdminRevision,
+  restoreAdminRevision,
   trashAdminArticle,
   unpublishAdminArticle,
+  uploadMedia,
+  type ArticleRevision,
 } from './auth'
+import { MarkdownEditor } from './markdown-editor'
+import { MediaPicker } from './media-picker'
 
 const TEMPLATES = [
   { id: 'metro-technical', label: 'Metro Technical' },
@@ -63,6 +70,22 @@ export function ArticleEditor({
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [confirmUnpublish, setConfirmUnpublish] = useState(false)
   const [savedAt, setSavedAt] = useState<number | null>(null)
+  const [notice, setNotice] = useState('')
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [coverDragging, setCoverDragging] = useState(false)
+  const [coverUploading, setCoverUploading] = useState(false)
+  const [revisions, setRevisions] = useState<ArticleRevision[]>([])
+  const [revisionView, setRevisionView] = useState<{ name: string; content: string } | null>(null)
+  const [restoring, setRestoring] = useState('')
+
+  const refreshRevisions = useCallback(async () => {
+    try {
+      setRevisions(await listAdminRevisions(slug))
+    } catch {
+      // The article itself still works; a failed history read is not fatal.
+      setRevisions([])
+    }
+  }, [slug])
 
   const load = useCallback(async () => {
     setError('')
@@ -73,30 +96,20 @@ export function ArticleEditor({
       const parts = splitDocument(article.content)
       if (!parts) throw new Error('文章缺少 front matter')
       const metadata = parse(parts.front) as Record<string, unknown>
-      const next: ArticleFields = {
-        title: String(metadata.title ?? ''),
-        slug: String(metadata.slug ?? slug),
-        summary: String(metadata.summary ?? ''),
-        publishedAt: String(metadata.publishedAt ?? ''),
-        updatedAt: typeof metadata.updatedAt === 'string' ? metadata.updatedAt : '',
-        category: String(metadata.category ?? ''),
-        tags: Array.isArray(metadata.tags) ? metadata.tags.map(String) : [],
-        cover: typeof metadata.cover === 'string' ? metadata.cover : '',
-        top: typeof metadata.top === 'number' ? metadata.top : 0,
-        template: String(metadata.template ?? 'metro-technical'),
-        visibility: String(metadata.visibility ?? 'public'),
-      }
+      const next = fieldsFromMetadata(metadata, slug)
       setFields(next)
       setBody(parts.body.replace(/^\n+/, ''))
       setDigest(article.digest)
       setOriginal(composeDocument(next, parts.body))
       setStatus('')
       setSavedAt(null)
+      setRevisionView(null)
+      await refreshRevisions()
     } catch (reason) {
       setStatus('')
       setError(reason instanceof ApiError && reason.status === 404 ? '这篇文章不存在，可能已经被删除或下线。' : reason instanceof Error ? reason.message : '读取失败')
     }
-  }, [slug])
+  }, [slug, refreshRevisions])
 
   useEffect(() => {
     void load()
@@ -133,6 +146,7 @@ export function ArticleEditor({
       setOriginal(content)
       setSavedAt(Date.now())
       setStatus('')
+      await refreshRevisions()
       return true
     } catch (reason) {
       if (reason instanceof ArticleSaveConflict) {
@@ -187,6 +201,50 @@ export function ArticleEditor({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   })
+
+  async function uploadCover(file: File) {    setCoverUploading(true)
+    setNotice(`正在上传 ${file.name}…`)
+    try {
+      const uploaded = await uploadMedia(file, csrfToken)
+      setFields((previous) => (previous ? { ...previous, cover: uploaded.url } : previous))
+      setNotice(`封面已上传：${uploaded.width}×${uploaded.height}，已转换为 WebP`)
+    } catch (reason) {
+      setNotice(reason instanceof Error ? reason.message : '封面上传失败')
+    } finally {
+      setCoverUploading(false)
+    }
+  }
+
+  async function viewRevision(name: string) {
+    setError('')
+    try {
+      const revision = await readAdminRevision(slug, name)
+      setRevisionView({ name, content: revision.content })
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '无法读取该修订')
+    }
+  }
+
+  async function restoreRevision(name: string) {
+    if (!window.confirm('恢复到这个版本？当前版本会先被快照，可以再次恢复。')) return
+    setRestoring(name)
+    setError('')
+    try {
+      await restoreAdminRevision(slug, name, digest, csrfToken)
+      await load()
+      const revision = revisions.find((item) => item.name === name)
+      setNotice(`已恢复到 ${revision ? new Date(revision.modifiedAt).toLocaleString('zh-CN') : name}`)
+    } catch (reason) {
+      if (reason instanceof ArticleSaveConflict) {
+        setConflict(true)
+        setError('恢复被拒绝：服务器上的版本已变化，请先重新加载。')
+      } else {
+        setError(reason instanceof Error ? reason.message : '恢复失败')
+      }
+    } finally {
+      setRestoring('')
+    }
+  }
 
   if (!fields) {
     return (
@@ -259,12 +317,27 @@ export function ArticleEditor({
           />
         </label>
         <label className="is-wide">
-          <span>封面 cover（/media/... 或 https://...）</span>
-          <input
-            value={fields.cover}
-            placeholder="留空则自动取正文第一张图"
-            onChange={(event) => setFields({ ...fields, cover: event.target.value })}
-          />
+          <span>封面 cover（/media/... 或 https://...；可直接把图片拖进来上传）</span>
+          <div
+            className="cover-field"
+            data-dragging={coverDragging}
+            onDragOver={(event) => { event.preventDefault(); setCoverDragging(true) }}
+            onDragLeave={() => setCoverDragging(false)}
+            onDrop={(event) => {
+              event.preventDefault()
+              setCoverDragging(false)
+              const file = event.dataTransfer.files?.[0]
+              if (file) void uploadCover(file)
+            }}
+          >
+            <input
+              value={fields.cover}
+              placeholder="留空则自动取正文第一张图"
+              onChange={(event) => setFields({ ...fields, cover: event.target.value })}
+            />
+            <button type="button" onClick={() => setPickerOpen(true)}>从媒体库选择</button>
+          </div>
+          {coverUploading ? <span className="panel-note">正在上传封面…</span> : null}
         </label>
         <label>
           <span>版式</span>
@@ -294,22 +367,60 @@ export function ArticleEditor({
         </label>
       </div>
 
-      <div className="article-body-grid">
-        <label className="article-body-editor">
-          <span>正文 Markdown</span>
-          <textarea
-            value={body}
-            spellCheck={false}
-            onChange={(event) => setBody(event.target.value)}
-          />
-        </label>
-        <div className="article-body-preview">
-          <span>预览</span>
-          <div className="article-preview-surface">
-            <Markdown>{body}</Markdown>
-          </div>
-        </div>
+      <div className="article-body">
+        <span className="article-body-label">正文 Markdown</span>
+        <MarkdownEditor
+          value={body}
+          csrfToken={csrfToken}
+          onChange={setBody}
+          onNotice={setNotice}
+        />
       </div>
+
+      {notice ? <p className="panel-note" role="status">{notice}</p> : null}
+
+      <details className="article-revisions">
+        <summary>修订历史 · {revisions.length}</summary>
+        {revisions.length === 0 ? (
+          <p className="panel-note">保存文章时会自动生成快照，最多保留 20 份。</p>
+        ) : (
+          <ol className="article-revision-list">
+            {revisions.map((revision) => (
+              <li key={revision.name}>
+                <span>{new Date(revision.modifiedAt).toLocaleString('zh-CN')}</span>
+                <span>{(revision.bytes / 1024).toFixed(0)} KB</span>
+                <button type="button" onClick={() => void viewRevision(revision.name)}>查看</button>
+                <button
+                  type="button"
+                  onClick={() => void restoreRevision(revision.name)}
+                  disabled={restoring === revision.name}
+                >
+                  {restoring === revision.name ? '恢复中…' : '恢复'}
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
+      </details>
+
+      {revisionView ? (
+        <div className="article-revision-preview">
+          <header>
+            <strong>修订 {revisionView.name}</strong>
+            <button type="button" onClick={() => setRevisionView(null)}>关闭</button>
+          </header>
+          <pre>{revisionView.content}</pre>
+        </div>
+      ) : null}
+      {pickerOpen ? (
+        <MediaPicker
+          onPick={(url) => {
+            setFields((previous) => (previous ? { ...previous, cover: url } : previous))
+            setPickerOpen(false)
+          }}
+          onClose={() => setPickerOpen(false)}
+        />
+      ) : null}
 
       <footer className="article-danger">
         <div>

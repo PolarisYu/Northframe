@@ -11,7 +11,7 @@ import { loadPublicPosts, privateMetadataSchema, readPublicPost, slugSchema } fr
 import { loadConfig, type AppConfig } from './config'
 import { AuthService } from './auth'
 import { openDatabase } from './database'
-import { processImage, storeProcessedImage, storeGalleryMediaVariants, deleteMedia, findMediaReferences, listMedia, mediaDigestFromRelativePath, resolveMediaFile, MAX_UPLOAD_BYTES, MediaError } from './media'
+import { processImage, storeProcessedImage, storeGalleryMediaVariants, deleteMedia, findMediaReferences, listMedia, listMediaLibrary, mediaDigestFromRelativePath, resolveMediaFile, MAX_UPLOAD_BYTES, MediaError } from './media'
 import {
   deleteDraft,
   DraftConflictError,
@@ -27,7 +27,10 @@ import {
 import {
   ArticleConflictError,
   ArticleError,
+  listArticleRevisions,
   readArticle,
+  readArticleRevision,
+  restoreArticleRevision,
   trashArticle,
   unpublishArticle,
   writeArticle,
@@ -307,6 +310,49 @@ export async function buildApp(
     return reply.send({ digest: saved.digest })
   })
 
+  app.get<{ Params: { slug: string } }>('/api/v1/admin/posts/:slug/revisions', {
+    preHandler: requireAdmin,
+  }, async (request, reply) => {
+    reply.header('cache-control', 'no-store')
+    const slug = parseArticleSlug(request.params.slug)
+    const revisions = await listArticleRevisions(config.publicContentRoot, slug)
+    return reply.send({ revisions })
+  })
+
+  app.get<{ Params: { slug: string; name: string } }>('/api/v1/admin/posts/:slug/revisions/:name', {
+    preHandler: requireAdmin,
+  }, async (request, reply) => {
+    reply.header('cache-control', 'no-store')
+    const slug = parseArticleSlug(request.params.slug)
+    const revision = await readArticleRevision(config.publicContentRoot, slug, request.params.name)
+    if (!revision) return reply.code(404).send({ error: 'Article revision not found' })
+    return reply.send({ content: revision.content, digest: revision.digest })
+  })
+
+  app.post<{ Params: { slug: string; name: string } }>('/api/v1/admin/posts/:slug/revisions/:name/restore', {
+    preHandler: [requireAdmin, requireCsrf],
+  }, async (request, reply) => {
+    reply.header('cache-control', 'no-store')
+    const slug = parseArticleSlug(request.params.slug)
+    const identity = request.adminIdentity!
+    const rate = articleLimiter.consume(`articles:${identity.username}:${request.ip}`, 60, 60 * 1000)
+    if (!rate.allowed) {
+      return reply.code(429).header('retry-after', rate.retryAfterSeconds).send({
+        error: 'Article write rate limit exceeded',
+      })
+    }
+    const expected = parseArticleIfMatch(request.headers['if-match'])
+    if (expected === null) throw new ArticleError('If-Match is required to restore an article revision')
+    const restored = await restoreArticleRevision(
+      config.publicContentRoot,
+      slug,
+      request.params.name,
+      expected,
+    )
+    reply.header('etag', `"${restored.digest}"`)
+    return reply.send({ digest: restored.digest })
+  })
+
   app.post<{ Params: { slug: string } }>('/api/v1/admin/posts/:slug/unpublish', {
     preHandler: [requireAdmin, requireCsrf],
   }, async (request, reply) => {
@@ -393,6 +439,15 @@ export async function buildApp(
   }, async () => ({
     media: await listMedia(config.mediaRoot),
   }))
+
+  // Read-only library for pickers: includes migrated media that is not stored in
+  // the content-addressed layout (for example `media/vanblog/*.webp`).
+  app.get('/api/v1/admin/media/library', {
+    preHandler: requireAdmin,
+  }, async (_request, reply) => {
+    reply.header('cache-control', 'no-store')
+    return { items: await listMediaLibrary(config.mediaRoot) }
+  })
 
   app.delete<{ Params: { digest: string } }>('/api/v1/admin/media/:digest', {
     preHandler: [requireAdmin, requireCsrf],

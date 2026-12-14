@@ -21,6 +21,7 @@ import { DraftConflictError, DraftError, writeDraft } from './drafts'
 const MAX_ARTICLE_BYTES = 2 * 1024 * 1024
 const MAX_REVISIONS = 20
 const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,79}$/
+const REVISION_NAME_PATTERN = /^[A-Za-z0-9._-]+\.md$/
 
 export class ArticleError extends Error {
   constructor(message: string, readonly statusCode = 400) {
@@ -40,6 +41,12 @@ export class ArticleConflictError extends ArticleError {
 export interface ArticleContent {
   content: string
   digest: string
+}
+
+export interface ArticleRevision {
+  name: string
+  bytes: number
+  modifiedAt: string
 }
 
 // Serialize reads and mutations per article. In particular, two If-Match saves
@@ -63,6 +70,12 @@ function articleKey(publicContentRoot: string, slug: string) {
 
 function assertArticleSlug(slug: string) {
   if (!SLUG_PATTERN.test(slug)) throw new ArticleError('Invalid article slug')
+}
+
+function assertRevisionName(name: string) {
+  if (!REVISION_NAME_PATTERN.test(name) || name.includes('..')) {
+    throw new ArticleError('Invalid article revision name')
+  }
 }
 
 function digestOf(data: Buffer) {
@@ -130,6 +143,15 @@ async function externalSiblingRoot(publicContentRoot: string, name: 'revisions' 
   return canonicalSibling
 }
 
+async function articleRevisionsDirectory(publicContentRoot: string, slug: string) {
+  const revisionsRoot = await externalSiblingRoot(publicContentRoot, 'revisions')
+  const directory = await ensureRealDirectory(path.join(revisionsRoot, slug))
+  if (!isWithin(revisionsRoot, directory)) {
+    throw new ArticleError('Article revision directory escapes the revisions root')
+  }
+  return directory
+}
+
 async function readCurrentArticle(publicContentRoot: string, slug: string) {
   assertArticleSlug(slug)
   const directory = await postsDirectory(publicContentRoot)
@@ -191,16 +213,33 @@ async function validatePublicArticle(slug: string, data: Buffer) {
   }
 }
 
+async function readRevisionFile(publicContentRoot: string, slug: string, name: string) {
+  const directory = await articleRevisionsDirectory(publicContentRoot, slug)
+  const target = path.join(directory, name)
+  const info = await lstatOrNull(target)
+  if (!info) return null
+  assertRegularArticleFile(info)
+
+  const canonicalTarget = await realpath(target)
+  if (!isWithin(directory, canonicalTarget)) {
+    throw new ArticleError('Article revision path escapes the revisions directory')
+  }
+  if (info.size > MAX_ARTICLE_BYTES) {
+    throw new ArticleError('Article revision exceeds the 2 MiB limit', 413)
+  }
+  const data = await readFile(target)
+  if (data.length > MAX_ARTICLE_BYTES) {
+    throw new ArticleError('Article revision exceeds the 2 MiB limit', 413)
+  }
+  return { data, content: data.toString('utf8'), digest: digestOf(data) }
+}
+
 function safeTimestamp(time: number) {
   return new Date(time).toISOString().replace(/[:.]/g, '-')
 }
 
 async function snapshotArticle(publicContentRoot: string, slug: string, target: string) {
-  const revisionsRoot = await externalSiblingRoot(publicContentRoot, 'revisions')
-  const directory = await ensureRealDirectory(path.join(revisionsRoot, slug))
-  if (!isWithin(revisionsRoot, directory)) {
-    throw new ArticleError('Article revision directory escapes the revisions root')
-  }
+  const directory = await articleRevisionsDirectory(publicContentRoot, slug)
 
   const startedAt = Date.now()
   for (let attempt = 0; ; attempt += 1) {
@@ -262,6 +301,73 @@ export async function writeArticle(
     await snapshotArticle(publicContentRoot, slug, current.target)
     await replaceArticle(current.directory, current.target, slug, data)
     return { content, digest: digestOf(data) }
+  })
+}
+
+export async function listArticleRevisions(
+  publicContentRoot: string,
+  slug: string,
+): Promise<ArticleRevision[]> {
+  assertArticleSlug(slug)
+
+  return serialized(articleKey(publicContentRoot, slug), async () => {
+    const directory = await articleRevisionsDirectory(publicContentRoot, slug)
+    const entries = await readdir(directory, { withFileTypes: true })
+    const names = entries
+      .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
+      .map((entry) => entry.name)
+      .sort()
+      .reverse()
+    const revisions: ArticleRevision[] = []
+
+    for (const name of names) {
+      if (revisions.length === 100) break
+      // Recheck with lstat: a dirent can be stale, and links are never revisions.
+      const info = await lstatOrNull(path.join(directory, name))
+      if (!info || !info.isFile() || info.isSymbolicLink()) continue
+      revisions.push({ name, bytes: info.size, modifiedAt: info.mtime.toISOString() })
+    }
+    return revisions
+  })
+}
+
+export async function readArticleRevision(
+  publicContentRoot: string,
+  slug: string,
+  name: string,
+): Promise<ArticleContent | null> {
+  assertArticleSlug(slug)
+  assertRevisionName(name)
+
+  return serialized(articleKey(publicContentRoot, slug), async () => {
+    const revision = await readRevisionFile(publicContentRoot, slug, name)
+    return revision ? { content: revision.content, digest: revision.digest } : null
+  })
+}
+
+export async function restoreArticleRevision(
+  publicContentRoot: string,
+  slug: string,
+  name: string,
+  expectedDigest: string,
+): Promise<ArticleContent> {
+  assertArticleSlug(slug)
+  assertRevisionName(name)
+  assertExpectedDigest(expectedDigest)
+
+  return serialized(articleKey(publicContentRoot, slug), async () => {
+    const current = await readCurrentArticle(publicContentRoot, slug)
+    const currentDigest = current.article?.digest ?? null
+    if (currentDigest !== expectedDigest) throw new ArticleConflictError(currentDigest)
+
+    const revision = await readRevisionFile(publicContentRoot, slug, name)
+    if (!revision) throw new ArticleError('Article revision not found', 404)
+    await validatePublicArticle(slug, revision.data)
+
+    // Preserve the pre-restore bytes before replacing the published source.
+    await snapshotArticle(publicContentRoot, slug, current.target)
+    await replaceArticle(current.directory, current.target, slug, revision.data)
+    return { content: revision.content, digest: revision.digest }
   })
 }
 
