@@ -178,6 +178,19 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   `3509 × 2481` and its private reference; paste-to-upload inserted an image into
   the article editor without saving the article. Service 75 tests, admin 49,
   typecheck clean. `f63ec36` stores metadata under the canonical resolved URL.
+- Phase D site settings (2026-12-14, `f90f1ab`): `content/site.yaml` now uses
+  the shared `@northframe/content/site` Zod schema, a 64 KiB bound, atomic ETag
+  writes, CSRF and conflict protection. The admin **设置** view edits identity,
+  navigation, footer/credit/copyright/ICP, SEO, social links and light/dark
+  accent colours, with media pickers, a field-level diff and save-and-publish.
+  The static build bakes settings into layout, metadata, RSS and article OG/Twitter
+  tags; defaults exactly preserve the old site. Tests: service 82, admin 52,
+  web 58, content 12, root scripts 2; typecheck and production/artifact builds
+  pass. A sentinel build verified settings in HTML/RSS/OG and no `site.yaml`
+  leak. Staging save/reload/restore passed, release `554e8fe999ee` promoted
+  with 634 files; the home page, RSS, light/dark accents and article OG were
+  verified without console errors. Analytics remains a disabled ID-only
+  placeholder and private runtime pages are intentionally not connected yet.
 - The private SFX article was rebuilt from its full local VanBlog Markdown
   backup (the public API only exposed metadata), with five images moved into the
   article-scoped private media store and a new owner-provided password. It is
@@ -473,18 +486,17 @@ password or `.env.production` into the repository.
 
 ## Immediate next work order (2026-12-14)
 
-Branch `dev` is clean and in sync with `origin/dev` after the phase C commit;
-staging runs the same source. Public web release is `6b8bc1ca1363` (page content
-unchanged since), and the admin bundle on staging is built from the latest commit.
+Branch `dev` is clean and in sync with `origin/dev` after the phase D commit;
+staging runs the same source. Public web release is `554e8fe999ee`, and the admin
+bundle on staging is built from the latest commit.
 
-1. Resume: read `docs/ADMIN.md` (console phases) and the "Phase C media library"
+1. Resume: read `docs/ADMIN.md` (console phases) and the "Phase D site settings"
    bullet above; then run `npm run typecheck` and `npm test`.
-2. Next feature: **phase D** — `content/site.yaml` site settings validated by Zod,
-   edited in the console (identity, navigation/footer, SEO, social, accent,
-   analytics) and applied by a rebuild, with a diff preview.
-3. Then **phase E** — self-hosted comments/guestbook in SQLite with a moderation
-   queue, honeypot/minimum-time and rate limiting; then **phase F** — backup/restore,
-   release history and the audit log.
+2. Next feature: **phase E** — self-hosted comments/guestbook in SQLite with a
+   moderation queue, honeypot/minimum-time and rate limiting. Keep public bodies
+   escaped plain text, never store IP addresses, and use only salted rate-limit
+   hashes as documented in `docs/ADMIN.md`.
+3. Then **phase F** — backup/restore, release history and the audit log.
 4. Open items: a revision-history screenshot needs an owner-approved write on
    staging; the Via toolbar scroll quirk is accepted and documented in
    `docs/KNOWN_ISSUES.md`.

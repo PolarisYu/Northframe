@@ -95,8 +95,8 @@ confirmed in the UI.
 
 ## Phase D — site settings
 
-Status: implemented on `dev`; the final test run and staging verification are
-still in progress. Settings remain build-time input, not runtime database state.
+Status: implemented and verified on `dev` and staging (2026-12-14). Settings
+remain build-time input, not runtime database state.
 
 - `content/site.yaml` is validated by the shared `@northframe/content/site`
   Zod schema. The build resolves `NORTHFRAME_SITE_SETTINGS_PATH` first, then
