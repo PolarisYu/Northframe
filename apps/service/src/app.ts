@@ -24,6 +24,14 @@ import {
   removePublicPost,
   writeDraft,
 } from './drafts'
+import {
+  ArticleConflictError,
+  ArticleError,
+  readArticle,
+  trashArticle,
+  unpublishArticle,
+  writeArticle,
+} from './articles'
 import { BoundedRateLimiter } from './rate-limit'
 import { PublishManager } from './publish'
 import {
@@ -99,6 +107,7 @@ export async function buildApp(
   const viewLimiter = new BoundedRateLimiter(10_000)
   const mediaLimiter = new BoundedRateLimiter(500)
   const draftLimiter = new BoundedRateLimiter(2_000)
+  const articleLimiter = new BoundedRateLimiter(2_000)
   const privateLimiter = new BoundedRateLimiter(2_000)
   const auth = new AuthService(config, database, authLimiter, options.now)
   const publish = new PublishManager({
@@ -129,6 +138,9 @@ export async function buildApp(
   })
 
   app.setErrorHandler(async (error: FastifyError, _request, reply) => {
+    if (error instanceof ArticleConflictError) {
+      return reply.code(409).send({ error: error.message, currentDigest: error.currentDigest })
+    }
     if (error instanceof DraftConflictError) {
       return reply.code(409).send({ error: error.message, currentDigest: error.currentDigest })
     }
@@ -166,6 +178,19 @@ export async function buildApp(
     if (value === undefined) return null
     const digest = /^(?:W\/)?"?([a-f0-9]{64})"?$/.exec(value.trim())?.[1]
     if (!digest) throw new DraftError('If-Match must contain the draft SHA-256 ETag')
+    return digest
+  }
+
+  function parseArticleSlug(raw: string) {
+    const parsed = slugSchema.safeParse(raw)
+    if (!parsed.success) throw new ArticleError('Invalid article slug')
+    return parsed.data
+  }
+
+  function parseArticleIfMatch(value: string | undefined) {
+    if (value === undefined) return null
+    const digest = /^(?:W\/)?"?([a-f0-9]{64})"?$/.exec(value.trim())?.[1]
+    if (!digest) throw new ArticleError('If-Match must contain the article SHA-256 ETag')
     return digest
   }
 
@@ -239,6 +264,81 @@ export async function buildApp(
         }))
         .sort((a, b) => (b.updatedAt ?? b.publishedAt).localeCompare(a.updatedAt ?? a.publishedAt)),
     }
+  })
+
+  app.get<{ Params: { slug: string } }>('/api/v1/admin/posts/:slug', {
+    preHandler: requireAdmin,
+  }, async (request, reply) => {
+    reply.header('cache-control', 'no-store')
+    const slug = parseArticleSlug(request.params.slug)
+    const article = await readArticle(config.publicContentRoot, slug)
+    if (!article) return reply.code(404).send({ error: 'Article not found' })
+    reply.header('etag', `"${article.digest}"`)
+    return reply.send({ content: article.content, digest: article.digest })
+  })
+
+  app.put<{ Params: { slug: string }; Body: { content: string } }>('/api/v1/admin/posts/:slug', {
+    preHandler: [requireAdmin, requireCsrf],
+    bodyLimit: 2.5 * 1024 * 1024,
+    schema: {
+      body: {
+        type: 'object',
+        required: ['content'],
+        additionalProperties: false,
+        properties: {
+          content: { type: 'string', maxLength: MAX_DRAFT_BYTES },
+        },
+      },
+    },
+  }, async (request, reply) => {
+    reply.header('cache-control', 'no-store')
+    const slug = parseArticleSlug(request.params.slug)
+    const identity = request.adminIdentity!
+    const rate = articleLimiter.consume(`articles:${identity.username}:${request.ip}`, 60, 60 * 1000)
+    if (!rate.allowed) {
+      return reply.code(429).header('retry-after', rate.retryAfterSeconds).send({
+        error: 'Article write rate limit exceeded',
+      })
+    }
+    const expected = parseArticleIfMatch(request.headers['if-match'])
+    if (expected === null) throw new ArticleError('If-Match is required to update an article')
+    const saved = await writeArticle(config.publicContentRoot, slug, request.body.content, expected)
+    reply.header('etag', `"${saved.digest}"`)
+    return reply.send({ digest: saved.digest })
+  })
+
+  app.post<{ Params: { slug: string } }>('/api/v1/admin/posts/:slug/unpublish', {
+    preHandler: [requireAdmin, requireCsrf],
+  }, async (request, reply) => {
+    reply.header('cache-control', 'no-store')
+    const slug = parseArticleSlug(request.params.slug)
+    const identity = request.adminIdentity!
+    const rate = articleLimiter.consume(`articles:${identity.username}:${request.ip}`, 60, 60 * 1000)
+    if (!rate.allowed) {
+      return reply.code(429).header('retry-after', rate.retryAfterSeconds).send({
+        error: 'Article write rate limit exceeded',
+      })
+    }
+    const unpublished = await unpublishArticle(config.publicContentRoot, config.draftsRoot, slug)
+    return reply.send({ slug, digest: unpublished.digest })
+  })
+
+  app.delete<{ Params: { slug: string } }>('/api/v1/admin/posts/:slug', {
+    preHandler: [requireAdmin, requireCsrf],
+  }, async (request, reply) => {
+    reply.header('cache-control', 'no-store')
+    const slug = parseArticleSlug(request.params.slug)
+    const identity = request.adminIdentity!
+    const rate = articleLimiter.consume(`articles:${identity.username}:${request.ip}`, 60, 60 * 1000)
+    if (!rate.allowed) {
+      return reply.code(429).header('retry-after', rate.retryAfterSeconds).send({
+        error: 'Article write rate limit exceeded',
+      })
+    }
+    const expected = parseArticleIfMatch(request.headers['if-match'])
+    if (expected === null) throw new ArticleError('If-Match is required to delete an article')
+    await trashArticle(config.publicContentRoot, slug, expected)
+    return reply.code(204).send()
   })
 
   app.post('/api/v1/admin/media', {

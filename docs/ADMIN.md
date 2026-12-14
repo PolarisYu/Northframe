@@ -1,7 +1,8 @@
 # Authoring console
 
-Status: phase A is implemented on `dev` (shell + read-only article inventory).
-Phases B–F are designed here and not yet built.
+Status: phases A and B are implemented on `dev` (shell, inventory, in-place article
+editing with revisions, unpublish and trash). Phases C–F are designed here and not
+yet built.
 
 The console is a Vite SPA served only on `NORTHFRAME_ADMIN_ORIGIN`. It talks to the
 Fastify service with a session cookie and a per-session CSRF token; every mutation
@@ -15,9 +16,10 @@ is admin-host only, rate limited, and audited by the existing auth layer.
 - Versioned server drafts: create, open, save, conflict detection, delete
 - Public and private media upload; referenced-safe deletion
 - Publish build, status polling and rollback
-- **Article inventory (phase A)**: every published post with title, summary,
-  category, tags, template, visibility, cover, views and update time; search,
-  category filter, sorting, and a link to the live page
+- Article inventory with search, category filter, sorting and live links
+- **In-place article editing (phase B)**: metadata form, Markdown body with live
+  preview, ETag conflict detection, revision snapshots, unpublish to drafts and
+  delete to `content/trash`
 
 ## Phase A — shell and inventory (done)
 
@@ -27,25 +29,31 @@ is admin-host only, rate limited, and audited by the existing auth layer.
   on every request so a finished publish is visible without a restart
 - Read-only list by design: no editing yet, and the UI says so
 
-## Phase B — article lifecycle
+## Phase B — article lifecycle (implemented)
 
-Goal: the console becomes the normal way to edit a published post.
+- `GET /api/v1/admin/posts/:slug` returns the raw Markdown and its SHA-256 digest
+- `PUT` requires `If-Match`; the server validates the exact bytes with the public
+  schema under the real `<slug>.md` name before touching anything, snapshots the
+  previous file to `content/revisions/<slug>/<ISO>.md` (newest 20 kept), then
+  atomically replaces the file
+- `POST …/unpublish` moves the article into the drafts root (create-only, never
+  overwriting an existing draft) and removes the public source
+- `DELETE` moves the file to `content/trash/<ISO>-<slug>.md` and requires
+  `If-Match`, so a stale tab cannot delete newer content
+- Console: an article editor with the canonical front-matter form (title, summary,
+  category, tags, cover, template, visibility, top), a Markdown body pane with the
+  shared sanitized preview, dirty tracking, `Ctrl/Cmd+S`, a conflict banner with
+  reload, and inline unpublish/delete confirmations
+- Saving only changes the source; the console offers "保存并发布" which jumps to the
+  publish view, because the static site is rebuilt from the content tree
 
-- Row actions: edit, duplicate, unpublish (move to drafts), delete (move to a
-  trash folder, never an immediate unlink), pin/unpin
-- Metadata panel: title, slug, summary with a character counter, cover picked from
-  the media library, template, `top`, visibility
-- Save = validated front matter + body, atomic temp-then-rename write, SHA-256
-  ETag with `If-Match` (same model as drafts), 409 on conflict
-- Every save first snapshots the previous file into
-  `content/revisions/<slug>/<ISO timestamp>.md`
-- After a save the console offers "发布" and shows the pipeline state inline
-- Preview uses the shared rendering pipeline; unlisted posts can be previewed
-  from the admin without appearing on the site
+Known limitation: the body pane is a monospace textarea plus preview. Replacing it
+with the Vditor editor (same component as drafts) is the next step.
 
-Acceptance: editing a post, reloading, and seeing the change on the published
-site; a conflict from a second tab produces a 409 with the current digest; a
-rollback restores the previous revision byte-for-byte.
+Acceptance (verified end to end against a temporary content copy): opening a post
+is not immediately dirty, a save updates the file and writes one revision, an
+external edit produces a 409 with a reload action, unpublish creates the draft and
+removes the source, and delete lands in the trash folder.
 
 ## Phase C — media library
 

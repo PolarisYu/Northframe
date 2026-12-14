@@ -146,8 +146,7 @@ export async function listDrafts(): Promise<DraftSummary[]> {
   return Array.isArray(value.drafts) ? value.drafts as DraftSummary[] : []
 }
 
-export async function getDraft(slug: string): Promise<DraftDocument> {
-  const response = await fetch(`/api/v1/admin/drafts/${encodeURIComponent(slug)}`, {
+export async function getDraft(slug: string): Promise<DraftDocument> {  const response = await fetch(`/api/v1/admin/drafts/${encodeURIComponent(slug)}`, {
     credentials: 'same-origin',
     headers: { accept: 'application/json' },
   })
@@ -339,4 +338,84 @@ export async function fetchAdminPosts(): Promise<AdminPostSummary[]> {
   if (!response.ok) throw new ApiError(await errorMessage(response, 'Unable to load the article list'), response.status)
   const body = await response.json() as { posts?: AdminPostSummary[] }
   return Array.isArray(body.posts) ? body.posts : []
+}
+
+export interface ArticleDocument {
+  content: string
+  digest: string
+}
+
+/** The server rejected If-Match: another session saved this article first. */
+export class ArticleSaveConflict extends Error {
+  constructor(readonly currentDigest: string | null) {
+    super('服务器上的文章已被修改，请重新加载后再保存。')
+    this.name = 'ArticleSaveConflict'
+  }
+}
+
+async function articleJson(response: Response) {
+  const value = await json(response)
+  if (typeof value.content !== 'string' || typeof value.digest !== 'string') {
+    throw new Error('Invalid article response')
+  }
+  return { content: value.content, digest: value.digest }
+}
+
+export async function getAdminArticle(slug: string): Promise<ArticleDocument> {
+  const response = await fetch(`/api/v1/admin/posts/${encodeURIComponent(slug)}`, {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '无法打开这篇文章'), response.status)
+  return articleJson(response)
+}
+
+export async function putAdminArticle(
+  slug: string,
+  content: string,
+  digest: string,
+  csrfToken: string,
+): Promise<{ digest: string }> {
+  const response = await fetch(`/api/v1/admin/posts/${encodeURIComponent(slug)}`, {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json',
+      'x-csrf-token': csrfToken,
+      'if-match': `"${digest}"`,
+    },
+    body: JSON.stringify({ content }),
+  })
+  if (response.status === 409) {
+    const value = await json(response)
+    throw new ArticleSaveConflict(typeof value.currentDigest === 'string' ? value.currentDigest : null)
+  }
+  if (!response.ok) throw new ApiError(await errorMessage(response, '保存失败'), response.status)
+  const value = await json(response)
+  if (typeof value.digest !== 'string') throw new Error('Invalid save response')
+  return { digest: value.digest }
+}
+
+export async function unpublishAdminArticle(slug: string, csrfToken: string): Promise<{ digest: string }> {
+  const response = await fetch(`/api/v1/admin/posts/${encodeURIComponent(slug)}/unpublish`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', accept: 'application/json', 'x-csrf-token': csrfToken },
+    body: '{}',
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '下线失败'), response.status)
+  const value = await json(response)
+  return { digest: typeof value.digest === 'string' ? value.digest : '' }
+}
+
+export async function trashAdminArticle(slug: string, digest: string, csrfToken: string): Promise<void> {
+  const response = await fetch(`/api/v1/admin/posts/${encodeURIComponent(slug)}`, {
+    method: 'DELETE',
+    credentials: 'same-origin',
+    headers: { 'x-csrf-token': csrfToken, 'if-match': `"${digest}"` },
+  })
+  if (!response.ok && response.status !== 204) {
+    throw new ApiError(await errorMessage(response, '删除失败'), response.status)
+  }
 }

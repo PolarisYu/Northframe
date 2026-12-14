@@ -123,7 +123,19 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   404 on the public host, and the logged-in console lists 18 posts. A pre-existing
   CSP console error from a Vite-inlined KaTeX font was fixed by setting
   `assetsInlineLimit: 0` for the admin build; the console is now clean. Commits
-  `159407b` (phase A) and `531127a` (font assets). The live page now
+  `159407b` (phase A) and `531127a` (font assets).
+- Phase B (2026-12-14): published posts can be edited in place. New
+  `apps/service/src/articles.ts` + routes `GET/PUT/DELETE /api/v1/admin/posts/:slug`
+  and `POST …/unpublish`: If-Match required, schema validation before writing,
+  revision snapshot to `content/revisions/<slug>/` (20 kept), atomic replace,
+  unpublish to drafts (create-only) and delete to `content/trash/`. The console
+  gained an article editor (canonical front-matter form + Markdown body with the
+  shared preview, dirty tracking, Ctrl/Cmd+S, conflict banner, inline
+  unpublish/delete) and a front-matter round-trip module with tests. Verified end
+  to end on a temporary content copy: no false dirty state, save + revision,
+  409 + reload, unpublish to draft, delete to trash. Tests: admin 44, service 65,
+  web 52; typecheck clean. Known limitation: the body pane is a textarea, Vditor
+  reuse is the next step. The live page now
   contains the sized images, 12 figure captions, the `ResizeObserver` TOC code,
   the updated CSS and KaTeX HTML math. Public/admin return 200 and VanBlog
   stays 200.

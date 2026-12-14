@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ApiError, fetchAdminPosts, type AdminPostSummary } from './auth'
+import {
+  ApiError,
+  fetchAdminPosts,
+  getAdminArticle,
+  trashAdminArticle,
+  unpublishAdminArticle,
+  type AdminPostSummary,
+} from './auth'
 
 const SORTS = [
   { id: 'updated', label: '最近更新' },
@@ -27,12 +34,20 @@ function matches(post: AdminPostSummary, query: string) {
     .some((field) => field.toLowerCase().includes(needle))
 }
 
-export function PostsPanel() {
+export function PostsPanel({
+  csrfToken,
+  onOpen,
+}: {
+  csrfToken: string
+  onOpen: (slug: string) => void
+}) {
   const [posts, setPosts] = useState<AdminPostSummary[] | null>(null)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('all')
   const [sort, setSort] = useState<SortId>('updated')
+  const [confirming, setConfirming] = useState<{ slug: string; kind: 'unpublish' | 'trash' } | null>(null)
+  const [busySlug, setBusySlug] = useState('')
 
   async function load() {
     setError('')
@@ -68,6 +83,26 @@ export function PostsPanel() {
     })
   }, [posts, category, query, sort])
 
+  async function runAction(slug: string, kind: 'unpublish' | 'trash') {
+    setBusySlug(slug)
+    setError('')
+    try {
+      if (kind === 'unpublish') {
+        await unpublishAdminArticle(slug, csrfToken)
+      } else {
+        // The delete route needs the current digest; read it first.
+        const article = await getAdminArticle(slug)
+        await trashAdminArticle(slug, article.digest, csrfToken)
+      }
+      setConfirming(null)
+      await load()
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '操作失败')
+    } finally {
+      setBusySlug('')
+    }
+  }
+
   return (
     <section className="console-main posts-panel">
       <header className="posts-heading">
@@ -79,7 +114,7 @@ export function PostsPanel() {
           {visible.length} / {posts?.length ?? 0}
         </span>
       </header>
-      <p className="posts-note">只读列表。原地编辑、修订历史与下线操作在下一阶段接入。</p>
+      <p className="posts-note">原地编辑会先保存一份修订快照；下线转入草稿，删除移入 content/trash。</p>
 
       <div className="posts-toolbar">
         <input
@@ -127,6 +162,25 @@ export function PostsPanel() {
                 <span>{post.template}</span>
                 <span>更新 {formatDate(post.updatedAt ?? post.publishedAt)}</span>
               </p>
+              <div className="post-entry-actions">
+                <button type="button" onClick={() => onOpen(post.slug)}>编辑</button>
+                {confirming?.slug === post.slug && confirming.kind === 'unpublish' ? (
+                  <>
+                    <button type="button" onClick={() => void runAction(post.slug, 'unpublish')} disabled={busySlug === post.slug}>确认下线</button>
+                    <button type="button" onClick={() => setConfirming(null)}>取消</button>
+                  </>
+                ) : (
+                  <button type="button" onClick={() => setConfirming({ slug: post.slug, kind: 'unpublish' })}>下线</button>
+                )}
+                {confirming?.slug === post.slug && confirming.kind === 'trash' ? (
+                  <>
+                    <button type="button" onClick={() => void runAction(post.slug, 'trash')} disabled={busySlug === post.slug}>确认删除</button>
+                    <button type="button" onClick={() => setConfirming(null)}>取消</button>
+                  </>
+                ) : (
+                  <button type="button" onClick={() => setConfirming({ slug: post.slug, kind: 'trash' })}>删除</button>
+                )}
+              </div>
             </div>
             <div className="post-entry-side">
               {post.top > 0 ? <span className="post-badge is-accent">置顶 {post.top}</span> : null}
