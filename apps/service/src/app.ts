@@ -292,17 +292,121 @@ export async function buildApp(
     return auth.logout(request.adminIdentity!, reply)
   })
 
+  app.get('/api/v1/admin/account', {
+    preHandler: requireAdmin,
+  }, async (_request, reply) => {
+    reply.header('cache-control', 'no-store')
+    return auth.account()
+  })
+
+  app.put<{ Body: { currentPassword: string; username?: string; newPassword?: string } }>(
+    '/api/v1/admin/account',
+    {
+      preHandler: [requireAdmin, requireCsrf],
+      bodyLimit: 8 * 1024,
+      schema: {
+        body: {
+          type: 'object',
+          required: ['currentPassword'],
+          additionalProperties: false,
+          properties: {
+            currentPassword: { type: 'string', minLength: 1, maxLength: 256 },
+            username: { type: 'string', minLength: 1, maxLength: 64 },
+            newPassword: { type: 'string', maxLength: 256 },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const identity = request.adminIdentity!
+      const rate = authLimiter.consume(`account:${identity.username}:${request.ip}`, 8, 15 * 60 * 1000)
+      if (!rate.allowed) {
+        return reply.code(429).header('retry-after', rate.retryAfterSeconds).send({
+          error: 'Account change rate limit exceeded',
+        })
+      }
+      return auth.changeCredentials(request.body, reply)
+    },
+  )
+
   app.get('/api/v1/admin/overview', {
     preHandler: requireAdmin,
-  }, async () => ({
-    capabilities: {
-      editorWrite: true,
-      mediaUpload: true,
-      publish: true,
-      mcp: false,
-    },
-    publicArticleCount: posts.length,
-  }))
+  }, async (_request, reply) => {
+    const [livePosts, drafts, publicMedia, privateMedia, settings] = await Promise.all([
+      loadPublicPosts(config.publicContentRoot),
+      listDrafts(config.draftsRoot),
+      listMediaStore(config.mediaRoot, 'public'),
+      listMediaStore(config.privateMediaRoot, 'private'),
+      readSiteSettings(config.siteSettingsPath).catch(() => null),
+    ])
+    const views = database.listViews(500)
+    const viewMap = new Map(views.map((row) => [row.slug, row]))
+    const listed = livePosts.filter((post) => post.metadata.visibility === 'public')
+    const categories = new Set(livePosts.map((post) => post.metadata.category))
+    const tags = new Set(livePosts.flatMap((post) => post.metadata.tags))
+    const recentPosts = [...livePosts]
+      .sort((left, right) => (
+        (right.metadata.updatedAt ?? right.metadata.publishedAt)
+          .localeCompare(left.metadata.updatedAt ?? left.metadata.publishedAt)
+      ))
+      .slice(0, 5)
+      .map((post) => ({
+        slug: post.metadata.slug,
+        title: post.metadata.title,
+        category: post.metadata.category,
+        updatedAt: post.metadata.updatedAt ?? post.metadata.publishedAt,
+        views: viewMap.get(post.metadata.slug)?.views ?? 0,
+      }))
+    const publishStatus = publish.getStatus()
+    const mediaBytes = await Promise.all([
+      mediaRootBytes(config.mediaRoot),
+      mediaRootBytes(config.privateMediaRoot),
+    ])
+    const account = auth.account()
+    reply.header('cache-control', 'no-store')
+    return {
+      capabilities: {
+        editorWrite: true,
+        mediaUpload: true,
+        publish: true,
+        mcp: false,
+      },
+      site: {
+        name: settings?.settings.identity.name ?? null,
+        settingsExists: settings?.exists ?? false,
+      },
+      counts: {
+        publicArticles: listed.length,
+        unlistedArticles: livePosts.length - listed.length,
+        drafts: drafts.length,
+        categories: categories.size,
+        tags: tags.size,
+      },
+      media: {
+        publicItems: publicMedia.length,
+        privateItems: privateMedia.length,
+        items: publicMedia.length + privateMedia.length,
+        bytes: mediaBytes[0] + mediaBytes[1],
+      },
+      views: {
+        total: views.reduce((total, row) => total + row.views, 0),
+        trackedArticles: views.length,
+      },
+      release: {
+        state: publishStatus.state,
+        current: publishStatus.current,
+        previous: publishStatus.previous,
+        startedAt: publishStatus.startedAt,
+        lastError: publishStatus.lastError,
+      },
+      recentPosts,
+      account: {
+        username: account.username,
+        source: account.source,
+        mcp: account.mcp,
+      },
+    }
+  })
 
   // Read-only article inventory for the console. Reads the public content root on
   // every request so a finished publish build is visible without a restart.

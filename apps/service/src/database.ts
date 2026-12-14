@@ -41,6 +41,13 @@ export function openDatabase(storageRoot: string) {
       value TEXT NOT NULL
     ) STRICT;
 
+    CREATE TABLE IF NOT EXISTS admin_account (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      username TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    ) STRICT;
+
     CREATE TABLE IF NOT EXISTS article_grants (
       id INTEGER PRIMARY KEY,
       slug TEXT NOT NULL,
@@ -118,6 +125,18 @@ export function openDatabase(storageRoot: string) {
     INSERT INTO admin_metadata (key, value) VALUES (?, ?)
     ON CONFLICT(key) DO UPDATE SET value = excluded.value
   `)
+  const getAdminAccountStatement = database.prepare(
+    'SELECT username, password_hash, updated_at FROM admin_account WHERE id = 1',
+  )
+  const setAdminAccountStatement = database.prepare(`
+    INSERT INTO admin_account (id, username, password_hash, updated_at)
+    VALUES (1, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      username = excluded.username,
+      password_hash = excluded.password_hash,
+      updated_at = excluded.updated_at
+  `)
+  const clearAdminAccountStatement = database.prepare('DELETE FROM admin_account WHERE id = 1')
 
   function recordView(slug: string) {
     database.exec('BEGIN IMMEDIATE')
@@ -187,6 +206,17 @@ export function openDatabase(storageRoot: string) {
     },
     setMetadata: (key: string, value: string) => {
       setMetadataStatement.run(key, value)
+    },
+    getAdminAccount: () => getAdminAccountStatement.get() as {
+      username: string
+      password_hash: string
+      updated_at: string
+    } | undefined,
+    setAdminAccount: (input: { username: string; passwordHash: string; updatedAt: string }) => {
+      setAdminAccountStatement.run(input.username, input.passwordHash, input.updatedAt)
+    },
+    clearAdminAccount: () => {
+      clearAdminAccountStatement.run()
     },
     createGrant: (input: { slug: string; tokenHash: string; passwordDigest: string; createdAt: string; expiresAt: string }) => {
       createGrantStatement.run(input.slug, input.tokenHash, input.passwordDigest, input.createdAt, input.expiresAt)

@@ -25,7 +25,80 @@ export interface AdminOverview {
     publish: boolean
     mcp: boolean
   }
-  publicArticleCount: number
+  site: {
+    name: string | null
+    settingsExists: boolean
+  }
+  counts: {
+    publicArticles: number
+    unlistedArticles: number
+    drafts: number
+    categories: number
+    tags: number
+  }
+  media: {
+    publicItems: number
+    privateItems: number
+    items: number
+    bytes: number
+  }
+  views: {
+    total: number
+    trackedArticles: number
+  }
+  release: {
+    state: PublishStatus['state']
+    current: ReleaseInfo | null
+    previous: ReleaseInfo | null
+    startedAt: string | null
+    lastError: string | null
+  }
+  recentPosts: Array<{
+    slug: string
+    title: string
+    category: string
+    updatedAt: string
+    views: number
+  }>
+  account: {
+    username: string
+    source: AdminAccount['source']
+    mcp: AdminAccount['mcp']
+  }
+}
+
+export interface AdminAccount {
+  username: string
+  source: 'environment' | 'database'
+  updatedAt: string | null
+  mcp: { enabled: false; status: 'design' }
+}
+
+export async function getAdminAccount(): Promise<AdminAccount> {
+  const response = await fetch('/api/v1/admin/account', {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '无法读取账户信息'), response.status)
+  return response.json() as Promise<AdminAccount>
+}
+
+export async function updateAdminAccount(
+  input: { currentPassword: string; username?: string; newPassword?: string },
+  csrfToken: string,
+): Promise<{ relogin: true; username: string; source: 'database'; updatedAt: string }> {
+  const response = await fetch('/api/v1/admin/account', {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json',
+      'x-csrf-token': csrfToken,
+    },
+    body: JSON.stringify(input),
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '账户凭据更新失败'), response.status)
+  return response.json() as Promise<{ relogin: true; username: string; source: 'database'; updatedAt: string }>
 }
 
 export interface AdminPostSummary {

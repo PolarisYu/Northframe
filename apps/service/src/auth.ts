@@ -2,12 +2,33 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import type { AppConfig } from './config'
 import type { openDatabase } from './database'
 import type { BoundedRateLimiter } from './rate-limit'
-import { digestsEqual, randomToken, tokenDigest, verifyPassword } from './password'
+import { digestsEqual, hashPassword, randomToken, tokenDigest, verifyPassword } from './password'
 
 const IDLE_SESSION_MS = 24 * 60 * 60 * 1000
 const ABSOLUTE_SESSION_MS = 7 * 24 * 60 * 60 * 1000
 const TOUCH_INTERVAL_MS = 5 * 60 * 1000
 const LOGIN_WINDOW_MS = 15 * 60 * 1000
+
+export class AccountError extends Error {
+  constructor(message: string, readonly statusCode = 400) {
+    super(message)
+    this.name = 'AccountError'
+  }
+}
+
+export interface AdminAccountSummary {
+  username: string
+  source: 'environment' | 'database'
+  updatedAt: string | null
+  mcp: { enabled: false; status: 'design' }
+}
+
+interface AdminCredentials {
+  username: string
+  passwordHash: string
+  source: AdminAccountSummary['source']
+  updatedAt: string | null
+}
 
 export interface AdminIdentity {
   id: number
@@ -37,12 +58,97 @@ export class AuthService {
       database.deleteExpiredSessions(new Date(this.now()).toISOString())
       return
     }
-    const credentialVersion = tokenDigest(`${config.admin.username}\0${config.admin.passwordHash}`)
+    // Environment credentials are the recovery source. Changing either the
+    // configured username or hash deliberately resets a database override, so an
+    // operator can always recover access from the deployment environment.
+    const envVersion = tokenDigest(`${config.admin.username}\0${config.admin.passwordHash}`)
+    if (database.getMetadata('admin_env_version') !== envVersion) {
+      database.clearAdminAccount()
+      database.setMetadata('admin_env_version', envVersion)
+    }
+    const effective = this.currentCredentials()
+    const credentialVersion = tokenDigest(`${effective.username}\0${effective.passwordHash}`)
     if (database.getMetadata('admin_credential_version') !== credentialVersion) {
       database.revokeAllSessions(new Date(this.now()).toISOString())
       database.setMetadata('admin_credential_version', credentialVersion)
     }
     database.deleteExpiredSessions(new Date(this.now()).toISOString())
+  }
+
+  private currentCredentials(): AdminCredentials {
+    const stored = this.database.getAdminAccount()
+    if (stored) {
+      return {
+        username: stored.username,
+        passwordHash: stored.password_hash,
+        source: 'database',
+        updatedAt: stored.updated_at,
+      }
+    }
+    return {
+      username: this.config.admin.username,
+      passwordHash: this.config.admin.passwordHash,
+      source: 'environment',
+      updatedAt: null,
+    }
+  }
+
+  account(): AdminAccountSummary {
+    const credentials = this.currentCredentials()
+    return {
+      username: credentials.username,
+      source: credentials.source,
+      updatedAt: credentials.updatedAt,
+      mcp: { enabled: false, status: 'design' },
+    }
+  }
+
+  async changeCredentials(
+    input: { currentPassword: string; username?: string; newPassword?: string },
+    reply: FastifyReply,
+  ) {
+    if (!this.config.admin.configured) {
+      throw new AccountError('Administrator authentication is not configured', 503)
+    }
+    const current = this.currentCredentials()
+    if (!(await verifyPassword(input.currentPassword, current.passwordHash))) {
+      throw new AccountError('Current password is incorrect', 401)
+    }
+
+    const username = input.username?.trim() || current.username
+    if (!/^[a-zA-Z0-9_.-]{1,64}$/.test(username)) {
+      throw new AccountError('Username may contain 1-64 letters, digits, dots, dashes or underscores')
+    }
+    const newPassword = input.newPassword ?? ''
+    if (newPassword.length > 0 && (newPassword.length < 16 || newPassword.length > 256)) {
+      throw new AccountError('New password must contain 16-256 characters')
+    }
+    if (username === current.username && newPassword.length === 0) {
+      throw new AccountError('Nothing to change')
+    }
+
+    let passwordHash = current.passwordHash
+    if (newPassword.length > 0) {
+      try {
+        passwordHash = await hashPassword(newPassword)
+      } catch (error) {
+        throw new AccountError(error instanceof Error ? error.message : 'Invalid password')
+      }
+    }
+    const updatedAt = new Date(this.now()).toISOString()
+    this.database.setAdminAccount({ username, passwordHash, updatedAt })
+    this.database.setMetadata(
+      'admin_credential_version',
+      tokenDigest(`${username}\0${passwordHash}`),
+    )
+    this.database.revokeAllSessions(updatedAt)
+    this.clearCookies(reply)
+    return {
+      relogin: true as const,
+      username,
+      source: 'database' as const,
+      updatedAt,
+    }
   }
 
   get cookieName() {
@@ -57,8 +163,9 @@ export class AuthService {
     if (!this.config.admin.configured) {
       return reply.code(503).send({ error: 'Administrator authentication is not configured' })
     }
+    const credentials = this.currentCredentials()
 
-    const accountKey = `login-account:${request.ip}:${this.config.admin.username}`
+    const accountKey = `login-account:${request.ip}:${credentials.username}`
     const ipKey = `login-ip:${request.ip}`
     const ipRate = this.limiter.consume(ipKey, 20, LOGIN_WINDOW_MS)
     if (!ipRate.allowed) {
@@ -71,9 +178,9 @@ export class AuthService {
 
     const usernameMatches = digestsEqual(
       tokenDigest(username),
-      tokenDigest(this.config.admin.username),
+      tokenDigest(credentials.username),
     )
-    const passwordMatches = await verifyPassword(password, this.config.admin.passwordHash)
+    const passwordMatches = await verifyPassword(password, credentials.passwordHash)
     if (!usernameMatches || !passwordMatches) {
       return reply.code(401).send({ error: 'Invalid username or password' })
     }
@@ -94,16 +201,16 @@ export class AuthService {
     this.database.createSession({
       tokenHash,
       csrfHash,
-      username: this.config.admin.username,
+      username: credentials.username,
       createdAt: new Date(createdAt).toISOString(),
       idleExpiresAt: new Date(createdAt + IDLE_SESSION_MS).toISOString(),
       absoluteExpiresAt: new Date(absoluteExpiresAt).toISOString(),
     })
-    this.database.pruneSessions(this.config.admin.username)
+    this.database.pruneSessions(credentials.username)
     this.setCookies(reply, sessionToken, csrfToken, absoluteExpiresAt)
 
     return {
-      user: { username: this.config.admin.username },
+      user: { username: credentials.username },
       csrfToken,
     }
   }
