@@ -156,7 +156,14 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   service restarted. `media/library` and `revisions` return 401 anonymously and
   404 on the public host; the editor at `/#/posts/13` loads Vditor with 21 toolbar
   buttons, the revision panel and 已同步 state without console errors. A Vditor
-  content-theme mismatch (`classic` vs `light.css`) was fixed in `068925b`. The live page now
+  content-theme mismatch (`classic` vs `light.css`) was fixed in `068925b`.
+- Preview fixes after screenshot review (2026-12-14): `preview.maxWidth: 0` gave the
+  Vditor body zero content width (text wrapped one character per line); set to 760
+  in `a9ebecc`. The media picker mounted all 592 migrated photos, which stalled
+  layout and even prevented a screenshot; it now renders 60 at a time (`8537e1f`)
+  and the library returns a 960 derivative as the thumbnail, skipping underived
+  raster files above 512 KB (`6f9eaec`). Staging now shows the picker with 60
+  thumbnails in under two seconds. The live page now
   contains the sized images, 12 figure captions, the `ResizeObserver` TOC code,
   the updated CSS and KaTeX HTML math. Public/admin return 200 and VanBlog
   stays 200.

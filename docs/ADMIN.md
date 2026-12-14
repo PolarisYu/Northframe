@@ -79,7 +79,10 @@ slug.
 - Reference locations, orphan scan, and bulk cleanup of unreferenced files
 
 Implemented so far: the read-only `media/library` endpoint, the cover picker built
-on it, and drag-and-drop upload for covers. The standalone management page and the
+on it, and drag-and-drop upload for covers. The library prefers each photo's
+960 px derivative for the grid and skips underived raster files above 512 KB, so
+hundreds of migrated originals never stall the picker; the grid renders 60 items
+at a time with a "load more" control. The standalone management page and the
 remaining items above are still open.
 
 ## Phase D — site settings
