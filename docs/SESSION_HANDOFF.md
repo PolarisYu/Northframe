@@ -151,7 +151,12 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   loads and saves, a revision appears after saving, view/restore works and
   snapshots the pre-restore version, the picker fills the cover, dropping a PNG
   uploads and fills it, and duplicate creates `blog-copy` style drafts. Tests:
-  admin 44, service 71, web 52; typecheck clean. The live page now
+  admin 44, service 71, web 52; typecheck clean.
+- Phase B2 deployment (2026-12-14): admin and service rebuilt on staging and the
+  service restarted. `media/library` and `revisions` return 401 anonymously and
+  404 on the public host; the editor at `/#/posts/13` loads Vditor with 21 toolbar
+  buttons, the revision panel and 已同步 state without console errors. A Vditor
+  content-theme mismatch (`classic` vs `light.css`) was fixed in `068925b`. The live page now
   contains the sized images, 12 figure captions, the `ResizeObserver` TOC code,
   the updated CSS and KaTeX HTML math. Public/admin return 200 and VanBlog
   stays 200.
