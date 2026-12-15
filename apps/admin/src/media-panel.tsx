@@ -51,6 +51,7 @@ export function MediaPanel({ csrfToken }: { csrfToken: string }) {
   const [dragging, setDragging] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [confirmCleanup, setConfirmCleanup] = useState(false)
   const fileInput = useRef<HTMLInputElement | null>(null)
   const loadSeq = useRef(0)
 
@@ -235,7 +236,7 @@ export function MediaPanel({ csrfToken }: { csrfToken: string }) {
 
   async function cleanupOrphans() {
     if (!usage || usage.orphanCount === 0 || deleting) return
-    if (!window.confirm(`确定删除 ${usage.orphanCount} 个没有任何文章或草稿引用的文件？此操作不可撤销。`)) return
+    setConfirmCleanup(false)
     setDeleting(true)
     setError('')
     const deleted: string[] = []
@@ -358,9 +359,19 @@ export function MediaPanel({ csrfToken }: { csrfToken: string }) {
           </label>
         ) : null}
         {usage && usage.orphanCount > 0 ? (
-          <button type="button" className="is-danger" onClick={() => void cleanupOrphans()} disabled={deleting}>
-            清理未引用
-          </button>
+          confirmCleanup ? (
+            <span className="media-cleanup-confirm">
+              <span>确认删除 {usage.orphanCount} 个未引用文件？</span>
+              <button type="button" className="is-danger" onClick={() => void cleanupOrphans()} disabled={deleting}>
+                确认清理
+              </button>
+              <button type="button" onClick={() => setConfirmCleanup(false)}>取消</button>
+            </span>
+          ) : (
+            <button type="button" className="is-danger" onClick={() => setConfirmCleanup(true)} disabled={deleting}>
+              清理未引用
+            </button>
+          )
         ) : null}
       </div>
 

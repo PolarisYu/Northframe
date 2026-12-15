@@ -199,6 +199,18 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
   const [showPrivateForm, setShowPrivateForm] = useState(false)
   const [privatePassword, setPrivatePassword] = useState('')
 
+  useEffect(() => {
+    const onThemeChange = () => {
+      const stored = readStoredTheme()
+      const applied = stored ?? preferredTheme()
+      setTheme(stored ?? 'system')
+      vditorRef.current?.setTheme(applied === 'dark' ? 'dark' : 'classic', applied)
+      if (layoutRef.current === 'split') vditorRef.current?.renderPreview()
+    }
+    window.addEventListener('nf-theme-change', onThemeChange)
+    return () => window.removeEventListener('nf-theme-change', onThemeChange)
+  }, [])
+
   async function promoteCurrentPrivate() {
     const slug = currentSlugRef.current
     if (!slug) {
@@ -926,6 +938,7 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
     }
     vditorRef.current?.setTheme(applied === 'dark' ? 'dark' : 'classic', applied)
     if (layoutRef.current === 'split') vditorRef.current?.renderPreview()
+    window.dispatchEvent(new CustomEvent('nf-theme-change'))
     setNotice(`Theme changed to ${next === 'system' ? 'system preference' : applied}.`)
   }
 

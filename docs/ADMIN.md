@@ -254,18 +254,23 @@ Fixed in `7926ee5`, `45a9675` and `689d704`:
 - Article Vditor follows both system theme and `data-theme` changes instead of
   reading the theme only once.
 
+Follow-up pass (2026-12-15):
+
+- Revision restore, duplicate-article slug input and bulk orphan cleanup no
+  longer use native `confirm`/`prompt`; each has inline confirmation/input.
+- The app bar now owns the console theme control (system/light/dark). Editor Lab
+  listens for the same event and keeps its Vditor instance in sync.
+- Forced-colors rules cover navigation, selected media, status badges and danger
+  actions.
+
 Deliberately left as follow-up design debt, **not** represented as fixed:
 
 - Editor Lab still has a dense, distinct 15-action workbench bar. Consolidating
   it requires an information-architecture decision, not a cosmetic CSS patch.
-- Restore/cleanup/duplicate still use native `confirm`/`prompt`; move these to a
-  shared console confirmation pattern in a later interaction pass.
-- Console theme ownership still needs a single app-bar control; Editor Lab's
-  global theme button predates the other views.
-- Forced-colors coverage, tab arrow-key behavior, remaining label semantics and
-  complete `--space-*` token adoption/dead-CSS cleanup need a separate pass.
-  Browser screenshots were captured at 1000 px, so real 360 px device review is
-  still required even though the mobile CSS rules are present.
+- Tab arrow-key behavior, remaining label semantics and complete `--space-*`
+  token adoption/dead-CSS cleanup need a separate pass. Browser screenshots were
+  captured at 1000 px, so real 360 px device review is still required even though
+  the mobile CSS rules are present.
 
 ## Decisions
 
