@@ -975,7 +975,7 @@
   min-height: 190px;
   overflow: hidden;
   border: 1px solid var(--line);
-  background: #0b0d10;
+  background: var(--surface);
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -998,9 +998,13 @@
 .cover-position-preview::after {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(180deg, rgb(6 8 10 / 34%) 0%, rgb(6 8 10 / 62%) 100%),
-    linear-gradient(90deg, rgb(6 8 10 / 76%) 0%, rgb(6 8 10 / 52%) 60%, rgb(6 8 10 / 44%) 100%);
+  background: linear-gradient(
+    180deg,
+    rgb(var(--cover-scrim-color) / 58%) 0%,
+    rgb(var(--cover-scrim-color) / 76%) 38%,
+    rgb(var(--cover-scrim-color) / 92%) 72%,
+    rgb(var(--cover-scrim-color) / 100%) 100%
+  );
   pointer-events: none;
   content: '';
 }
@@ -1011,7 +1015,7 @@
   display: flex;
   min-height: 190px;
   padding: 24px;
-  color: #fff;
+  color: var(--cover-fg);
   flex-direction: column;
   justify-content: flex-end;
   pointer-events: none;
@@ -1019,7 +1023,7 @@
 
 .cover-position-sample .eyebrow {
   margin-bottom: 8px;
-  color: rgb(255 255 255 / 88%);
+  color: var(--cover-fg);
 }
 
 .cover-position-sample strong {
@@ -1031,7 +1035,7 @@
 
 .cover-position-sample > span:last-child {
   margin-top: 8px;
-  color: rgb(255 255 255 / 88%);
+  color: var(--cover-fg-soft);
   font-size: 12px;
   line-height: 1.6;
 }
