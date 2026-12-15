@@ -1,8 +1,9 @@
 # Northframe security model
 
-Northframe is local-first during alpha. Do not expose it to the Internet yet.
-The existing VanBlog production deployment is outside this repository and must
-remain running until migration, security, and recovery checks pass.
+Northframe beta requires HTTPS on separate public and admin hostnames; do not
+expose the admin service without authentication, TLS, and the documented
+reverse-proxy configuration. The existing VanBlog production deployment is
+outside this repository and remains independent during the beta.
 
 ## Security boundaries
 
@@ -50,7 +51,7 @@ when authentication is configured and must use a different hostname from the
 public site; production requires separate HTTPS public/admin hostnames. Disabling
 authentication or changing credentials revokes existing sessions on startup.
 
-## Alpha security gates
+## Release security gates
 
 Automated and browser tests must cover:
 
