@@ -12,6 +12,8 @@ import { ImageLoading } from '../components/image-loading'
 import { site, siteSettings } from '../lib/site'
 import { accentCssVariables } from '../lib/accent'
 import { buildSiteMetadata } from '../lib/site-metadata'
+import { buildSiteJsonLd } from '../lib/structured-data'
+import { JsonLd } from '../components/json-ld'
 import { designPreviewsEnabled } from '../lib/design'
 
 export const metadata: Metadata = buildSiteMetadata(siteSettings, site.url)
@@ -36,6 +38,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
     <html lang="zh-CN" suppressHydrationWarning style={accentStyle}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
+        <JsonLd data={buildSiteJsonLd(siteSettings, site.url)} />
       </head>
       <body>
         <a className="skip-link" href="#main-content">跳到正文</a>

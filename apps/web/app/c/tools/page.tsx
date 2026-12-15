@@ -1,7 +1,13 @@
 import type { Metadata } from 'next'
 import { TimestampTool } from './timestamp-tool'
+import { siteSettings } from '../../../lib/site'
+import { buildPageMetadata } from '../../../lib/site-metadata'
 
-export const metadata: Metadata = { title: '计算工具' }
+export const metadata: Metadata = buildPageMetadata(siteSettings, {
+  title: '计算工具',
+  description: '代码维护的独立工具页面。计算在浏览器本地完成，不上传输入内容。',
+  path: '/c/tools/',
+})
 
 export default function ToolsPage() {
   return (

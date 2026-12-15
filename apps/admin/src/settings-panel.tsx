@@ -268,6 +268,7 @@ export function SettingsPanel({
         <div className="settings-fields">
           <label className="is-wide"><span>标题模板（必须包含 %s）</span><input value={settings.seo.titleTemplate} maxLength={120} onChange={(event) => update((draft) => { draft.seo.titleTemplate = event.target.value })} /></label>
           <label className="is-wide"><span>默认描述</span><textarea rows={3} value={settings.seo.description} maxLength={300} onChange={(event) => update((draft) => { draft.seo.description = event.target.value })} /></label>
+          <label className="is-wide"><span>作者名称（用于 Person 结构化数据）</span><input value={settings.seo.author} maxLength={80} onChange={(event) => update((draft) => { draft.seo.author = event.target.value })} /></label>
           <AssetInput
             label="默认分享图（Open Graph）"
             value={settings.seo.image}

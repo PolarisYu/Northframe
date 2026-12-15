@@ -1,9 +1,18 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getListedPosts } from '../lib/content'
 import { getPostPath } from '../lib/routes'
 import { PostCard } from '../components/post-card'
 import { FeaturedVisual } from '../components/featured-visual'
 import { previewImage } from '../lib/preview-image'
+import { siteSettings } from '../lib/site'
+import { buildPageMetadata } from '../lib/site-metadata'
+
+export const metadata: Metadata = buildPageMetadata(siteSettings, {
+  title: siteSettings.identity.name,
+  path: '/',
+  absoluteTitle: true,
+})
 
 export default async function HomePage() {
   const posts = await getListedPosts()

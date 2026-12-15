@@ -1,6 +1,12 @@
 import type { Metadata } from 'next'
+import { siteSettings } from '../../lib/site'
+import { buildPageMetadata } from '../../lib/site-metadata'
 
-export const metadata: Metadata = { title: '关于' }
+export const metadata: Metadata = buildPageMetadata(siteSettings, {
+  title: '关于',
+  description: 'Polari_S_tation 是一个用于长期保存项目、技术与生活记录的个人站点。',
+  path: '/about/',
+})
 
 export default function AboutPage() {
   return (
