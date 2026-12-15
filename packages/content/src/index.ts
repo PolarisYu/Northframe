@@ -27,6 +27,16 @@ export const ARTICLE_TEMPLATES = [
 ] as const
 export const articleTemplateSchema = z.enum(ARTICLE_TEMPLATES)
 
+/**
+ * Cover crop offset from the image centre, in object-position percentage
+ * points (-50 = left/top edge, 0 = centre, 50 = right/bottom edge). This is
+ * resolution-independent and adapts to responsive header aspect ratios.
+ */
+export const coverPositionSchema = z.object({
+  x: z.number().min(-50).max(50),
+  y: z.number().min(-50).max(50),
+}).strict()
+
 const metadataBase = z
   .object({
     title: z.string().trim().min(1).max(200),
@@ -37,6 +47,7 @@ const metadataBase = z
     category: z.string().trim().min(1).max(50),
     tags: z.array(z.string().trim().min(1).max(40)).max(16).default([]),
     cover: z.string().max(2048).refine(safeResourceUrl).optional(),
+    coverPosition: coverPositionSchema.optional(),
     top: z.number().int().min(0).max(10_000).default(0),
     // Optional per-article layout; the public site defaults to the technical
     // template so existing content needs no change.

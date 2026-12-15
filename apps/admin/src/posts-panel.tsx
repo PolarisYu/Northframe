@@ -10,6 +10,7 @@ import {
   type AdminPostSummary,
 } from './auth'
 import { composeDocument, fieldsFromMetadata, splitDocument } from './article-document'
+import { publicPostUrl } from './public-url'
 
 const SORTS = [
   { id: 'updated', label: '最近更新' },
@@ -39,9 +40,11 @@ function matches(post: AdminPostSummary, query: string) {
 
 export function PostsPanel({
   csrfToken,
+  publicOrigin,
   onOpen,
 }: {
   csrfToken: string
+  publicOrigin: string | null
   onOpen: (slug: string) => void
 }) {
   const [posts, setPosts] = useState<AdminPostSummary[] | null>(null)
@@ -205,7 +208,9 @@ export function PostsPanel({
             )}
             <div className="post-entry-body">
               <h2>
-                <a href={`/post/${post.slug}/`} target="_blank" rel="noreferrer">{post.title}</a>
+                {publicPostUrl(publicOrigin, post.slug) ? (
+                  <a href={publicPostUrl(publicOrigin, post.slug)!} target="_blank" rel="noreferrer">{post.title}</a>
+                ) : post.title}
               </h2>
               <p className="post-entry-summary">{post.summary}</p>
               <p className="post-entry-meta">
@@ -263,7 +268,11 @@ export function PostsPanel({
               {post.top > 0 ? <span className="post-badge is-accent">置顶 {post.top}</span> : null}
               {post.visibility !== 'public' ? <span className="post-badge">{post.visibility}</span> : null}
               <span>{post.views} 次阅读</span>
-              <a href={`/post/${post.slug}/`} target="_blank" rel="noreferrer">线上页面 ↗</a>
+              {publicPostUrl(publicOrigin, post.slug) ? (
+                <a href={publicPostUrl(publicOrigin, post.slug)!} target="_blank" rel="noreferrer">线上页面 ↗</a>
+              ) : (
+                <span>线上页面 ↗</span>
+              )}
             </div>
           </li>
         ))}

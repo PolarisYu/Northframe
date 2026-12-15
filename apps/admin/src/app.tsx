@@ -255,7 +255,11 @@ export function App() {
                   onNavigate={(target) => go(target)}
                 />
               ) : (
-                <PostsPanel csrfToken={authentication.csrfToken} onOpen={openArticle} />
+                <PostsPanel
+                  csrfToken={authentication.csrfToken}
+                  publicOrigin={overview?.site.publicOrigin ?? null}
+                  onOpen={openArticle}
+                />
               )
             ) : null}
             {view === 'media' ? (

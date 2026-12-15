@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { parse } from 'yaml'
 import {
   composeDocument,
@@ -47,6 +47,16 @@ function validate(fields: ArticleFields) {
   if (fields.cover && !fields.cover.startsWith('/media/') && !fields.cover.startsWith('https://')) {
     return '封面只能是 /media/... 或 https://...'
   }
+  const position = fields.coverPosition
+  if (
+    !position ||
+    !Number.isFinite(position.x) ||
+    !Number.isFinite(position.y) ||
+    position.x < -50 || position.x > 50 ||
+    position.y < -50 || position.y > 50
+  ) {
+    return '封面裁切位置必须在 -50 到 50 之间。'
+  }
   return ''
 }
 
@@ -74,6 +84,15 @@ export function ArticleEditor({
   const [pickerOpen, setPickerOpen] = useState(false)
   const [coverDragging, setCoverDragging] = useState(false)
   const [coverUploading, setCoverUploading] = useState(false)
+  const coverPositionDrag = useRef<{
+    pointerId: number
+    startX: number
+    startY: number
+    originX: number
+    originY: number
+    width: number
+    height: number
+  } | null>(null)
   const [revisions, setRevisions] = useState<ArticleRevision[]>([])
   const [revisionView, setRevisionView] = useState<{ name: string; content: string } | null>(null)
   const [restoring, setRestoring] = useState('')
@@ -202,6 +221,48 @@ export function ArticleEditor({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   })
+
+  function setCoverOffset(x: number, y: number) {
+    const clamp = (value: number) => Math.max(-50, Math.min(50, Math.round(value)))
+    setFields((previous) => previous ? {
+      ...previous,
+      coverPosition: { x: clamp(x), y: clamp(y) },
+    } : previous)
+  }
+
+  function startCoverDrag(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!fields || event.button !== 0) return
+    const rect = event.currentTarget.getBoundingClientRect()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    coverPositionDrag.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: fields.coverPosition.x,
+      originY: fields.coverPosition.y,
+      width: rect.width,
+      height: rect.height,
+    }
+  }
+
+  function moveCoverDrag(event: ReactPointerEvent<HTMLDivElement>) {
+    const drag = coverPositionDrag.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    const dx = event.clientX - drag.startX
+    const dy = event.clientY - drag.startY
+    setCoverOffset(
+      drag.originX - (dx / Math.max(1, drag.width)) * 100,
+      drag.originY - (dy / Math.max(1, drag.height)) * 100,
+    )
+  }
+
+  function endCoverDrag(event: ReactPointerEvent<HTMLDivElement>) {
+    if (coverPositionDrag.current?.pointerId !== event.pointerId) return
+    coverPositionDrag.current = null
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+  }
 
   async function uploadCover(file: File) {    setCoverUploading(true)
     setNotice(`正在上传 ${file.name}…`)
@@ -341,6 +402,69 @@ export function ArticleEditor({
           </div>
           {coverUploading ? <span className="panel-note">正在上传封面…</span> : null}
         </label>
+        {fields.cover ? (
+          <div className="cover-position-block">
+            <div className="cover-position-heading">
+              <span>封面裁切位置</span>
+              <span>以图片中心为原点 · X {fields.coverPosition.x} / Y {fields.coverPosition.y}</span>
+            </div>
+            <div
+              className="cover-position-preview"
+              aria-hidden="true"
+              onPointerDown={startCoverDrag}
+              onPointerMove={moveCoverDrag}
+              onPointerUp={endCoverDrag}
+              onPointerCancel={endCoverDrag}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={fields.cover}
+                alt=""
+                draggable={false}
+                style={{ objectPosition: `${50 + fields.coverPosition.x}% ${50 + fields.coverPosition.y}%` }}
+              />
+              <div className="cover-position-sample">
+                <span className="eyebrow">ARTICLE / COVER PREVIEW</span>
+                <strong>{fields.title || '文章标题'}</strong>
+                <span>{fields.summary || '导语会显示在封面标题区的半透明遮罩上。'}</span>
+              </div>
+            </div>
+            <div className="cover-position-controls">
+              <label>
+                <span>水平偏移 X<output>{fields.coverPosition.x > 0 ? '+' : ''}{fields.coverPosition.x}%</output></span>
+                <input
+                  type="range"
+                  min={-50}
+                  max={50}
+                  step={1}
+                  value={fields.coverPosition.x}
+                  onChange={(event) => setCoverOffset(Number(event.target.value), fields.coverPosition.y)}
+                />
+              </label>
+              <label>
+                <span>垂直偏移 Y<output>{fields.coverPosition.y > 0 ? '+' : ''}{fields.coverPosition.y}%</output></span>
+                <input
+                  type="range"
+                  min={-50}
+                  max={50}
+                  step={1}
+                  value={fields.coverPosition.y}
+                  onChange={(event) => setCoverOffset(fields.coverPosition.x, Number(event.target.value))}
+                />
+              </label>
+              <div className="cover-position-meta">
+                <span>拖动预览或滑块调整；标题区会随屏幕宽度变化并沿用同一中心偏移。</span>
+                <button
+                  type="button"
+                  onClick={() => setCoverOffset(0, 0)}
+                  disabled={fields.coverPosition.x === 0 && fields.coverPosition.y === 0}
+                >
+                  重置居中
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
         <label>
           <span>版式</span>
           <select value={fields.template} onChange={(event) => setFields({ ...fields, template: event.target.value })}>

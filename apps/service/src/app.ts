@@ -723,6 +723,7 @@ export async function buildApp(
       site: {
         name: settings?.settings.identity.name ?? null,
         settingsExists: settings?.exists ?? false,
+        publicOrigin: config.publicOrigin,
       },
       counts: {
         publicArticles: listed.length,

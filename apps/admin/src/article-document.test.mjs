@@ -12,6 +12,7 @@ const fields = {
   category: '电子',
   tags: ['STM32', '硬件'],
   cover: '',
+  coverPosition: { x: 0, y: 0 },
   top: 0,
   template: 'metro-technical',
   visibility: 'public',
@@ -43,6 +44,24 @@ test('composing keeps the canonical key order and drops empty fields', () => {
   const expected = KEY_ORDER.filter((key) => key in parsed)
   assert.deepEqual(order, [...expected])
   assert.deepEqual(order, ['title', 'slug', 'summary', 'publishedAt', 'category', 'tags', 'top', 'template', 'visibility'])
+})
+
+test('cover crop position is stored beside cover and omitted at the centre', () => {
+  const centred = composeDocument({ ...fields, cover: '/media/aa/bb/cover.webp' }, 'Body')
+  assert.equal(parse(splitDocument(centred)?.front).coverPosition, undefined)
+
+  const cropped = composeDocument(
+    { ...fields, cover: '/media/aa/bb/cover.webp', coverPosition: { x: 12, y: -8 } },
+    'Body',
+  )
+  const parsed = parse(splitDocument(cropped)?.front)
+  assert.deepEqual(parsed.coverPosition, { x: 12, y: -8 })
+  assert.deepEqual(Object.keys(parsed), [
+    'title', 'slug', 'summary', 'publishedAt', 'category', 'tags', 'cover', 'coverPosition', 'top', 'template', 'visibility',
+  ])
+
+  const withoutCover = composeDocument({ ...fields, cover: '', coverPosition: { x: 20, y: 20 } }, 'Body')
+  assert.equal(parse(splitDocument(withoutCover)?.front).coverPosition, undefined)
 })
 
 test('CRLF front matter is accepted and normalized on write', () => {

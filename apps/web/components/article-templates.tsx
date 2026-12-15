@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import type { PublicMetadata } from '@northframe/content'
 import { formatDate } from '../lib/content'
@@ -6,11 +7,41 @@ import { ViewCounter } from './view-counter'
 import { ArticleToc, CollapsibleToc } from './article-toc'
 import { PhotoJournalGallery } from './photo-gallery'
 import { ProjectLogNodes } from './project-log-nodes'
+import { galleryImageSrcSet } from './gallery-media'
 import { extractToc, type TocEntry } from '../lib/toc'
 
 export interface TemplateProps {
   metadata: PublicMetadata
   content: string
+}
+
+function coverStyle(metadata: PublicMetadata): CSSProperties | undefined {
+  if (!metadata.cover) return undefined
+  return {
+    '--cover-x': `${metadata.coverPosition?.x ?? 0}%`,
+    '--cover-y': `${metadata.coverPosition?.y ?? 0}%`,
+  } as CSSProperties
+}
+
+function ArticleCover({ metadata }: { metadata: PublicMetadata }) {
+  if (!metadata.cover) return null
+  const srcSet = galleryImageSrcSet(metadata.cover)
+  return (
+    <>
+      <div className="article-cover-bg" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={metadata.cover}
+          srcSet={srcSet}
+          sizes={srcSet ? '(max-width: 1120px) calc(100vw - 32px), 1080px' : undefined}
+          alt=""
+          fetchPriority="high"
+          decoding="async"
+        />
+      </div>
+      <div className="article-cover-scrim" aria-hidden="true" />
+    </>
+  )
 }
 
 function BackLink() {
@@ -37,13 +68,16 @@ function PhotoStyleHeader({ metadata, label, toc }: {
   toc?: TocEntry[]
 }) {
   return (
-    <header className="photo-header">
-      <BackLink />
-      <p className="eyebrow">{label} / {metadata.category}</p>
-      <h1>{metadata.title}</h1>
-      <p className="photo-summary">{metadata.summary}</p>
-      <Meta metadata={metadata} compact />
-      {toc && toc.length > 0 ? <CollapsibleToc entries={toc} /> : null}
+    <header className={metadata.cover ? 'photo-header has-cover' : 'photo-header'} style={coverStyle(metadata)}>
+      <ArticleCover metadata={metadata} />
+      <div className="article-header-inner">
+        <BackLink />
+        <p className="eyebrow">{label} / {metadata.category}</p>
+        <h1>{metadata.title}</h1>
+        <p className="photo-summary">{metadata.summary}</p>
+        <Meta metadata={metadata} compact />
+        {toc && toc.length > 0 ? <CollapsibleToc entries={toc} /> : null}
+      </div>
     </header>
   )
 }
@@ -70,12 +104,15 @@ export function MetroTechnical({ metadata, content }: TemplateProps) {
 export function EditorialSerif({ metadata, content }: TemplateProps) {
   return (
     <div className="shell page-section template-serif">
-      <header className="article-header">
-        <BackLink />
-        <p className="eyebrow">EDITORIAL / {metadata.category}</p>
-        <h1>{metadata.title}</h1>
-        <p>{metadata.summary}</p>
-        <Meta metadata={metadata} />
+      <header className={metadata.cover ? 'article-header has-cover' : 'article-header'} style={coverStyle(metadata)}>
+        <ArticleCover metadata={metadata} />
+        <div className="article-header-inner">
+          <BackLink />
+          <p className="eyebrow">EDITORIAL / {metadata.category}</p>
+          <h1>{metadata.title}</h1>
+          <p>{metadata.summary}</p>
+          <Meta metadata={metadata} />
+        </div>
       </header>
       <article className="serif-column">
         <Markdown>{content}</Markdown>
@@ -112,12 +149,6 @@ export function PhotoJournal({ metadata, content }: TemplateProps) {
   return (
     <div className="shell page-section template-photo">
       <PhotoStyleHeader metadata={metadata} label="PHOTO JOURNAL" />
-      {metadata.cover ? (
-        <figure className="photo-cover">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={metadata.cover} alt={metadata.title} loading="lazy" decoding="async" />
-        </figure>
-      ) : null}
       <article className="photo-body">
         <Markdown galleryComponent={PhotoJournalGallery}>{content}</Markdown>
       </article>

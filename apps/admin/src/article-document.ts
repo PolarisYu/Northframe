@@ -3,8 +3,13 @@ import { stringify } from 'yaml'
 /** Canonical front-matter key order shared with `docs/TEMPLATES.md`. */
 export const KEY_ORDER = [
   'title', 'slug', 'summary', 'publishedAt', 'updatedAt',
-  'category', 'tags', 'cover', 'top', 'template', 'visibility',
+  'category', 'tags', 'cover', 'coverPosition', 'top', 'template', 'visibility',
 ] as const
+
+export interface CoverPosition {
+  x: number
+  y: number
+}
 
 export interface ArticleFields {
   title: string
@@ -15,6 +20,7 @@ export interface ArticleFields {
   category: string
   tags: string[]
   cover: string
+  coverPosition: CoverPosition
   top: number
   template: string
   visibility: string
@@ -33,6 +39,12 @@ export function splitDocument(source: string) {
 export function composeDocument(fields: ArticleFields, body: string) {
   const record: Record<string, unknown> = {}
   for (const key of KEY_ORDER) {
+    if (key === 'coverPosition') {
+      const position = fields.coverPosition
+      if (!fields.cover || !position || (position.x === 0 && position.y === 0)) continue
+      record[key] = { x: position.x, y: position.y }
+      continue
+    }
     const value = fields[key]
     if (value === '' || value === undefined) continue
     record[key] = value
@@ -43,6 +55,14 @@ export function composeDocument(fields: ArticleFields, body: string) {
 
 export function tagsToText(tags: string[]) {
   return tags.join(', ')
+}
+
+function coverPositionFromMetadata(value: unknown): CoverPosition {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return { x: 0, y: 0 }
+  const record = value as Record<string, unknown>
+  const x = typeof record.x === 'number' && Number.isFinite(record.x) ? record.x : 0
+  const y = typeof record.y === 'number' && Number.isFinite(record.y) ? record.y : 0
+  return { x, y }
 }
 
 /** Map parsed front matter onto the console form, tolerating missing fields. */
@@ -56,6 +76,7 @@ export function fieldsFromMetadata(metadata: Record<string, unknown>, fallbackSl
     category: String(metadata.category ?? ''),
     tags: Array.isArray(metadata.tags) ? metadata.tags.map(String) : [],
     cover: typeof metadata.cover === 'string' ? metadata.cover : '',
+    coverPosition: coverPositionFromMetadata(metadata.coverPosition),
     top: typeof metadata.top === 'number' ? metadata.top : 0,
     template: String(metadata.template ?? 'metro-technical'),
     visibility: String(metadata.visibility ?? 'public'),

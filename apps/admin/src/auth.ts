@@ -28,6 +28,7 @@ export interface AdminOverview {
   site: {
     name: string | null
     settingsExists: boolean
+    publicOrigin: string
   }
   counts: {
     publicArticles: number
