@@ -59,7 +59,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
       </div>
       {error ? <p className="form-error" role="alert">{error}</p> : null}
       <button className="button-primary" type="submit" disabled={submitting}>
-        {submitting ? '正在验证…' : '登录本地控制台'}
+        {submitting ? '正在验证…' : '登录控制台'}
       </button>
       <p className="form-note">凭证仅用于当前同源请求，不写入 localStorage。</p>
     </form>

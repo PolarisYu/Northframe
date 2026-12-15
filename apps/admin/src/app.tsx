@@ -184,7 +184,7 @@ export function App() {
         <span className="console-mark">N</span>
         <div>
           <strong>NORTHFRAME</strong>
-          <span>LOCAL AUTHORING CONSOLE</span>
+          <span>AUTHORING CONSOLE</span>
         </div>
         {authentication.status === 'authenticated' ? (
           <>
@@ -219,9 +219,9 @@ export function App() {
       {authentication.status === 'anonymous' ? (
         <section className="console-main console-login">
           <div>
-            <p className="eyebrow">AUTHENTICATED LOCAL ACCESS</p>
+            <p className="eyebrow">AUTHENTICATED ACCESS</p>
             <h1>登录 Northframe。</h1>
-            <p>认证通过后也只会显示当前权限状态。文章写入和发布仍然保持关闭。</p>
+            <p>认证通过后按账户权限管理文章、媒体、评论与发布；敏感操作需要当前会话与 CSRF 校验。</p>
             {authentication.message ? <p className="form-error" role="alert">{authentication.message}</p> : null}
           </div>
           <LoginForm onSuccess={(user, csrfToken) => {
