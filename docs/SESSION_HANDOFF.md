@@ -592,6 +592,21 @@ Remaining PageSpeed opportunities: render-blocking CSS (~90 ms mobile),
 unused/legacy JavaScript (~38 KiB), and two minor long tasks; VanBlog stayed
 HTTP 200 and healthy.
 
+**Cover title backdrop, crop position and admin link fix (2026-12-15):** commit
+`b112400` + `8678c94` added a cover-backed article title header across all five
+templates (Photo Journal's separate cover figure removed), with a theme-aware
+translucent gradient scrim (white 58%→100% in light, dark `#06080a` 58%→100% in
+dark) and optional centre-relative `coverPosition: {x, y}` front matter
+(`-50..50` object-position offsets). The article editor shows a draggable
+preview card plus X/Y sliders and reset; zero offsets are omitted from YAML.
+Article-list and “线上页面” links now use `site.publicOrigin` from the admin
+overview instead of relative paths on the admin host. Production-test release
+`71dff673fda4` (687 files, previous `e9eed14342e8`) was promoted through the
+console API; live light/dark screenshots and the admin crop preview were
+verified, and `b112400`/`8678c94` plus docs are on `dev`. Final checks:
+`npm run typecheck`, `npm test` **232/232** (root 2, admin 54, service 93, web
+70, content 13) and `npm run test:production-build` passed.
+
 The owner confirmed **MCP is the next strategic focus** with strict permission
 limits; the other improvement items are accepted into the plan. Detailed design:
 `docs/MCP.md`; package order: `docs/ROADMAP.md` Phase 4 / 4.6.

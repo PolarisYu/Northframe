@@ -95,9 +95,11 @@ visibility: public
   the first usable body image (Markdown or `<img>`) when it is absent. Skip code
   fences, off-site links and icons narrower than 400 px. On every article
   template, `cover` also fills the title header as a background image under a
-  translucent dark scrim with light text; `photo-journal` no longer renders a
-  separate full-width cover figure below the header. Home/archive cards show SVG
-  wordmarks with `object-fit: contain`; the title backdrop uses `object-fit: cover`.
+  translucent gradient scrim; `photo-journal` no longer renders a separate
+  full-width cover figure below the header. The scrim fades from 58% opaque at
+  the top to fully opaque at the bottom, using white in the light theme and the
+  dark scrim colour in the dark theme. Home/archive cards show SVG wordmarks with
+  `object-fit: contain`; the title backdrop uses `object-fit: cover`.
 - `coverPosition` records a manual crop offset relative to the image centre as
   `x`/`y` in the range `-50..50` (percentage points of CSS `object-position`);
   it maps to `object-position: calc(50% + x%) calc(50% + y%)` so the chosen
