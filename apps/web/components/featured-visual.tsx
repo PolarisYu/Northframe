@@ -26,6 +26,7 @@ export function FeaturedVisual({ image }: { image: PreviewImage | null }) {
         srcSet={srcSet}
         sizes={srcSet ? FEATURED_IMAGE_SIZES : undefined}
         alt=""
+        fetchPriority="high"
         decoding="async"
       />
       <span className="visual-index">01</span>

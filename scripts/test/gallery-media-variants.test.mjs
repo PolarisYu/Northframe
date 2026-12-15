@@ -38,4 +38,11 @@ test('gallery backfill continues after corrupt media and stays idempotent', asyn
   assert.equal(rerun.generated, 0)
   assert.equal(rerun.skipped, 2)
   assert.equal(rerun.failed.length, 1)
+
+  const forced = spawnSync(process.execPath, [script, root, '--force'], { encoding: 'utf8' })
+  assert.equal(forced.status, 1, forced.stderr)
+  const rebuilt = JSON.parse(forced.stdout)
+  assert.equal(rebuilt.generated, 2)
+  assert.equal(rebuilt.skipped, 0)
+  assert.equal(rebuilt.failed.length, 1)
 })

@@ -9,6 +9,10 @@ export const GALLERY_MEDIA_EDGES = [960, 1600] as const
 const MAX_INPUT_PIXELS = 40_000_000
 const WEBP_QUALITY = 82
 const WEBP_EFFORT = 4
+// Display derivatives are re-encoded at a lighter setting than originals;
+// 960/1600 cards are the main image weight on the home/archive pages.
+const GALLERY_WEBP_QUALITY = 72
+const GALLERY_WEBP_EFFORT = 6
 const ALLOWED_FORMATS = new Set(['jpeg', 'png', 'webp', 'avif', 'gif'])
 
 export class MediaError extends Error {
@@ -151,7 +155,7 @@ export async function storeGalleryMediaVariants(mediaRoot: string, relativePath:
     if (await fileExists(absoluteVariant)) continue
     const variant = await sharp(original, { limitInputPixels: MAX_INPUT_PIXELS, animated: false })
       .resize({ width: edge, height: edge, fit: 'inside', withoutEnlargement: true })
-      .webp({ quality: WEBP_QUALITY, effort: WEBP_EFFORT })
+      .webp({ quality: GALLERY_WEBP_QUALITY, effort: GALLERY_WEBP_EFFORT })
       .toBuffer()
     await writeMediaFile(mediaRoot, variantPath, variant)
   }
