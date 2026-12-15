@@ -263,14 +263,25 @@ Follow-up pass (2026-12-15):
 - Forced-colors rules cover navigation, selected media, status badges and danger
   actions.
 
+Editor Lab shell refresh (2026-12-15, `6da755c` / `2319cab`):
+
+- Top bar now has only 保存草稿, 发布 ▾ and 更多 ▾; long-document generation,
+  reset, export and publish transitions moved into disclosure menus.
+- Left panel switches 文档 / 媒体; right panel switches 信息 / 预览. Template
+  selection and image ownership live in 信息; layout lives in the status bar.
+- Theme control lives only in the app bar and syncs with Vditor via
+  `nf-theme-change`; the editor no longer owns a duplicate global theme button.
+- Panel shell uses the shared Northframe gutter and compact typography; mobile
+  drawers and backdrop remain.
+
 Deliberately left as follow-up design debt, **not** represented as fixed:
 
-- Editor Lab still has a dense, distinct 15-action workbench bar. Consolidating
-  it requires an information-architecture decision, not a cosmetic CSS patch.
 - Tab arrow-key behavior, remaining label semantics and complete `--space-*`
-  token adoption/dead-CSS cleanup need a separate pass. Browser screenshots were
-  captured at 1000 px, so real 360 px device review is still required even though
-  the mobile CSS rules are present.
+  token adoption/dead-CSS cleanup (`cherry-workbench.css` / `editor-lab.css`)
+  need a separate pass. Browser screenshots were captured at 1000 px, so real
+  360 px device review is still required even though mobile CSS rules exist.
+- Image ownership and template controls are only in the right 信息 panel; a
+  subsequent pass can surface draft/author metadata there too.
 
 ## Decisions
 

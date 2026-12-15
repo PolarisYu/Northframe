@@ -529,6 +529,16 @@ password or `.env.production` into the repository.
   verified; staging audit shows backup create/verify. Service 93 tests, admin 52,
   web 58, content 12, root scripts 2; typecheck/build pass.
 
+- Editor Lab shell refresh (2026-12-15, `6da755c`, `2319cab`): top bar now only
+  has 保存草稿 / 发布 ▾ / 更多 ▾; left panel switches 文档/媒体 and right panel
+  switches 信息/预览; template and image ownership live in 信息; layout lives in
+  the status bar; duplicate editor theme button removed (app bar owns theme and
+  Vditor listens to `nf-theme-change`). Also replaced the remaining native
+  confirm/prompt flows (revision restore, duplicate slug, orphan cleanup) with
+  inline controls in `bbb8ee8`, added app-bar theme toggle and forced-colors
+  rules. README/README_EN rewritten with screenshots in `docs/assets/readme/`;
+  project license set to MIT (`LICENSE`).
+
 ## Immediate next work order (2026-12-15)
 
 Branch `dev` is clean and in sync with `origin/dev` after phases A–F, the admin
@@ -539,10 +549,11 @@ commit.
 
 1. Resume: read `docs/ADMIN.md` (console phases) and the "Phase F operations"
    bullet above; then run `npm run typecheck` and `npm test`.
-2. Remaining polish: review design debt in `docs/ADMIN.md` (Editor Lab action
-   bar, native confirm/prompt, global theme ownership, forced-colors, real 360 px
-   device review), and do a restore drill against a disposable staging/local copy
-   (staging only had backup create/verify; no live restore was run).
+2. Remaining polish: review design debt in `docs/ADMIN.md` (tab arrow keys,
+   remaining label semantics, spacing token/dead CSS cleanup, real 360 px device
+   review), and do a restore drill against a disposable staging/local copy
+   (staging only had backup create/verify; no live restore was run). Editor Lab
+   right-panel metadata can be expanded in a later pass.
 3. Open items: a revision-history screenshot needs an owner-approved write on
    staging; the Via toolbar scroll quirk is accepted and documented in
    `docs/KNOWN_ISSUES.md`.
