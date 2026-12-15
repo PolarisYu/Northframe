@@ -50,6 +50,8 @@ export function PostsPanel({
   const [category, setCategory] = useState('all')
   const [sort, setSort] = useState<SortId>('updated')
   const [confirming, setConfirming] = useState<{ slug: string; kind: 'unpublish' | 'trash' } | null>(null)
+  const [duplicateFor, setDuplicateFor] = useState<AdminPostSummary | null>(null)
+  const [duplicateSlug, setDuplicateSlug] = useState('')
   const [busySlug, setBusySlug] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -87,9 +89,16 @@ export function PostsPanel({
     })
   }, [posts, category, query, sort])
 
+  function beginDuplicate(post: AdminPostSummary) {
+    setDuplicateFor(post)
+    setDuplicateSlug(`${post.slug}-copy`)
+    setConfirming(null)
+    setError('')
+    setNotice('')
+  }
+
   async function duplicate(slug: string) {
-    const target = window.prompt('新草稿 slug（小写字母、数字、连字符）', `${slug}-copy`)
-    if (!target) return
+    const target = duplicateSlug.trim()
     if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(target)) {
       setError('slug 只能使用小写字母、数字和连字符。')
       return
@@ -110,6 +119,7 @@ export function PostsPanel({
       fields.slug = target
       fields.title = `${fields.title}（副本）`
       await putDraft(target, composeDocument(fields, parts.body), null, csrfToken)
+      setDuplicateFor(null)
       setNotice(`已创建草稿 ${target}，可在 Editor Lab 继续编辑。`)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : '复制失败')
@@ -206,7 +216,7 @@ export function PostsPanel({
               </p>
               <div className="post-entry-actions">
                 <button type="button" onClick={() => onOpen(post.slug)}>编辑</button>
-                <button type="button" onClick={() => void duplicate(post.slug)} disabled={busySlug === post.slug}>复制</button>
+                <button type="button" onClick={() => beginDuplicate(post)} disabled={busySlug === post.slug}>复制</button>
                 {confirming?.slug === post.slug && confirming.kind === 'unpublish' ? (
                   <>
                     <button type="button" onClick={() => void runAction(post.slug, 'unpublish')} disabled={busySlug === post.slug}>确认下线</button>
@@ -224,6 +234,30 @@ export function PostsPanel({
                   <button type="button" onClick={() => setConfirming({ slug: post.slug, kind: 'trash' })}>删除</button>
                 )}
               </div>
+              {duplicateFor?.slug === post.slug ? (
+                <form
+                  className="post-duplicate-form"
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    void duplicate(post.slug)
+                  }}
+                >
+                  <label>
+                    <span>新草稿 slug</span>
+                    <input
+                      value={duplicateSlug}
+                      autoFocus
+                      maxLength={80}
+                      pattern="[a-z0-9][a-z0-9-]*"
+                      onChange={(event) => setDuplicateSlug(event.target.value)}
+                    />
+                  </label>
+                  <button type="submit" className="is-primary" disabled={busySlug === post.slug}>
+                    {busySlug === post.slug ? '复制中…' : '创建草稿'}
+                  </button>
+                  <button type="button" onClick={() => setDuplicateFor(null)}>取消</button>
+                </form>
+              ) : null}
             </div>
             <div className="post-entry-side">
               {post.top > 0 ? <span className="post-badge is-accent">置顶 {post.top}</span> : null}

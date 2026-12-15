@@ -11,6 +11,7 @@ import {
 import { notifyAuthenticationChanged, onAuthenticationChanged } from './auth-events'
 import { LoginForm } from './login-form'
 import { AccountMenu } from './account-menu'
+import { ConsoleThemeToggle } from './console-theme-toggle'
 import { AccountPanel } from './account-panel'
 import { OverviewPanel } from './overview-panel'
 import { PostsPanel } from './posts-panel'
@@ -186,13 +187,16 @@ export function App() {
           <span>LOCAL AUTHORING CONSOLE</span>
         </div>
         {authentication.status === 'authenticated' ? (
-          <AccountMenu
-            username={authentication.user.username}
-            logoutError={logoutError}
-            onOpenAccount={() => go('account')}
-            onOpenSettings={() => go('settings')}
-            onLogout={() => { void performLogout() }}
-          />
+          <>
+            <ConsoleThemeToggle />
+            <AccountMenu
+              username={authentication.user.username}
+              logoutError={logoutError}
+              onOpenAccount={() => go('account')}
+              onOpenSettings={() => go('settings')}
+              onLogout={() => { void performLogout() }}
+            />
+          </>
         ) : null}
       </header>
 

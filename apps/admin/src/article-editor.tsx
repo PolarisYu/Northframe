@@ -77,6 +77,7 @@ export function ArticleEditor({
   const [revisions, setRevisions] = useState<ArticleRevision[]>([])
   const [revisionView, setRevisionView] = useState<{ name: string; content: string } | null>(null)
   const [restoring, setRestoring] = useState('')
+  const [restoreConfirm, setRestoreConfirm] = useState<string | null>(null)
 
   const refreshRevisions = useCallback(async () => {
     try {
@@ -226,8 +227,8 @@ export function ArticleEditor({
   }
 
   async function restoreRevision(name: string) {
-    if (!window.confirm('恢复到这个版本？当前版本会先被快照，可以再次恢复。')) return
     setRestoring(name)
+    setRestoreConfirm(null)
     setError('')
     try {
       await restoreAdminRevision(slug, name, digest, csrfToken)
@@ -391,13 +392,28 @@ export function ArticleEditor({
                 <span>{new Date(revision.modifiedAt).toLocaleString('zh-CN')}</span>
                 <span>{(revision.bytes / 1024).toFixed(0)} KB</span>
                 <button type="button" onClick={() => void viewRevision(revision.name)}>查看</button>
-                <button
-                  type="button"
-                  onClick={() => void restoreRevision(revision.name)}
-                  disabled={restoring === revision.name}
-                >
-                  {restoring === revision.name ? '恢复中…' : '恢复'}
-                </button>
+                {restoreConfirm === revision.name ? (
+                  <>
+                    <span className="article-restore-hint">当前版本会先快照</span>
+                    <button
+                      type="button"
+                      className="is-danger"
+                      onClick={() => void restoreRevision(revision.name)}
+                      disabled={restoring === revision.name}
+                    >
+                      {restoring === revision.name ? '恢复中…' : '确认恢复'}
+                    </button>
+                    <button type="button" onClick={() => setRestoreConfirm(null)}>取消</button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setRestoreConfirm(revision.name)}
+                    disabled={restoring === revision.name}
+                  >
+                    恢复
+                  </button>
+                )}
               </li>
             ))}
           </ol>

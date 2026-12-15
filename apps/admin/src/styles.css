@@ -1860,9 +1860,37 @@
 
 /* ── Account menu and account settings ─────────────────────────────────── */
 
+.console-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin-left: auto;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+  gap: 7px;
+}
+
+.console-theme-toggle:hover {
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.console-theme-icon {
+  display: block;
+  width: 13px;
+  height: 13px;
+  border: 1px solid currentColor;
+  background: linear-gradient(135deg, currentColor 0 50%, transparent 50% 100%);
+}
+
 .account-menu {
   position: relative;
-  margin-left: auto;
+  margin-left: 4px;
   z-index: 70;
 }
 
@@ -3040,5 +3068,99 @@
 @media (max-width: 760px) {
   .backup-facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ── Inline confirmations / duplicate form ─────────────────────────────── */
+
+.post-duplicate-form {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  gap: 7px;
+}
+
+.post-duplicate-form label {
+  display: flex;
+  flex-direction: column;
+  min-width: 240px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  gap: 4px;
+}
+
+.post-duplicate-form input {
+  min-height: 32px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.post-duplicate-form button,
+.media-cleanup-confirm button {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 11px;
+}
+
+.post-duplicate-form button.is-primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--page);
+}
+
+.media-cleanup-confirm {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.media-cleanup-confirm > span {
+  color: var(--danger);
+  font-size: 11px;
+}
+
+.media-cleanup-confirm button.is-danger,
+.article-revision-list button.is-danger {
+  border-color: color-mix(in srgb, var(--danger) 60%, var(--line));
+  color: var(--danger);
+}
+
+.article-restore-hint {
+  color: var(--warning);
+  font-size: 10px;
+}
+
+@media (forced-colors: active) {
+  .console-nav button[aria-current='page'],
+  .media-card.is-selected,
+  .comments-tabs button[aria-selected='true'],
+  .media-store-tabs button[aria-selected='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .post-badge.is-accent,
+  .overview-chip.is-idle,
+  .overview-chip.is-failed,
+  .comment-status.is-pending,
+  .comment-status.is-approved,
+  .comment-status.is-rejected {
+    border-color: Highlight;
+    color: Highlight;
+  }
+
+  .article-state.is-dirty,
+  .account-dropdown > button.is-danger,
+  button.is-danger {
+    color: LinkText;
   }
 }
