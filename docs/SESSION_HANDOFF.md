@@ -559,6 +559,22 @@ with migrated content/media; admin password generated on server in
 for topology, backup path and verification details. Next: owner review of this
 test host, then MCP Phase M0; defer final `blog.` cutover until separate approval.
 
+**Production-test SEO release (2026-12-15):** commit `6a2b744` added full
+site-wide Open Graph/Twitter metadata, default 1200×630 `public/og-default.png`
+with SVG fallback, JSON-LD (`WebSite`/`Person` on all pages;
+`BlogPosting`/`BreadcrumbList` on posts), canonical URLs for all static pages,
+`/search/` `noindex, follow`, fallback favicon/Apple icons, and `<article>` on
+the default Metro and Project Log templates. `seo.author` defaults to `Polaris`
+and is editable in settings. Published on the production-test instance through
+the console API to release `b95cdfc50f2c` (655 files; previous
+`d74bb4a1309f`), confirming the build/promote pipeline on that host. Verified
+live over HTTPS: canonical/OG/Twitter/icons on home/archive/guestbook/posts,
+Search `noindex`, SVG post cover falls back to `/og-default.png`, JSON-LD parses
+with escaped markup, CSP hashes cover inline JSON-LD, and `/og-default.png` +
+favicon assets return 200. Local checks: `npm run typecheck`, `npm test`
+(**223/223**: root 2, admin 52, service 93, web 64, content 12) and
+`npm run test:production-build` passed. VanBlog remained HTTP 200 and healthy.
+
 The owner confirmed **MCP is the next strategic focus** with strict permission
 limits; the other improvement items are accepted into the plan. Detailed design:
 `docs/MCP.md`; package order: `docs/ROADMAP.md` Phase 4 / 4.6.
