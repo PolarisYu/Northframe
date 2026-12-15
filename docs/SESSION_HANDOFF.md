@@ -575,6 +575,23 @@ favicon assets return 200. Local checks: `npm run typecheck`, `npm test`
 (**223/223**: root 2, admin 52, service 93, web 64, content 12) and
 `npm run test:production-build` passed. VanBlog remained HTTP 200 and healthy.
 
+**Performance/accessibility follow-up (2026-12-15):** SingleFile captures of the
+PageSpeed Insights reports (captured before the SEO release) showed desktop
+`100/96/100/100` and mobile `97/96/100/100` for
+Performance/Accessibility/Best Practices/SEO. Commit `eafc56a` fixed the
+light-theme contrast failures by darkening `--muted`/`--faint` (WCAG AA tokens
+test added), added `--accent-soft-ink` for category labels, re-encoded gallery
+derivatives at WebP quality 72/effort 6 with `--force` backfill support, and
+added `fetchPriority="high"` to the featured image. The production-test instance
+was rebuilt, all 386 existing gallery variants were regenerated (sample 960 px
+files: `91.7 KB → 66.7 KB` and `113.1 KB → 74.9 KB`), and release
+`3ffbfd150fd2` (657 files, previous `b95cdfc50f2c`) was promoted through the
+console API. Local checks: typecheck, `npm test` **226/226** (root 2, admin 52,
+service 93, web 67, content 12) and `npm run test:production-build` passed.
+Remaining PageSpeed opportunities: render-blocking CSS (~90 ms mobile),
+unused/legacy JavaScript (~38 KiB), and two minor long tasks; VanBlog stayed
+HTTP 200 and healthy.
+
 The owner confirmed **MCP is the next strategic focus** with strict permission
 limits; the other improvement items are accepted into the plan. Detailed design:
 `docs/MCP.md`; package order: `docs/ROADMAP.md` Phase 4 / 4.6.
