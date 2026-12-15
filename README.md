@@ -62,6 +62,7 @@ WebP 派生图，避免在列表页解码大图。
 - 白名单 `:::tip / note / info / warning / danger / success / details / gallery` 指令
 - KaTeX MathML 公式与按需加载的 Mermaid SVG
 - 代码块高亮、目录锚点、搜索、RSS、Sitemap、主题切换
+- 完整静态 SEO：全站 canonical、Open Graph / Twitter 分享卡片与默认 1200×630 分享图（SVG 自动回退）、JSON-LD（WebSite / Person / BlogPosting / BreadcrumbList）、favicon 与搜索页 noindex
 
 ### 2. 写作台 Editor Lab
 

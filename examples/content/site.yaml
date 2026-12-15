@@ -23,6 +23,7 @@ footer:
 seo:
   titleTemplate: "%s | Polari_S_tation"
   description: "记录硬件、软件、摄影，以及把想法变成现实的过程。"
+  author: "Polaris"
   image: ""
 social: []
 appearance:

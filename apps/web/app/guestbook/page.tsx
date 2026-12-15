@@ -1,10 +1,13 @@
 import type { Metadata } from 'next'
 import { Comments } from '../../components/comments'
+import { siteSettings } from '../../lib/site'
+import { buildPageMetadata } from '../../lib/site-metadata'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata(siteSettings, {
   title: '留言板',
   description: '给 Polari_S_tation 留下一句话；所有留言经审核后公开展示。',
-}
+  path: '/guestbook/',
+})
 
 export default function GuestbookPage() {
   return (

@@ -70,6 +70,7 @@ export const siteSettingsSchema = z.object({
       'Title template must contain exactly one %s',
     ),
     description: text(300),
+    author: text(80).pipe(z.string().min(1)).default('Polaris'),
     image: siteAssetSchema.default(''),
   }).strict(),
   social: z.array(siteLinkSchema).max(12),
@@ -111,6 +112,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   seo: {
     titleTemplate: '%s | Polari_S_tation',
     description: '记录硬件、软件、摄影，以及把想法变成现实的过程。',
+    author: 'Polaris',
     image: '',
   },
   social: [],

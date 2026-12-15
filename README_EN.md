@@ -50,6 +50,7 @@ square corners, grids, rules and restrained motion.
 - Photo Journal gallery with keyboard navigation, flat/polaroid layouts and geometric FLIP handoffs
 - Allowlisted `:::tip / note / info / warning / danger / success / details / gallery` directives
 - KaTeX MathML, lazy-loaded Mermaid SVG, syntax highlighting, search, RSS, Sitemap and theme switching
+- Static SEO: site-wide canonicals, Open Graph/Twitter cards with a default 1200×630 share image (SVG fallback), JSON-LD (WebSite / Person / BlogPosting / BreadcrumbList), favicon and noindex on the search page
 - 960/1600 px WebP derivatives for list cards and galleries; originals remain in the lightbox
 
 ### 2. Editor Lab

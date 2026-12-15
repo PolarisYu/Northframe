@@ -155,6 +155,19 @@ CSRF 与 SHA-256 `If-Match`，冲突返回 409，文件串行原子替换。保�
 “保存并发布”跳到发布视图；设置随后烘入 HTML/RSS/OG。Analytics 的
 `snippetId` 目前仅是受限预留字段，不输出脚本；私有文章运行页不在本期接入。
 
+SEO 元数据由 `apps/web/lib/site-metadata.ts` 统一生成：所有静态页面都输出
+canonical、Open Graph 和 Twitter Card；默认分享图是 `public/og-default.png`
+（1200×630 PNG），当 `seo.image` 或文章 `cover` 是 SVG 时自动回退到下一张栅格图
+或默认图。`seo.author` 默认 `Polaris`，可在后台设置页修改。`public/favicon.*`
+提供默认浏览器与 Apple 图标，`identity.favicon` 非空时仍优先使用自定义设置。
+`/search/` 标记为 `noindex, follow`，`unlisted` 文章保持 `noindex, follow`，
+私有运行页继续返回 `X-Robots-Tag: noindex, nofollow, noarchive`。
+
+结构化数据由 `apps/web/lib/structured-data.ts` 生成：布局输出 `WebSite` 与
+`Person`，文章页输出 `BlogPosting` 与 `BreadcrumbList`；JSON-LD 中的 `<` 被转义为
+`\u003c`，避免脚本注入，服务端静态 CSP 哈希逻辑也会覆盖内联 JSON-LD 脚本。默认
+Metro Technical 与 Project Log 版式使用外层 `<article>` 语义标签。
+
 每篇文章是 `<slug>.md`，Front Matter 主要包括：
 
 - `title`、`slug`、`summary`
@@ -223,6 +236,7 @@ Secure、24 小时），密码轮换立即吊销；授权页共享公开渲染�
 - 本地 Unix 时间戳转换工具
 - 统一尾斜杠文章 URL：`/post/<slug>/`
 - RSS、robots.txt、sitemap.xml 与 canonical URL 使用同一路径辅助函数
+- 全站 Open Graph/Twitter 卡片、默认 1200×630 分享图、favicon、JSON-LD 结构化数据与 `/search/` noindex
 - 阅读计数通过客户端 effect 请求，统计失败不阻止正文阅读
 - 主题使用 300ms 根视图交叉淡化（View Transition），折叠区使用原生
   `details` 高度/箭头过渡，照片保持原生 `loading="lazy"` 并在加载后错峰淡入；

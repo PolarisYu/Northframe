@@ -119,17 +119,19 @@ remain build-time input, not runtime database state.
   Writes are serialized and replace the file atomically.
 - The console's **设置** view covers identity (name, description, logo,
   favicon), navigation, footer text/credit/copyright/links/ICP, SEO defaults
-  (title template, description, default image), social links, and separate
-  light/dark accent colours. It includes a field-level change preview, save,
-  a "save and publish" hand-off to the publish view, and the shared media
+  (title template, description, author name, default image), social links, and
+  separate light/dark accent colours. It includes a field-level change preview,
+  save, a "save and publish" hand-off to the publish view, and the shared media
   picker for logo, favicon and the SEO image.
 - Saving only changes `content/site.yaml`; the public site is rebuilt and
   promoted as a separate step. The console does not mutate the live release.
 - The web build reads `NORTHFRAME_SITE_SETTINGS_PATH` on the server and bakes
   the settings into the layout (brand, navigation, footer and accent variables),
-  metadata (title template, description, favicon, and Open Graph/Twitter when
-  a default image is configured) and RSS. Article Open Graph images use
-  front-matter `cover`, falling back to `seo.image`.
+  metadata (title template, description, author, favicon, canonical URLs, and
+  Open Graph/Twitter cards on every page) and RSS. SEO images default to the
+  committed `/og-default.png` 1200×630 card; SVG `seo.image` or article covers
+  fall back to the next raster image and then the default. JSON-LD emits
+  `WebSite`/`Person` site-wide and `BlogPosting`/`BreadcrumbList` on posts.
 - Analytics is **not enabled**. `analytics.snippetId` is only a restricted
   placeholder identifier; no third-party script or beacon is loaded and the
   production CSP is unchanged.

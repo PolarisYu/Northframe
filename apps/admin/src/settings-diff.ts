@@ -18,6 +18,7 @@ const LABELS: Record<string, string> = {
   'footer.icp': 'ICP 备案',
   'seo.titleTemplate': '标题模板',
   'seo.description': 'SEO 默认描述',
+  'seo.author': '作者名称',
   'seo.image': 'SEO 默认图片',
   'appearance.accentColor': '浅色强调色',
   'appearance.accentColorDark': '暗色强调色',

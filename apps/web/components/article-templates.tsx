@@ -52,7 +52,7 @@ function PhotoStyleHeader({ metadata, label, toc }: {
 export function MetroTechnical({ metadata, content }: TemplateProps) {
   const toc = extractToc(content)
   return (
-    <div className="shell page-section template-metro">
+    <article className="shell page-section template-metro">
       <PhotoStyleHeader metadata={metadata} label="METRO TECHNICAL" toc={toc} />
       <div className="article-layout">
         <aside className="article-aside" aria-label="章节目录">
@@ -62,7 +62,7 @@ export function MetroTechnical({ metadata, content }: TemplateProps) {
         </aside>
         <Markdown>{content}</Markdown>
       </div>
-    </div>
+    </article>
   )
 }
 
@@ -129,7 +129,7 @@ export function PhotoJournal({ metadata, content }: TemplateProps) {
 export function ProjectLog({ metadata, content }: TemplateProps) {
   const toc = extractToc(content)
   return (
-    <div className="shell page-section template-log">
+    <article className="shell page-section template-log">
       <PhotoStyleHeader metadata={metadata} label="PROJECT LOG" toc={toc} />
       <div className="log-layout">
         <aside className="log-rail" aria-label="章节目录">
@@ -138,7 +138,7 @@ export function ProjectLog({ metadata, content }: TemplateProps) {
         <Markdown>{content}</Markdown>
       </div>
       <ProjectLogNodes />
-    </div>
+    </article>
   )
 }
 

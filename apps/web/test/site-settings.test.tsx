@@ -50,8 +50,25 @@ test('default metadata preserves the existing title and description', () => {
   assert.equal(metadata.metadataBase?.toString(), 'https://blog.example.com/')
   assert.deepEqual(metadata.title, { default: 'Polari_S_tation', template: '%s | Polari_S_tation' })
   assert.equal(metadata.description, '记录硬件、软件、摄影，以及把想法变成现实的过程。')
-  assert.equal(metadata.icons, undefined)
-  assert.equal(metadata.openGraph, undefined)
+  assert.ok(JSON.stringify(metadata.icons).includes('/favicon.ico'))
+  assert.ok(JSON.stringify(metadata.icons).includes('/favicon.svg'))
+  const graph = metadata.openGraph
+  assert.ok(graph && !Array.isArray(graph))
+  const graphRecord = graph as Record<string, unknown>
+  assert.equal(graphRecord.type, 'website')
+  assert.equal(graphRecord.url, '/')
+  assert.equal(graphRecord.siteName, 'Polari_S_tation')
+  assert.deepEqual(graphRecord.images, [{
+    url: '/og-default.png',
+    alt: '记录硬件、软件、摄影，以及把想法变成现实的过程。',
+    width: 1200,
+    height: 630,
+  }])
+  const twitter = metadata.twitter
+  assert.ok(twitter && !Array.isArray(twitter))
+  const twitterRecord = twitter as Record<string, unknown>
+  assert.equal(twitterRecord.card, 'summary_large_image')
+  assert.deepEqual(twitterRecord.images, graphRecord.images)
 })
 
 test('custom metadata includes favicon and social sharing defaults', () => {
