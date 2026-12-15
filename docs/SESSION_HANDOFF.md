@@ -547,6 +547,18 @@ the README/screenshot/license pass. Staging runs the latest admin bundle; public
 web release is `b01079e51896` (650 files, includes `/guestbook/` and 留言板
 navigation).
 
+**Production-test deployment (2026-12-15):** a separate Northframe instance is
+now live for owner review at `https://northframe.polaristation.fun` /
+`https://northframe-admin.polaristation.fun` via local server → FRP →
+`<public-proxy-host>` Caddy. Local source `/srv/northframe`, data
+`/var/lib/northframe`, port `127.0.0.1:4200`; units
+`northframe-prod` and `frpc-northframe` (`systemctl --user`). Fresh SQLite DB
+with migrated content/media; admin password generated on server in
+`/var/lib/northframe/<server-credential-file>` (mode 600).
+`blog.polaristation.fun` and VanBlog are untouched; see `docs/DEPLOYMENT.md`
+for topology, backup path and verification details. Next: owner review of this
+test host, then MCP Phase M0; defer final `blog.` cutover until separate approval.
+
 The owner confirmed **MCP is the next strategic focus** with strict permission
 limits; the other improvement items are accepted into the plan. Detailed design:
 `docs/MCP.md`; package order: `docs/ROADMAP.md` Phase 4 / 4.6.
@@ -575,8 +587,9 @@ limits; the other improvement items are accepted into the plan. Detailed design:
    in-memory rate-limit reset behavior; dependency audit and CI `verify:alpha`.
 6. Open items: revision-history screenshot needs an owner-approved staging write;
    Via toolbar scroll quirk accepted in `docs/KNOWN_ISSUES.md`.
-7. Production is still VanBlog. No DNS/Caddy/cutover work without separate owner
-   approval.
+7. Production is still VanBlog. The additive `northframe`/`northframe-admin`
+   test host routes are live; no `blog.polaristation.fun` DNS/Caddy/cutover work
+   without separate owner approval.
 
 ## Useful commands
 

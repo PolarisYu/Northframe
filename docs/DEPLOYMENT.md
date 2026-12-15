@@ -269,6 +269,49 @@ rsync -a --delete \
   --exclude="*.log" /tmp/release/ /srv/northframe/
 ```
 
+## Production-test deployment over FRP + public Caddy (2026-12-15)
+
+A production-like Northframe instance is deployed on the local server and
+published through the public reverse-proxy host without touching VanBlog:
+
+```text
+Internet
+  → https://northframe.polaristation.fun       ┐
+  → https://northframe-admin.polaristation.fun ┘ Caddy on <public-proxy-host> (TLS)
+  → 127.0.0.1:8808 frps vhost                  (Host preserved)
+  → frpc-northframe.service on <staging-host>
+  → 127.0.0.1:4200 northframe-prod.service
+```
+
+- Local source: `/srv/northframe` (deployed from `dev`, with the
+  production lockfile and built artifacts); runtime data is separate at
+  `/var/lib/northframe`.
+- Runtime data: fresh SQLite database (`content/`, public/private media and
+  `site.yaml` copied from the migrated staging content; no staging comments,
+  audit events, drafts, backups or release history were copied).
+- Services: user units `northframe-prod.service` and `frpc-northframe.service`
+  (both enabled with linger); FRP client config is mode 600 at
+  `<tunnel-config>` and uses `subdomain = "northframe"` /
+  `"northframe-admin"` against `<public-proxy-host>:7000` with TLS.
+- Public DNS: Aliyun A records `northframe` and `northframe-admin` point at
+  `<public-proxy-host>`. Public Caddy has explicit blocks for both hostnames that
+  reverse-proxy to `127.0.0.1:8808`; the previous config is backed up as
+  `/etc/caddy/Caddyfile.pre-northframe-20261215-153414`.
+- Admin credentials: environment hash in `/srv/northframe/.env.production`
+  (mode 600); the generated initial password is stored on the server only at
+  `/var/lib/northframe/<server-credential-file>` (mode 600, never
+  in Git). Rotate from the console after handover if desired.
+- `package-lock.json` includes platform-specific optional dependencies for both
+  Linux and Windows (`sharp`, `rolldown`, `lightningcss`, `esbuild`, Next SWC);
+  a fresh Linux `npm ci` installs them without manual extraction. Re-verify a
+  Linux `npm ci` after changing the lockfile.
+- Verified over public HTTPS: public pages/RSS/sitemap/media 200, admin SPA
+  login/overview/account/drafts 200, public host admin APIs 404, admin host
+  unauthenticated APIs 401, CSRF rejection 403, private cookies/session behavior,
+  Caddy certificate validation, HSTS/CSP/cache headers, FRP online status, and
+  VanBlog/root/cloud/console still HTTP 200. `blog.polaristation.fun` remains
+  VanBlog; this test host is **not** the final DNS/Caddy cutover.
+
 ## Alpha limitations
 
 - One host, one SQLite writer, no build queue or atomic release promotion
