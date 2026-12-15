@@ -1,5 +1,8 @@
 # Alpha release checklist
 
+> Historical record for the alpha series. The current public beta release is
+> documented in `docs/BETA_RELEASE.md`.
+
 Status: **released as `v0.1.0-alpha.3` on 2026-12-12.** `main` is
 fast-forwarded from `dev` and the annotated tag points at the release commit.
 Staging runs the release build. `v0.1.0-alpha.1` contained a

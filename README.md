@@ -3,8 +3,8 @@
 <p align="center"><strong>A sharp, content-first publishing system.</strong></p>
 
 <p align="center">
-  <a href="https://alpha.polaristation.fun"><img alt="Staging" src="https://img.shields.io/badge/staging-alpha.polaristation.fun-1683c5"></a>
-  <img alt="Version" src="https://img.shields.io/badge/version-v0.1.0--alpha.3-151515">
+  <a href="https://northframe.polaristation.fun"><img alt="Beta test" src="https://img.shields.io/badge/beta-northframe.polaristation.fun-1683c5"></a>
+  <img alt="Version" src="https://img.shields.io/badge/version-v0.1.0--beta.1-151515">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-2ea44f">
   <img alt="Node" src="https://img.shields.io/badge/node-%3E%3D24-339933">
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16.5-151515">
@@ -12,7 +12,8 @@
 
 <p align="center">
   <a href="README_EN.md">English</a> · <strong>简体中文</strong> ·
-  <a href="docs/SESSION_HANDOFF.md">交接文档</a> ·
+  <a href="https://github.com/PolarisYu/Northframe">GitHub</a> ·
+  <a href="docs/BETA_RELEASE.md">Beta 发布说明</a> ·
   <a href="docs/ADMIN.md">后台设计</a>
 </p>
 
@@ -24,10 +25,9 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统：**Next.js 
 Vditor 写作台 + 自建 SQLite 后台服务**。视觉语言结合 NextMe 的留白和文字层级，
 以及 Metro 的直角、网格、细线与克制动效。
 
-> **Alpha 状态：`v0.1.0-alpha.3`。** 现有 VanBlog 仍是唯一线上博客，未被重启、
-> 替换或关停；Northframe 目前部署在私网 staging：
-> `alpha.polaristation.fun` / `alpha-admin.polaristation.fun`。
-> 正式切换需要所有者单独批准。
+> **Beta 公测状态：`v0.1.0-beta.1`。** Northframe 已进入首个公开 Beta 测试，
+> 公开测试站为 `northframe.polaristation.fun` / `northframe-admin.polaristation.fun`。
+> 原有 VanBlog 生产站保持独立运行，最终域名切换尚未进行。
 
 ## 为什么是 Northframe
 

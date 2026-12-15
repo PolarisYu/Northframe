@@ -7,14 +7,17 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 ## Branch and repository
 
 - Local repo: `D:\Code\OpenSource\Northframe`
-- Branch: `dev`, tracking `origin/dev`. `main` is fast-forwarded to the
-  `v0.1.0-alpha.3` release on 2026-12-12 with owner approval.
-- Latest code commit: run `git log -1 --oneline`. The `v0.1.0-alpha.3` tag
-  points at the release commit.
+- Branch: `dev`, tracking `origin/dev`. `main` is fast-forwarded from `dev`
+  for the `v0.1.0-beta.1` public beta release on 2026-12-15; the previous
+  `v0.1.0-alpha.3` tag remains on its original release commit.
+- Latest code commit: run `git log -1 --oneline`.
 - Next work starts from `dev`, not `main`; staging deploys and verification
   commits remain on `dev` until the next owner-approved release.
-- Remote: `https://git.polaristation.fun/Polaris_Yu/Northframe.git`
-- HTTPS push intermittently fails authentication once; retry immediately.
+- Remotes: `origin` = `https://git.polaristation.fun/Polaris_Yu/Northframe.git`,
+  `github` = `https://github.com/PolarisYu/Northframe.git` (public).
+  `origin` has both URLs as pushurls, so `git push origin <ref>` updates both
+  remotes; use `git push origin dev --tags` for branches and tags. HTTPS push to
+  the internal remote intermittently fails authentication once; retry immediately.
 - Working tree was clean at this snapshot.
 
 ## At a glance
@@ -606,6 +609,18 @@ console API; live light/dark screenshots and the admin crop preview were
 verified, and `b112400`/`8678c94` plus docs are on `dev`. Final checks:
 `npm run typecheck`, `npm test` **232/232** (root 2, admin 54, service 93, web
 70, content 13) and `npm run test:production-build` passed.
+
+**Public beta release prep (2026-12-15):** versions across the root/workspaces,
+`package-lock.json` and `/api/v1/health` are bumped to `0.1.0-beta.1`; README
+badges/status link the public test host and GitHub; `SECURITY.md` is updated for
+beta; `docs/BETA_RELEASE.md` is the release note/checklist; `docs/ALPHA_RELEASE.md`
+is marked historical. Public GitHub remote added and `origin` dual-push URLs
+configured. `main` is fast-forwarded from `dev`, annotated tag
+`v0.1.0-beta.1` is prepared, and a draft GitHub prerelease is created for owner
+publication. Checks remain `typecheck`, `npm test` 232/232 and
+`npm run test:production-build` pass. Note for public repo hygiene: the tracked
+docs contain internal deployment notes (LAN/public IPs, server paths and SSH key
+filenames) but no passwords, private keys, tokens, SQLite, content or media.
 
 The owner confirmed **MCP is the next strategic focus** with strict permission
 limits; the other improvement items are accepted into the plan. Detailed design:

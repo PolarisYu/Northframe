@@ -3,8 +3,8 @@
 <p align="center"><strong>A sharp, content-first publishing system.</strong></p>
 
 <p align="center">
-  <a href="https://alpha.polaristation.fun"><img alt="Staging" src="https://img.shields.io/badge/staging-alpha.polaristation.fun-1683c5"></a>
-  <img alt="Version" src="https://img.shields.io/badge/version-v0.1.0--alpha.3-151515">
+  <a href="https://northframe.polaristation.fun"><img alt="Beta test" src="https://img.shields.io/badge/beta-northframe.polaristation.fun-1683c5"></a>
+  <img alt="Version" src="https://img.shields.io/badge/version-v0.1.0--beta.1-151515">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-2ea44f">
   <img alt="Node" src="https://img.shields.io/badge/node-%3E%3D24-339933">
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16.5-151515">
@@ -12,7 +12,8 @@
 
 <p align="center">
   <a href="README.md">简体中文</a> · <strong>English</strong> ·
-  <a href="docs/SESSION_HANDOFF.md">Handoff</a> ·
+  <a href="https://github.com/PolarisYu/Northframe">GitHub</a> ·
+  <a href="docs/BETA_RELEASE.md">Beta release notes</a> ·
   <a href="docs/ADMIN.md">Admin design</a>
 </p>
 
@@ -26,10 +27,10 @@ SQLite service** for authoring, media, comments, publishing, backups and operati
 Its visual language combines NextMe-inspired whitespace and typography with Metro
 square corners, grids, rules and restrained motion.
 
-> **Alpha status: `v0.1.0-alpha.3`.** The existing VanBlog remains the only production
-> blog and has not been restarted, replaced or shut down. Northframe runs on the
-> private staging network at `alpha.polaristation.fun` / `alpha-admin.polaristation.fun`.
-> Production cutover requires separate owner approval.
+> **Beta status: `v0.1.0-beta.1`.** Northframe has entered its first public beta
+> test at `northframe.polaristation.fun` / `northframe-admin.polaristation.fun`.
+> The existing VanBlog production blog remains separate and untouched; final
+> domain cutover has not been performed.
 
 ## Highlights
 
