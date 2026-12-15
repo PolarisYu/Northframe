@@ -114,6 +114,54 @@ Article pages and `/guestbook/` share one SQLite comment store:
 - Isolated public, draft and private content roots; article-scoped private grants
 - Real content, media, `.env`, sessions and SQLite stay out of Git
 
+## Five article templates
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/template-metro.jpg" alt="Metro Technical layout"></td>
+    <td width="50%"><img src="docs/assets/readme/template-editorial.jpg" alt="Editorial Serif layout"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><strong>Metro Technical</strong> · long-form technical article, TOC rail, code and figures</sub></td>
+    <td align="center"><sub><strong>Editorial Serif</strong> · centred serif column and slow reading rhythm</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/template-swiss.jpg" alt="Swiss Research layout"></td>
+    <td width="50%"><img src="docs/assets/readme/template-photo.jpg" alt="Photo Journal layout"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><strong>Swiss Research</strong> · numbered sections, research tables, math and collapsible TOC</sub></td>
+    <td align="center"><sub><strong>Photo Journal</strong> · large cover, wide photos and gallery</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="docs/assets/readme/template-log.jpg" alt="Project Log layout" width="72%">
+      <br><sub><strong>Project Log</strong> · progress nodes, checklists and engineering logs</sub>
+    </td>
+  </tr>
+</table>
+
+## Feature gallery
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/feature-gallery.jpg" alt="Photo Journal gallery"></td>
+    <td width="50%"><img src="docs/assets/readme/feature-structured.jpg" alt="Tables, code and math"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><strong>Photo gallery</strong> · flip/flat modes, polaroid stack and lightbox</sub></td>
+    <td align="center"><sub><strong>Research typography</strong> · wide tables, code, math and multilingual paragraphs</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/feature-guestbook.jpg" alt="Guestbook"></td>
+    <td width="50%"><img src="docs/assets/readme/feature-comments-admin.jpg" alt="Comment moderation"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><strong>Guestbook</strong> · plain-text comments, replies and post-moderation display</sub></td>
+    <td align="center"><sub><strong>Moderation</strong> · pending/approved/rejected tabs, bulk actions and blocklist</sub></td>
+  </tr>
+</table>
+
 ## Quick start
 
 Requires Node.js 24+ and npm 11+.

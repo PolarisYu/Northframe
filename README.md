@@ -136,6 +136,54 @@ WebP 派生图，避免在列表页解码大图。
 - 真实内容、媒体、`.env`、Session 和 SQLite 不进入 Git
 - 代码中不包含任何第三方统计脚本；analytics 仅保留受限 `snippetId` 预留字段
 
+## 五套版式示例
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/template-metro.jpg" alt="Metro Technical 版式"></td>
+    <td width="50%"><img src="docs/assets/readme/template-editorial.jpg" alt="Editorial Serif 版式"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><strong>Metro Technical</strong> · 技术长文、左侧章节目录、代码与图块</sub></td>
+    <td align="center"><sub><strong>Editorial Serif</strong> · 居中单栏、衬线与慢阅读节奏</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/template-swiss.jpg" alt="Swiss Research 版式"></td>
+    <td width="50%"><img src="docs/assets/readme/template-photo.jpg" alt="Photo Journal 版式"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><strong>Swiss Research</strong> · 编号章节、研究表格、公式与折叠目录</sub></td>
+    <td align="center"><sub><strong>Photo Journal</strong> · 大图引导、宽幅照片与画廊</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="docs/assets/readme/template-log.jpg" alt="Project Log 版式" width="72%">
+      <br><sub><strong>Project Log</strong> · 进度节点、状态清单与工程开发日志</sub>
+    </td>
+  </tr>
+</table>
+
+## 特色功能
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/feature-gallery.jpg" alt="Photo Journal 摄影画廊"></td>
+    <td width="50%"><img src="docs/assets/readme/feature-structured.jpg" alt="宽表格、代码与公式渲染"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><strong>摄影画廊</strong> · 翻阅/平铺双模式、拍立得堆叠与灯箱</sub></td>
+    <td align="center"><sub><strong>研究型排版</strong> · 宽表格、代码、公式与多语言段落</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/feature-guestbook.jpg" alt="留言板"></td>
+    <td width="50%"><img src="docs/assets/readme/feature-comments-admin.jpg" alt="评论审核后台"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><strong>留言板</strong> · 纯文本评论、回复与审核后展示</sub></td>
+    <td align="center"><sub><strong>评论审核</strong> · 待审核/已通过/已拒绝、批量操作与屏蔽词</sub></td>
+  </tr>
+</table>
+
 ## 项目结构
 
 ```text
