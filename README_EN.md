@@ -204,7 +204,8 @@ Current coverage (2026-12-15): service **93**, admin **52**, web **58**, content
 - [`docs/DRAFTS.md`](docs/DRAFTS.md) / [`docs/PUBLISH.md`](docs/PUBLISH.md)
 - [`docs/TEMPLATES.md`](docs/TEMPLATES.md) / [`docs/DIRECTIVES.md`](docs/DIRECTIVES.md)
 - [`docs/PRIVATE.md`](docs/PRIVATE.md) / [`docs/AUTHENTICATION.md`](docs/AUTHENTICATION.md)
-- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) / [`docs/MCP.md`](docs/MCP.md)
+- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
+- [`docs/MCP.md`](docs/MCP.md) — phased MCP plan, strict scopes and approval model (next focus, not enabled yet)
 - [`SECURITY.md`](SECURITY.md) / [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md)
 
 ## Known boundaries

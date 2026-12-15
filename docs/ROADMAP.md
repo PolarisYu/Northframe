@@ -88,14 +88,31 @@ build. See `docs/DRAFTS.md`.
   media — **partial**: views and private password remain open
 - Unknown/private legacy data defaults to non-public; secrets/tokens are excluded
 
-## Phase 4 — optional MCP
+## Phase 4 — MCP management interface (next strategic focus)
 
-- Public read-only MCP tools with bounded pagination and article chunking
-- Independent author-scoped bearer credentials for draft operations
-- Separate default-denied publish scope and human-approved side effects
-- Protocol, scope, revocation, rate-limit, logging, and prompt-injection tests
+Detailed design, permission matrix and delivery order live in `docs/MCP.md`.
+MCP stays disabled by default and remains token-authenticated; it never reuses
+admin sessions, cookies, CSRF or passwords.
 
-## Phase 4.5 — authoring console (current focus)
+- **M0 (planned)**: token lifecycle (`mcp_tokens`, `mcp_approvals`), forged-token
+  hash storage with deployment pepper, scopes, expiry/revocation, audit events,
+  Account → MCP create-once/revoke UI, kill switch
+- **M1 (planned, first release)**: official SDK pinned, loopback/HTTPS Streamable
+  HTTP on MCP/admin host only, `public:read` tools with cursors, article chunking,
+  rate/output caps and prompt-injection envelopes
+- **M2 (planned)**: `drafts:read` / `drafts:write` through the validated draft
+  service (If-Match conflicts, no publish/delete/settings)
+- **M3 (planned)**: human-approved `publish:run` / `release:rollback` requests;
+  console approval queue, single-use expiring approval, existing fixed build
+  manager only
+- **M4 (optional later)**: media metadata read / comments moderation with
+  explicit scopes; never filesystem, backup restore, account/settings mutation
+  or token management
+- Gates: private/draft canary isolation, scope denial, revocation/expiry, protocol
+  and size limits, rate limits, no token/body in logs, prompt-injection canaries
+  with zero side effects, approval gating, and audit coverage
+
+## Phase 4.5 — authoring console (done)
 
 The console grows from an editor plus panels into the normal place to run the
 blog. Full design and acceptance criteria live in `docs/ADMIN.md`.
@@ -108,11 +125,58 @@ blog. Full design and acceptance criteria live in `docs/ADMIN.md`.
   orphan cleanup
 - **D (done)**: `content/site.yaml` site settings edited in the console and applied
   by a rebuild; analytics remains a disabled placeholder
-- **E**: self-hosted comments in SQLite plus a moderation queue and a guestbook page
-- **F**: backup/restore, release history and an audit log
+- **E (done)**: self-hosted comments in SQLite plus a moderation queue and a
+  guestbook page
+- **F (done)**: backup/restore, release history and an audit log; see `docs/ADMIN.md`
 
 Publishing still targets only Northframe's own release directory, and VanBlog
 remains untouched.
+
+## Phase 4.6 — reliability and polish backlog (next work packages)
+
+Ordered after the console phases; MCP is the strategic focus, with reliability
+and production-readiness gates done before enabling it.
+
+### P0 — safety and production readiness
+
+1. **Restore drill + backup policy**: run a full restore against a disposable
+   local/staging copy (content + media + pending SQLite snapshot + restart),
+   add scheduled backups, retention (e.g. keep last 7), offsite copy guidance
+   and maintenance-window messaging.
+2. **Production cutover preparation** (owner approval required, no cutover yet):
+   legacy 301 mapping verification, content/media freeze and final backup, DNS
+   and Caddy rehearsal, health checks, rollback-to-VanBlog procedure, acceptance
+   checklist while VanBlog stays the only production blog.
+3. **MCP M0 → M1 → M2 → M3** per `docs/MCP.md`; do not enable MCP beyond
+   loopback staging until token lifecycle, scopes, rate limits, audit and
+   prompt-injection tests pass.
+
+### P1 — authoring and admin experience
+
+4. **Mobile/accessibility acceptance**: real 360/390 px iOS/Android/Via review,
+   Editor Lab drawer focus trap/Escape/scroll lock, tab arrow keys, label
+   semantics, remaining spacing-token/dead-CSS cleanup and forced-colors.
+5. **Editor Lab maintainability**: split the ~46 KB `vditor-workbench.tsx` into
+   editor lifecycle, draft/recovery hooks, header/panels/status components;
+   remove unused Cherry/EditorLab files and generic class-name pollution.
+6. **Trash management**: list `content/trash`, restore trashed articles, and
+   permanent cleanup with explicit confirmation.
+7. **Revision diff**: show line-level differences between revisions/current
+   content, timeline labels, and "copy revision as draft".
+8. **Comment moderation upgrades**: queue pagination/search beyond 200 items,
+   optional notification (mail/webhook), spam bulk action, and signed
+   server-side submit timing if needed (pending moderation remains mandatory).
+9. **Taxonomy workflow**: `content/taxonomy.yaml` display aliases and a
+   separate dry-run bulk rewrite tool.
+10. **Private pages**: connect private runtime pages to site settings; optional
+    self-hosted privacy analytics (no third-party script, CSP stays strict).
+
+### P2 — operational hardening
+
+11. Audit log pagination/export and failed-login events without credentials;
+    document that rate limiters are process-local and reset on restart.
+12. Dependency audit review and add `npm run verify:alpha` as a CI/release gate.
+13. Real restore drill result and MCP gates recorded in `docs/SESSION_HANDOFF.md`.
 
 ## Phase 5 — alpha acceptance
 

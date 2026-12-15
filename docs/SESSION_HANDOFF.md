@@ -539,30 +539,43 @@ password or `.env.production` into the repository.
   rules. README/README_EN rewritten with screenshots in `docs/assets/readme/`;
   project license set to MIT (`LICENSE`).
 
-## Immediate next work order (2026-12-15)
+## Next plan (2026-12-15)
 
-Branch `dev` is clean and in sync with `origin/dev` after phases A–F, the admin
-UI consistency review, and the overview/account work; staging runs the same
-source. Public web release is `b01079e51896` (650 files, includes `/guestbook/`
-and 留言板 navigation), and the admin bundle on staging is built from the latest
-commit.
+Branch `dev` is in sync with `origin/dev` after phases A–F, the admin UI
+consistency review, the overview/account work, the Editor Lab shell refresh and
+the README/screenshot/license pass. Staging runs the latest admin bundle; public
+web release is `b01079e51896` (650 files, includes `/guestbook/` and 留言板
+navigation).
 
-1. Resume: read `docs/ADMIN.md` (console phases) and the "Phase F operations"
-   bullet above; then run `npm run typecheck` and `npm test`.
-2. Remaining polish: review design debt in `docs/ADMIN.md` (tab arrow keys,
-   remaining label semantics, spacing token/dead CSS cleanup, real 360 px device
-   review), and do a restore drill against a disposable staging/local copy
-   (staging only had backup create/verify; no live restore was run). Editor Lab
-   right-panel metadata can be expanded in a later pass.
-3. Open items: a revision-history screenshot needs an owner-approved write on
-   staging; the Via toolbar scroll quirk is accepted and documented in
-   `docs/KNOWN_ISSUES.md`.
-4. Production is still VanBlog. No DNS/Caddy/cutover work without separate owner
-   approval.
-4. Open items: a revision-history screenshot needs an owner-approved write on
-   staging; the Via toolbar scroll quirk is accepted and documented in
-   `docs/KNOWN_ISSUES.md`.
-5. Production is still VanBlog. No DNS/Caddy/cutover work without separate owner
+The owner confirmed **MCP is the next strategic focus** with strict permission
+limits; the other improvement items are accepted into the plan. Detailed design:
+`docs/MCP.md`; package order: `docs/ROADMAP.md` Phase 4 / 4.6.
+
+1. Resume: read `docs/MCP.md`, `docs/ROADMAP.md` (Phase 4 + 4.6), and the "Phase F
+   operations" bullet above; then run `npm run typecheck` and `npm test`.
+2. **P0 reliability before enabling more**: run a real restore drill on a
+   disposable local/staging copy (content + media + pending SQLite snapshot +
+   restart), add scheduled backups, retention and offsite guidance; prepare the
+   separately-approved VanBlog cutover checklist without touching production.
+3. **MCP delivery order** (`docs/MCP.md`):
+   - M0 token lifecycle + Account → MCP UI + audit + kill switch
+   - M1 public read-only MCP (`public:read` bearer token required, no tokenless
+     endpoint, private/draft isolation, chunking, rate/output caps)
+   - M2 `drafts:read` / `drafts:write` through the validated draft service
+   - M3 human-approved `publish:run` / `release:rollback` requests with console
+     approval queue and single-use expiry
+   - Never grant tokens token management, filesystem/shell, backups/restore,
+     account/site settings changes or audit access. Never reuse admin sessions.
+4. **P1 polish**: real 360/390 px mobile + accessibility pass; split
+   `vditor-workbench.tsx` into hooks/components and remove dead Cherry/EditorLab
+   CSS; trash list/restore/permanent cleanup; revision diff; comments admin
+   pagination/search/notifications; taxonomy alias/dry-run rewrite; private pages
+   site settings; optional self-hosted analytics without relaxing CSP.
+5. **P2 hardening**: audit pagination/export + failed-login events; document
+   in-memory rate-limit reset behavior; dependency audit and CI `verify:alpha`.
+6. Open items: revision-history screenshot needs an owner-approved staging write;
+   Via toolbar scroll quirk accepted in `docs/KNOWN_ISSUES.md`.
+7. Production is still VanBlog. No DNS/Caddy/cutover work without separate owner
    approval.
 
 ## Useful commands

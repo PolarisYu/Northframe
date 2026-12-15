@@ -248,7 +248,7 @@ Content **12**、根脚本 **2**。生产构建会检查私有/草稿金丝雀�
 - [`docs/TEMPLATES.md`](docs/TEMPLATES.md) / [`docs/DIRECTIVES.md`](docs/DIRECTIVES.md) — 版式与指令
 - [`docs/PRIVATE.md`](docs/PRIVATE.md) / [`docs/AUTHENTICATION.md`](docs/AUTHENTICATION.md) — 私有内容与认证
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — Caddy、systemd 与发布部署
-- [`docs/MCP.md`](docs/MCP.md) — MCP 权限、协议与安全设计（尚未启用）
+- [`docs/MCP.md`](docs/MCP.md) — MCP 分阶段实现、严格作用域与审批模型（下一阶段重点，尚未启用）
 - [`SECURITY.md`](SECURITY.md) / [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md)
 
 ## 已知边界
