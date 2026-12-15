@@ -1017,7 +1017,7 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
             aria-pressed={rightPanel === 'preview'}
             onClick={() => setRightPanel(rightPanel === 'preview' ? null : 'preview')}
           >
-            结构化预览
+            预览
           </button>
         </div>
       </div>
