@@ -78,6 +78,9 @@ updatedAt: "2026-02-01T00:00:00.000Z"   # optional
 category: "电子"
 tags: ["STM32", "硬件"]
 cover: /media/vanblog/xxxx.webp          # optional
+coverPosition:                           # optional, centre-relative crop offset
+  x: 0                                   # -50 (left) .. 50 (right)
+  y: 0                                   # -50 (top)  .. 50 (bottom)
 top: 0
 template: metro-technical
 visibility: public
@@ -90,9 +93,17 @@ visibility: public
   no line breaks. Do not start with "前言" / "进度".
 - `cover` accepts `/media/...` or `https://...`. Home and archive cards use it, or
   the first usable body image (Markdown or `<img>`) when it is absent. Skip code
-  fences, off-site links and icons narrower than 400 px. `photo-journal` also
-  renders it as the article's hero. Wordmarks and SVG logos are displayed with
-  `object-fit: contain` so their edges are never cropped.
+  fences, off-site links and icons narrower than 400 px. On every article
+  template, `cover` also fills the title header as a background image under a
+  translucent dark scrim with light text; `photo-journal` no longer renders a
+  separate full-width cover figure below the header. Home/archive cards show SVG
+  wordmarks with `object-fit: contain`; the title backdrop uses `object-fit: cover`.
+- `coverPosition` records a manual crop offset relative to the image centre as
+  `x`/`y` in the range `-50..50` (percentage points of CSS `object-position`);
+  it maps to `object-position: calc(50% + x%) calc(50% + y%)` so the chosen
+  centre adapts to responsive header aspect ratios without saving a new file.
+  Omit it or use `{x: 0, y: 0}` to keep the default centre crop. The console
+  article editor provides a draggable preview and sliders for this field.
 - `visibility` stays `public` for listed posts, `unlisted` for review fixtures.
 - Legacy `<!--more-->` and `<!-- more -->` lines are not used and should be
   removed; the article body itself is never rewritten by formatting passes.

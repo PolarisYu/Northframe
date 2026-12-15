@@ -51,10 +51,10 @@ is admin-host only, rate limited, and audited by the existing auth layer.
 - `DELETE` moves the file to `content/trash/<ISO>-<slug>.md` and requires
   `If-Match`, so a stale tab cannot delete newer content
 - Console: an article editor with the canonical front-matter form (title, summary,
-  category, tags, cover, template, visibility, top), a Vditor IR body editor with
-  the shared self-hosted assets, dirty tracking, `Ctrl/Cmd+S`, a conflict banner
-  with reload, inline unpublish/delete confirmations, and a revision list with
-  view/restore
+  category, tags, cover, cover crop position, template, visibility, top), a Vditor
+  IR body editor with the shared self-hosted assets, dirty tracking, `Ctrl/Cmd+S`,
+  a conflict banner with reload, inline unpublish/delete confirmations, and a
+  revision list with view/restore
 - Revision endpoints: `GET …/revisions` (newest first, 100 max), `GET
   …/revisions/:name`, and `POST …/revisions/:name/restore` (current digest via
   `If-Match`, snapshots the current file before restoring)
@@ -62,6 +62,11 @@ is admin-host only, rate limited, and audited by the existing auth layer.
   title) through the existing draft API; no new server route
 - Cover: manual path, media-library picker, and drag-and-drop upload (JPEG/PNG/
   WebP/AVIF/GIF → WebP via the existing upload pipeline)
+- Cover crop position: when a cover is set, the editor shows a draggable preview
+  card plus accessible X/Y range sliders (`-50..50`, centre-relative) with a reset
+  action. Values are stored as optional `coverPosition` front matter; zero/zero is
+  omitted so existing files stay unchanged. Article list/public-page links use the
+  configured `publicOrigin`, never the admin hostname.
 - `GET /api/v1/admin/media/library`: read-only inventory that also lists migrated
   media outside the content-addressed layout (used by the cover picker)
 
