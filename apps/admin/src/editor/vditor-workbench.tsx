@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import Vditor from 'vditor'
 import 'vditor/dist/index.css'
 import './cherry-workbench.css'
@@ -115,7 +115,8 @@ function setFrontMatterTemplate(markdown: string, template: ArticleTemplateId): 
   return `---${eol}${updated}${eol}---${eol}${markdown.slice(match[0].length)}`
 }
 type SaveKind = 'loading' | 'pending' | 'saving' | 'saved' | 'error'
-type Panel = 'documents' | 'info' | 'media' | null
+type LeftPanel = 'documents' | 'media' | null
+type RightPanel = 'info' | 'preview' | null
 type Theme = 'system' | 'light' | 'dark'
 
 function improveEditorAccessibility() {
@@ -172,8 +173,8 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
   const [saveKind, setSaveKind] = useState<SaveKind>('loading')
   const [savedAt, setSavedAt] = useState<number | null>(null)
   const [notice, setNotice] = useState('Initializing Vditor IR and local recovery…')
-  const [panel, setPanel] = useState<Panel>(null)
-  const [theme, setTheme] = useState<Theme>(() => readStoredTheme() ?? 'system')
+  const [leftPanel, setLeftPanel] = useState<LeftPanel>(null)
+  const [rightPanel, setRightPanel] = useState<RightPanel>(null)
   const [initialDecision] = useState(() => resolveEditorLayout(readLayoutEnvironment(readStoredLayout())))
   const [layoutPreference, setLayoutPreference] = useState<LayoutPreference>(() => readStoredLayout())
   const [layout, setLayout] = useState<ResolvedLayout>(initialDecision.layout)
@@ -195,7 +196,6 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
   const [privateUpload, setPrivateUpload] = useState(false)
   const privateUploadRef = useRef(false)
   const [template, setTemplate] = useState<ArticleTemplateId | ''>('')
-  const [showStructuredPreview, setShowStructuredPreview] = useState(false)
   const [showPrivateForm, setShowPrivateForm] = useState(false)
   const [privatePassword, setPrivatePassword] = useState('')
 
@@ -203,7 +203,6 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
     const onThemeChange = () => {
       const stored = readStoredTheme()
       const applied = stored ?? preferredTheme()
-      setTheme(stored ?? 'system')
       vditorRef.current?.setTheme(applied === 'dark' ? 'dark' : 'classic', applied)
       if (layoutRef.current === 'split') vditorRef.current?.renderPreview()
     }
@@ -357,7 +356,6 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
       const storedTheme = readStoredTheme()
       const appliedTheme = storedTheme ?? preferredTheme()
       if (storedTheme) document.documentElement.dataset.theme = storedTheme
-      setTheme(storedTheme ?? 'system')
 
       const vditor = new Vditor('northframe-vditor-workbench', {
         value: initialValue,
@@ -799,7 +797,7 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
         baseDigest: document.digest,
       }).catch(() => undefined)
       setNotice(`已打开服务器草稿 ${document.slug}。`)
-      setPanel(null)
+      setLeftPanel(null)
     } catch (error) {
       setNotice(error instanceof Error ? error.message : '无法打开草稿。')
     }
@@ -925,21 +923,9 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
     }
   }
 
-  function cycleTheme() {
-    const next: Theme = theme === 'system' ? 'dark' : theme === 'dark' ? 'light' : 'system'
-    setTheme(next)
-    const applied = next === 'system' ? preferredTheme() : next
-    if (next === 'system') {
-      localStorage.removeItem('nf-theme')
-      delete document.documentElement.dataset.theme
-    } else {
-      localStorage.setItem('nf-theme', next)
-      document.documentElement.dataset.theme = next
-    }
-    vditorRef.current?.setTheme(applied === 'dark' ? 'dark' : 'classic', applied)
-    if (layoutRef.current === 'split') vditorRef.current?.renderPreview()
-    window.dispatchEvent(new CustomEvent('nf-theme-change'))
-    setNotice(`Theme changed to ${next === 'system' ? 'system preference' : applied}.`)
+  function closeMenus(event: MouseEvent<HTMLElement>) {
+    const details = event.currentTarget.closest('details') as HTMLDetailsElement | null
+    if (details) details.open = false
   }
 
   return (
@@ -951,52 +937,87 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
     >
       <div className="workbench-bar">
         <div className="workbench-document">
-          <span className="eyebrow">EDITOR WORKBENCH / INSTANT RENDERING LAB</span>
-          <h1>即时渲染写作台</h1>
+          <span className="eyebrow">EDITOR WORKBENCH / INSTANT RENDERING</span>
+          <h1>写作台</h1>
+          <span className="workbench-document-state">
+            {currentSlug ? `服务器草稿 · ${currentSlug}` : '本地实验文档'}
+          </span>
         </div>
         <div className="workbench-actions">
-          <button type="button" onClick={() => setPanel(panel === 'documents' ? null : 'documents')} aria-pressed={panel === 'documents'}>文档</button>
-          <button type="button" onClick={() => { const next = panel === 'media' ? null : 'media'; setPanel(next); if (next === 'media') void refreshMedia() }} aria-pressed={panel === 'media'}>媒体</button>
-          <button type="button" onClick={() => setPanel(panel === 'info' ? null : 'info')} aria-pressed={panel === 'info'}>信息</button>
-          <button type="button" onClick={generateDocument} disabled={!ready}>生成长文</button>
-          <button type="button" onClick={resetStarter} disabled={!ready}>重置样例</button>
-          <button type="button" onClick={exportMarkdown} disabled={!ready}>导出 MD</button>
-          <button type="button" onClick={() => void saveCurrentDraft()} disabled={!ready || serverSaveKind === 'saving'}>
+          <button
+            type="button"
+            className="is-primary"
+            onClick={() => void saveCurrentDraft()}
+            disabled={!ready || serverSaveKind === 'saving'}
+          >
             {serverSaveKind === 'saving' ? '保存中…' : '保存草稿'}
           </button>
           {serverSaveKind === 'conflict' && currentSlug ? (
             <button type="button" onClick={() => void openDraft(currentSlug, true)}>重新加载</button>
           ) : null}
-          {currentSlug ? (
-            <button type="button" onClick={() => void promoteCurrentDraft()} disabled={!ready}>
-              {confirmPromote ? '确认公开？' : '转为公开'}
-            </button>
-          ) : null}
-          {currentSlug ? (
-            <button type="button" onClick={() => void promoteCurrentPrivate()} disabled={!ready}>
-              {showPrivateForm ? '确认私密？' : '转为私密'}
-            </button>
-          ) : null}
-          <button type="button" onClick={cycleTheme}>主题：{theme === 'system' ? '系统' : theme === 'dark' ? '深色' : '浅色'}</button>
-          <button type="button" onClick={togglePrivateUpload} aria-pressed={privateUpload}>
-            图片归属：{privateUpload ? '私密' : '公开'}
-          </button>
-          <button type="button" onClick={() => setShowStructuredPreview(!showStructuredPreview)} aria-pressed={showStructuredPreview}>
-            结构化预览
-          </button>
-          <select
-            className="template-select"
-            aria-label="文章版式模板"
-            value={template}
-            onChange={(event) => applyTemplate(event.target.value as ArticleTemplateId)}
+          <details className="workbench-menu">
+            <summary>发布 ▾</summary>
+            <div className="workbench-menu-panel">
+              {currentSlug ? (
+                <>
+                  <button type="button" onClick={() => void promoteCurrentDraft()} disabled={!ready}>
+                    {confirmPromote ? '确认转为公开？' : '转为公开'}
+                  </button>
+                  <button type="button" onClick={() => void promoteCurrentPrivate()} disabled={!ready}>
+                    {showPrivateForm ? '确认转为私密？' : '转为私密'}
+                  </button>
+                </>
+              ) : (
+                <p>先保存为服务器草稿，再选择公开或私密发布。</p>
+              )}
+            </div>
+          </details>
+          <details className="workbench-menu">
+            <summary>更多 ▾</summary>
+            <div className="workbench-menu-panel">
+              <button type="button" onClick={(event) => { closeMenus(event); generateDocument() }} disabled={!ready}>生成长文</button>
+              <button type="button" onClick={(event) => { closeMenus(event); resetStarter() }} disabled={!ready}>重置样例</button>
+              <button type="button" onClick={(event) => { closeMenus(event); exportMarkdown() }} disabled={!ready}>导出 Markdown</button>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <div className="workbench-panelbar">
+        <div className="workbench-panel-tabs" aria-label="左侧面板">
+          <button
+            type="button"
+            aria-pressed={leftPanel === 'documents'}
+            onClick={() => setLeftPanel(leftPanel === 'documents' ? null : 'documents')}
           >
-            {template === '' ? <option value="">（缺少 front matter）</option> : null}
-            {ARTICLE_TEMPLATE_OPTIONS.map((option) => (
-              <option key={option} value={option}>{TEMPLATE_LABELS[option]}</option>
-            ))}
-          </select>
-          <button type="button" onClick={cycleLayout} aria-label={`编辑器布局：${layoutPreference === 'auto' ? '自动' : layoutPreference === 'single' ? '单栏' : '双栏'}`}>
-            布局：{layoutPreference === 'auto' ? '自动' : layoutPreference === 'single' ? '单栏' : '双栏'}
+            文档
+          </button>
+          <button
+            type="button"
+            aria-pressed={leftPanel === 'media'}
+            onClick={() => {
+              const next = leftPanel === 'media' ? null : 'media'
+              setLeftPanel(next)
+              if (next === 'media') void refreshMedia()
+            }}
+          >
+            媒体
+          </button>
+        </div>
+        <div className="workbench-panel-tabs" aria-label="右侧面板">
+          <button
+            type="button"
+            aria-pressed={rightPanel === 'info'}
+            onClick={() => setRightPanel(rightPanel === 'info' ? null : 'info')}
+          >
+            信息
+          </button>
+          <button
+            type="button"
+            aria-pressed={rightPanel === 'preview'}
+            onClick={() => setRightPanel(rightPanel === 'preview' ? null : 'preview')}
+          >
+            结构化预览
           </button>
         </div>
       </div>
@@ -1016,9 +1037,36 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
         </div>
       ) : null}
 
-      <div className="workbench-layout">        {panel ? <button className="workbench-backdrop" type="button" aria-label="关闭面板" onClick={() => setPanel(null)} /> : null}
-        <aside className="workbench-navigation" data-open={panel === 'documents' || panel === 'media'}>
-          {panel === 'media' ? (
+      <div className="workbench-layout">
+        {leftPanel || rightPanel ? (
+          <button
+            className="workbench-backdrop"
+            type="button"
+            aria-label="关闭面板"
+            onClick={() => { setLeftPanel(null); setRightPanel(null) }}
+          />
+        ) : null}
+        <aside className="workbench-navigation" data-open={leftPanel !== null}>
+          <div className="workbench-panel-head">
+            <div className="workbench-panel-tabs">
+              <button
+                type="button"
+                aria-pressed={leftPanel === 'documents'}
+                onClick={() => setLeftPanel('documents')}
+              >
+                文档
+              </button>
+              <button
+                type="button"
+                aria-pressed={leftPanel === 'media'}
+                onClick={() => { setLeftPanel('media'); void refreshMedia() }}
+              >
+                媒体
+              </button>
+            </div>
+            <button className="panel-close" type="button" onClick={() => setLeftPanel(null)} aria-label="关闭左侧面板">×</button>
+          </div>
+          {leftPanel === 'media' ? (
             <>
               <div className="panel-heading"><strong>媒体文件</strong><span>{String(media.length).padStart(2, '0')}</span></div>
               {mediaError ? <div className="panel-note media-error" role="alert">{mediaError}</div> : null}
@@ -1064,7 +1112,7 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
                   <small>{draft.slug} · {new Date(draft.modifiedAt).toLocaleDateString('zh-CN')}</small>
                 </button>
               ))}
-              <div className="panel-note">草稿保存在服务器 content/drafts，发布仍关闭。未保存修改会先写入浏览器本地恢复。</div>
+              <div className="panel-note">草稿保存在服务器 content/drafts；未保存修改会先写入浏览器本地恢复。</div>
             </>
           )}
         </aside>
@@ -1074,30 +1122,62 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
           <div id="northframe-vditor-workbench" />
         </div>
 
-        <aside className="workbench-context" data-open={panel === 'info'}>
-          <div className="panel-heading"><strong>工作区信息</strong><span>IR</span></div>
-          <dl>
-            <div><dt>编辑核心</dt><dd>Vditor 4.0.1</dd></div>
-            <div><dt>编辑模式</dt><dd>Instant Rendering</dd></div>
-            <div><dt>本地恢复</dt><dd>IndexedDB</dd></div>
-            <div><dt>服务器草稿</dt><dd>版本化 · If-Match</dd></div>
-            <div><dt>发布</dt><dd>未启用</dd></div>
-          </dl>
-          <div className="panel-note">已完成语法直接显示正文；未完成语法保留源码。UI 使用 Northframe tokens。</div>
+        <aside className="workbench-context" data-open={rightPanel !== null} data-mode={rightPanel ?? 'info'}>
+          <div className="workbench-panel-head">
+            <div className="workbench-panel-tabs">
+              <button
+                type="button"
+                aria-pressed={rightPanel === 'info'}
+                onClick={() => setRightPanel('info')}
+              >
+                信息
+              </button>
+              <button
+                type="button"
+                aria-pressed={rightPanel === 'preview'}
+                onClick={() => setRightPanel('preview')}
+              >
+                预览
+              </button>
+            </div>
+            <button className="panel-close" type="button" onClick={() => setRightPanel(null)} aria-label="关闭右侧面板">×</button>
+          </div>
+          {rightPanel === 'preview' ? (
+            <div className="structured-preview-body" aria-label="结构化渲染预览">
+              <Markdown>{markdown}</Markdown>
+            </div>
+          ) : (
+            <>
+              <dl>
+                <div><dt>编辑核心</dt><dd>Vditor 4.0.1</dd></div>
+                <div><dt>编辑模式</dt><dd>Instant Rendering</dd></div>
+                <div><dt>本地恢复</dt><dd>IndexedDB</dd></div>
+                <div><dt>服务器草稿</dt><dd>版本化 · If-Match</dd></div>
+              </dl>
+              <div className="workbench-context-form">
+                <label>
+                  <span>版式模板</span>
+                  <select
+                    className="template-select"
+                    aria-label="文章版式模板"
+                    value={template}
+                    onChange={(event) => applyTemplate(event.target.value as ArticleTemplateId)}
+                  >
+                    {template === '' ? <option value="">（缺少 front matter）</option> : null}
+                    {ARTICLE_TEMPLATE_OPTIONS.map((option) => (
+                      <option key={option} value={option}>{TEMPLATE_LABELS[option]}</option>
+                    ))}
+                  </select>
+                </label>
+                <button type="button" onClick={togglePrivateUpload} aria-pressed={privateUpload}>
+                  图片归属：{privateUpload ? '私密' : '公开'}
+                </button>
+                <p className="panel-note">已完成语法直接显示正文；未完成语法保留源码。</p>
+              </div>
+            </>
+          )}
         </aside>
       </div>
-
-      {showStructuredPreview ? (
-        <section className="structured-preview" aria-label="结构化渲染预览">
-          <div className="structured-preview-head">
-            <span>结构化预览 · 与发布渲染一致（含 ::: 指令、details、gallery）</span>
-            <button type="button" onClick={() => setShowStructuredPreview(false)}>关闭</button>
-          </div>
-          <div className="structured-preview-body">
-            <Markdown>{markdown}</Markdown>
-          </div>
-        </section>
-      ) : null}
 
       <footer className="workbench-statusbar">
         <span data-save-state={saveKind}>
@@ -1117,6 +1197,14 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
               serverSavedAt ? `已保存 ${new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(serverSavedAt)}` : '已同步'}`
             : '服务器草稿 · 本地实验文档'}
         </span>
+        <button
+          type="button"
+          className="statusbar-action"
+          onClick={cycleLayout}
+          aria-label={`编辑器布局：${layoutPreference === 'auto' ? '自动' : layoutPreference === 'single' ? '单栏' : '双栏'}`}
+        >
+          布局：{layoutPreference === 'auto' ? '自动' : layoutPreference === 'single' ? '单栏' : '双栏'}
+        </button>
       </footer>
       <p className="workbench-notice" role="status" aria-live="polite">{notice}</p>
     </section>
