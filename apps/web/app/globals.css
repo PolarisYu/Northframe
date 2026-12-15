@@ -702,9 +702,9 @@ html.is-theme-switching::view-transition-new(root) {
   isolation: isolate;
   overflow: hidden;
   padding: clamp(28px, 4.6vw, 56px) clamp(22px, 4vw, 48px);
-  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
-  background: #0b0d10;
-  color: #fff;
+  border: 1px solid var(--cover-border);
+  background: var(--surface);
+  color: var(--cover-fg);
 }
 
 .article-cover-bg {
@@ -724,9 +724,13 @@ html.is-theme-switching::view-transition-new(root) {
   position: absolute;
   z-index: -1;
   inset: 0;
-  background:
-    linear-gradient(180deg, rgb(6 8 10 / 34%) 0%, rgb(6 8 10 / 58%) 100%),
-    linear-gradient(90deg, rgb(6 8 10 / 76%) 0%, rgb(6 8 10 / 52%) 58%, rgb(6 8 10 / 48%) 100%);
+  background: linear-gradient(
+    180deg,
+    rgb(var(--cover-scrim-color) / 58%) 0%,
+    rgb(var(--cover-scrim-color) / 76%) 38%,
+    rgb(var(--cover-scrim-color) / 92%) 72%,
+    rgb(var(--cover-scrim-color) / 100%) 100%
+  );
 }
 
 .has-cover .article-header-inner {
@@ -736,58 +740,50 @@ html.is-theme-switching::view-transition-new(root) {
 
 .has-cover h1,
 .has-cover .text-action,
-.has-cover .eyebrow,
+.has-cover .eyebrow {
+  color: var(--cover-fg);
+}
+
 .has-cover .article-meta,
 .has-cover .article-meta span,
 .has-cover .article-meta time,
 .has-cover .article-header-inner > p,
 .has-cover .photo-summary {
-  color: #fff;
-}
-
-.has-cover .eyebrow,
-.has-cover .article-meta,
-.has-cover .article-header-inner > p,
-.has-cover .photo-summary {
-  color: rgb(255 255 255 / 90%);
+  color: var(--cover-fg-soft);
 }
 
 .has-cover .article-meta {
-  border-top-color: rgb(255 255 255 / 28%);
-  border-bottom-color: rgb(255 255 255 / 28%);
-}
-
-.has-cover .text-action {
-  color: rgb(255 255 255 / 90%);
+  border-top-color: var(--cover-border);
+  border-bottom-color: var(--cover-border);
 }
 
 .has-cover .text-action:hover {
-  color: #fff;
+  color: var(--cover-fg);
 }
 
 .has-cover .article-toc-mobile {
-  border-top-color: rgb(255 255 255 / 28%);
+  border-top-color: var(--cover-border);
 }
 
 .has-cover .article-toc-label {
-  color: rgb(255 255 255 / 72%);
+  color: var(--cover-fg-soft);
 }
 
 .has-cover .article-toc-mobile summary,
 .has-cover .article-toc a {
-  color: rgb(255 255 255 / 90%);
+  color: var(--cover-fg-soft);
 }
 
 .has-cover .article-toc-mobile summary:hover,
 .has-cover .article-toc a:hover,
 .has-cover .article-toc a:focus-visible {
-  color: #fff;
+  color: var(--cover-fg);
 }
 
 .has-cover .article-toc a.is-active,
 .has-cover .article-toc a[aria-current='location'] {
-  background: rgb(255 255 255 / 14%);
-  color: #fff;
+  background: var(--cover-active-bg);
+  color: var(--cover-fg);
 }
 
 .article-meta {
