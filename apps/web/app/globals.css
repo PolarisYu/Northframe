@@ -527,7 +527,7 @@ html.is-theme-switching::view-transition-new(root) {
   align-self: flex-start;
   padding: 3px 8px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-soft-ink);
   font-size: 11px;
 }
 

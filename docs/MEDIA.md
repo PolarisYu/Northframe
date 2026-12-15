@@ -39,8 +39,8 @@ rate-limited to 30 uploads per admin/IP per 10 minutes.
 - Long edge: capped at 2560 px, never enlarged
 - EXIF orientation is applied, metadata is not copied to the output
 - Output: WebP quality 82, effort 4
-- Gallery display derivatives: 960 px and 1600 px long-edge WebP, generated from
-  the processed original without enlargement
+- Gallery display derivatives: 960 px and 1600 px long-edge WebP at quality 72,
+  effort 6, generated from the processed original without enlargement
 
 `sharp` performs decode, rotate, resize and encode in-process. It is a native
 dependency; npm installs the platform binary. The server never trusts the client
@@ -121,10 +121,13 @@ npm run media:gallery-variants -- /absolute/path/to/storage/media
 
 The backfill skips existing variants and symbolic links, decodes through sharp,
 and writes each variant through a same-directory temporary file plus atomic
-rename. Original files are never rewritten. A corrupt source is reported in the
-final `failed` list without stopping other files; the command then exits non-zero
-so deployment automation must inspect the report. Deploy the service first,
-backfill media second, and publish the web export last.
+rename. Original files are never rewritten. `--force` re-encodes existing
+variants (used after changing derivative encoder settings); for example
+`npm run media:gallery-variants -- /absolute/path/to/storage/media --force`.
+A corrupt source is reported in the final `failed` list without stopping other
+files; the command then exits non-zero so deployment automation must inspect the
+report. Deploy the service first, backfill media second, and publish the web
+export last.
 
 ## Editor integration
 
