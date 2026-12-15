@@ -3,6 +3,7 @@
   "version": "0.1.0-alpha.3",
   "private": true,
   "description": "A sharp, content-first publishing system.",
+  "license": "MIT",
   "workspaces": [
     "apps/*",
     "packages/*"
