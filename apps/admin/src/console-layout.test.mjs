@@ -22,6 +22,10 @@ test('console shell is bounded and centred on wide screens', () => {
   const login = block('.console-login')
   assert.match(login, /align-items\s*:\s*center/)
   assert.match(login, /margin-inline\s*:\s*auto/)
+
+  const loginForm = /\.login-form\s*\{([^}]*)\}/g
+  const matches = [...css.matchAll(loginForm)]
+  assert.ok(matches.some((match) => /align-self\s*:\s*center/.test(match[1])))
 })
 
 test('admin header stays sticky and the sidebar fills the remaining viewport', () => {
