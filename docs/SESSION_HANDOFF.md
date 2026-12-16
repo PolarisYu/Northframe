@@ -1,8 +1,33 @@
-# Northframe session handoff — 2026-12-05 (drafts update)
+# Northframe session handoff
 
 Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.md`,
 `docs/DEVELOPMENT.md`, `docs/IR_EDITOR.md`, `docs/DRAFTS.md`, `docs/MEDIA.md`,
-`docs/DEPLOYMENT.md`, `docs/ALPHA_RELEASE.md`, and `docs/DESIGN_SYSTEM.md`.
+`docs/DEPLOYMENT.md`, `docs/PUBLISH.md` and `docs/DESIGN_SYSTEM.md`.
+
+## Current status — 2026-12-16 (authoritative)
+
+The sections below this block are a chronological work log; some early entries
+describe intermediate states that are no longer current. Current facts:
+
+- Public baseline is `dev` (no MCP code). `feature/mcp` is a private branch
+  pushed only to internal `origin`; GitHub `dev`/`main` contain no MCP code.
+  MCP is default-off (`NORTHFRAME_MCP_ENABLED=false`), uses independent Bearer
+  tokens, strict scopes and human approval for publish/rollback.
+- Core blog is complete on the test station: static public site, admin console,
+  drafts, in-place article editing with revisions, media/private media,
+  comments, site settings, backups/restore, aggregate stats and atomic publish
+  rollback. Markdown files remain the source of truth.
+- Latest hardening (2026-12-16): fixed editor private-upload stale ref and
+  published-article `<br>`/preview sanitisation, removed unauthenticated global
+  login lock bucket in favour of per-IP/subnet/account limits, unified
+  draft/article mutation locks, protected promote-over-published with digest +
+  revision snapshot, added site.yaml to media reference scans, listed large
+  underived media, refreshed public views/stats after publication, restored
+  static 404 for HTML, attachment headers for non-raster media, dynamic
+  drafts/private canary scanning, process-group build kill, synthetic demo
+  assets, CI workflow and docs reconciliation.
+- VanBlog remains the only production blog; final DNS/Caddy cutover requires a
+  separate owner-approved rehearsal and window.
 
 ## Branch and repository
 
@@ -50,8 +75,9 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   pull animations and lightbox, and timeline nodes for Project Log. The review
   fixes share AST-derived heading IDs, isolate multiple gallery instances,
   preserve keyboard focus/deep links, and include wrapped captions in pile
-  measurement. The Photo Journal demo uses 9 Pixiv illustrations plus 12 travel
-  photographs, with masonry/grid and centred skeuomorphic pile layouts.
+  measurement. The Photo Journal demo originally used external illustrations and
+  travel photographs; as of 2026-12-16 it uses only small local synthetic SVG
+  placeholders (same 9 + 12 counts) with masonry/grid and pile layouts.
 - Post-merge motion polish adds a root-only theme crossfade, animated native
   disclosures, staggered lazy-photo fade-in, and theme-control icon/label
   transitions. Reduced-motion and no-JavaScript paths remain functional.

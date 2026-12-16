@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" role="img" aria-label="Synthetic gradient demo 07">
+  <defs>
+    <linearGradient id="g6" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f2027"/>
+      <stop offset="0.55" stop-color="#2c5364"/>
+      <stop offset="1" stop-color="#a8e6cf"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#g6)"/>
+  <circle cx="576" cy="378" r="408" fill="#ffffff" fill-opacity="0.14"/>
+  <rect x="96" y="72" width="1008" height="756" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="2"/>
+  <text x="600" y="486.00000000000006" text-anchor="middle" font-family="system-ui, sans-serif" font-size="108" fill="#ffffff" fill-opacity="0.82">DEMO 07</text>
+</svg>

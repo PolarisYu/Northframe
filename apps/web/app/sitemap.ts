@@ -7,9 +7,11 @@ export const dynamic = 'force-static'
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const posts = await getListedPosts()
   return [
-    { url: site.url, changeFrequency: 'weekly', priority: 1 },
-    { url: new URL('/archive', site.url).href, changeFrequency: 'weekly', priority: 0.8 },
-    { url: new URL('/guestbook', site.url).href, changeFrequency: 'weekly', priority: 0.6 },
+    { url: new URL('/', site.url).href, changeFrequency: 'weekly', priority: 1 },
+    { url: new URL('/archive/', site.url).href, changeFrequency: 'weekly', priority: 0.8 },
+    { url: new URL('/c/tools/', site.url).href, changeFrequency: 'monthly', priority: 0.6 },
+    { url: new URL('/about/', site.url).href, changeFrequency: 'monthly', priority: 0.5 },
+    { url: new URL('/guestbook/', site.url).href, changeFrequency: 'weekly', priority: 0.6 },
     ...posts.map((post) => ({
       url: getPostUrl(post.metadata.slug, site.url),
       lastModified: new Date(post.metadata.updatedAt ?? post.metadata.publishedAt),

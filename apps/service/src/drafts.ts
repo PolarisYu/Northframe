@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { lstat, mkdir, open, readdir, readFile, realpath, rename, rm, stat, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import YAML from 'yaml'
+import { contentMutationKey, serializedContentMutation } from './mutation-lock'
 
 export const MAX_DRAFT_BYTES = 2 * 1024 * 1024
 export const MAX_DRAFT_FILES = 1_000
@@ -37,17 +38,14 @@ export interface DraftContent {
 
 // Serialize check-then-write per draft. Two concurrent If-Match saves must not
 // both pass and silently overwrite each other (single-process alpha writer).
-const queues = new Map<string, Promise<unknown>>()
-
+// The lock helpers live in mutation-lock.ts so public article mutations share
+// the same key space.
 function serialized<T>(key: string, operation: () => Promise<T>): Promise<T> {
-  const previous = queues.get(key) ?? Promise.resolve()
-  const result = previous.catch(() => undefined).then(operation)
-  const tracked = result.catch(() => undefined)
-  queues.set(key, tracked)
-  void tracked.finally(() => {
-    if (queues.get(key) === tracked) queues.delete(key)
-  })
-  return result
+  return serializedContentMutation(key, operation)
+}
+
+function draftKey(root: string, slug: string) {
+  return `${path.resolve(root)}:draft:${slug}`
 }
 
 function digestOf(data: Buffer) {
@@ -162,7 +160,7 @@ export async function writeDraft(
   const data = Buffer.from(content, 'utf8')
   if (data.length > MAX_DRAFT_BYTES) throw new DraftError('Draft exceeds the 2 MiB limit', 413)
 
-  return serialized(`${root}:${slug}`, async () => {
+  return serialized(draftKey(root, slug), async () => {
     const directory = await ensureRoot(root)
     const target = path.join(directory, `${slug}.md`)
     const info = await lstatOrNull(target)
@@ -193,8 +191,8 @@ export async function writeDraft(
 }
 
 /**
- * Copy validated content into a content store's posts/ directory. The draft
- * itself stays in place as the working copy; a same-slug target is an update.
+ * Copy validated content into a private content store's posts/ directory. The
+ * draft itself stays in place as the working copy.
  */
 async function writeContentStoreFile(
   postsRoot: string,
@@ -204,7 +202,7 @@ async function writeContentStoreFile(
   if (content.includes('\uFFFD')) throw new DraftError('Draft is not valid UTF-8 text')
   const data = Buffer.from(content, 'utf8')
   if (data.length > MAX_DRAFT_BYTES) throw new DraftError('Draft exceeds the 2 MiB limit', 413)
-  return serialized(`store:${postsRoot}:${slug}`, async () => {
+  return serializedContentMutation(contentMutationKey(path.dirname(postsRoot), slug), async () => {
     await mkdir(postsRoot, { recursive: true, mode: 0o755 })
     const directory = await realpath(postsRoot)
     const target = path.join(directory, `${slug}.md`)
@@ -221,14 +219,6 @@ async function writeContentStoreFile(
   })
 }
 
-export async function promoteDraftToPublic(
-  publicContentRoot: string,
-  slug: string,
-  content: string,
-): Promise<DraftContent> {
-  return writeContentStoreFile(path.join(publicContentRoot, 'posts'), slug, content)
-}
-
 export async function promoteDraftToPrivate(
   privateContentRoot: string,
   slug: string,
@@ -239,15 +229,17 @@ export async function promoteDraftToPrivate(
 
 /** Remove a public post source when its slug becomes private (public → private). */
 export async function removePublicPost(publicContentRoot: string, slug: string): Promise<boolean> {
-  const target = path.join(publicContentRoot, 'posts', `${slug}.md`)
-  const info = await lstatOrNull(target)
-  if (!info) return false
-  assertRegularDraftFile(info)
-  await unlink(target)
-  return true
+  return serializedContentMutation(contentMutationKey(path.resolve(publicContentRoot), slug), async () => {
+    const target = path.join(publicContentRoot, 'posts', `${slug}.md`)
+    const info = await lstatOrNull(target)
+    if (!info) return false
+    assertRegularDraftFile(info)
+    await unlink(target)
+    return true
+  })
 }
 
-export async function deleteDraft(root: string, slug: string, expectedDigest: string): Promise<void> {  return serialized(`${root}:${slug}`, async () => {
+export async function deleteDraft(root: string, slug: string, expectedDigest: string): Promise<void> {  return serialized(draftKey(root, slug), async () => {
     const directory = await ensureRoot(root)
     const target = path.join(directory, `${slug}.md`)
     const info = await lstatOrNull(target)

@@ -235,9 +235,9 @@ npm test
 npm run test:production-build
 ```
 
-当前测试覆盖（2026-12-15）：Service **93**、Admin **52**、Web **58**、
-Content **12**、根脚本 **2**。生产构建会检查私有/草稿金丝雀、sourcemap 和
-版式预览路由/素材是否被正确排除。
+当前测试覆盖（2026-12-16）：Service **117**、Admin **57**、Web **72**、
+Content **13**、根脚本 **2**。生产构建会检查私有/草稿金丝雀、sourcemap 和
+版式预览路由/素材是否被正确排除；CI 会对 `dev`/`main` 执行同样的门禁。
 
 ## 文档
 

@@ -6,7 +6,8 @@ blog.example.com {
   encode zstd br gzip
 
   # Caddy preserves the original Host header. The service serves the public
-  # static export, /api and /media on this hostname.
+  # static export, /api and /media on this hostname. Do not override the
+  # application's CSP, X-Frame-Options or Permissions-Policy headers here.
   reverse_proxy 127.0.0.1:4100
 }
 

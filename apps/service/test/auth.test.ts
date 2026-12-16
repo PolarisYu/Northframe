@@ -196,7 +196,7 @@ test('repeated invalid passwords are rate limited with a generic error', async (
   assert.equal(limited.json().error, 'Too many login attempts')
 })
 
-test('login has a global account budget across distributed IPs', async (t) => {
+test('distributed login attempts cannot lock the administrator out from another address', async (t) => {
   const { app, origin } = await service(t)
   for (let ipIndex = 0; ipIndex < 6; ipIndex += 1) {
     for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -210,14 +210,17 @@ test('login has a global account budget across distributed IPs', async (t) => {
       assert.equal(response.statusCode, 401, `ip ${ipIndex} attempt ${attempt}`)
     }
   }
-  const limited = await app.inject({
+  // No unauthenticated global bucket exists: the real administrator can still
+  // sign in from an unrelated address while the attackers are limited by their
+  // own IP/account/subnet budgets.
+  const allowed = await app.inject({
     method: 'POST',
     url: '/api/v1/auth/login',
-    remoteAddress: '203.0.113.200',
+    remoteAddress: '198.51.100.20',
     headers: originHeaders(origin),
     payload: { username: 'admin', password: ADMIN_PASSWORD },
   })
-  assert.equal(limited.statusCode, 429)
+  assert.equal(allowed.statusCode, 200, allowed.body)
 })
 
 test('untrusted X-Forwarded-For headers cannot bypass the login limiter', async (t) => {

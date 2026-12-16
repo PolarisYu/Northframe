@@ -31,7 +31,7 @@ the global Origin/Fetch-Metadata checks; responses are no-store.
 
 | Endpoint | Behaviour |
 | --- | --- |
-| `POST /api/v1/admin/drafts/:slug/promote` | Validate the draft with the full public Zod schema (dates, slug/filename parity included), then atomically copy it into `<public root>/posts/`. Incomplete metadata returns 400 with the reason. The draft remains as the working copy. |
+| `POST /api/v1/admin/drafts/:slug/promote` | Validate the draft with the full public Zod schema (dates, slug/filename parity included), then atomically copy it into `<public root>/posts/`. Incomplete metadata returns 400 with the reason. The draft remains as the working copy. If a public article with the same slug already exists, the request must send `If-Match` with its current digest (otherwise 409 + `currentDigest`); a successful overwrite first snapshots the previous bytes into the article revision store. |
 | `GET /api/v1/admin/publish/status` | `{ state, current, previous, startedAt, lastError, logTail }` |
 | `POST /api/v1/admin/publish/build` | Start a background build (202). A build or rollback while another build/rollback is running returns 409. Rate limit: 6 builds per admin/IP per 10 minutes. |
 | `POST /api/v1/admin/publish/rollback` | Swap live and previous (or a `releaseId` from history); 400 when no previous release exists. Shares the build single-flight lock and is rate-limited to 6 attempts per admin/IP per 10 minutes. |
@@ -46,12 +46,17 @@ the global Origin/Fetch-Metadata checks; responses are no-store.
 - Builds and rollbacks share one single-flight operation guard; concurrent
   calls return 409 and a failed rollback returns to a retryable failed/idle
   state without leaving the service stuck. Each build step has a timeout
-  (default 5 minutes) with a process-tree kill on Windows / SIGKILL elsewhere.
+  (default 5 minutes) with a process-tree kill on Windows and a detached
+  process-group SIGKILL on Linux so Next.js workers are not orphaned.
 - Output is measured: >5000 files or >512 MiB rejects the release; symlinks in
   the output are rejected.
 - The same canary/design-exclusion scripts used by `npm run test:production-build`
-  run against the staging directory before promotion. Any failure discards
-  staging and keeps the current release live.
+  run against the staging directory before promotion. The canary scan combines
+  the built-in example sentinels with titles, summaries, password hashes,
+  private-media URLs and long body lines read from the configured drafts and
+  private roots (drafts whose slug already has a public post are skipped because
+  they are intentional working copies). Any failure discards staging and keeps
+  the current release live.
 - Build logs are kept in a bounded in-memory tail (200 lines) and exposed through
   the status endpoint and the console panel.
 

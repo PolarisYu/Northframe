@@ -17,8 +17,10 @@ Start with `docs/SESSION_HANDOFF.md` for the latest pause/resume state, then
 - Do not represent planned editor, private-article, Mermaid, math, migration,
   or MCP designs as completed features.
 - Admin writes must not be enabled before authentication, CSRF, safe atomic
-  writes, and relevant tests are implemented. Draft writes follow this rule;
-  publishing is still disabled.
+  writes, and relevant tests are implemented. Draft writes, article editing,
+  promotion, private publishing, release build and rollback all follow this rule.
+- Keep the product boundary: Northframe is a single-owner personal blog, not a
+  general multi-tenant CMS/Agent platform. MCP stays optional and default-off.
 - Public builds must read public-only input. Do not build combined output and
   then attempt to hide private/draft content by deleting a few files.
 - Do not weaken Host/Origin/Fetch-Metadata, CSP, HTTPS, or trusted-proxy rules
@@ -28,8 +30,8 @@ Start with `docs/SESSION_HANDOFF.md` for the latest pause/resume state, then
 ## Current architecture
 
 - `apps/web`: Next.js 16.5 static public site and design previews
-- `apps/admin`: authenticated console plus a Vditor IR editor prototype on `dev`; Cherry retained only as fallback during evaluation. Versioned draft read/write is connected; no publish API.
-- `apps/service`: Fastify static hosting, aggregate view counts, admin authentication, authenticated WebP media upload, and versioned draft read/write
+- `apps/admin`: authenticated console with the Vditor workbench (versioned drafts), published-article editor and revisions, media library, settings, comments, backups and MCP panels (MCP only on private `feature/mcp`). Cherry/CodeMirror remain owner-requested fallback sources and are not loaded in the active editor path.
+- `apps/service`: Fastify static hosting for public/admin hosts, privacy-friendly view counts and comments, admin authentication/CSRF, WebP media + article-scoped private media, drafts/articles, backup/restore and the scanned atomic publish/rollback pipeline
 - `packages/content`: YAML/Zod content loading
 - `packages/ui`: shared Metro design tokens/CSS
 - `examples/content`: synthetic public/private/draft canaries

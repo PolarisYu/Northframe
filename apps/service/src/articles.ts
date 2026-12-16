@@ -17,6 +17,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { readPublicPost } from '@northframe/content'
 import { DraftConflictError, DraftError, writeDraft } from './drafts'
+import { contentMutationKey, serializedContentMutation } from './mutation-lock'
 
 const MAX_ARTICLE_BYTES = 2 * 1024 * 1024
 const MAX_REVISIONS = 20
@@ -51,21 +52,13 @@ export interface ArticleRevision {
 
 // Serialize reads and mutations per article. In particular, two If-Match saves
 // cannot both pass the digest check and overwrite one another in this process.
-const queues = new Map<string, Promise<unknown>>()
-
+// The same key is used by draft promotion and public removal.
 function serialized<T>(key: string, operation: () => Promise<T>): Promise<T> {
-  const previous = queues.get(key) ?? Promise.resolve()
-  const result = previous.catch(() => undefined).then(operation)
-  const tracked = result.catch(() => undefined)
-  queues.set(key, tracked)
-  void tracked.finally(() => {
-    if (queues.get(key) === tracked) queues.delete(key)
-  })
-  return result
+  return serializedContentMutation(key, operation)
 }
 
 function articleKey(publicContentRoot: string, slug: string) {
-  return `${path.resolve(publicContentRoot)}:${slug}`
+  return contentMutationKey(path.resolve(publicContentRoot), slug)
 }
 
 function assertArticleSlug(slug: string) {
@@ -299,6 +292,38 @@ export async function writeArticle(
     // or touching the published source.
     await validatePublicArticle(slug, data)
     await snapshotArticle(publicContentRoot, slug, current.target)
+    await replaceArticle(current.directory, current.target, slug, data)
+    return { content, digest: digestOf(data) }
+  })
+}
+
+/**
+ * Promote a draft into the public store. Creating a new public article is
+ * safe without a base digest; overwriting an existing public article requires
+ * its exact current digest and snapshots the previous bytes into revisions.
+ */
+export async function promoteDraftToPublic(
+  publicContentRoot: string,
+  slug: string,
+  content: string,
+  expectedDigest: string | null = null,
+): Promise<ArticleContent> {
+  assertArticleSlug(slug)
+  if (expectedDigest !== null) assertExpectedDigest(expectedDigest)
+  const data = articleData(content)
+
+  return serialized(articleKey(publicContentRoot, slug), async () => {
+    const current = await readCurrentArticle(publicContentRoot, slug)
+    const currentDigest = current.article?.digest ?? null
+    if (current.article) {
+      if (expectedDigest === null || currentDigest !== expectedDigest) {
+        throw new ArticleConflictError(currentDigest)
+      }
+    } else if (expectedDigest !== null) {
+      throw new ArticleConflictError(null)
+    }
+    await validatePublicArticle(slug, data)
+    if (current.article) await snapshotArticle(publicContentRoot, slug, current.target)
     await replaceArticle(current.directory, current.target, slug, data)
     return { content, digest: digestOf(data) }
   })

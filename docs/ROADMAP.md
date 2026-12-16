@@ -3,41 +3,23 @@
 The existing VanBlog instance remains the only production blog throughout these
 phases. No production cutover is implied by completing a phase.
 
-## Status snapshot — 2026-12-04
+## Status snapshot — 2026-12-16
 
-Phase 1's static vertical slice is implemented and verified. Phase 2 now includes
-administrator scrypt hashes, independent hashed sessions, CSRF, login limits,
-idle/absolute expiry, credential-rotation and disabled-auth revocation, separate
-public/admin hostnames, bounded LRU rate limits with pinned global budgets, and
-real browser-tested login/logout plus two-tab synchronization. The beta audit
-hardening (route-scoped Origin isolation, transactional backups, comment/media
-reference controls and publish/rollback mutex) is tracked in `docs/BETA_RELEASE.md`
-and `docs/SESSION_HANDOFF.md`. An isolated editor lab has evolved from
-CodeMirror 6 to Cherry 0.11.14 and now to a Vditor 4.0.1 IR prototype on `dev`:
-in-place Markdown/KaTeX/Mermaid rendering, IndexedDB recovery, and a verified
-96-section / 78,951-character synthetic document have passed local browser checks.
-The lab is lazy-loaded and makes no server writes. Real-device validation and
-Markdown round-trip fidelity remain open; article writes, upload, and publish are
-still closed.
+This file keeps the original phase notes as a chronological record; the
+authoritative current state is maintained in `docs/SESSION_HANDOFF.md`.
 
-Cherry Markdown 0.11.14 was integrated and passed desktop light/dark, KaTeX,
-Mermaid, sanitization, typography parity and no-CDN browser acceptance. The owner
-then prioritized Typora-style line-level Instant Rendering, which Cherry Core does
-not provide. A Vditor 4.0.1 IR prototype is now integrated on `dev` with
-self-hosted assets, in-place Markdown/KaTeX/Mermaid rendering, long-document and
-narrow-layout checks. Source fidelity now has a serializer that preserves hard line
-breaks and stops task-list spacing growth; all 20 legacy VanBlog articles converge
-with identical rendered text, and admin CSP blocks arbitrary remote images.
-Authenticated media upload now converts images to content-addressed WebP under
-`storage/media` and serves them with immutable caching. Real-device IME/keyboard,
-sustained typing performance and final editor replacement remain open. Do not merge
-`dev` to `main` or call the editor settled yet. See
-`docs/IR_EDITOR.md`.
-
-Update (2026-12-05): versioned draft read/write is implemented on `dev` —
-SHA-256 ETag/`If-Match`, atomic writes, 409 conflicts, admin-only no-store APIs,
-and a connected workbench documents panel. Staging still runs the pre-drafts
-build. See `docs/DRAFTS.md`.
+Implemented and verified on the Beta test station: Markdown-only static public
+site, authenticated admin console (Vditor workbench + published-article editor
+with revisions), versioned drafts, media library with private media and reference
+scanning, password-protected articles, comments, site settings, backups/restore,
+aggregate stats, audit log, and the scanned atomic publish/rollback pipeline.
+The security hardening pass (route-scoped Origin isolation, bounded limiters,
+transactional backups, CSP hashes and output isolation) is complete on `dev`.
+MCP is implemented only on the private `feature/mcp` branch, default-off and
+human-approved for publish/rollback; it is not part of the public baseline.
+Real-device IME/keyboard checks and the final VanBlog cutover still require
+separate owner approval. See `docs/IR_EDITOR.md`, `docs/PUBLISH.md` and
+`docs/SESSION_HANDOFF.md` for current details.
 
 ## Phase 1 — local static vertical slice
 

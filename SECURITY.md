@@ -28,8 +28,10 @@ outside this repository and remains independent during the beta.
 - per-session CSRF token plus route-scoped Origin/Fetch-Metadata checks on every
   mutation: admin APIs accept only the admin origin with `same-origin`, public
   writes accept only the public origin
-- bounded LRU rate limits with pinned global account/article budgets; attacker
-  keys cannot fill the table to fail closed or evict global counters
+- bounded LRU rate limits: login is limited per IP, per IP/account and per
+  IPv4 `/24` / IPv6 `/64` subnet with no unauthenticated global lock bucket;
+  pinned global budgets remain for per-article unlock and similar flows so
+  attacker keys cannot fill the table to fail closed or evict pinned counters
 - exact trusted-proxy configuration; never blindly trust forwarded IP headers
 - single-administrator model by design; multi-user RBAC, MFA and recovery codes
   are not implemented in beta (documented limitation, not a hidden claim)
@@ -44,15 +46,19 @@ outside this repository and remains independent during the beta.
   av1`), rejects HEIC/HEVC, animated images and inputs over 12 MiB / 40 MP.
   Unknown downloads use attachment plus nosniff.
 - Stage a fresh public-only input, build into an empty directory, scan for private
-  canaries, then atomically promote. Build and rollback share one single-flight
-  lock; failure preserves the previous good release.
+  canaries derived from the configured drafts/private roots plus built-in example
+  sentinels, then atomically promote. Build and rollback share one single-flight
+  lock; failure preserves the previous good release. Linux builds run in their
+  own process group so a timeout kills child workers too.
 - Backups validate sidecar SHA-256 and tar header checksums/paths/types/sizes;
   extraction hashes the actual streamed archive and all target swaps roll back
   on failure. Restored databases are staged mode 0600; mutations return 503 until
   restart applies the pending snapshot.
 - Private media authorization requires an actual rendered resource URL in that
   article, not a plain-text/code substring. Public media scans include private
-  articles and normalized URLs before orphaning/deletion.
+  articles, `content/site.yaml` assets and normalized URLs before
+  orphaning/deletion. Non-raster `/media/` files are served with
+  `Content-Disposition: attachment`.
 - Sensitive runtime directories use 0700 and SQLite/WAL/SHM, metadata, pending
   DBs, backup archives and sidecars use 0600 (with unit `UMask=0077`).
 - Never deploy browser sourcemaps or source content with production static files.

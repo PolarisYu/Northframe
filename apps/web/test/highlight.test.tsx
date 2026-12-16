@@ -81,7 +81,7 @@ test('grammar functions never cross into a client gallery component', () => {
   }
   const html = renderToStaticMarkup(
     <Markdown galleryComponent={GalleryProbe}>
-      {':::gallery 测试\n![图](/demo/pixiv-109358771.webp)\n:::'}
+      {':::gallery 测试\n![图](/demo/illustration-01.svg)\n:::'}
     </Markdown>,
   )
   assert.match(html, /Gallery/)

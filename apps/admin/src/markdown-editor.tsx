@@ -3,7 +3,13 @@ import Vditor from 'vditor'
 import 'vditor/dist/index.css'
 import './editor/vditor-workbench.css'
 import { uploadMedia } from './auth'
-import { normaliseVditorMarkdown } from './editor/vditor-serialization'
+import {
+  detectEol,
+  normaliseVditorMarkdown,
+  serializeVditorIr,
+  type LuteLike,
+} from './editor/vditor-serialization'
+import { safePreviewHtml } from './editor/vditor-security'
 
 /**
  * A focused Vditor instance for published articles. Unlike the draft workbench it
@@ -24,8 +30,14 @@ export function MarkdownEditor({
   const containerId = `article-vditor-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`
   const editorRef = useRef<Vditor | null>(null)
   const latestRef = useRef(value)
+  const eolRef = useRef(detectEol(value))
   const onChangeRef = useRef(onChange)
+  const onNoticeRef = useRef(onNotice)
+  const csrfTokenRef = useRef(csrfToken)
   onChangeRef.current = onChange
+  onNoticeRef.current = onNotice
+  csrfTokenRef.current = csrfToken
+  eolRef.current = detectEol(value)
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)')
@@ -69,6 +81,7 @@ export function MarkdownEditor({
         hljs: { enable: true, lineNumber: true, style: 'github-dark' },
         markdown: { sanitize: true, inlineMath: true, gfmAutoLink: false },
         math: { engine: 'KaTeX' },
+        transform: safePreviewHtml,
         theme: { current: contentTheme, path: '/vendor/vditor/dist/css/content-theme' },
       },
       link: { isOpen: false },
@@ -95,7 +108,7 @@ export function MarkdownEditor({
           let uploadedCount = 0
           for (const file of selected) {
             try {
-              const uploaded = await uploadMedia(file, csrfToken)
+              const uploaded = await uploadMedia(file, csrfTokenRef.current)
               const alt = file.name.replace(/[[\]]/g, '')
               // One insert per file keeps the cursor after each image; Vditor
               // calls this handler for drag-and-drop, paste and toolbar picks.
@@ -105,17 +118,34 @@ export function MarkdownEditor({
               failures.push(`${file.name}: ${error instanceof Error ? error.message : '图片上传失败'}`)
             }
           }
-          if (uploadedCount > 0) onNotice?.(`已上传 ${uploadedCount} 张图片并转为 WebP`)
+          if (uploadedCount > 0) onNoticeRef.current?.(`已上传 ${uploadedCount} 张图片并转为 WebP`)
           if (failures.length > 0) {
             const message = failures.join('；')
-            onNotice?.(message)
+            onNoticeRef.current?.(message)
             return message
           }
           return ''
         },
       },
       input: (markdown) => {
-        const normalised = normaliseVditorMarkdown(markdown)
+        const internals = editorRef.current as unknown as {
+          vditor?: { lute?: LuteLike; ir?: { element?: HTMLPreElement } }
+        } | null
+        const element = internals?.vditor?.ir?.element
+        const lute = internals?.vditor?.lute
+        let content = normaliseVditorMarkdown(markdown)
+        if (element && lute) {
+          try {
+            // Lute drops <br> when it serialises the IR DOM; preserve real hard
+            // breaks with the same serializer used by the draft workbench.
+            content = serializeVditorIr(element.innerHTML, lute)
+          } catch {
+            // Fall back to Vditor's public serialisation above.
+          }
+        }
+        const normalised = eolRef.current === '\r\n'
+          ? content.replace(/\r\n/g, '\n').replace(/\n/g, '\r\n')
+          : content
         latestRef.current = normalised
         onChangeRef.current(normalised)
       },

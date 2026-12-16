@@ -356,6 +356,67 @@ test('promotion validates the full public schema and copies into the public stor
   assert.equal(missing.statusCode, 404)
 })
 
+test('promoting over a published article requires its digest and snapshots revisions', async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), 'northframe-promote-existing-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const publicRoot = path.join(root, 'content', 'public')
+  const revisionsRoot = path.join(root, 'content', 'revisions', 'same-slug')
+  await mkdir(path.join(publicRoot, 'posts'), { recursive: true })
+  const publishedContent = [
+    '---',
+    'title: 线上版本',
+    'slug: same-slug',
+    'summary: 线上已经发布并被编辑过的版本。',
+    'publishedAt: 2026-12-01T08:00:00+08:00',
+    'category: 测试',
+    'tags: []',
+    'top: 0',
+    'visibility: public',
+    '---',
+    '',
+    '线上正文。',
+    '',
+  ].join('\n')
+  await writeFile(path.join(publicRoot, 'posts', 'same-slug.md'), publishedContent)
+  const { app } = await service(t, { publicContentRoot: publicRoot })
+  const auth = await login(app)
+  const draftContent = publishedContent.replace('线上版本', '草稿版本').replace('线上正文。', '草稿正文。')
+  await app.inject({
+    method: 'PUT',
+    url: '/api/v1/admin/drafts/same-slug',
+    headers: writeHeaders(auth),
+    payload: { content: draftContent },
+  })
+
+  // Without If-Match the promotion is a conflict and nothing changes.
+  const unconfirmed = await app.inject({
+    method: 'POST',
+    url: '/api/v1/admin/drafts/same-slug/promote',
+    headers: writeHeaders(auth),
+  })
+  assert.equal(unconfirmed.statusCode, 409, unconfirmed.body)
+  assert.match(unconfirmed.json().currentDigest, /^[a-f0-9]{64}$/)
+  assert.equal(await readFile(path.join(publicRoot, 'posts', 'same-slug.md'), 'utf8'), publishedContent)
+
+  const stale = await app.inject({
+    method: 'POST',
+    url: '/api/v1/admin/drafts/same-slug/promote',
+    headers: writeHeaders(auth, '0'.repeat(64)),
+  })
+  assert.equal(stale.statusCode, 409)
+
+  const confirmed = await app.inject({
+    method: 'POST',
+    url: '/api/v1/admin/drafts/same-slug/promote',
+    headers: writeHeaders(auth, unconfirmed.json().currentDigest),
+  })
+  assert.equal(confirmed.statusCode, 200, confirmed.body)
+  assert.equal(await readFile(path.join(publicRoot, 'posts', 'same-slug.md'), 'utf8'), draftContent)
+  const revisions = await readdir(revisionsRoot)
+  assert.equal(revisions.length, 1)
+  assert.equal(await readFile(path.join(revisionsRoot, revisions[0]!), 'utf8'), publishedContent)
+})
+
 test('the draft list ignores foreign files and exposes no other directories', async (t) => {  const { app, draftsRoot } = await service(t)
   const auth = await login(app)
   await mkdir(draftsRoot, { recursive: true })
