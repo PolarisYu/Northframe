@@ -165,10 +165,13 @@ Implemented on `dev` (2026-12-14):
   `admin_account` in SQLite; this row then takes precedence. Changing either the
   environment username or password hash clears the row on the next service start,
   restoring environment access. The account page states this explicitly.
-- **MCP preparation**: the account page shows the planned PUBLIC/AUTHOR/PUBLISH
-  scopes, the independent-bearer-token requirement and the current *not enabled*
-  state. The credential button is disabled; no MCP server, token or CSP relaxation
-  is included. `docs/MCP.md` remains the design source of truth.
+- **MCP token lifecycle (M0, `feature/mcp`)**: the account page shows enabled/
+  pepper status, lets the owner create least-privilege bearer tokens (scopes +
+  1–90 day expiry), reveals the secret once, lists metadata/last-used/expiry and
+  revokes with inline confirmation. Tokens are HMAC-hashed with
+  `NORTHFRAME_MCP_TOKEN_PEPPER`; no secret is stored or re-displayed. No MCP
+  protocol endpoint, tool, approval execution or CSP relaxation is enabled yet
+  (M1–M3 remain). `docs/MCP.md` remains the design source of truth.
 
 Tests cover the summary/overview shape, wrong current password, short password,
 invalid username, successful username+password change, old session and old

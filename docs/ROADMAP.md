@@ -97,9 +97,10 @@ Detailed design, permission matrix and delivery order live in `docs/MCP.md`.
 MCP stays disabled by default and remains token-authenticated; it never reuses
 admin sessions, cookies, CSRF or passwords.
 
-- **M0 (planned)**: token lifecycle (`mcp_tokens`, `mcp_approvals`), forged-token
-  hash storage with deployment pepper, scopes, expiry/revocation, audit events,
-  Account → MCP create-once/revoke UI, kill switch
+- **M0 (implemented on private `feature/mcp` branch)**: token lifecycle
+  (`mcp_tokens`, `mcp_approvals`), keyed-hash storage with deployment pepper,
+  scopes, expiry/revocation, audit events, Account → MCP create-once/revoke UI,
+  kill switch (`NORTHFRAME_MCP_ENABLED=false` default); not merged/public yet
 - **M1 (planned, first release)**: official SDK pinned, loopback/HTTPS Streamable
   HTTP on MCP/admin host only, `public:read` tools with cursors, article chunking,
   rate/output caps and prompt-injection envelopes

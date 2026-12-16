@@ -28,6 +28,9 @@ const environmentSchema = z.object({
   NORTHFRAME_SERVE_ADMIN_STATIC: z.enum(['true', 'false']).optional(),
   NORTHFRAME_PUBLIC_ORIGIN: z.url().default('http://localhost:3000'),
   NORTHFRAME_ADMIN_ORIGIN: z.url().optional(),
+  NORTHFRAME_MCP_ENABLED: z.enum(['true', 'false']).default('false'),
+  NORTHFRAME_MCP_TOKEN_PEPPER: z.string().max(512).optional(),
+  NORTHFRAME_MCP_ORIGIN: z.url().optional(),
   NORTHFRAME_ALLOWED_HOSTS: z.string().optional(),
   NORTHFRAME_TRUST_PROXY: trustProxy,
   NORTHFRAME_ADMIN_USERNAME: z.string().trim().max(64).default(''),
@@ -81,6 +84,30 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   }
   if (authConfigured && !adminOrigin) {
     throw new Error('NORTHFRAME_ADMIN_ORIGIN is required when admin authentication is configured')
+  }
+
+  const mcpEnabled = parsed.NORTHFRAME_MCP_ENABLED === 'true'
+  const mcpTokenPepper = parsed.NORTHFRAME_MCP_TOKEN_PEPPER && parsed.NORTHFRAME_MCP_TOKEN_PEPPER.length > 0
+    ? parsed.NORTHFRAME_MCP_TOKEN_PEPPER
+    : null
+  if (mcpTokenPepper && (mcpTokenPepper.length < 32 || mcpTokenPepper.length > 512)) {
+    throw new Error('NORTHFRAME_MCP_TOKEN_PEPPER must contain 32-512 characters')
+  }
+  if (mcpEnabled && !mcpTokenPepper) {
+    throw new Error('NORTHFRAME_MCP_TOKEN_PEPPER is required when MCP is enabled')
+  }
+  const mcpOrigin = parsed.NORTHFRAME_MCP_ORIGIN ? new URL(parsed.NORTHFRAME_MCP_ORIGIN) : null
+  if (mcpOrigin) {
+    if (production && mcpOrigin.protocol !== 'https:') {
+      throw new Error('NORTHFRAME_MCP_ORIGIN must use HTTPS in production')
+    }
+    if (mcpOrigin.username || mcpOrigin.password || mcpOrigin.search || mcpOrigin.hash) {
+      throw new Error('NORTHFRAME_MCP_ORIGIN cannot contain credentials, query parameters, or fragments')
+    }
+    if (mcpOrigin.hostname === publicOrigin.hostname) {
+      throw new Error('MCP and public origins must use different hostnames')
+    }
+    allowedHosts.add(mcpOrigin.hostname.toLowerCase())
   }
 
   const publicContentRoot = absoluteFromWorkspace(
@@ -171,6 +198,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     trustProxy: parsed.NORTHFRAME_TRUST_PROXY,
     publicOrigin: publicOrigin.origin,
     adminOrigin: adminOrigin?.origin ?? null,
+    mcpEnabled,
+    mcpTokenPepper,
+    mcpOrigin: mcpOrigin?.origin ?? null,
     secureCookies: production,
     admin: {
       configured: authConfigured,

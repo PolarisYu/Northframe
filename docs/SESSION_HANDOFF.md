@@ -654,6 +654,17 @@ The owner confirmed **MCP is the next strategic focus** with strict permission
 limits; the other improvement items are accepted into the plan. Detailed design:
 `docs/MCP.md`; package order: `docs/ROADMAP.md` Phase 4 / 4.6.
 
+**MCP M0 implementation (private branch):** work is on local branch `feature/mcp`
+and must only be pushed to the internal personal remote `origin`
+(`git.polaristation.fun`), never to GitHub. `origin` no longer has a GitHub
+pushurl and `.git/hooks/pre-push` blocks GitHub pushes unless
+`ALLOW_GITHUB_PUSH=1` is explicitly set; the public GitHub repo remains at the
+pre-MCP commit `b98bca7`. M0 adds `mcp_tokens` / `mcp_approvals`, HMAC token
+lifecycle (`nfmcp_<lookup>_<secret>`, pepper `NORTHFRAME_MCP_TOKEN_PEPPER`),
+admin token list/create/revoke APIs, Account → MCP UI and tests. MCP protocol
+routes/tools (M1) are not implemented yet; `NORTHFRAME_MCP_ENABLED` remains false
+by default.
+
 1. Resume: read `docs/MCP.md`, `docs/ROADMAP.md` (Phase 4 + 4.6), and the "Phase F
    operations" bullet above; then run `npm run typecheck` and `npm test`.
 2. **P0 reliability before enabling more**: run a real restore drill on a

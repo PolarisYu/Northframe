@@ -104,6 +104,41 @@ export function openDatabase(storageRoot: string) {
 
     CREATE INDEX IF NOT EXISTS idx_audit_log_created
       ON audit_log(created_at, id);
+
+    CREATE TABLE IF NOT EXISTS mcp_tokens (
+      id INTEGER PRIMARY KEY,
+      token_id TEXT UNIQUE NOT NULL,
+      token_hash TEXT UNIQUE NOT NULL,
+      label TEXT NOT NULL,
+      scopes TEXT NOT NULL,
+      created_by TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      last_used_at TEXT,
+      revoked_at TEXT
+    ) STRICT;
+
+    CREATE INDEX IF NOT EXISTS idx_mcp_tokens_expiry
+      ON mcp_tokens(expires_at);
+
+    CREATE TABLE IF NOT EXISTS mcp_approvals (
+      id INTEGER PRIMARY KEY,
+      token_id TEXT NOT NULL REFERENCES mcp_tokens(token_id),
+      action TEXT NOT NULL CHECK (action IN ('publish:run', 'release:rollback')),
+      target TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'approved', 'rejected', 'expired', 'executed', 'failed')),
+      created_at TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      decided_at TEXT,
+      decided_by TEXT,
+      executed_at TEXT
+    ) STRICT;
+
+    CREATE INDEX IF NOT EXISTS idx_mcp_approvals_status
+      ON mcp_approvals(status, expires_at);
+    CREATE INDEX IF NOT EXISTS idx_mcp_approvals_token
+      ON mcp_approvals(token_id, created_at);
   `)
 
   const recordStatement = database.prepare(`
@@ -264,6 +299,29 @@ export function openDatabase(storageRoot: string) {
   const countAuditByActionStatement = database.prepare(
     'SELECT COUNT(*) AS count FROM audit_log WHERE action = ?',
   )
+  const insertMcpTokenStatement = database.prepare(`
+    INSERT INTO mcp_tokens (
+      token_id, token_hash, label, scopes, created_by, created_at, expires_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+    RETURNING id
+  `)
+  const listMcpTokensStatement = database.prepare(`
+    SELECT id, token_id, label, scopes, created_by, created_at, expires_at, last_used_at, revoked_at
+    FROM mcp_tokens
+    ORDER BY created_at DESC, id DESC
+    LIMIT 200
+  `)
+  const findMcpTokenStatement = database.prepare(`
+    SELECT id, token_id, token_hash, label, scopes, created_by, created_at, expires_at, last_used_at, revoked_at
+    FROM mcp_tokens
+    WHERE token_id = ?
+  `)
+  const revokeMcpTokenStatement = database.prepare(`
+    UPDATE mcp_tokens SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL
+  `)
+  const touchMcpTokenStatement = database.prepare(`
+    UPDATE mcp_tokens SET last_used_at = ? WHERE id = ? AND revoked_at IS NULL
+  `)
 
   function recordView(slug: string) {
     database.exec('BEGIN IMMEDIATE')
@@ -487,6 +545,54 @@ export function openDatabase(storageRoot: string) {
     },
     deleteExpiredGrants: (now: string) => {
       deleteExpiredGrantsStatement.run(now)
+    },
+    createMcpToken: (input: {
+      tokenId: string
+      tokenHash: string
+      label: string
+      scopes: string
+      createdBy: string
+      createdAt: string
+      expiresAt: string
+    }) => {
+      const row = insertMcpTokenStatement.get(
+        input.tokenId,
+        input.tokenHash,
+        input.label,
+        input.scopes,
+        input.createdBy,
+        input.createdAt,
+        input.expiresAt,
+      ) as { id: number }
+      return row.id
+    },
+    listMcpTokens: () => listMcpTokensStatement.all() as Array<{
+      id: number
+      token_id: string
+      label: string
+      scopes: string
+      created_by: string
+      created_at: string
+      expires_at: string
+      last_used_at: string | null
+      revoked_at: string | null
+    }>,
+    findMcpToken: (tokenId: string) => findMcpTokenStatement.get(tokenId) as {
+      id: number
+      token_id: string
+      token_hash: string
+      label: string
+      scopes: string
+      created_by: string
+      created_at: string
+      expires_at: string
+      last_used_at: string | null
+      revoked_at: string | null
+    } | undefined,
+    revokeMcpToken: (id: number, revokedAt: string) =>
+      Number(revokeMcpTokenStatement.run(revokedAt, id).changes),
+    touchMcpToken: (id: number, lastUsedAt: string) => {
+      touchMcpTokenStatement.run(lastUsedAt, id)
     },
     backupTo: (filePath: string) => {
       database.prepare('VACUUM INTO ?').run(filePath)

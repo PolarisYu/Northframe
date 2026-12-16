@@ -1,9 +1,11 @@
 # Northframe MCP interface
 
-Status: **next strategic focus**, not yet enabled. The console account page shows
-the planned PUBLIC/AUTHOR/PUBLISH scopes and a disabled credential action, but no
-MCP server, token generation or CSP relaxation exists yet. Implementation must
-follow the phased plan and permission model below.
+Status: **M0 foundations/token lifecycle implemented on the private `feature/mcp`
+branch; MCP protocol remains disabled until M1.** The console Account → MCP view
+now creates least-privilege bearer tokens, shows the secret once, lists metadata
+and revokes immediately when `NORTHFRAME_MCP_TOKEN_PEPPER` is configured. No MCP
+Streamable HTTP endpoint, tool, approval execution or CSP relaxation is enabled
+yet. Implementation must follow the phased plan and permission model below.
 
 Northframe will expose an optional Model Context Protocol (MCP) interface using
 Streamable HTTP. It is disabled by default and binds to loopback during local
@@ -122,15 +124,27 @@ Hard rules:
 
 ## Implementation plan
 
-### M0 — foundations and token lifecycle
+### M0 — foundations and token lifecycle (implemented on `feature/mcp`)
 
-- Add `mcp_tokens` and `mcp_approvals` tables (no plaintext token storage).
-- Add server config flags: `NORTHFRAME_MCP_ENABLED` (default false), loopback
-  binding, token pepper via env, optional dedicated MCP origin.
-- Admin endpoints and Account → MCP UI: create token (scopes + expiry), show secret
-  once, list metadata, revoke, last-used timestamp. Add audit actions.
-- Tests: entropy/format, hash storage, expiry, revocation, scope validation,
-  admin-host/CSRF boundaries, kill switch.
+- `mcp_tokens` and `mcp_approvals` tables created (no plaintext token storage;
+  token material is `nfmcp_<lookup-id>_<256-bit secret>` and only HMAC-SHA-256
+  keyed by `NORTHFRAME_MCP_TOKEN_PEPPER` is stored).
+- Server config: `NORTHFRAME_MCP_ENABLED` (default false),
+  `NORTHFRAME_MCP_TOKEN_PEPPER` (required and 32–512 chars when enabled),
+  optional dedicated `NORTHFRAME_MCP_ORIGIN` (HTTPS in production, must differ
+  from the public hostname). Token management works with a configured pepper even
+  while MCP is disabled, so tokens can be pre-provisioned or revoked; protocol
+  routes remain disabled/absent until M1.
+- Admin endpoints (session + admin host + CSRF + rate limit):
+  - `GET /api/v1/admin/mcp/tokens` — enabled/pepper status plus metadata only
+  - `POST /api/v1/admin/mcp/tokens` — `{ label, scopes, expiresInDays? }`;
+    returns the full secret once and metadata
+  - `DELETE /api/v1/admin/mcp/tokens/:id` — immediate revocation
+  - audit actions `mcp.token.create` / `mcp.token.revoke` never include secrets
+  - Account → MCP UI supports create, copy-once secret, metadata list, inline
+    revoke confirmation and last-used/expiry display.
+- Tests: config/kill switch, entropy/format, HMAC hash storage, expiry, revocation,
+  scope validation, admin-host/CSRF boundaries, audit redaction.
 
 ### M1 — public read-only MCP (first release)
 

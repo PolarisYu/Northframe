@@ -605,7 +605,10 @@ MCP 非浏览器请求需要独立 Bearer 与协议头验证，**不得为了兼
 - 只保存 token hash，支持过期和吊销
 - 文章中的指令文本永远只是数据，不能触发工具副作用
 
-目前这些只是设计约定，不存在可调用的 MCP 端点。
+M0 已在私有 `feature/mcp` 分支实现：`mcp_tokens` / `mcp_approvals` 表、
+`NORTHFRAME_MCP_ENABLED` / `NORTHFRAME_MCP_TOKEN_PEPPER` / `NORTHFRAME_MCP_ORIGIN`
+配置、HMAC-SHA-256 令牌摘要、管理 API 与 Account → MCP 凭证 UI。当前仍不存在
+可调用的 MCP Streamable HTTP 端点或工具；M1 才接入协议端点与 `public:read` 工具。
 
 ---
 
