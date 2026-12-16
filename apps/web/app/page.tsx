@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { getListedPosts } from '../lib/content'
 import { getPostPath } from '../lib/routes'
 import { PostCard } from '../components/post-card'
+import { PinnedBadge } from '../components/pinned-badge'
 import { FeaturedVisual } from '../components/featured-visual'
 import { previewImage } from '../lib/preview-image'
 import { siteSettings } from '../lib/site'
@@ -57,7 +58,11 @@ export default async function HomePage() {
             </div>
             <Link href={getPostPath(featured.metadata.slug)}>阅读全文 <span aria-hidden="true">&gt;</span></Link>
           </div>
-          <Link className="featured-story" href={getPostPath(featured.metadata.slug)}>
+          <Link
+            className={featured.metadata.top > 0 ? 'featured-story is-pinned' : 'featured-story'}
+            href={getPostPath(featured.metadata.slug)}
+          >
+            {featured.metadata.top > 0 ? <PinnedBadge /> : null}
             <FeaturedVisual image={featuredImage} />
             <div className="featured-copy">
               <span className="category-label">{featured.metadata.category}</span>

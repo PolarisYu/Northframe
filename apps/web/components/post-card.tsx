@@ -4,13 +4,15 @@ import { formatDate } from '../lib/content'
 import { getPostPath } from '../lib/routes'
 import { previewImage } from '../lib/preview-image'
 import { CARD_IMAGE_SIZES, galleryImageSrcSet } from './gallery-media'
+import { PinnedBadge } from './pinned-badge'
 
 export function PostCard({ post, index }: { post: PublicPost; index: number }) {
   const { metadata } = post
   const preview = previewImage(post)
   const srcSet = preview ? galleryImageSrcSet(preview.src) : undefined
   return (
-    <article className="post-card">
+    <article className={metadata.top > 0 ? 'post-card is-pinned' : 'post-card'}>
+      {metadata.top > 0 ? <PinnedBadge /> : null}
       {preview ? (
         <div className="post-card-visual">
           {/* eslint-disable-next-line @next/next/no-img-element */}
