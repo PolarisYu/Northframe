@@ -693,6 +693,10 @@ still has no MCP branch/commits; follow the branch-only internal push rule above
    CSS; trash list/restore/permanent cleanup; revision diff; comments admin
    pagination/search/notifications; taxonomy alias/dry-run rewrite; private pages
    site settings; optional self-hosted analytics without relaxing CSP.
+   Also planned: **lightweight collaborators / guest authors** (author metadata,
+   owner-managed profiles, public bylines, optional off-by-default submission
+   queue with owner review; no multi-admin/multi-tenant model) — details and
+   boundaries in `docs/ROADMAP.md` Phase 4.7.
 5. **P2 hardening**: audit pagination/export + failed-login events; document
    in-memory rate-limit reset behavior; dependency audit and CI `verify:alpha`.
 6. Open items: revision-history screenshot needs an owner-approved staging write;

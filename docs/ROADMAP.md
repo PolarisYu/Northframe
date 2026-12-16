@@ -185,6 +185,60 @@ and production-readiness gates done before enabling it.
 12. Dependency audit review and add `npm run verify:alpha` as a CI/release gate.
 13. Real restore drill result and MCP gates recorded in `docs/SESSION_HANDOFF.md`.
 
+## Phase 4.7 — lightweight collaborators and guest authors (planned)
+
+Northframe remains a **single-owner personal blog**, not a general multi-user or
+multi-tenant CMS. Collaboration is scoped to guest authors and friends whose
+articles may be published on the owner's blog; it is not a second admin role.
+
+### Boundaries
+
+- The owner remains the only administrator and the only person who can publish,
+  rollback, change site/account settings, manage backups, read audit logs, or
+  access private media/drafts.
+- Collaborators are content authors, not administrators. They cannot open other
+  authors' drafts, moderate comments, change site settings, run shell/build
+  actions, or access private/confidential stores.
+- No team spaces, organization accounts, fine-grained RBAC matrix, billing or
+  multi-tenant separation. Keep the model small enough to understand and audit.
+- Any guest submission requires owner review before it becomes a public article;
+  approved submissions still go through the normal draft/public schema and
+  release pipeline. Every submission and moderation decision is audited without
+  storing article bodies in audit entries.
+
+### Phases
+
+1. **Content model and public attribution**
+   - Optional front matter `author` / `authors` fields, defaulting to the site
+     author (`Polaris`) for backward compatibility.
+   - Owner-managed collaborator profiles (display name, short bio, avatar,
+     links, active/inactive status) stored with runtime data, not Git.
+   - Public bylines, per-author archive/filter, RSS and JSON-LD `author`
+     metadata; article editor lets the owner assign authors.
+2. **Lightweight submission flow (off by default)**
+   - Invite link or scoped contributor token/portal with expiry and immediate
+     revocation, separate from admin sessions and MCP tokens.
+   - Contributors can write/save only their own submission and submit it to the
+     owner's review queue; no direct publish, delete, unpublish or promote.
+   - Owner can edit, approve, reject or return a submission with feedback;
+     approval creates/copies into the normal draft store and uses the existing
+     publish/rollback workflow.
+3. **Console and review experience**
+   - Collaborator management panel, per-author article list and submission
+     moderation queue with inline confirmations and clear audit entries.
+   - VanBlog's `collaborator` page/controller in the local reference checkout can
+     inform interaction details, but its broader permission model is not copied.
+
+### Acceptance checks
+
+- Existing articles without author metadata render/parse unchanged and default
+  to the site author.
+- Public pages/RSS/JSON-LD expose only intended author profiles; draft/private
+  submissions never enter the public build.
+- Contributor tokens are scoped, expiring, revocable and cannot reach admin APIs,
+  MCP tools, other authors' work, settings, comments moderation or backups.
+- Prompt/XSS/size/conflict tests pass for submission content and review actions.
+
 ## Phase 5 — alpha acceptance
 
 - Unit, integration, artifact isolation, and browser XSS tests pass
