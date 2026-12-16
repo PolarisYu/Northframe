@@ -103,6 +103,20 @@ export interface AdminMcpTokens {
   tokens: AdminMcpToken[]
 }
 
+export interface AdminMcpApproval {
+  id: number
+  tokenId: string
+  tokenLabel: string
+  action: 'publish:run' | 'release:rollback'
+  target: string
+  status: 'pending' | 'approved' | 'rejected' | 'expired' | 'executed' | 'failed'
+  createdAt: string
+  expiresAt: string
+  decidedAt: string | null
+  decidedBy: string | null
+  executedAt: string | null
+}
+
 export async function getAdminAccount(): Promise<AdminAccount> {
   const response = await fetch('/api/v1/admin/account', {
     credentials: 'same-origin',
@@ -164,6 +178,41 @@ export async function revokeMcpToken(id: number, csrfToken: string): Promise<voi
     headers: { accept: 'application/json', 'x-csrf-token': csrfToken },
   })
   if (!response.ok) throw new ApiError(await errorMessage(response, 'MCP 凭证撤销失败'), response.status)
+}
+
+export async function getMcpApprovals(): Promise<{ approvals: AdminMcpApproval[] }> {
+  const response = await fetch('/api/v1/admin/mcp/approvals', {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '无法读取 MCP 审批队列'), response.status)
+  return response.json() as Promise<{ approvals: AdminMcpApproval[] }>
+}
+
+export async function approveMcpApproval(
+  id: number,
+  csrfToken: string,
+): Promise<{ approval: AdminMcpApproval; result: unknown }> {
+  const response = await fetch(`/api/v1/admin/mcp/approvals/${id}/approve`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { accept: 'application/json', 'x-csrf-token': csrfToken },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, 'MCP 审批执行失败'), response.status)
+  return response.json() as Promise<{ approval: AdminMcpApproval; result: unknown }>
+}
+
+export async function rejectMcpApproval(
+  id: number,
+  csrfToken: string,
+): Promise<{ approval: AdminMcpApproval }> {
+  const response = await fetch(`/api/v1/admin/mcp/approvals/${id}/reject`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { accept: 'application/json', 'x-csrf-token': csrfToken },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, 'MCP 审批拒绝失败'), response.status)
+  return response.json() as Promise<{ approval: AdminMcpApproval }>
 }
 
 export interface AdminPostSummary {

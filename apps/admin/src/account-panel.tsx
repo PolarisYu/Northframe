@@ -1,20 +1,34 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
+  approveMcpApproval,
   createMcpToken,
   getAdminAccount,
+  getMcpApprovals,
   getMcpTokens,
+  rejectMcpApproval,
   revokeMcpToken,
   updateAdminAccount,
   type AdminAccount,
+  type AdminMcpApproval,
   type AdminMcpToken,
   type AdminMcpTokens,
   type McpScope,
 } from './auth'
 
+const MCP_APPROVAL_LABELS: Record<AdminMcpApproval['status'], string> = {
+  pending: '待审批',
+  approved: '已批准',
+  rejected: '已拒绝',
+  expired: '已过期',
+  executed: '已执行',
+  failed: '执行失败',
+}
+
 const MCP_SCOPE_OPTIONS: Array<{ scope: McpScope; label: string; description: string }> = [
   { scope: 'public:read', label: 'PUBLIC', description: '公开文章搜索、列表、读取与站点信息' },
   { scope: 'drafts:read', label: 'DRAFTS READ', description: '读取草稿列表、正文与修订（分块）' },
   { scope: 'drafts:write', label: 'DRAFTS WRITE', description: '创建和更新草稿；不能发布或删除公开文章' },
+  { scope: 'media:read', label: 'MEDIA READ', description: '列出公开媒体元数据；不能读取私有媒体或文件内容' },
   { scope: 'publish:run', label: 'PUBLISH', description: '申请发布构建；必须在控制台人工批准后执行' },
   { scope: 'release:rollback', label: 'ROLLBACK', description: '申请版本回滚；必须在控制台人工批准后执行' },
 ]
@@ -44,7 +58,10 @@ export function AccountPanel({
   const [notice, setNotice] = useState('')
 
   const [mcp, setMcp] = useState<AdminMcpTokens | null>(null)
+  const [approvals, setApprovals] = useState<AdminMcpApproval[]>([])
   const [mcpBusy, setMcpBusy] = useState(false)
+  const [approvalBusyId, setApprovalBusyId] = useState<number | null>(null)
+  const [confirmApprovalId, setConfirmApprovalId] = useState<number | null>(null)
   const [mcpLoading, setMcpLoading] = useState(true)
   const [tokenLabel, setTokenLabel] = useState('')
   const [tokenScopes, setTokenScopes] = useState<McpScope[]>(['public:read'])
@@ -65,19 +82,21 @@ export function AccountPanel({
     return () => { active = false }
   }, [])
 
-  const refreshMcpTokens = useCallback(async () => {
-    const value = await getMcpTokens()
-    setMcp(value)
-    return value
+  const refreshMcpData = useCallback(async () => {
+    const [tokenData, approvalData] = await Promise.all([getMcpTokens(), getMcpApprovals()])
+    setMcp(tokenData)
+    setApprovals(approvalData.approvals)
+    return tokenData
   }, [])
 
   useEffect(() => {
     let active = true
-    getMcpTokens().then((value) => {
+    Promise.all([getMcpTokens(), getMcpApprovals()]).then(([tokenData, approvalData]) => {
       if (!active) return
-      setMcp(value)
+      setMcp(tokenData)
+      setApprovals(approvalData.approvals)
     }).catch((reason) => {
-      if (active) setError(reason instanceof Error ? reason.message : '无法读取 MCP 凭证')
+      if (active) setError(reason instanceof Error ? reason.message : '无法读取 MCP 状态')
     }).finally(() => {
       if (active) setMcpLoading(false)
     })
@@ -155,7 +174,7 @@ export function AccountPanel({
       setSecretCopied(false)
       setTokenLabel('')
       setConfirmRevokeId(null)
-      await refreshMcpTokens()
+      await refreshMcpData()
       setNotice(`MCP 凭证「${result.token.label}」已生成；请立即复制仅显示一次的密钥。`)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'MCP 凭证创建失败')
@@ -183,7 +202,7 @@ export function AccountPanel({
       await revokeMcpToken(id, csrfToken)
       setConfirmRevokeId(null)
       if (createdSecret?.token.id === id) setCreatedSecret(null)
-      await refreshMcpTokens()
+      await refreshMcpData()
       setNotice('MCP 凭证已撤销，后续请求立即失效。')
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'MCP 凭证撤销失败')
@@ -192,13 +211,52 @@ export function AccountPanel({
     }
   }
 
+  async function approveApproval(approval: AdminMcpApproval) {
+    if (approvalBusyId !== null) return
+    setError('')
+    setNotice('')
+    setApprovalBusyId(approval.id)
+    try {
+      const result = await approveMcpApproval(approval.id, csrfToken)
+      setConfirmApprovalId(null)
+      await refreshMcpData()
+      const started = (result.result as { id?: string } | null)?.id
+      setNotice(approval.action === 'publish:run'
+        ? `已批准并启动发布构建${started ? `（${started}）` : ''}。`
+        : '已批准并执行版本回滚。')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'MCP 审批执行失败')
+      await refreshMcpData().catch(() => undefined)
+    } finally {
+      setApprovalBusyId(null)
+    }
+  }
+
+  async function rejectApproval(approval: AdminMcpApproval) {
+    if (approvalBusyId !== null) return
+    setError('')
+    setNotice('')
+    setApprovalBusyId(approval.id)
+    try {
+      await rejectMcpApproval(approval.id, csrfToken)
+      setConfirmApprovalId(null)
+      await refreshMcpData()
+      setNotice('MCP 审批请求已拒绝。')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'MCP 审批拒绝失败')
+      await refreshMcpData().catch(() => undefined)
+    } finally {
+      setApprovalBusyId(null)
+    }
+  }
+
   const pepperReady = mcp?.tokenPepperConfigured ?? account?.mcp.status === 'ready'
   const mcpEnabled = mcp?.enabled ?? account?.mcp.enabled ?? false
   const mcpStatusLabel = mcpEnabled ? '开关开启' : pepperReady ? '凭证管理就绪' : '设计阶段'
   const mcpStatusTitle = mcpEnabled
-    ? 'MCP 配置开关已开启'
+    ? 'MCP Streamable HTTP 已开启 · 需独立 Bearer 凭证'
     : pepperReady
-      ? 'MCP 默认关闭 · 可管理凭证'
+      ? 'MCP 默认关闭 · 可管理凭证与审批'
       : '未启用'
 
   return (
@@ -290,7 +348,7 @@ export function AccountPanel({
       </section>
 
       <section className="settings-group">
-        <header><span>02</span><div><h2>MCP 接口</h2><p>默认关闭的独立自动化接口；M0 已接入凭证生命周期，协议端点在 M1 接入。</p></div></header>
+        <header><span>02</span><div><h2>MCP 接口</h2><p>默认关闭的独立自动化接口；支持只读公开内容、草稿读写与人工审批的发布/回滚。</p></div></header>
         <div className="account-mcp">
           <div className="account-mcp-status">
             <span className="overview-chip">{mcpLoading ? '读取中' : mcpStatusLabel}</span>
@@ -397,6 +455,47 @@ export function AccountPanel({
                       <button type="button" className="is-danger" disabled={mcpBusy} onClick={() => setConfirmRevokeId(token.id)}>撤销</button>
                     </div>
                   )}
+                </article>
+              )
+            })}
+          </div>
+
+          <div className="account-mcp-token-list">
+            <h3>人工审批队列</h3>
+            {approvals.length === 0 ? <p>没有 MCP 审批请求。</p> : null}
+            {approvals.slice(0, 20).map((approval) => {
+              const pending = approval.status === 'pending'
+              const busy = approvalBusyId === approval.id
+              return (
+                <article key={approval.id} className={pending ? 'account-mcp-token' : 'account-mcp-token is-inactive'}>
+                  <div>
+                    <strong>
+                      #{approval.id} · {approval.action === 'publish:run' ? '请求发布构建' : '请求版本回滚'}
+                    </strong>
+                    <span className="account-mcp-token-meta">
+                      凭证：{approval.tokenLabel || approval.tokenId} · {MCP_APPROVAL_LABELS[approval.status]}
+                      {approval.action === 'release:rollback' ? ` · 目标：${approval.target === 'previous' ? '上一版本' : approval.target}` : ''}
+                    </span>
+                    <span className="account-mcp-token-meta">
+                      请求 {formatTime(approval.createdAt)} · 过期 {formatTime(approval.expiresAt)}
+                      {approval.decidedBy ? ` · 处理人 ${approval.decidedBy}` : ''}
+                      {approval.executedAt ? ` · 执行 ${formatTime(approval.executedAt)}` : ''}
+                    </span>
+                  </div>
+                  {pending ? confirmApprovalId === approval.id ? (
+                    <div className="account-mcp-token-actions">
+                      <span>确认执行？</span>
+                      <button type="button" className="is-danger" disabled={busy} onClick={() => void approveApproval(approval)}>
+                        {busy ? '执行中…' : '确认'}
+                      </button>
+                      <button type="button" disabled={busy} onClick={() => setConfirmApprovalId(null)}>取消</button>
+                    </div>
+                  ) : (
+                    <div className="account-mcp-token-actions">
+                      <button type="button" disabled={busy} onClick={() => setConfirmApprovalId(approval.id)}>批准并执行</button>
+                      <button type="button" className="is-danger" disabled={busy} onClick={() => void rejectApproval(approval)}>拒绝</button>
+                    </div>
+                  ) : null}
                 </article>
               )
             })}
