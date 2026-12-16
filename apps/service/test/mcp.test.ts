@@ -569,6 +569,10 @@ test('public media metadata tool requires media:read and hides file contents', a
   const mediaDir = path.join(storageRoot, 'media', digest.slice(0, 2), digest.slice(2, 4))
   await mkdir(mediaDir, { recursive: true })
   await writeFile(path.join(mediaDir, `${digest}.webp`), Buffer.from('RIFF0000WEBP'))
+  const migratedDir = path.join(storageRoot, 'media', 'vanblog')
+  await mkdir(migratedDir, { recursive: true })
+  await writeFile(path.join(migratedDir, 'legacy-photo.webp'), Buffer.alloc(256, 7))
+  await writeFile(path.join(migratedDir, 'legacy-photo.gallery-960.webp'), Buffer.alloc(64, 8))
   const token = await createToken(app, auth, 'media-reader', ['media:read'])
   const { client, transport } = await connectClient(app, token.secret, '203.0.113.40')
   t.after(async () => { await transport.close().catch(() => undefined) })
@@ -578,9 +582,10 @@ test('public media metadata tool requires media:read and hides file contents', a
     items: Array<{ url: string; bytes: number; modifiedAt: string }>
     nextCursor: string | null
   }
-  assert.equal(data.items.length, 1)
-  assert.equal(data.items[0]?.url, `/media/${digest.slice(0, 2)}/${digest.slice(2, 4)}/${digest}.webp`)
-  assert.equal(data.items[0]?.bytes, 12)
+  assert.equal(data.items.length, 2)
+  assert.ok(data.items.some((item) => item.url === `/media/${digest.slice(0, 2)}/${digest.slice(2, 4)}/${digest}.webp`))
+  assert.ok(data.items.some((item) => item.url === '/media/vanblog/legacy-photo.webp'))
+  assert.ok(!data.items.some((item) => item.url.includes('.gallery-960.')))
   assert.equal(JSON.stringify(result).includes('RIFF'), false)
   assert.equal(JSON.stringify(result).includes(storageRoot), false)
 })
