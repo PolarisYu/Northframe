@@ -11,7 +11,7 @@ import { Markdown } from '@northframe/ui/markdown-full'
 import type { AppConfig } from './config'
 import { DraftConflictError, DraftError, listDrafts, readDraft, writeDraft, MAX_DRAFT_BYTES } from './drafts'
 import { McpApprovalError, type McpApprovalService } from './mcp-approvals'
-import { listMedia } from './media'
+import { listMediaLibrary } from './media'
 import type { McpScope, McpTokenContext, McpTokenService } from './mcp-tokens'
 import type { PublishManager } from './publish'
 import type { BoundedRateLimiter } from './rate-limit'
@@ -478,7 +478,7 @@ function registerMcpTools(server: McpServer, runtime: McpRuntime, token: McpToke
     },
     annotations: READ_ONLY_ANNOTATIONS,
   }, wrapTool(runtime, token, 'list_public_media', 'media:read', () => 'public-media', async (args) => {
-    const media = await listMedia(config.mediaRoot)
+    const media = await listMediaLibrary(config.mediaRoot)
     const limit = args.limit ?? DEFAULT_DRAFT_PAGE
     const offset = decodeCursor(args.cursor, 10_000)
     const page = media.slice(offset, offset + limit)
