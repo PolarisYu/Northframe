@@ -28,7 +28,6 @@ const environmentSchema = z.object({
   NORTHFRAME_SERVE_ADMIN_STATIC: z.enum(['true', 'false']).optional(),
   NORTHFRAME_PUBLIC_ORIGIN: z.url().default('http://localhost:3000'),
   NORTHFRAME_ADMIN_ORIGIN: z.url().optional(),
-  NORTHFRAME_ALLOWED_ORIGINS: z.string().optional(),
   NORTHFRAME_ALLOWED_HOSTS: z.string().optional(),
   NORTHFRAME_TRUST_PROXY: trustProxy,
   NORTHFRAME_ADMIN_USERNAME: z.string().trim().max(64).default(''),
@@ -50,22 +49,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     throw new Error('NORTHFRAME_PUBLIC_ORIGIN cannot contain credentials, query parameters, or fragments')
   }
 
-  const defaultOrigins = production
-    ? [publicOrigin.origin]
-    : [
-        publicOrigin.origin,
-        'http://localhost:3000',
-        'http://127.0.0.1:3000',
-        'http://localhost:4100',
-        'http://127.0.0.1:4100',
-        'http://localhost:5173',
-        'http://127.0.0.1:5173',
-      ]
-
-  const allowedOrigins = new Set(
-    (parsed.NORTHFRAME_ALLOWED_ORIGINS?.split(',') ?? defaultOrigins)
-      .map((value) => new URL(value.trim()).origin),
-  )
   const allowedHosts = new Set(
     (parsed.NORTHFRAME_ALLOWED_HOSTS?.split(',') ?? [publicOrigin.hostname, 'localhost', '127.0.0.1', '::1'])
       .map((value) => value.trim().toLowerCase())
@@ -94,7 +77,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     if (adminOrigin.hostname === publicOrigin.hostname) {
       throw new Error('Admin and public origins must use different hostnames because cookies ignore ports')
     }
-    allowedOrigins.add(adminOrigin.origin)
     allowedHosts.add(adminOrigin.hostname.toLowerCase())
   }
   if (authConfigured && !adminOrigin) {
@@ -123,6 +105,28 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   const privateContentRoot = absoluteFromWorkspace(parsed.NORTHFRAME_PRIVATE_CONTENT_ROOT, path.join('..', '..', 'content', 'private'))
   const webOutputRoot = absoluteFromWorkspace(parsed.NORTHFRAME_WEB_OUTPUT_ROOT, path.join('..', 'web', 'out'))
   const adminOutputRoot = absoluteFromWorkspace(parsed.NORTHFRAME_ADMIN_OUTPUT_ROOT, path.join('..', 'admin', 'dist'))
+  function contains(parent: string, candidate: string) {
+    const relative = path.relative(path.resolve(parent), path.resolve(candidate))
+    return relative === '' || (
+      relative !== '..'
+      && !relative.startsWith(`..${path.sep}`)
+      && !path.isAbsolute(relative)
+    )
+  }
+  // A static root that contains the repository/app sources would publish .env
+  // files and source trees. The default child (apps/web/out) stays allowed.
+  for (const forbiddenAncestor of [
+    repoRoot,
+    path.join(repoRoot, 'apps'),
+    path.join(repoRoot, 'apps', 'web'),
+  ]) {
+    if (contains(webOutputRoot, forbiddenAncestor)) {
+      throw new Error('NORTHFRAME_WEB_OUTPUT_ROOT cannot contain the repository or application source tree')
+    }
+  }
+  if (contains(webOutputRoot, adminOutputRoot)) {
+    throw new Error('NORTHFRAME_ADMIN_OUTPUT_ROOT must be outside NORTHFRAME_WEB_OUTPUT_ROOT')
+  }
   for (const [label, root] of [
     ['NORTHFRAME_STORAGE_ROOT', storageRoot],
     ['NORTHFRAME_MEDIA_ROOT', mediaRoot],
@@ -173,7 +177,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       username: parsed.NORTHFRAME_ADMIN_USERNAME,
       passwordHash: parsed.NORTHFRAME_ADMIN_PASSWORD_HASH,
     },
-    allowedOrigins,
     allowedHosts,
     publicContentRoot,
     siteSettingsPath,

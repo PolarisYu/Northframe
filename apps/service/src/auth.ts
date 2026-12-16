@@ -165,8 +165,15 @@ export class AuthService {
     }
     const credentials = this.currentCredentials()
 
+    const globalKey = `login-global:${credentials.username}`
     const accountKey = `login-account:${request.ip}:${credentials.username}`
     const ipKey = `login-ip:${request.ip}`
+    // A global account budget stops distributed brute force across many IPs.
+    // It is pinned so filling the IP table cannot evict/reset it.
+    const globalRate = this.limiter.consume(globalKey, 30, LOGIN_WINDOW_MS, { pinned: true })
+    if (!globalRate.allowed) {
+      return reply.code(429).header('retry-after', globalRate.retryAfterSeconds).send({ error: 'Too many login attempts' })
+    }
     const ipRate = this.limiter.consume(ipKey, 20, LOGIN_WINDOW_MS)
     if (!ipRate.allowed) {
       return reply.code(429).header('retry-after', ipRate.retryAfterSeconds).send({ error: 'Too many login attempts' })
@@ -185,7 +192,7 @@ export class AuthService {
       return reply.code(401).send({ error: 'Invalid username or password' })
     }
 
-    this.limiter.reset(accountKey, ipKey)
+    this.limiter.reset(accountKey, ipKey, globalKey)
     const previousToken = request.cookies[this.cookieName]
     if (previousToken) {
       this.database.revokeSession(tokenDigest(previousToken), new Date(this.now()).toISOString())

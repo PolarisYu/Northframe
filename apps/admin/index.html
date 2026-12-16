@@ -4,10 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex,nofollow,noarchive" />
-    <!-- The editor must never load arbitrary remote images, frames, media or CSS
-         from article source. Vditor injects inline styles, so style-src keeps
-         'unsafe-inline'; production must send the same policy as an HTTP header. -->
-    <meta http-equiv="Content-Security-Policy" content="img-src 'self' data: blob:; media-src 'self' data: blob:; frame-src 'none'; child-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'" />
+    <!-- Keep the meta policy aligned with the admin HTTP header. The editor must
+         never load arbitrary remote images, frames, media or CSS from article
+         source. Vditor injects inline styles, so style-src keeps 'unsafe-inline';
+         scripts stay same-origin. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'none'; child-src 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <title>Northframe Console</title>
   </head>
   <body>

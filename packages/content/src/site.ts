@@ -2,17 +2,42 @@ import { z } from 'zod'
 
 const text = (max: number) => z.string().trim().max(max)
 
+const RESERVED_PATH_SEGMENTS = new Set(['admin', 'api', 'drafts', 'private', 'private-media', 'design'])
+const SITE_URL_BASE = 'https://northframe.invalid'
+
 function isRootRelative(value: string) {
-  let decoded: string
+  if (!value.startsWith('/') || value.startsWith('//') || /[\u0000-\u0020\\]/.test(value)) return false
+  let parsed: URL
   try {
-    decoded = decodeURIComponent(value)
+    parsed = new URL(value, SITE_URL_BASE)
   } catch {
     return false
   }
-  if (!decoded.startsWith('/') || decoded.startsWith('//') || /[\u0000-\u0020\\]/.test(decoded)) return false
-  if (decoded.split('/').some((segment) => segment === '..')) return false
-  const first = decoded.split('/')[1]?.toLowerCase() ?? ''
-  return !['admin', 'api', 'drafts', 'private', 'private-media', 'design'].includes(first)
+  // Protocol-relative or backslash-trick URLs resolve to another origin.
+  if (parsed.origin !== SITE_URL_BASE) return false
+  let decodedPath: string
+  try {
+    decodedPath = decodeURIComponent(parsed.pathname)
+  } catch {
+    return false
+  }
+  if (!decodedPath.startsWith('/') || decodedPath.startsWith('//') || /[\u0000-\u0020\\]/.test(decodedPath)) {
+    return false
+  }
+  // Check both the normalized URL pathname and dot/empty segments before
+  // normalization (for example "/%2e/admin" must not collapse to "/admin").
+  const segments = decodedPath.split('/').slice(1)
+  if (segments.some((segment) => segment === '.' || segment === '..')) return false
+  if (segments.slice(0, -1).some((segment) => segment === '')) return false
+  const first = (segments[0] ?? '').toLowerCase()
+  if (RESERVED_PATH_SEGMENTS.has(first)) return false
+  try {
+    const rawDecoded = decodeURIComponent(value.split(/[?#]/, 1)[0] ?? '')
+    if (rawDecoded.split('/').some((segment) => segment === '.' || segment === '..')) return false
+  } catch {
+    return false
+  }
+  return true
 }
 
 function isHttps(value: string) {

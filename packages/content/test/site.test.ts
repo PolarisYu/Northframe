@@ -64,7 +64,19 @@ test('title template and accent colour are constrained', () => {
 })
 
 test('navigation rejects reserved paths and duplicate destinations', () => {
-  for (const href of ['/admin', '/api/v1/views', '/private/secret', '/design', '/media/%2e%2e/private']) {
+  for (const href of [
+    '/admin',
+    '/api/v1/views',
+    '/private/secret',
+    '/design',
+    '/media/%2e%2e/private',
+    '/%2e/admin',
+    '/./admin',
+    '/safe/../admin',
+    '/%2f%2fadmin',
+    '/admin%2f',
+    '/%5cadmin',
+  ]) {
     const settings = structuredClone(DEFAULT_SITE_SETTINGS)
     settings.navigation[0]!.href = href
     assert.equal(siteSettingsSchema.safeParse(settings).success, false, href)
@@ -72,6 +84,9 @@ test('navigation rejects reserved paths and duplicate destinations', () => {
   const duplicate = structuredClone(DEFAULT_SITE_SETTINGS)
   duplicate.navigation[1]!.href = '/'
   assert.equal(siteSettingsSchema.safeParse(duplicate).success, false)
+  const safePath = structuredClone(DEFAULT_SITE_SETTINGS)
+  safePath.navigation[0]!.href = '/posts/'
+  assert.equal(siteSettingsSchema.safeParse(safePath).success, true)
 })
 
 test('analytics identifiers accept UUIDs but never markup', () => {

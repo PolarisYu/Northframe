@@ -28,8 +28,13 @@ test('health endpoint applies baseline security headers', async (t) => {
   assert.match(response.headers['content-security-policy'] ?? '', /frame-ancestors 'none'/)
 })
 
-test('view mutations reject missing or cross-origin browser requests', async (t) => {
+test('view mutations reject missing, cross-origin and non-same-origin browser requests', async (t) => {
   const app = await service(t)
+  const baseHeaders = {
+    host: 'localhost:3000',
+    origin: 'http://localhost:3000',
+    'x-northframe-client': 'public',
+  }
   const missingOrigin = await app.inject({
     method: 'POST',
     url: '/api/v1/views/build-with-intent',
@@ -42,12 +47,29 @@ test('view mutations reject missing or cross-origin browser requests', async (t)
     method: 'POST',
     url: '/api/v1/views/build-with-intent',
     headers: {
+      ...baseHeaders,
       origin: 'https://attacker.invalid',
-      'x-northframe-client': 'public',
     },
     payload: {},
   })
   assert.equal(crossOrigin.statusCode, 403)
+
+  for (const fetchSite of ['cross-site', 'same-site', 'none']) {
+    const rejected = await app.inject({
+      method: 'POST',
+      url: '/api/v1/views/build-with-intent',
+      headers: { ...baseHeaders, 'sec-fetch-site': fetchSite },
+      payload: {},
+    })
+    assert.equal(rejected.statusCode, 403, fetchSite)
+  }
+  const sameOrigin = await app.inject({
+    method: 'POST',
+    url: '/api/v1/views/build-with-intent',
+    headers: { ...baseHeaders, 'sec-fetch-site': 'same-origin' },
+    payload: {},
+  })
+  assert.equal(sameOrigin.statusCode, 200)
 })
 
 test('view counter is parameterized, bounded per article, and hides non-public slugs', async (t) => {

@@ -78,8 +78,10 @@ NORTHFRAME_WEB_OUTPUT_ROOT=/srv/northframe/storage/releases/current
 
 Production requires HTTPS for both origins and rejects equal hostnames. Never
 commit `.env.production`. The publication pipeline refuses to promote when the
-web output root is `apps/web/out`; point it at a dedicated release directory as
-above. Before the first publish, seed `current/` with the existing public export
+web output root is `apps/web/out`, and config validation rejects any output root
+that contains the repository, `apps`, or `apps/web` source tree; point it at a
+dedicated release directory as above. Before the first publish, seed `current/`
+with the existing public export
 (`cp -a apps/web/out/. storage/releases/current/`) so the site stays up between
 the initial deployment and the first pipeline build.
 
@@ -88,13 +90,17 @@ the initial deployment and the first pipeline build.
 ```sh
 sudo mkdir -p /srv/northframe/storage/media /srv/northframe/content/public /srv/northframe/content/drafts
 sudo chown -R northframe:northframe /srv/northframe/storage /srv/northframe/content
+sudo chmod 700 /srv/northframe/storage /srv/northframe/content
 ```
 
-`storage/` is runtime state (SQLite and media) and is never copied from Git.
-`content/public` is the public Markdown source tree; `content/drafts` holds
-versioned server drafts. Both content roots are writable by the service (see
-`ReadWritePaths` in the unit), and the drafts root is rejected at startup if
-it ever points inside the public content or web output roots.
+`storage/` is runtime state (SQLite, private media, metadata, backups and release
+history) and is never copied from Git. `content/public` is the public Markdown
+source tree; `content/drafts` and `content/private` hold server-only content.
+Both content roots are writable by the service (see `ReadWritePaths` in the
+unit), and the drafts root is rejected at startup if it ever points inside the
+public content or web output roots. The service creates SQLite/WAL/SHM,
+`media-library.json`, backup archives/sidecars and restore-pending files with
+owner-only permissions (`0600`), and the unit adds `UMask=0077` as a backstop.
 
 ## 4. Caddy
 
@@ -118,8 +124,13 @@ sudo systemctl enable --now northframe
 sudo systemctl status northframe
 ```
 
-The unit runs the prebuilt service as `northframe`, with a read-only system and
-write access only to `storage/`.
+The unit runs the prebuilt service as `northframe` with `ProtectSystem=strict`
+and `NoNewPrivileges`, `PrivateTmp` and `UMask=0077`. `ReadWritePaths` grants only
+runtime `storage/` and `content/`, plus `apps/web/.next` and `apps/web/out` for
+the in-service `next build` publish pipeline; the rest of the checkout (source,
+dependencies, `.env.production`) stays read-only. Those two build directories
+are generated and ignored by Git; if they do not exist before first start,
+create empty directories or rely on the unit's optional `-` path prefixes.
 
 ## 6. Verification
 
@@ -182,14 +193,14 @@ implemented.
 
 ## Current staging deployment (2026-12-05)
 
-- Host: `staging server` / `<staging-host>` (Fedora 43, Node 24.15)
-- App: `/srv/northframe`
+- Host: private staging server (Fedora 43, Node 24.15); address omitted
+- App: `/srv/northframe` (generic path; deployment may use another data root)
 - Process: `systemd --user` unit `northframe-alpha`, enabled with lingering
 - Port: `127.0.0.1:4100`
 - Public hostname: `alpha.polaristation.fun`
 - Admin hostname: `alpha-admin.polaristation.fun`
-- Caddy: routes added inside the existing `*.polaristation.fun` block; the
-  previous file is backed up as `/etc/caddy/Caddyfile.pre-northframe-20261204`
+- Caddy: additive routes inside the existing wildcard block; the previous config
+  is backed up outside the repository before editing
 - The existing VanBlog block and `caddy.env` were not modified
 
 Verified with Caddy TLS and `curl --resolve`:
@@ -204,7 +215,8 @@ Verified with Caddy TLS and `curl --resolve`:
 - browser console is clean after loading the Vditor icon sprite externally
 - VanBlog remains HTTP 200 throughout
 
-DNS is provided by <router> static records:
+DNS is provided by private internal static records pointing both staging
+hostnames at the staging server:
 
 ```text
 alpha.polaristation.fun        A <staging-host>
@@ -212,9 +224,10 @@ alpha-admin.polaristation.fun  A <staging-host>
 ```
 
 Normal LAN resolution and HTTPS access were verified without `--resolve`. The
-staging admin plaintext credential is not in Git; the username is `polaris` and the
-hash is in the host-only `.env.production`. This is staging only; VanBlog remains
-production and must not be repointed without a separate approved migration.
+staging admin plaintext credential is not in Git; the generated password is kept
+only on the host outside the repository, and the hash is in the host-only
+`.env.production` (mode 600). This is staging only; VanBlog remains production
+and must not be repointed without a separate approved migration.
 
 Update 2026-12-05: redeployed with versioned drafts (source tarball → server
 `npm ci && npm run build` → rsync excluding `.env*`, `storage/`, `content/` and
@@ -238,19 +251,18 @@ Update 2026-12-05 (private articles): `NORTHFRAME_PRIVATE_CONTENT_ROOT` points a
 wrong password 401, unlock 303 with an article-scoped cookie, authorized 200
 with no-store/noindex). Smoke content was removed afterwards.
 
-Troubleshooting: `alpha*.polaristation.fun` resolves only through the <router>
-static records (LAN DNS). If a client uses public DNS, verify with
+Troubleshooting: `alpha*.polaristation.fun` resolves only through private
+internal DNS records. If a client uses public DNS, verify with
 `curl --resolve alpha.polaristation.fun:443:<staging-host> ...` instead of
-changing the service; the router records can be checked with the RouterOS
-command in `docs/SESSION_HANDOFF.md`.
+changing the service; internal DNS records stay outside this repository.
 
 Update 2026-12-06 (private media): `NORTHFRAME_PRIVATE_MEDIA_ROOT` defaults to
 `storage/private-media`. Staging verified article-scoped upload → promote →
 grant-only scoped fetch (`image/webp`, no-store) → public `/private-media` 404 →
 page URL rewrite, then smoke content removed. A 29-check tunnel verification
 (public pages, admin SPA, auth, draft/media/stats/publish APIs, private routes,
-security headers, Host isolation) also passed via
-`<staging-host>` through the Tailscale/LAN path.
+security headers, Host isolation) also passed over the private LAN/VPN path to
+the staging server.
 
 Update 2026-12-06 (templates): a draft with `template: photo-journal` was
 promoted and built through the publish pipeline; the served page carried the
@@ -269,38 +281,37 @@ rsync -a --delete \
   --exclude="*.log" /tmp/release/ /srv/northframe/
 ```
 
-## Production-test deployment over FRP + public Caddy (2026-12-15)
+## Production-test deployment over reverse-proxy tunnel + public Caddy (2026-12-15)
 
-A production-like Northframe instance is deployed on the local server and
-published through the public reverse-proxy host without touching VanBlog:
+A production-like Northframe instance is deployed on a private host and
+published through a public reverse-proxy host without touching VanBlog:
 
 ```text
 Internet
   → https://northframe.polaristation.fun       ┐
-  → https://northframe-admin.polaristation.fun ┘ Caddy on <public-proxy-host> (TLS)
-  → 127.0.0.1:8808 frps vhost                  (Host preserved)
-  → frpc-northframe.service on <staging-host>
+  → https://northframe-admin.polaristation.fun ┘ Public Caddy (TLS)
+  → public tunnel endpoint (Host preserved)
+  → private tunnel client on the staging server
   → 127.0.0.1:4200 northframe-prod.service
 ```
 
-- Local source: `/srv/northframe` (deployed from `dev`, with the
-  production lockfile and built artifacts); runtime data is separate at
-  `/var/lib/northframe`.
+- Local source: `/srv/northframe` (deployed from `dev`, with the production
+  lockfile and built artifacts); runtime data is separate at `/var/lib/northframe`.
 - Runtime data: fresh SQLite database (`content/`, public/private media and
   `site.yaml` copied from the migrated staging content; no staging comments,
   audit events, drafts, backups or release history were copied).
-- Services: user units `northframe-prod.service` and `frpc-northframe.service`
-  (both enabled with linger); FRP client config is mode 600 at
-  `<tunnel-config>` and uses `subdomain = "northframe"` /
-  `"northframe-admin"` against `<public-proxy-host>:7000` with TLS.
-- Public DNS: Aliyun A records `northframe` and `northframe-admin` point at
-  `<public-proxy-host>`. Public Caddy has explicit blocks for both hostnames that
-  reverse-proxy to `127.0.0.1:8808`; the previous config is backed up as
-  `/etc/caddy/Caddyfile.pre-northframe-20261215-153414`.
+- Services: user units `northframe-prod.service` and tunnel client service
+  (both enabled with linger); tunnel client config is mode 600 outside the
+  repository and forwards both hostnames with TLS. Host addresses and tunnel
+  credentials are intentionally omitted from this document.
+- Public DNS: A records for `northframe` and `northframe-admin` point at the
+  public reverse-proxy host. Caddy has explicit blocks for both hostnames that
+  reverse-proxy to the tunnel listener; the previous config is backed up outside
+  the repository before editing.
 - Admin credentials: environment hash in `/srv/northframe/.env.production`
-  (mode 600); the generated initial password is stored on the server only at
-  `/var/lib/northframe/<server-credential-file>` (mode 600, never
-  in Git). Rotate from the console after handover if desired.
+  (mode 600); the generated initial password is stored on the server only in a
+  mode-600 file outside the repository and is never committed. Rotate from the
+  console after handover if desired.
 - `package-lock.json` includes platform-specific optional dependencies for both
   Linux and Windows (`sharp`, `rolldown`, `lightningcss`, `esbuild`, Next SWC);
   a fresh Linux `npm ci` installs them without manual extraction. Re-verify a
@@ -308,7 +319,7 @@ Internet
 - Verified over public HTTPS: public pages/RSS/sitemap/media 200, admin SPA
   login/overview/account/drafts 200, public host admin APIs 404, admin host
   unauthenticated APIs 401, CSRF rejection 403, private cookies/session behavior,
-  Caddy certificate validation, HSTS/CSP/cache headers, FRP online status, and
+  Caddy certificate validation, HSTS/CSP/cache headers, tunnel online status, and
   VanBlog/root/cloud/console still HTTP 200. `blog.polaristation.fun` remains
   VanBlog; this test host is **not** the final DNS/Caddy cutover.
 

@@ -33,8 +33,8 @@ the global Origin/Fetch-Metadata checks; responses are no-store.
 | --- | --- |
 | `POST /api/v1/admin/drafts/:slug/promote` | Validate the draft with the full public Zod schema (dates, slug/filename parity included), then atomically copy it into `<public root>/posts/`. Incomplete metadata returns 400 with the reason. The draft remains as the working copy. |
 | `GET /api/v1/admin/publish/status` | `{ state, current, previous, startedAt, lastError, logTail }` |
-| `POST /api/v1/admin/publish/build` | Start a background build (202). A second build while running returns 409. Rate limit: 6 builds per admin/IP per 10 minutes. |
-| `POST /api/v1/admin/publish/rollback` | Swap live and previous releases; 400 when no previous release exists. |
+| `POST /api/v1/admin/publish/build` | Start a background build (202). A build or rollback while another build/rollback is running returns 409. Rate limit: 6 builds per admin/IP per 10 minutes. |
+| `POST /api/v1/admin/publish/rollback` | Swap live and previous (or a `releaseId` from history); 400 when no previous release exists. Shares the build single-flight lock and is rate-limited to 6 attempts per admin/IP per 10 minutes. |
 
 ## Build safety
 
@@ -43,7 +43,9 @@ the global Origin/Fetch-Metadata checks; responses are no-store.
   string ever becomes a command argument.
 - The child environment is a fixed allowlist (PATH/SYSTEMROOT, NODE_ENV, public
   content root, public origin) — service credentials are not inherited.
-- Builds are serialized (single-flight) and each step has a timeout
+- Builds and rollbacks share one single-flight operation guard; concurrent
+  calls return 409 and a failed rollback returns to a retryable failed/idle
+  state without leaving the service stuck. Each build step has a timeout
   (default 5 minutes) with a process-tree kill on Windows / SIGKILL elsewhere.
 - Output is measured: >5000 files or >512 MiB rejects the release; symlinks in
   the output are rejected.
@@ -56,8 +58,9 @@ the global Origin/Fetch-Metadata checks; responses are no-store.
 ## Release directories
 
 `NORTHFRAME_WEB_OUTPUT_ROOT` **must be a dedicated release directory**, never
-`apps/web/out` (the build source output). Promotion refuses that configuration
-with a 400. Layout, using `<live>` as the configured output root:
+`apps/web/out` (the build source output) and never the repository/apps source
+tree (config validation and promotion reject ancestors of the repository or
+`apps/web`). Layout, using `<live>` as the configured output root:
 
 ```text
 <dirname(live)>/

@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, realpath, rename, rm, rmdir, stat, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import sharp, { type Metadata, type OutputInfo } from 'sharp'
+import YAML from 'yaml'
 
 export const MAX_UPLOAD_BYTES = 12 * 1024 * 1024
 export const MAX_MEDIA_EDGE = 2560
@@ -13,7 +14,16 @@ const WEBP_EFFORT = 4
 // 960/1600 cards are the main image weight on the home/archive pages.
 const GALLERY_WEBP_QUALITY = 72
 const GALLERY_WEBP_EFFORT = 6
-const ALLOWED_FORMATS = new Set(['jpeg', 'png', 'webp', 'avif', 'gif'])
+const ALLOWED_FORMATS = new Set(['jpeg', 'png', 'webp', 'gif'])
+
+// sharp reports both AVIF and HEIC as `heif`; only AV1-compressed AVIF is
+// accepted, never HEIC/HEVC or multi-image HEIF containers.
+function isAllowedImageMetadata(metadata: Metadata) {
+  if (metadata.format === 'heif') {
+    return metadata.compression === 'av1' && (!metadata.mediaType || metadata.mediaType === 'image/avif')
+  }
+  return Boolean(metadata.format && ALLOWED_FORMATS.has(metadata.format))
+}
 
 export class MediaError extends Error {
   constructor(message: string, readonly statusCode = 400) {
@@ -48,7 +58,7 @@ export async function processImage(input: Buffer): Promise<ProcessedImage> {
     throw new MediaError('Unsupported or corrupt image', 415)
   }
 
-  if (!metadata.format || !ALLOWED_FORMATS.has(metadata.format)) {
+  if (!isAllowedImageMetadata(metadata)) {
     throw new MediaError('Only JPEG, PNG, WebP, AVIF and static GIF images are allowed', 415)
   }
   if ((metadata.pages ?? 1) > 1) {
@@ -56,6 +66,9 @@ export async function processImage(input: Buffer): Promise<ProcessedImage> {
   }
   if (!metadata.width || !metadata.height) {
     throw new MediaError('Image dimensions are unavailable', 415)
+  }
+  if (metadata.width * metadata.height > MAX_INPUT_PIXELS) {
+    throw new MediaError('Image exceeds the 40 megapixel limit', 413)
   }
 
   let output: Buffer
@@ -287,17 +300,113 @@ export async function markdownFilesUnder(root: string): Promise<string[]> {
   return found
 }
 
-/** Locate every Markdown reference to a media digest in public posts and drafts. */
+function decodeHtmlEntities(value: string) {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|#39);?/gi, (match, entity: string) => {
+    const lower = entity.toLowerCase()
+    if (lower === 'amp') return '&'
+    if (lower === 'lt') return '<'
+    if (lower === 'gt') return '>'
+    if (lower === 'quot') return '"'
+    if (lower === 'apos' || lower === '#39') return "'"
+    if (lower.startsWith('#x')) {
+      const code = Number.parseInt(lower.slice(2), 16)
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match
+    }
+    if (lower.startsWith('#')) {
+      const code = Number.parseInt(lower.slice(1), 10)
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match
+    }
+    return match
+  })
+}
+
+/** Canonical root-relative `/media/...` or `/private-media/...` path, or null. */
+export function normalizeMediaUrl(raw: string): string | null {
+  const decoded = decodeHtmlEntities(raw).trim().replace(/^\\(?=[/])/, '')
+  if (!decoded || decoded.startsWith('//')) return null
+  let url: URL
+  try {
+    url = new URL(decoded, 'https://northframe.invalid')
+  } catch {
+    return null
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
+  let pathname: string
+  try {
+    pathname = decodeURIComponent(url.pathname)
+  } catch {
+    return null
+  }
+  if (!pathname.startsWith('/media/') && !pathname.startsWith('/private-media/')) return null
+  if (pathname.includes('\\') || pathname.includes('\u0000')) return null
+  const segments = pathname.slice(1).split('/')
+  if (segments.some((segment) => !segment || segment === '.' || segment === '..')) return null
+  return `/${segments.join('/')}`
+}
+
+function addUrlCandidate(output: Set<string>, raw: string) {
+  const normalized = normalizeMediaUrl(raw)
+  if (normalized) output.add(normalized)
+}
+
+/**
+ * Extract actual Markdown/HTML resource URLs (links, images, gallery entries,
+ * HTML attributes and front-matter cover) with URL/HTML-entity normalization.
+ */
+export function extractMediaUrls(content: string): Set<string> {
+  const urls = new Set<string>()
+
+  const inline = /\]\(\s*(?:<([^>\n]+)>|([^\s)\n]+))(?:\s+["'][^"']*["'])?\s*\)/g
+  for (const match of content.matchAll(inline)) addUrlCandidate(urls, match[1] ?? match[2] ?? '')
+
+  const reference = /^[ \t]{0,3}\[[^\]]+\]:\s*(?:<([^>\n]+)>|(\S+))/gm
+  for (const match of content.matchAll(reference)) addUrlCandidate(urls, match[1] ?? match[2] ?? '')
+
+  const autolink = /<(https?:\/\/[^>\s]+)>/gi
+  for (const match of content.matchAll(autolink)) addUrlCandidate(urls, match[1] ?? '')
+
+  const attribute = /\b(?:src|href|poster|background)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi
+  for (const match of content.matchAll(attribute)) addUrlCandidate(urls, match[1] ?? match[2] ?? match[3] ?? '')
+
+  const srcset = /\bsrcset\s*=\s*(?:"([^"]*)"|'([^']*)')/gi
+  for (const match of content.matchAll(srcset)) {
+    for (const candidate of (match[1] ?? match[2] ?? '').split(',')) {
+      addUrlCandidate(urls, candidate.trim().split(/\s+/, 1)[0] ?? '')
+    }
+  }
+
+  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(content)
+  if (frontmatter?.[1]) {
+    try {
+      const document = YAML.parseDocument(frontmatter[1], {
+        uniqueKeys: true,
+        strict: true,
+        schema: 'core',
+      })
+      if (document.errors.length === 0) {
+        const metadata = document.toJS({ maxAliasCount: 32 }) as Record<string, unknown> | null
+        if (metadata && typeof metadata.cover === 'string') addUrlCandidate(urls, metadata.cover)
+      }
+    } catch {
+      // Invalid front matter still allows the body's URLs to be scanned.
+    }
+  }
+  return urls
+}
+
+/** Locate actual Markdown/HTML references to a media file in the given stores. */
 export async function findMediaReferences(
   digest: string,
   stores: Array<{ store: MediaReference['store']; root: string }>,
+  prefix: '/media/' | '/private-media/' = '/media/',
 ): Promise<MediaReference[]> {
+  if (!DIGEST_PATTERN.test(digest)) return []
+  const target = `/${prefix.slice(1, -1)}/${digest.slice(0, 2)}/${digest.slice(2, 4)}/${digest}.webp`
   const references: MediaReference[] = []
-  const needle = `${digest}.webp`
   for (const { store, root } of stores) {
     for (const file of await markdownFilesUnder(root)) {
       const content = await readFile(file, 'utf8')
-      if (content.includes(needle)) {
+      if (extractMediaUrls(content).has(target)) {
         references.push({ store, file: path.relative(root, file) })
       }
     }

@@ -35,11 +35,20 @@ maintainer confirms the tag and GitHub release.
 - **Deployment packaging**: fixed-argument serialized builds, artifact
   isolation scans, Linux/Windows native optional dependencies in the lockfile,
   Caddy/systemd examples and production-test deployment documentation.
+- **Security hardening (2026-12-16 audit fixes)**: route-scoped Origin and
+  Fetch-Metadata enforcement (admin only admin origin + `same-origin`, public
+  writes only public origin), pinned global login/private-unlock rate budgets
+  with LRU bounded tables, comment read rate limits and queue caps, rendered-
+  resource private-media authorization with normalized public media scans,
+  transactional backup restore with tar checksum/hash verification and restart
+  write lock, shared build/rollback mutex and rollback rate limit, AVIF/HEIF
+  policy, strict comment IDs/YAML, admin CSP/entity-safe preview sanitizer,
+  reserved-site-path URL validation and systemd build-path isolation.
 
 ## Verification
 
 - `npm run typecheck` — pass
-- `npm test` — **232/232** pass (root 2, admin 54, service 93, web 70, content 13)
+- `npm test` — **253/253** pass (root 2, admin 57, service 111, web 70, content 13)
 - `npm run test:production-build` — pass (artifact isolation and design-preview
   exclusion scans)
 - Public test host: `https://northframe.polaristation.fun`; admin:
@@ -56,6 +65,10 @@ maintainer confirms the tag and GitHub release.
   drill remain follow-up work.
 - Private runtime pages use a dedicated lightweight shell rather than full
   template parity.
+- Single-administrator authentication only; multi-user RBAC, MFA and recovery
+  codes are not implemented in beta.
+- Restoring a backup that includes SQLite requires a service restart; mutations
+  are rejected with 503 until then.
 - Upstream low-severity markdown/math dependency advisories remain tracked for
   dependency review.
 

@@ -314,7 +314,7 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
   sub/superscript sizing; markup and CSS now share the pinned 0.19.1 version.
 - Local DNS note: the owner's WLAN uses public DNS and cannot resolve the
   router's static `alpha*.polaristation.fun` records. The records and service
-  are intact. Verify from this machine with the Tailscale/LAN path:
+  are intact. Verify from this machine with the private LAN/VPN path:
   `curl --resolve alpha.polaristation.fun:443:<staging-host> ...` (or Node
   `lookup` overrides). A 29-check tunnel verification script covered public
   pages, admin SPA, auth, drafts/media/stats/publish APIs, private routes and
@@ -343,15 +343,14 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 
 ## Staging deployment
 
-- Host: `staging server`, `<staging-host>` (Fedora 43, Node 24.15)
-- SSH: `ssh -i <ssh-key> <deploy-user>@<staging-host>`
+- Host: private staging server (Fedora 43, Node 24.15); address omitted
+- SSH: use an owner-managed key outside this repository (`ssh <deploy-user>@<staging-host>`)
 - App: `/srv/northframe`
 - Process: `systemctl --user northframe-alpha` (enabled, linger is on)
 - Bind: `127.0.0.1:4100`
 - Public: `https://alpha.polaristation.fun`
 - Admin: `https://alpha-admin.polaristation.fun`
-- DNS: RouterOS static A records on <router> point both names to `<staging-host>`
-- RouterOS SSH: `ssh -i <router-key> admin@<router-host>`
+- DNS: private internal static A records point both names to `<staging-host>`
 
 Caddy:
 
@@ -376,7 +375,7 @@ Verified over real DNS/HTTPS:
 - VanBlog `https://blog.polaristation.fun/` still returns 200
 
 Staging admin credentials are not stored in Git. The username is `polaris`; the
-plaintext staging password was provided in the owner conversation and the script
+plaintext staging password was provided in the owner conversation and the scrypt
 hash is in the host-only
 `/srv/northframe/.env.production` (mode `600`). Do not copy the
 password or `.env.production` into the repository.
@@ -552,15 +551,16 @@ navigation).
 
 **Production-test deployment (2026-12-15):** a separate Northframe instance is
 now live for owner review at `https://northframe.polaristation.fun` /
-`https://northframe-admin.polaristation.fun` via local server → FRP →
-`<public-proxy-host>` Caddy. Local source `/srv/northframe`, data
-`/var/lib/northframe`, port `127.0.0.1:4200`; units
-`northframe-prod` and `frpc-northframe` (`systemctl --user`). Fresh SQLite DB
-with migrated content/media; admin password generated on server in
-`/var/lib/northframe/<server-credential-file>` (mode 600).
-`blog.polaristation.fun` and VanBlog are untouched; see `docs/DEPLOYMENT.md`
-for topology, backup path and verification details. Next: owner review of this
-test host, then MCP Phase M0; defer final `blog.` cutover until separate approval.
+`https://northframe-admin.polaristation.fun` via private host → reverse-proxy
+tunnel → public Caddy. Local source `/srv/northframe`, data `/var/lib/northframe`,
+port `127.0.0.1:4200`; units `northframe-prod` and the tunnel client service
+(`systemctl --user`). Fresh SQLite DB with migrated content/media; admin password
+generated on server in a mode-600 file outside the repository. Internal and
+public host addresses, tunnel endpoints and credential paths are intentionally
+omitted from tracked docs. `blog.polaristation.fun` and VanBlog are untouched;
+see `docs/DEPLOYMENT.md` for generic topology and verification details. Next:
+owner review of this test host, then MCP Phase M0; defer final `blog.` cutover
+until separate approval.
 
 **Production-test SEO release (2026-12-15):** commit `6a2b744` added full
 site-wide Open Graph/Twitter metadata, default 1200×630 `public/og-default.png`
@@ -622,6 +622,25 @@ publication. Checks remain `typecheck`, `npm test` 232/232 and
 docs contain internal deployment notes (LAN/public IPs, server paths and SSH key
 filenames) but no passwords, private keys, tokens, SQLite, content or media.
 
+**Security audit hardening (2026-12-16):** fixed all seven Medium findings and
+the actionable Low items from the independent read-only audit: route-scoped
+Origin/Fetch-Metadata enforcement (admin API adminOrigin + `same-origin`, public
+writes publicOrigin), bounded LRU limiter with pinned global admin-login and
+per-private-article unlock buckets, comment read limit/queue caps/strict ID,
+transactional backup restore with tar header checksum + streamed archive hash +
+failure rollback + 0600 pending DB + post-restore write lock, shared publish
+build/rollback single-flight + rollback rate limit, rendered-resource-only
+private media authorization, normalized media reference scans including private
+articles, AVIF(`heif`/`av1`) policy, strict draft YAML, admin website https link
+filter, admin CSP meta/header alignment and entity-safe preview sanitizer,
+URL-pathname reserved-route validation, webOutputRoot ancestor rejection, 0700/0600
+sensitive state and systemd build-dir write paths. Tracked deployment/handoff
+docs were generalized to remove private/public IPs, SSH key filenames and
+credential paths. Checks: `npm run typecheck`, `npm test` **253/253** (root 2,
+admin 57, service 111, web 70, content 13), and `npm run test:production-build`
+pass. Production-test deployment and tag/Release refresh are next; no changes to
+VanBlog, DNS or Caddy.
+
 The owner confirmed **MCP is the next strategic focus** with strict permission
 limits; the other improvement items are accepted into the plan. Detailed design:
 `docs/MCP.md`; package order: `docs/ROADMAP.md` Phase 4 / 4.6.
@@ -661,16 +680,12 @@ npm run verify:alpha
 npm run dev
 npm run check:editor-fidelity -- --dir "I:\Backup\Vanblog"
 
-# staging status
-ssh -i <ssh-key> <deploy-user>@<staging-host> \
+# staging status (SSH key/user/host are owner-managed outside this repo)
+ssh <deploy-user>@<staging-host> \
   "systemctl --user status northframe-alpha --no-pager"
 
-# RouterOS DNS check
-ssh -i <router-key> admin@<router-host> \
-  '/ip dns static print where name~"alpha"'
-
 # Caddy validation (read-only, no sudo needed)
-ssh -i <ssh-key> <deploy-user>@<staging-host> \
+ssh <deploy-user>@<staging-host> \
   "/usr/local/bin/caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile"
 ```
 

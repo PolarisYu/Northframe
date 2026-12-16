@@ -95,15 +95,15 @@ square corners, grids, rules and restrained motion.
 Article pages and `/guestbook/` share one SQLite comment store:
 
 - Public submissions default to **pending**
-- Replies, blocklist, honeypot, minimum submit time and per-page/global IP limits
+- Replies, blocklist, honeypot, minimum submit time, per-page/global IP limits, bounded pending queue and rate-limited comment reads
 - No IP addresses stored; only a salted HMAC for rate limiting
 - Plain-text bodies and `https://`-only website links
 
 ### 5. Publishing, backups and operations
 
-- Fixed-argument serialized Next.js builds with failure isolation and atomic promotion
+- Fixed-argument serialized Next.js builds with one shared build/rollback lock, rate limits, failure isolation and atomic promotion
 - Private/draft canary and design-preview scans before promotion
-- Backups verify SHA-256, create a safety backup, reject unsafe archive paths and stage the DB snapshot for next-start application
+- Backups verify SHA-256 and tar structure, create a safety backup, roll back failed restores, reject unsafe archive paths and stage the DB snapshot for next-start application; writes are blocked until restart
 - One Fastify service isolates public and admin hostnames with Caddy/systemd templates
 
 <p align="center">
@@ -112,9 +112,9 @@ Article pages and `/guestbook/` share one SQLite comment store:
 
 ### 6. Safety and boundaries
 
-- scrypt admin hashes, session + CSRF, admin-host-only management APIs
-- Host/Origin/Fetch-Metadata/rate limiting/CSP/`nosniff`/frame denial
-- Isolated public, draft and private content roots; article-scoped private grants
+- scrypt admin hashes, session + CSRF, admin-host-only management APIs, admin origin strictly same-origin and public writes strictly public-origin
+- Host/route-scoped Origin/Fetch-Metadata/rate limits with pinned global buckets/CSP/`nosniff`/frame denial
+- Isolated public, draft and private content roots; article-scoped private grants and rendered-resource-only private media access
 - Real content, media, `.env`, sessions and SQLite stay out of Git
 
 ## Five article templates

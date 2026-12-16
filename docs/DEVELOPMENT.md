@@ -268,8 +268,10 @@ iOS 设备验证。
 ### 服务与安全基础
 
 - Host 允许列表和非法 Host 拒绝
-- mutation 的 Origin 与 Sec-Fetch-Site 检查
-- 有界内存限流
+- 路由级 mutation Origin / Sec-Fetch-Site 检查：管理 API 仅接受 adminOrigin + `same-origin`，公共写接口仅接受 publicOrigin
+- 有界 LRU 内存限流与 pinned 全局桶（管理员登录、每篇私有文章解锁）；避免攻击者 key 填满表导致全局 fail-closed 或重置全局计数
+- 评论读取限流、待审/总量上限；私有媒体按渲染后的实际资源 URL 授权，公共媒体引用扫描包含私有文章并规范化 URL
+- 备份 restore 事务化（失败回滚、tar 头/路径/大小校验、流式哈希校验、pending DB 0600、重启前拒绝写入）；发布 build/rollback 共用单飞互斥并限流
 - 参数化 SQLite 写入
 - `nosniff`、frame deny、Referrer-Policy、Permissions-Policy 等响应头
 - 静态 HTML 按内联脚本计算 CSP SHA-256，不依赖全局 `unsafe-inline` 脚本
@@ -490,7 +492,12 @@ npm run start --workspace @northframe/service
 - 健康接口安全头
 - 管理员登录、错误密码、限流容量、Session 过期、凭据轮换与关闭认证吊销
 - Public hostname 与百分号编码路径 404、CSRF 注销拒绝及无副作用、生产 Secure Cookie
-- 被限流 IP 不再创建账号限流键，安全桶满时 fail closed
+- 被限流 IP 不再创建账号限流键；限流表满时 LRU 驱逐攻击者 key 而非全局 fail closed；pinned 全局桶（分布式登录/解锁）不可被驱逐
+- 路由级 Origin/Fetch-Metadata 隔离（公共 Origin 打管理 API 403、same-site 拒绝）
+- 备份恶意归档（坏 tar 校验和/路径穿越）拒绝、恢复失败回滚、重启前写入 503、敏感文件 0600
+- 评论读取限流、待审队列上限、严格评论 ID 与屏蔽词响应状态一致
+- 私有媒体纯文本提及不授权、实际资源 URL 授权；公共媒体扫描私有文章与编码 URL
+- 发布 rollback/build 并发互斥与 rollback 限流；AVIF/heif 策略、严格 YAML、CSP 实体绕过与保留路径校验
 - 真实浏览器登录/注销，以及双标签页会话同步
 - 缺失/跨 Origin 的统计请求拒绝
 - 浏览计数去重、私有 slug 和路径字符串拒绝

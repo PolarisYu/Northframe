@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { hashPassword, parsePasswordHash, randomToken, tokenDigest, verifyPassword } from '../src/password'
+import {
+  hashArticlePassword,
+  hashPassword,
+  parsePasswordHash,
+  randomToken,
+  tokenDigest,
+  verifyArticlePassword,
+  verifyPassword,
+} from '../src/password'
 
 test('scrypt password hashes verify the correct password and reject others', async () => {
   const password = 'correct horse battery staple'
@@ -12,6 +20,13 @@ test('scrypt password hashes verify the correct password and reject others', asy
   assert.equal(await verifyPassword(password, encoded), true)
   assert.equal(await verifyPassword('incorrect password', encoded), false)
   assert.notEqual(await hashPassword(password), encoded)
+})
+
+test('article passwords require at least twelve characters', async () => {
+  await assert.rejects(() => hashArticlePassword('elevenchars'), /12-256/)
+  const encoded = await hashArticlePassword('twelve-chars')
+  assert.equal(await verifyArticlePassword('twelve-chars', encoded), true)
+  assert.equal(await verifyArticlePassword('elevenchars', encoded), false)
 })
 
 test('malformed hashes and token/session raw values are not used as storage keys', async () => {

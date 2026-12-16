@@ -8,8 +8,11 @@ phases. No production cutover is implied by completing a phase.
 Phase 1's static vertical slice is implemented and verified. Phase 2 now includes
 administrator scrypt hashes, independent hashed sessions, CSRF, login limits,
 idle/absolute expiry, credential-rotation and disabled-auth revocation, separate
-public/admin hostnames, fail-closed rate-limit capacities, and real browser-tested
-login/logout plus two-tab synchronization. An isolated editor lab has evolved from
+public/admin hostnames, bounded LRU rate limits with pinned global budgets, and
+real browser-tested login/logout plus two-tab synchronization. The beta audit
+hardening (route-scoped Origin isolation, transactional backups, comment/media
+reference controls and publish/rollback mutex) is tracked in `docs/BETA_RELEASE.md`
+and `docs/SESSION_HANDOFF.md`. An isolated editor lab has evolved from
 CodeMirror 6 to Cherry 0.11.14 and now to a Vditor 4.0.1 IR prototype on `dev`:
 in-place Markdown/KaTeX/Mermaid rendering, IndexedDB recovery, and a verified
 96-section / 78,951-character synthetic document have passed local browser checks.

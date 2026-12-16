@@ -54,9 +54,12 @@ export function tokenDigest(token: string) {
 
 // Article passwords use the schema shape `scrypt$<base64 salt>$<hex key>` with
 // the same fixed scrypt work factors as the administrator hash.
+export const ARTICLE_PASSWORD_MIN_LENGTH = 12
+export const ARTICLE_PASSWORD_MAX_LENGTH = 256
+
 export async function hashArticlePassword(password: string) {
-  if (typeof password !== 'string' || password.length < 8 || password.length > 256) {
-    throw new Error('Article password must contain 8-256 characters')
+  if (typeof password !== 'string' || password.length < ARTICLE_PASSWORD_MIN_LENGTH || password.length > ARTICLE_PASSWORD_MAX_LENGTH) {
+    throw new Error(`Article password must contain ${ARTICLE_PASSWORD_MIN_LENGTH}-${ARTICLE_PASSWORD_MAX_LENGTH} characters`)
   }
   const salt = randomBytes(16)
   const digest = await derive(password, salt, N, R, P)

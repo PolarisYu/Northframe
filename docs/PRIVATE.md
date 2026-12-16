@@ -39,16 +39,17 @@ POST /private/<slug>/  (form: password)
 - Each grant is bound to the article's password-version digest. Re-setting the
   password (re-promoting the draft) changes that digest and the service also
   deletes the stored grants, so **rotation revokes access immediately**.
-- Rate limits: 20 unlock attempts per IP per 15 minutes and 5 per
-  IP+article per 15 minutes (IP bucket consumed first, so blocked addresses
-  cannot create unlimited per-article keys).
-- Unlock POSTs pass the global Origin/Fetch-Metadata checks; cross-site form
-  posts are rejected.
+- Rate limits: 20 unlock attempts per IP per 15 minutes, 5 per IP+article per
+  15 minutes, and a pinned global budget of 30 attempts per article per 15
+  minutes to stop distributed guessing (IP bucket consumed first, so blocked
+  addresses cannot create unlimited per-article keys).
+- Unlock POSTs require the exact public Origin and pass Fetch-Metadata checks;
+  cross-site/same-site form posts are rejected.
 
 ## Authoring flow
 
 1. Write and save a server draft as usual (complete front matter required).
-2. Workbench **转为私密**: enter the reader password (8–256 characters).
+2. Workbench **转为私密**: enter the reader password (12–256 characters).
    The service rewrites the front matter to `visibility: password` with a fresh
    scrypt hash and atomically writes `content/private/posts/<slug>.md`.
 3. Re-promoting the same slug **rotates the password** and revokes old grants.
@@ -90,13 +91,20 @@ storage/private-media/<ab>/<cd>/<sha256>.webp      ← never under the public ro
   locations when a private article still uses the file).
 - Delivery: `GET /private/<slug>/media/...` requires **all** of:
   1. a valid grant for exactly `<slug>`,
-  2. the article source actually referencing `<digest>.webp`,
-  3. a regular non-symlink file inside the private media root.
+  2. the rendered article actually loads that resource URL (Markdown/HTML
+     `src`, `poster` or `srcset`; plain-text/code mentions do not count),
+  3. a regular non-symlink file inside the private media root with the exact
+     content-addressed `<ab>/<cd>/<digest>.webp` path.
   Responses are `image/webp`, `Cache-Control: no-store`, `nosniff`,
   `noindex`. Failing any condition returns 401/404, so a grant for one article
   cannot read another article's files, and unreferenced files are not exposed.
-- The authorized page renderer rewrites `/private-media/` to
-  `/private/<slug>/media/`, so the same Markdown never leaks an unguarded URL.
+- The authorized page renderer rewrites actual resource attributes from
+  `/private-media/` to `/private/<slug>/media/`, so the same Markdown never
+  leaks an unguarded URL while code/text mentions stay literal.
+- Public/media orphan and deletion scans also include private articles and
+  normalize Markdown/HTML resource URLs (percent-encoding and entities), so a
+  public image referenced only from a private article is not treated as an
+  orphan.
 - `/private-media/` files are **never** served publicly: there is no public
   route, and `/media` only serves the public media root.
 

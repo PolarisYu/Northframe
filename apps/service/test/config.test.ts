@@ -21,6 +21,15 @@ test('rejects origins containing embedded credentials', () => {
   assert.throws(() => loadConfig({ NORTHFRAME_PUBLIC_ORIGIN: 'https://user:password@example.com' }))
 })
 
+test('rejects a web output root that contains the repository or app source', () => {
+  const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..')
+  assert.throws(() => loadConfig({ NORTHFRAME_WEB_OUTPUT_ROOT: repoRoot }))
+  assert.throws(() => loadConfig({ NORTHFRAME_WEB_OUTPUT_ROOT: path.join(repoRoot, 'apps') }))
+  assert.throws(() => loadConfig({ NORTHFRAME_WEB_OUTPUT_ROOT: path.join(repoRoot, 'apps', 'web') }))
+  // The default initial build output inside apps/web/out remains valid.
+  assert.doesNotThrow(() => loadConfig({ NORTHFRAME_WEB_OUTPUT_ROOT: path.join(repoRoot, 'apps', 'web', 'out') }))
+})
+
 test('resolves site settings beside the public content root by default', () => {
   const config = loadConfig({ NORTHFRAME_PUBLIC_CONTENT_ROOT: '/tmp/northframe-content/public' })
   assert.equal(config.siteSettingsPath, path.resolve('/tmp/northframe-content/site.yaml'))

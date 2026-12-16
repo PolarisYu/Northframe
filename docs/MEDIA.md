@@ -33,9 +33,11 @@ rate-limited to 30 uploads per admin/IP per 10 minutes.
 ## Accepted input and limits
 
 - Input formats: JPEG, PNG, WebP, AVIF, static GIF
-- Animated GIF/WebP: rejected rather than silently dropping frames
+- AVIF policy: sharp reports AVIF/HEIC as `heif`; only `compression: av1` with
+  `image/avif` media type is accepted. HEIC/HEVC and multi-image HEIF are
+  rejected. GIF/WebP animation is rejected rather than silently dropping frames.
 - Maximum upload: 12 MiB
-- Maximum input pixels: 40 MP
+- Maximum input pixels: 40 MP (checked explicitly against decoded dimensions)
 - Long edge: capped at 2560 px, never enlarged
 - EXIF orientation is applied, metadata is not copied to the output
 - Output: WebP quality 82, effort 4
@@ -87,8 +89,12 @@ The console **媒体** page manages both stores:
 - `PUT …/library/metadata` stores alt text (300 chars) and caption (1000 chars).
   The sidecar is `storage/media-library.json`, deliberately outside the served
   media root; writes are serialised and atomic.
-- `GET …/library/usage` scans public articles, drafts, or private content once and
-  returns referenced locations plus the orphan list.
+- `GET …/library/usage` scans public articles, drafts and private content and
+  returns referenced locations plus the orphan list. References are parsed from
+  Markdown/HTML resource URLs, `cover` front matter, and normalized for
+  percent-encoding/HTML entities (a private article referencing a public image
+  protects it from public cleanup). The private store scan covers private
+  articles and the same normalization rules.
 - `POST …/library/delete` accepts 1–200 URLs, re-checks references, deletes the
   original plus gallery derivatives, and removes empty CAS directories. Files that
   are still referenced are returned as skipped with their locations.
@@ -151,8 +157,9 @@ existing Vditor toolbar control, styled by Northframe tokens.
 - `GET /api/v1/admin/media` lists `{ digest, url, bytes, modifiedAt }`, newest
   first (admin session, no-store).
 - `DELETE /api/v1/admin/media/:digest` requires session + CSRF and shares the
-  upload rate limit. It scans every Markdown file under the public content root
-  and the drafts root for `<digest>.webp`:
+  upload rate limit. It scans every Markdown file under the public content root,
+  drafts root and private content root for normalized `/media/<ab>/<cd>/<digest>.webp`
+  resource URLs:
   - any reference → `409 { error, references: [{ store, file }] }`, nothing is
     deleted
   - otherwise the file is unlinked and the now-empty `cd`/`ab` directories are
@@ -165,6 +172,6 @@ existing Vditor toolbar control, styled by Northframe tokens.
 
 ## Not implemented yet
 
-- AVIF fallback (960/1600 WebP gallery variants are implemented)
+- HEIC/HEVC upload support (AVIF is converted to WebP; gallery variants 960/1600 WebP are implemented)
 - Copying media into the static release output during publish
 - Quotas, per-article attachment lists, and a scheduled orphan sweep

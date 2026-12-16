@@ -5,6 +5,10 @@ export type CommentStatus = (typeof COMMENT_STATUSES)[number]
 export const COMMENT_GUESTBOOK_PAGE = 'guestbook'
 export const COMMENT_MIN_SUBMIT_MS = 2_500
 export const COMMENT_MAX_FORM_AGE_MS = 24 * 60 * 60 * 1000
+// Bound the self-hosted comment store so a botnet cannot grow SQLite without
+// limit. Pending items are also capped independently of rejected entries.
+export const COMMENT_MAX_TOTAL = 10_000
+export const COMMENT_MAX_PENDING = 1_000
 
 export class CommentError extends Error {
   constructor(message: string, readonly statusCode = 400) {
@@ -40,6 +44,16 @@ export function validateCommentStatus(raw: unknown): CommentStatus {
     throw new CommentError('无效的评论状态。')
   }
   return raw as CommentStatus
+}
+
+/** Strict positive integer ID parsing: reject "1abc", "1.0", signs and overflow. */
+export function parseCommentId(raw: unknown): number {
+  if (typeof raw !== 'string' || !/^[1-9][0-9]{0,14}$/.test(raw)) {
+    throw new CommentError('无效的评论 ID。')
+  }
+  const value = Number(raw)
+  if (!Number.isSafeInteger(value) || value < 1) throw new CommentError('无效的评论 ID。')
+  return value
 }
 
 function cleanText(value: string) {

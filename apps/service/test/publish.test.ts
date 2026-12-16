@@ -258,6 +258,70 @@ test('older releases stay in history and can be restored directly', async (t) =>
   assert.equal(missing.statusCode, 404)
 })
 
+test('rollback and build share one single-flight guard', async (t) => {
+  let version = 'v1'
+  const runner = async (stagingDir: string, log: (line: string) => void) => {
+    await validBuild(version)(stagingDir, log)
+    if (version === 'v3') await new Promise((resolve) => setTimeout(resolve, 200))
+  }
+  const { app, webOutputRoot } = await service(t, runner)
+  const auth = await login(app)
+
+  await app.inject({ method: 'POST', url: '/api/v1/admin/publish/build', headers: writeHeaders(auth) })
+  const first = await waitSettled(app, auth)
+  version = 'v2'
+  await app.inject({ method: 'POST', url: '/api/v1/admin/publish/build', headers: writeHeaders(auth) })
+  const second = await waitSettled(app, auth)
+  assert.equal(second.state, 'idle')
+
+  const [rollbackOne, rollbackTwo] = await Promise.all([
+    app.inject({ method: 'POST', url: '/api/v1/admin/publish/rollback', headers: writeHeaders(auth) }),
+    app.inject({ method: 'POST', url: '/api/v1/admin/publish/rollback', headers: writeHeaders(auth) }),
+  ])
+  assert.deepEqual([rollbackOne.statusCode, rollbackTwo.statusCode].sort(), [200, 409])
+
+  // After the rollbacks settle, a build immediately followed by a rollback in
+  // the same tick must still be serialized.
+  version = 'v3'
+  const startBuild = app.inject({
+    method: 'POST', url: '/api/v1/admin/publish/build', headers: writeHeaders(auth),
+  })
+  const [buildResponse, rollbackWhileBuilding] = await Promise.all([
+    startBuild,
+    app.inject({
+      method: 'POST',
+      url: '/api/v1/admin/publish/rollback',
+      headers: { ...writeHeaders(auth), 'content-type': 'application/json' },
+      payload: { releaseId: first.current!.id },
+    }),
+  ])
+  assert.equal(buildResponse.statusCode, 202)
+  assert.equal(rollbackWhileBuilding.statusCode, 409)
+  const settled = await waitSettled(app, auth)
+  assert.equal(settled.state, 'idle', settled.lastError ?? undefined)
+  await readFile(path.join(webOutputRoot, 'index.html'), 'utf8')
+})
+
+test('rollback endpoint is rate limited', async (t) => {
+  const { app } = await service(t, validBuild('x'))
+  const auth = await login(app)
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/admin/publish/rollback',
+      headers: writeHeaders(auth),
+    })
+    assert.equal(response.statusCode, 400)
+  }
+  const limited = await app.inject({
+    method: 'POST',
+    url: '/api/v1/admin/publish/rollback',
+    headers: writeHeaders(auth),
+  })
+  assert.equal(limited.statusCode, 429)
+  assert.ok(Number(limited.headers['retry-after']) > 0)
+})
+
 test('publish endpoints enforce authentication, CSRF and the admin hostname', async (t) => {
   const { app } = await service(t, validBuild('x'))
   const auth = await login(app)

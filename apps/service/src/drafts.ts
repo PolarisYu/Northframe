@@ -54,6 +54,18 @@ function digestOf(data: Buffer) {
   return createHash('sha256').update(data).digest('hex')
 }
 
+export function parseStrictDraftYaml(source: string): unknown {
+  const document = YAML.parseDocument(source, {
+    uniqueKeys: true,
+    strict: true,
+    schema: 'core',
+  })
+  if (document.errors.length > 0) {
+    throw new DraftError(`Draft front matter is not valid YAML: ${document.errors[0]?.message ?? 'parse error'}`)
+  }
+  return document.toJS({ maxAliasCount: 32 })
+}
+
 function isDraftFilename(name: string) {
   if (!name.endsWith('.md')) return false
   const slug = name.slice(0, -3)
@@ -91,8 +103,8 @@ async function readTitle(filePath: string): Promise<string | null> {
       const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(head)
       const yamlSource = match?.[1]
       if (!yamlSource) return null
-      const metadata = YAML.parse(yamlSource) as unknown
-      if (!metadata || typeof metadata !== 'object') return null
+      const metadata = parseStrictDraftYaml(yamlSource)
+      if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return null
       const title = (metadata as { title?: unknown }).title
       return typeof title === 'string' && title.trim() ? title.trim().slice(0, 200) : null
     } finally {
