@@ -30,6 +30,7 @@ import {
   DraftError,
   listDrafts,
   MAX_DRAFT_BYTES,
+  parseStrictDraftYaml,
   promoteDraftToPrivate,
   promoteDraftToPublic,
   readDraft,
@@ -82,9 +83,12 @@ import {
   adminComment,
   assertSubmitTiming,
   COMMENT_GUESTBOOK_PAGE,
+  COMMENT_MAX_PENDING,
+  COMMENT_MAX_TOTAL,
   CommentError,
   matchesBlocklist,
   normalizeCommentInput,
+  parseCommentId,
   publicComment,
   validateCommentPage,
   validateCommentStatus,
@@ -109,6 +113,7 @@ function applyStaticHeaders(
   immutablePrefix: string,
   extraScriptHashes: string[] = [],
   noStoreHtml = false,
+  adminCsp = false,
 ) {
   const relative = path.relative(root, filePath)
     .split(path.sep).join('/')
@@ -124,7 +129,7 @@ function applyStaticHeaders(
   } else {
     reply.header('cache-control', 'public, max-age=3600')
   }
-  const contentSecurityPolicy = staticContentSecurityPolicy(uncompressed, extraScriptHashes)
+  const contentSecurityPolicy = staticContentSecurityPolicy(uncompressed, extraScriptHashes, { admin: adminCsp })
   if (contentSecurityPolicy) reply.header('content-security-policy', contentSecurityPolicy)
 }
 
@@ -151,6 +156,11 @@ export async function buildApp(
   }
   const posts = await loadPublicPosts(config.publicContentRoot)
   const publicSlugs = new Set(posts.map((post) => post.metadata.slug))
+  const clock = options.now ?? Date.now
+  let publicPageSlugs = new Set(publicSlugs)
+  let publicPageCacheExpiresAt = clock() + 30_000
+  let publicPageRefresh: Promise<void> | null = null
+  let restorePending = false
   const authLimiter = new BoundedRateLimiter(2_000)
   const viewLimiter = new BoundedRateLimiter(10_000)
   const mediaLimiter = new BoundedRateLimiter(500)
@@ -182,6 +192,14 @@ export async function buildApp(
     },
   })
   installSecurityHooks(app, config)
+
+  app.addHook('preHandler', async (request, reply) => {
+    if (!restorePending) return
+    if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return
+    return reply.code(503).header('retry-after', '30').send({
+      error: '备份已恢复，请重启服务后再继续写入。',
+    })
+  })
 
   app.setNotFoundHandler(async (_request, reply) => {
     return reply.code(404).send({ error: 'Not found' })
@@ -301,6 +319,7 @@ export async function buildApp(
       scanRoots: [
         { store: 'public', root: config.publicContentRoot },
         { store: 'drafts', root: config.draftsRoot },
+        { store: 'private', root: config.privateContentRoot },
       ],
     }
   }
@@ -382,12 +401,35 @@ export async function buildApp(
     },
   )
 
+  async function refreshPublicPageSlugs() {
+    if (!publicPageRefresh) {
+      publicPageRefresh = loadPublicPosts(config.publicContentRoot).then((live) => {
+        publicPageSlugs = new Set(live.map((post) => post.metadata.slug))
+        publicPageCacheExpiresAt = clock() + 30_000
+      }).finally(() => {
+        publicPageRefresh = null
+      })
+    }
+    await publicPageRefresh
+  }
+
+  function invalidatePublicPageCache() {
+    publicPageCacheExpiresAt = 0
+  }
+
   async function assertCommentPageExists(page: string) {
     if (page === COMMENT_GUESTBOOK_PAGE) return
-    const live = await loadPublicPosts(config.publicContentRoot)
-    if (!live.some((post) => post.metadata.slug === page)) {
-      throw new CommentError('页面不存在。', 404)
+    if (clock() >= publicPageCacheExpiresAt) {
+      await refreshPublicPageSlugs()
     }
+    if (publicPageSlugs.has(page)) return
+    // A newly promoted/created post is visible immediately without forcing a
+    // full Markdown scan for every attacker-chosen unknown page.
+    if (existsSync(path.join(config.publicContentRoot, 'posts', `${page}.md`))) {
+      await refreshPublicPageSlugs()
+      if (publicPageSlugs.has(page)) return
+    }
+    throw new CommentError('页面不存在。', 404)
   }
 
   function commentIpHash(request: FastifyRequest) {
@@ -396,6 +438,13 @@ export async function buildApp(
 
   app.get<{ Querystring: { page?: string } }>('/api/v1/comments', async (request, reply) => {
     const page = validateCommentPage(request.query.page)
+    const ipHash = commentIpHash(request)
+    const readRate = commentLimiter.consume(`comment:read:${ipHash}`, 120, 10 * 60 * 1000)
+    if (!readRate.allowed) {
+      return reply.code(429).header('retry-after', readRate.retryAfterSeconds).send({
+        error: '评论读取过于频繁，请稍后再试。',
+      })
+    }
     await assertCommentPageExists(page)
     reply.header('cache-control', 'no-store')
     return {
@@ -438,7 +487,7 @@ export async function buildApp(
     }
     const page = validateCommentPage(payload.page)
     await assertCommentPageExists(page)
-    assertSubmitTiming(payload.startedAt)
+    assertSubmitTiming(payload.startedAt, clock())
     const comment = normalizeCommentInput(payload)
     if (comment.parentId !== null) {
       const parent = database.getComment(comment.parentId)
@@ -457,6 +506,15 @@ export async function buildApp(
     }
     const terms = database.listCommentBlocklist()
     const status = matchesBlocklist(terms, comment.author, comment.body, comment.website) ? 'rejected' : 'pending'
+    const counts = database.commentCounts()
+    if (
+      counts.total >= COMMENT_MAX_TOTAL
+      || (status === 'pending' && counts.pending >= COMMENT_MAX_PENDING)
+    ) {
+      return reply.code(429).header('retry-after', '300').send({
+        error: '评论队列已满，请稍后再试。',
+      })
+    }
     const id = database.createComment({
       page,
       parentId: comment.parentId,
@@ -464,11 +522,11 @@ export async function buildApp(
       website: comment.website,
       body: comment.body,
       status,
-      createdAt: new Date().toISOString(),
+      createdAt: new Date(clock()).toISOString(),
     })
     recordAudit(request, 'comment.submit', `${page}#${id}${status === 'rejected' ? ' (blocklist)' : ''}`)
     reply.header('cache-control', 'no-store')
-    return reply.code(201).send({ accepted: true, id, status: 'pending' })
+    return reply.code(201).send({ accepted: true, id, status })
   })
 
   app.get<{ Querystring: { status?: string; page?: string; limit?: string; offset?: string } }>(
@@ -576,8 +634,7 @@ export async function buildApp(
       },
     },
   }, async (request) => {
-    const id = Number.parseInt(request.params.id, 10)
-    if (!Number.isSafeInteger(id) || id < 1) throw new CommentError('无效的评论 ID。')
+    const id = parseCommentId(request.params.id)
     const existing = database.getComment(id)
     if (!existing) throw new CommentError('评论不存在。', 404)
     const status = validateCommentStatus(request.body.status)
@@ -665,6 +722,8 @@ export async function buildApp(
     }
     const id = validateBackupId(request.params.id)
     const result = await restoreBackup(backupOptions, id)
+    if (result.restartRequired) restorePending = true
+    invalidatePublicPageCache()
     recordAudit(request, 'backup.restore', `${id} safety=${result.safetyBackup.id}`)
     return result
   })
@@ -885,6 +944,7 @@ export async function buildApp(
       })
     }
     const unpublished = await unpublishArticle(config.publicContentRoot, config.draftsRoot, slug)
+    invalidatePublicPageCache()
     recordAudit(request, 'article.unpublish', slug)
     return reply.send({ slug, digest: unpublished.digest })
   })
@@ -904,6 +964,7 @@ export async function buildApp(
     const expected = parseArticleIfMatch(request.headers['if-match'])
     if (expected === null) throw new ArticleError('If-Match is required to delete an article')
     await trashArticle(config.publicContentRoot, slug, expected)
+    invalidatePublicPageCache()
     recordAudit(request, 'article.delete', slug)
     return reply.code(204).send()
   })
@@ -1100,7 +1161,8 @@ export async function buildApp(
     const references = await findMediaReferences(digest, [
       { store: 'public', root: config.publicContentRoot },
       { store: 'drafts', root: config.draftsRoot },
-    ])
+      { store: 'private', root: config.privateContentRoot },
+    ], '/media/')
     if (references.length > 0) {
       return reply.code(409).send({ error: 'Media is referenced by existing content', references })
     }
@@ -1130,6 +1192,7 @@ export async function buildApp(
       throw new DraftError(`Draft is not publishable: ${error instanceof Error ? error.message : 'invalid metadata'}`)
     }
     const promoted = await promoteDraftToPublic(config.publicContentRoot, slug, draft.content)
+    invalidatePublicPageCache()
     recordAudit(request, 'draft.promote', slug)
     return reply.send({ slug, digest: promoted.digest, promoted: true })
   })
@@ -1159,14 +1222,19 @@ export async function buildApp(
       if (!parsed.success) return reply.code(404).send({ error: 'Not found' })
       const relative = `${request.params.ab}/${request.params.cd}/${request.params.file}`
       const digest = mediaDigestFromRelativePath(relative)
-      if (!digest) return reply.code(404).send({ error: 'Not found' })
+      if (
+        !digest
+        || relative !== `${digest.slice(0, 2)}/${digest.slice(2, 4)}/${digest}.webp`
+      ) {
+        return reply.code(404).send({ error: 'Not found' })
+      }
       const post = await loadPrivateArticle(config.privateContentRoot, parsed.data)
       if (!post) return reply.code(404).send({ error: 'Not found' })
       const now = new Date(options.now?.() ?? Date.now())
       if (!hasValidGrant(database, request.cookies, parsed.data, post.metadata.passwordHash, now)) {
         return reply.code(401).send({ error: 'Authorization required' })
       }
-      if (!articleReferencesPrivateMedia(post.content, digest)) {
+      if (!articleReferencesPrivateMedia(post.content, relative)) {
         return reply.code(404).send({ error: 'Not found' })
       }
       const filePath = await resolveMediaFile(config.privateMediaRoot, relative)
@@ -1187,13 +1255,18 @@ export async function buildApp(
     const post = await loadPrivateArticle(config.privateContentRoot, parsed.data)
     if (!post) return reply.code(404).send({ error: 'Not found' })
 
-    // Bounded per-IP first, then per-IP+article, so one blocked address cannot
-    // create unlimited attacker-chosen limiter keys.
+    // Bounded per-IP first, then a pinned global per-article budget (stops
+    // distributed brute force), then per-IP+article.
     const ipRate = privateLimiter.consume(`unlock-ip:${request.ip}`, 20, 15 * 60 * 1000)
-    const articleRate = ipRate.allowed
+    const globalArticleRate = ipRate.allowed
+      ? privateLimiter.consume(`unlock-global:${parsed.data}`, 30, 15 * 60 * 1000, { pinned: true })
+      : null
+    const articleRate = ipRate.allowed && globalArticleRate?.allowed
       ? privateLimiter.consume(`unlock:${request.ip}:${parsed.data}`, 5, 15 * 60 * 1000)
       : null
-    const limited = !ipRate.allowed || (articleRate !== null && !articleRate.allowed)
+    const limited = !ipRate.allowed
+      || (globalArticleRate !== null && !globalArticleRate.allowed)
+      || (articleRate !== null && !articleRate.allowed)
     const now = new Date(options.now?.() ?? Date.now())
     reply.header('cache-control', 'no-store').header('x-robots-tag', 'noindex, nofollow, noarchive')
     if (limited) {
@@ -1226,7 +1299,7 @@ export async function buildApp(
         type: 'object',
         required: ['password'],
         additionalProperties: false,
-        properties: { password: { type: 'string', minLength: 8, maxLength: 256 } },
+        properties: { password: { type: 'string', minLength: 12, maxLength: 256 } },
       },
     },
   }, async (request, reply) => {
@@ -1245,9 +1318,13 @@ export async function buildApp(
     if (!match) throw new DraftError('Draft needs complete front matter to become private')
     let metadata: unknown
     try {
-      metadata = YAML.parse(match[1] ?? '')
-    } catch {
+      metadata = parseStrictDraftYaml(match[1] ?? '')
+    } catch (error) {
+      if (error instanceof DraftError) throw error
       throw new DraftError('Draft front matter is not valid YAML')
+    }
+    if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
+      throw new DraftError('Draft front matter must be a YAML mapping')
     }
     const passwordHash = await hashArticlePassword(request.body.password)
     let parsedMetadata
@@ -1267,6 +1344,7 @@ export async function buildApp(
     // publish builds into an empty directory, so the stale public page is
     // removed from the live output at that point.
     const removedPublic = await removePublicPost(config.publicContentRoot, slug)
+    if (removedPublic) invalidatePublicPageCache()
     // Rotating (or newly setting) the password revokes all previous grants.
     database.revokeGrants(slug)
     recordAudit(request, 'draft.promote-private', slug)
@@ -1319,7 +1397,14 @@ export async function buildApp(
   app.post<{ Body?: { releaseId?: string } }>('/api/v1/admin/publish/rollback', {
     preHandler: [requireAdmin, requireCsrf],
     bodyLimit: 2048,
-  }, async (request) => {
+  }, async (request, reply) => {
+    const identity = request.adminIdentity!
+    const rate = mediaLimiter.consume(`publish-rollback:${identity.username}:${request.ip}`, 6, 10 * 60 * 1000)
+    if (!rate.allowed) {
+      return reply.code(429).header('retry-after', rate.retryAfterSeconds).send({
+        error: 'Rollback rate limit exceeded',
+      })
+    }
     const releaseId = request.body?.releaseId
     if (releaseId !== undefined && (typeof releaseId !== 'string' || !/^[a-f0-9]{12}$/.test(releaseId))) {
       throw new PublishError('Invalid release id')
@@ -1409,7 +1494,7 @@ export async function buildApp(
     }
     const references = await findMediaReferences(digest, [
       { store: 'private', root: config.privateContentRoot },
-    ])
+    ], '/private-media/')
     if (references.length > 0) {
       return reply.code(409).send({ error: 'Private media is referenced by existing content', references })
     }
@@ -1563,7 +1648,7 @@ export async function buildApp(
       preCompressed: true,
       constraints: { host: hostPattern(config.adminOrigin) },
       setHeaders(reply, filePath) {
-        applyStaticHeaders(reply, filePath, config.adminOutputRoot, 'assets/', adminInlineHashes, true)
+        applyStaticHeaders(reply, filePath, config.adminOutputRoot, 'assets/', adminInlineHashes, true, true)
       },
     })
   }

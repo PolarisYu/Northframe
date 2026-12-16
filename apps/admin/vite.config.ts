@@ -1,8 +1,20 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+// Vite's React refresh preamble is injected inline in dev only. The source
+// index.html and production bundle keep the strict script-src 'self' policy.
+const devCsp = {
+  name: 'northframe-dev-csp',
+  apply: 'serve' as const,
+  transformIndexHtml(html: string) {
+    return html
+      .replace("script-src 'self'", "script-src 'self' 'unsafe-inline'")
+      .replace("connect-src 'self'", "connect-src 'self' ws:")
+  },
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), devCsp],
   server: {
     host: '127.0.0.1',
     port: 5173,

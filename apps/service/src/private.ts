@@ -74,18 +74,116 @@ export async function checkArticlePassword(post: PrivatePost, candidate: string)
 }
 
 const PRIVATE_MEDIA_PREFIX = '/private-media/'
+const PRIVATE_MEDIA_PATH = /^([a-f0-9]{2})\/([a-f0-9]{2})\/([a-f0-9]{64})\.webp$/
 
-/** Does the article source reference this private-media file? */
-export function articleReferencesPrivateMedia(content: string, digest: string) {
-  return content.includes(`${PRIVATE_MEDIA_PREFIX}`) && content.includes(`${digest}.webp`)
+function decodeHtmlEntities(value: string) {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|#39);?/gi, (match, entity: string) => {
+    const lower = entity.toLowerCase()
+    if (lower === 'amp') return '&'
+    if (lower === 'lt') return '<'
+    if (lower === 'gt') return '>'
+    if (lower === 'quot') return '"'
+    if (lower === 'apos' || lower === '#39') return "'"
+    if (lower.startsWith('#x')) {
+      const code = Number.parseInt(lower.slice(2), 16)
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match
+    }
+    if (lower.startsWith('#')) {
+      const code = Number.parseInt(lower.slice(1), 10)
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match
+    }
+    return match
+  })
+}
+
+function normalizePrivateMediaReference(raw: string): string | null {
+  const decoded = decodeHtmlEntities(raw).trim()
+  if (!decoded || decoded.startsWith('//')) return null
+  let url: URL
+  try {
+    url = new URL(decoded, 'https://northframe.invalid')
+  } catch {
+    return null
+  }
+  if (url.origin !== 'https://northframe.invalid') return null
+  let pathname: string
+  try {
+    pathname = decodeURIComponent(url.pathname)
+  } catch {
+    return null
+  }
+  if (!pathname.startsWith(PRIVATE_MEDIA_PREFIX)) return null
+  const relative = pathname.slice(PRIVATE_MEDIA_PREFIX.length)
+  return PRIVATE_MEDIA_PATH.test(relative) ? relative : null
 }
 
 /**
- * Rewrite `/private-media/<ab>/<cd>/<digest>.webp` into an article-scoped URL
- * so the same file is only reachable for the article that references it.
+ * Extract actual resource URLs from rendered HTML. Plain-text or code mentions
+ * of `/private-media/...` never authorize access; only src/poster/srcset
+ * attributes that the shared renderer emits for the article are accepted.
+ */
+export function privateMediaReferencesFromHtml(html: string): string[] {
+  const references = new Set<string>()
+  const tagPattern = /<[a-z][a-z0-9-]*\b[^>]*>/gi
+  const attributePattern = /\b(src|poster|srcset)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi
+  for (const tag of html.matchAll(tagPattern)) {
+    for (const attr of tag[0].matchAll(attributePattern)) {
+      const name = (attr[1] ?? '').toLowerCase()
+      const value = attr[2] ?? attr[3] ?? ''
+      if (name === 'srcset') {
+        for (const candidate of value.split(',')) {
+          const url = candidate.trim().split(/\s+/, 1)[0] ?? ''
+          const normalized = normalizePrivateMediaReference(url)
+          if (normalized) references.add(normalized)
+        }
+      } else {
+        const normalized = normalizePrivateMediaReference(value)
+        if (normalized) references.add(normalized)
+      }
+    }
+  }
+  return [...references]
+}
+
+export function privateMediaReferencesInContent(content: string): string[] {
+  const html = renderToStaticMarkup(createElement(Markdown, null, content))
+  return privateMediaReferencesFromHtml(html)
+}
+
+/** Does the rendered article actually load this private-media file? */
+export function articleReferencesPrivateMedia(content: string, digestOrPath: string) {
+  const expected = PRIVATE_MEDIA_PATH.test(digestOrPath)
+    ? digestOrPath
+    : /^[a-f0-9]{64}$/.test(digestOrPath)
+      ? `${digestOrPath.slice(0, 2)}/${digestOrPath.slice(2, 4)}/${digestOrPath}.webp`
+      : null
+  if (!expected) return false
+  return privateMediaReferencesInContent(content).includes(expected)
+}
+
+/**
+ * Rewrite `/private-media/<ab>/<cd>/<digest>.webp` resource attributes into an
+ * article-scoped URL. Text/code mentions are left untouched; only attributes
+ * the browser can load are rewritten.
  */
 export function rewritePrivateMediaUrls(html: string, slug: string) {
-  return html.split(`${PRIVATE_MEDIA_PREFIX}`).join(`/private/${encodeURIComponent(slug)}/media/`)
+  const prefix = `/private/${encodeURIComponent(slug)}/media/`
+  return html.replace(/<[a-z][a-z0-9-]*\b[^>]*>/gi, (tag) => tag.replace(
+    /\b(src|poster|srcset)(\s*=\s*)(["'])([^"']*)\3/gi,
+    (match, name: string, equals: string, quote: string, rawValue: string) => {
+      if (name.toLowerCase() === 'srcset') {
+        const rewritten = rawValue.split(',').map((candidate) => {
+          const trimmed = candidate.trim()
+          if (!trimmed.startsWith(PRIVATE_MEDIA_PREFIX)) return candidate
+          const [url = '', ...descriptor] = trimmed.split(/\s+/)
+          return [`${prefix}${url.slice(PRIVATE_MEDIA_PREFIX.length)}`, ...descriptor].join(' ')
+        }).join(', ')
+        return rewritten === rawValue ? match : `${name}${equals}${quote}${rewritten}${quote}`
+      }
+      if (!rawValue.startsWith(PRIVATE_MEDIA_PREFIX)) return match
+      return `${name}${equals}${quote}${prefix}${rawValue.slice(PRIVATE_MEDIA_PREFIX.length)}${quote}`
+    },
+  ))
 }
 
 const serviceRequire = createRequire(import.meta.url)

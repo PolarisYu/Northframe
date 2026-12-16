@@ -11,6 +11,7 @@ import {
   type CommentCounts,
   type CommentStatus,
 } from './auth'
+import { safeCommentWebsite } from './safe-url'
 
 const TABS: Array<{ id: CommentStatus | 'all'; label: string }> = [
   { id: 'pending', label: '待审核' },
@@ -269,8 +270,8 @@ export function CommentsPanel({
                 )}
                 <span>{new Date(comment.createdAt).toLocaleString('zh-CN')}</span>
                 {comment.parentId ? <span>回复 #{comment.parentId}</span> : null}
-                {comment.website ? (
-                  <a href={comment.website} target="_blank" rel="noopener noreferrer">网站</a>
+                {safeCommentWebsite(comment.website) ? (
+                  <a href={safeCommentWebsite(comment.website)} target="_blank" rel="noopener noreferrer nofollow">网站</a>
                 ) : null}
               </div>
               <span className={`comment-status is-${comment.status}`}>{STATUS_LABELS[comment.status]}</span>

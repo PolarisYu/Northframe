@@ -224,8 +224,8 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
       setShowPrivateForm(true)
       return
     }
-    if (privatePassword.length < 8 || privatePassword.length > 256) {
-      setNotice('读者密码需要 8–256 个字符。')
+    if (privatePassword.length < 12 || privatePassword.length > 256) {
+      setNotice('读者密码需要 12–256 个字符。')
       return
     }
     try {
@@ -1024,7 +1024,7 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
 
       {showPrivateForm && currentSlug ? (
         <div className="private-promote-form">
-          <label htmlFor="private-reader-password">读者密码（8–256 字符）</label>
+          <label htmlFor="private-reader-password">读者密码（12–256 字符）</label>
           <input
             id="private-reader-password"
             type="password"

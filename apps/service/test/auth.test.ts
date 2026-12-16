@@ -90,7 +90,7 @@ test('unconfigured authentication fails closed without exposing writes', async (
   assert.equal((await app.inject({
     method: 'POST',
     url: '/api/v1/auth/login',
-    headers: { origin: ORIGIN },
+    headers: { origin: 'http://localhost:3000', host: 'localhost:3000' },
     payload: { username: 'admin', password: ADMIN_PASSWORD },
   })).statusCode, 503)
 })
@@ -194,6 +194,92 @@ test('repeated invalid passwords are rate limited with a generic error', async (
   })
   assert.equal(limited.statusCode, 429)
   assert.equal(limited.json().error, 'Too many login attempts')
+})
+
+test('login has a global account budget across distributed IPs', async (t) => {
+  const { app, origin } = await service(t)
+  for (let ipIndex = 0; ipIndex < 6; ipIndex += 1) {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/login',
+        remoteAddress: `203.0.113.${ipIndex + 1}`,
+        headers: originHeaders(origin),
+        payload: { username: 'admin', password: `distributed-wrong-${ipIndex}-${attempt}` },
+      })
+      assert.equal(response.statusCode, 401, `ip ${ipIndex} attempt ${attempt}`)
+    }
+  }
+  const limited = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/login',
+    remoteAddress: '203.0.113.200',
+    headers: originHeaders(origin),
+    payload: { username: 'admin', password: ADMIN_PASSWORD },
+  })
+  assert.equal(limited.statusCode, 429)
+})
+
+test('untrusted X-Forwarded-For headers cannot bypass the login limiter', async (t) => {
+  const storageRoot = await mkdtemp(path.join(tmpdir(), 'northframe-proxy-'))
+  const app = await buildApp({
+    NODE_ENV: 'test',
+    NORTHFRAME_STORAGE_ROOT: storageRoot,
+    NORTHFRAME_PUBLIC_ORIGIN: ORIGIN,
+    NORTHFRAME_ADMIN_ORIGIN: ADMIN_ORIGIN,
+    NORTHFRAME_ADMIN_USERNAME: 'admin',
+    NORTHFRAME_ADMIN_PASSWORD_HASH: adminHash,
+    NORTHFRAME_TRUST_PROXY: '10.0.0.1',
+  })
+  t.after(async () => {
+    await app.close()
+    await rm(storageRoot, { recursive: true, force: true })
+  })
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      remoteAddress: '203.0.113.9',
+      headers: { ...originHeaders(ADMIN_ORIGIN), 'x-forwarded-for': `198.51.100.${attempt + 1}` },
+      payload: { username: 'admin', password: `wrong-${attempt}` },
+    })
+    assert.equal(response.statusCode, 401)
+  }
+  const limited = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/login',
+    remoteAddress: '203.0.113.9',
+    headers: { ...originHeaders(ADMIN_ORIGIN), 'x-forwarded-for': '198.51.100.250' },
+    payload: { username: 'admin', password: ADMIN_PASSWORD },
+  })
+  assert.equal(limited.statusCode, 429)
+})
+
+test('admin mutations reject public origins and same-site fetch metadata', async (t) => {
+  const { app, origin, publicOrigin } = await service(t)
+  const adminLogin = (headers: Record<string, string>) => app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/login',
+    headers: { host: new URL(origin).host, ...headers },
+    payload: { username: 'admin', password: 'wrong-password' },
+  })
+  assert.equal((await adminLogin({ origin: publicOrigin })).statusCode, 403)
+  assert.equal((await adminLogin({ origin, 'sec-fetch-site': 'same-site' })).statusCode, 403)
+  assert.equal((await adminLogin({ origin, 'sec-fetch-site': 'cross-site' })).statusCode, 403)
+  const validSameOrigin = await adminLogin({ origin, 'sec-fetch-site': 'same-origin' })
+  assert.equal(validSameOrigin.statusCode, 401)
+
+  const publicWriteWithAdminOrigin = await app.inject({
+    method: 'POST',
+    url: '/api/v1/views/build-with-intent',
+    headers: {
+      host: new URL(publicOrigin).host,
+      origin,
+      'x-northframe-client': 'public',
+    },
+    payload: {},
+  })
+  assert.equal(publicWriteWithAdminOrigin.statusCode, 403)
 })
 
 test('production authentication cookies are Secure and host-prefixed', async (t) => {

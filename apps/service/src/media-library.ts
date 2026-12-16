@@ -5,10 +5,12 @@ import sharp from 'sharp'
 import {
   GALLERY_MEDIA_EDGES,
   MediaError,
+  extractMediaUrls,
   galleryMediaVariantPath,
   listMedia,
   listMediaLibrary,
   markdownFilesUnder,
+  normalizeMediaUrl,
   type MediaLibraryEntry,
 } from './media'
 
@@ -89,16 +91,16 @@ async function readJsonFile(file: string): Promise<unknown> {
 }
 
 async function writeJsonAtomic(file: string, value: unknown) {
-  await mkdir(path.dirname(file), { recursive: true, mode: 0o755 })
+  await mkdir(path.dirname(file), { recursive: true, mode: 0o700 })
   const data = `${JSON.stringify(value, null, 2)}\n`
   const temporary = `${file}.${randomUUID()}.tmp`
-  await writeFile(temporary, data, { flag: 'wx', mode: 0o644 })
+  await writeFile(temporary, data, { flag: 'wx', mode: 0o600 })
   try {
     await rename(temporary, file)
   } catch {
     // Some Windows configurations refuse to replace the target. Rewriting in
     // place is still safe for this small JSON document.
-    await writeFile(file, data, { mode: 0o644 })
+    await writeFile(file, data, { mode: 0o600 })
     await rm(temporary, { force: true })
   }
 }
@@ -252,11 +254,12 @@ export async function findLibraryReferences(
   url: string,
   scanRoots: MediaScanRoot[],
 ): Promise<MediaLibraryReference[]> {
+  const target = normalizeMediaUrl(url) ?? url
   const references: MediaLibraryReference[] = []
   for (const { store, root } of scanRoots) {
     for (const file of await markdownFilesUnder(root)) {
       const content = await readFile(file, 'utf8')
-      if (content.includes(url)) {
+      if (extractMediaUrls(content).has(target)) {
         references.push({ store, file: path.relative(root, file).split(path.sep).join('/') })
       }
     }
@@ -307,12 +310,18 @@ export async function scanLibraryUsage(
     }
   }
 
+  const scanned = documents.map((document) => ({
+    store: document.store,
+    file: document.file,
+    urls: extractMediaUrls(document.content),
+  }))
   const references: Record<string, MediaLibraryReference[]> = {}
   const orphans: string[] = []
   for (const entry of entries) {
+    const target = normalizeMediaUrl(entry.url) ?? entry.url
     const found: MediaLibraryReference[] = []
-    for (const document of documents) {
-      if (document.content.includes(entry.url)) {
+    for (const document of scanned) {
+      if (document.urls.has(target)) {
         found.push({ store: document.store, file: document.file })
       }
     }

@@ -1,5 +1,5 @@
 [Unit]
-Description=Northframe alpha service
+Description=Northframe service
 After=network-online.target
 Wants=network-online.target
 
@@ -12,12 +12,17 @@ EnvironmentFile=/srv/northframe/.env.production
 ExecStart=/usr/bin/node /srv/northframe/apps/service/dist/index.js
 Restart=on-failure
 RestartSec=5
+UMask=0077
 
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
+# Runtime data and content are explicitly writable. The publish pipeline runs
+# `next build` as this service, which needs only its generated .next/out dirs;
+# everything else in the checkout stays read-only (no source/.env writes).
 ReadWritePaths=/srv/northframe/storage /srv/northframe/content
+ReadWritePaths=-/srv/northframe/apps/web/.next -/srv/northframe/apps/web/out
 
 [Install]
 WantedBy=multi-user.target

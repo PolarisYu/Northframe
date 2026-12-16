@@ -55,6 +55,12 @@ test('public and admin static roots are isolated by Host', async (t) => {
   const adminHome = await app.inject({ method: 'GET', url: '/', headers: { host: 'admin.example' } })
   assert.equal(adminHome.statusCode, 200)
   assert.match(adminHome.body, /ADMIN/)
+  const adminCsp = String(adminHome.headers['content-security-policy'] ?? '')
+  assert.match(adminCsp, /script-src 'self'/)
+  assert.match(adminCsp, /img-src 'self' data: blob:/)
+  assert.match(adminCsp, /media-src 'self' data: blob:/)
+  assert.match(adminCsp, /frame-src 'none'/)
+  assert.match(adminCsp, /object-src 'none'/)
 
   const adminWithPort = await app.inject({ method: 'GET', url: '/', headers: { host: 'admin.example:443' } })
   assert.equal(adminWithPort.statusCode, 200)

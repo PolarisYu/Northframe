@@ -303,6 +303,53 @@ test('orphan scan and bulk delete keep referenced files and remove unused ones',
   await assert.rejects(() => readFile(path.join(mediaRoot, 'vanblog', 'photo.gallery-960.webp')))
 })
 
+test('public media scans private articles and normalizes encoded URLs', async (t) => {
+  const { app, privateContentRoot, mediaRoot } = await service(t)
+  const auth = await login(app)
+  await writePhoto(mediaRoot, 'vanblog/photo one.webp')
+  await mkdir(path.join(privateContentRoot, 'posts'), { recursive: true })
+  await writeFile(path.join(privateContentRoot, 'posts', 'private-reference.md'), [
+    '---',
+    'title: 私有引用',
+    'slug: private-reference',
+    '---',
+    '',
+    '![编码引用](/media/vanblog/photo%20one.webp)',
+    '',
+  ].join('\n'))
+
+  const scan = await app.inject({
+    method: 'GET',
+    url: '/api/v1/admin/media/library/usage',
+    headers: { ...originHeaders(ADMIN_ORIGIN), cookie: auth.cookie },
+  })
+  assert.equal(scan.statusCode, 200, scan.body)
+  const usage = scan.json() as {
+    orphanCount: number
+    references: Record<string, Array<{ store: string; file: string }>>
+  }
+  assert.equal(usage.orphanCount, 0)
+  assert.deepEqual(usage.references['/media/vanblog/photo one.webp'], [
+    { store: 'private', file: 'posts/private-reference.md' },
+  ])
+
+  const removal = await app.inject({
+    method: 'POST',
+    url: '/api/v1/admin/media/library/delete',
+    headers: {
+      ...originHeaders(ADMIN_ORIGIN),
+      cookie: auth.cookie,
+      'x-csrf-token': auth.csrfToken,
+      'content-type': 'application/json',
+    },
+    payload: { urls: ['/media/vanblog/photo one.webp'] },
+  })
+  assert.equal(removal.statusCode, 200, removal.body)
+  assert.deepEqual(removal.json().deleted, [])
+  assert.equal(removal.json().skipped[0].reason, 'referenced')
+  await readFile(path.join(mediaRoot, 'vanblog', 'photo one.webp'))
+})
+
 test('private media has an authenticated listing, preview and reference scan', async (t) => {
   const { app, privateContentRoot, privateMediaRoot } = await service(t)
   const auth = await login(app)

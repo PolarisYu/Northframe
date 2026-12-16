@@ -25,9 +25,14 @@ outside this repository and remains independent during the beta.
 - opaque 256-bit sessions stored only as hashes, with idle and absolute expiry
 - separate admin and article-grant cookies; no shared privilege
 - HttpOnly, SameSite, narrow host scope, no Domain; Secure in production
-- per-session CSRF token plus Origin/Fetch-Metadata checks on every mutation
-- bounded login, article-password, upload, and publish rate limits
+- per-session CSRF token plus route-scoped Origin/Fetch-Metadata checks on every
+  mutation: admin APIs accept only the admin origin with `same-origin`, public
+  writes accept only the public origin
+- bounded LRU rate limits with pinned global account/article budgets; attacker
+  keys cannot fill the table to fail closed or evict global counters
 - exact trusted-proxy configuration; never blindly trust forwarded IP headers
+- single-administrator model by design; multi-user RBAC, MFA and recovery codes
+  are not implemented in beta (documented limitation, not a hidden claim)
 
 ## Storage and build rules
 
@@ -35,9 +40,21 @@ outside this repository and remains independent during the beta.
 - No persistent IP/User-Agent storage for basic article view counts.
 - Reject symlinks/reparse points, traversal, absolute paths, Windows ADS, and device names.
 - Generate filenames server-side; verify upload magic bytes and decoded dimensions.
-- Alpha rejects SVG/HTML uploads. Unknown downloads use attachment plus nosniff.
+- Upload decode accepts JPEG/PNG/WebP/static GIF and AVIF (`heif` + `compression:
+  av1`), rejects HEIC/HEVC, animated images and inputs over 12 MiB / 40 MP.
+  Unknown downloads use attachment plus nosniff.
 - Stage a fresh public-only input, build into an empty directory, scan for private
-  canaries, then atomically promote. Failure preserves the previous good release.
+  canaries, then atomically promote. Build and rollback share one single-flight
+  lock; failure preserves the previous good release.
+- Backups validate sidecar SHA-256 and tar header checksums/paths/types/sizes;
+  extraction hashes the actual streamed archive and all target swaps roll back
+  on failure. Restored databases are staged mode 0600; mutations return 503 until
+  restart applies the pending snapshot.
+- Private media authorization requires an actual rendered resource URL in that
+  article, not a plain-text/code substring. Public media scans include private
+  articles and normalized URLs before orphaning/deletion.
+- Sensitive runtime directories use 0700 and SQLite/WAL/SHM, metadata, pending
+  DBs, backup archives and sidecars use 0600 (with unit `UMask=0077`).
 - Never deploy browser sourcemaps or source content with production static files.
 
 ## Local configuration
@@ -50,6 +67,9 @@ must never be used on a public interface. `NORTHFRAME_ADMIN_ORIGIN` is mandatory
 when authentication is configured and must use a different hostname from the
 public site; production requires separate HTTPS public/admin hostnames. Disabling
 authentication or changing credentials revokes existing sessions on startup.
+Article passwords must be 12–256 characters; administrator passwords are 16–256
+characters. Public docs avoid real server addresses, credential locations and
+SSH key filenames.
 
 ## Release security gates
 

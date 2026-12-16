@@ -147,6 +147,32 @@ test('private media is only served to the granting article that references it', 
   void privateMediaRoot
 })
 
+test('plain-text or code mentions do not authorize private media access', async (t) => {
+  const { app } = await service(t)
+  const auth = await login(app)
+  const { url } = await uploadPrivate(app, auth)
+  const scopedPath = url.replace('/private-media/', '')
+
+  await promotePrivate(app, auth, 'mention-only', `正文提到 \`${url}\` 以及普通文本 ${url}，并不加载图片。\n`)
+  const mentionGrant = await unlock(app, 'mention-only')
+  const mentionFetch = await app.inject({
+    method: 'GET',
+    url: `/private/mention-only/media/${scopedPath}`,
+    headers: { ...originHeaders(PUBLIC_ORIGIN), cookie: mentionGrant },
+  })
+  assert.equal(mentionFetch.statusCode, 404)
+
+  await promotePrivate(app, auth, 'html-image', `<img src="${url}" alt="实际图片">\n`)
+  const imageGrant = await unlock(app, 'html-image')
+  const imageFetch = await app.inject({
+    method: 'GET',
+    url: `/private/html-image/media/${scopedPath}`,
+    headers: { ...originHeaders(PUBLIC_ORIGIN), cookie: imageGrant },
+  })
+  assert.equal(imageFetch.statusCode, 200)
+  assert.equal(imageFetch.headers['content-type'], 'image/webp')
+})
+
 test('the private article page rewrites media URLs to article scope', async (t) => {
   const { app } = await service(t)
   const auth = await login(app)

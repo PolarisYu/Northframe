@@ -6,12 +6,21 @@ export function openDatabase(storageRoot: string) {
   mkdirSync(storageRoot, { recursive: true, mode: 0o700 })
   const filename = path.join(storageRoot, 'northframe.db')
   const database = new DatabaseSync(filename)
-  try { chmodSync(filename, 0o600) } catch { /* Filesystem ACLs apply on Windows. */ }
+  try { chmodSync(storageRoot, 0o700) } catch { /* Filesystem ACLs apply on Windows. */ }
+  const restrictModes = () => {
+    try {
+      for (const file of [filename, `${filename}-wal`, `${filename}-shm`]) {
+        try { chmodSync(file, 0o600) } catch { /* WAL/SHM may not exist yet. */ }
+      }
+    } catch { /* Filesystem ACLs apply on Windows. */ }
+  }
+  restrictModes()
 
   database.exec('PRAGMA foreign_keys = ON')
   database.exec('PRAGMA journal_mode = WAL')
   database.exec('PRAGMA synchronous = NORMAL')
   database.exec('PRAGMA busy_timeout = 5000')
+  restrictModes()
   database.exec(`
     CREATE TABLE IF NOT EXISTS article_views (
       slug TEXT PRIMARY KEY,

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 import type { FastifyInstance } from 'fastify'
 import { buildApp } from '../src/app'
@@ -195,7 +196,7 @@ test('honeypot, timing and blocklist protect the pending queue', async (t) => {
 
   const blocked = await submit(app, { body: 'This contains SPAMWORD in it' })
   assert.equal(blocked.statusCode, 201, blocked.body)
-  assert.equal(blocked.json().status, 'pending')
+  assert.equal(blocked.json().status, 'rejected')
   const rejected = await app.inject({
     method: 'GET',
     url: '/api/v1/admin/comments?status=rejected',
@@ -245,6 +246,77 @@ test('public comment input is validated and rate limited', async (t) => {
   })
   // Per-IP global limit (20) still allows this next page.
   assert.equal(otherPage.statusCode, 201, otherPage.body)
+})
+
+test('comment reads are rate limited and the pending queue has a hard cap', async (t) => {
+  const { app, root } = await service(t)
+  for (let index = 0; index < 120; index += 1) {
+    const read = await app.inject({
+      method: 'GET',
+      url: '/api/v1/comments?page=guestbook',
+      remoteAddress: '198.51.100.20',
+      headers: originHeaders(PUBLIC_ORIGIN),
+    })
+    assert.equal(read.statusCode, 200)
+  }
+  const limitedRead = await app.inject({
+    method: 'GET',
+    url: '/api/v1/comments?page=guestbook',
+    remoteAddress: '198.51.100.20',
+    headers: originHeaders(PUBLIC_ORIGIN),
+  })
+  assert.equal(limitedRead.statusCode, 429)
+  assert.ok(Number(limitedRead.headers['retry-after']) > 0)
+
+  const database = new DatabaseSync(path.join(root, 'storage', 'northframe.db'))
+  try {
+    database.exec('BEGIN IMMEDIATE')
+    const insert = database.prepare(`
+      INSERT INTO comments (page, parent_id, author, website, body, status, created_at)
+      VALUES ('guestbook', NULL, 'Seed', '', 'pending item', 'pending', ?)
+    `)
+    for (let index = 0; index < 1_000; index += 1) {
+      insert.run(new Date().toISOString())
+    }
+    database.exec('COMMIT')
+  } finally {
+    database.close()
+  }
+  const full = await app.inject({
+    method: 'POST',
+    url: '/api/v1/comments',
+    remoteAddress: '198.51.100.21',
+    headers: originHeaders(PUBLIC_ORIGIN),
+    payload: {
+      page: 'guestbook',
+      author: 'Alice',
+      body: 'queue is full',
+      startedAt: Date.now() - 5_000,
+    },
+  })
+  assert.equal(full.statusCode, 429)
+  assert.match(full.json().error, /队列已满/)
+})
+
+test('admin comment IDs and mutation routes enforce strict parsing', async (t) => {
+  const { app } = await service(t)
+  const auth = await login(app)
+  const created = await submit(app)
+  assert.equal(created.statusCode, 201)
+  const id = created.json().id as number
+  const malformed = await app.inject({
+    method: 'PATCH',
+    url: `/api/v1/admin/comments/${id}abc`,
+    headers: adminHeaders(auth),
+    payload: { status: 'approved' },
+  })
+  assert.equal(malformed.statusCode, 400)
+  const unchanged = await app.inject({
+    method: 'GET',
+    url: '/api/v1/admin/comments?status=pending',
+    headers: adminHeaders(auth, false),
+  })
+  assert.equal(unchanged.json().comments[0].id, id)
 })
 
 test('audit log records mutations without storing request bodies', async (t) => {

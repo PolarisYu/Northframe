@@ -88,6 +88,18 @@ test('processImage rejects non-images and empty input', async () => {
   await assert.rejects(() => processImage(Buffer.alloc(0)), /Empty image/)
 })
 
+test('processImage explicitly accepts AVIF (heif/av1) and converts it to WebP', async () => {
+  const avif = await sharp({
+    create: { width: 64, height: 48, channels: 3, background: '#336699' },
+  }).avif().toBuffer()
+  const processed = await processImage(avif)
+  assert.equal(processed.sourceFormat, 'heif')
+  assert.equal(processed.width, 64)
+  assert.equal(processed.height, 48)
+  assert.equal(processed.data.subarray(0, 4).toString('ascii'), 'RIFF')
+  assert.equal(processed.data.subarray(8, 12).toString('ascii'), 'WEBP')
+})
+
 test('storeProcessedImage is content-addressed and idempotent', async (t) => {
   const root = await mkdtemp(path.join(tmpdir(), 'northframe-store-'))
   t.after(() => rm(root, { recursive: true, force: true }))

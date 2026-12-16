@@ -18,6 +18,53 @@ const BASE_CSP = [
   "style-src 'self' 'unsafe-inline'",
 ].join('; ')
 
+const ADMIN_CSP = [
+  "default-src 'self'",
+  "base-uri 'none'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "frame-src 'none'",
+  "child-src 'none'",
+  "form-action 'none'",
+  "img-src 'self' data: blob:",
+  "media-src 'self' data: blob:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "manifest-src 'self'",
+  "worker-src 'self' blob:",
+  "style-src 'self' 'unsafe-inline'",
+].join('; ')
+
+function pathnameOf(url: string) {
+  const raw = url.split('?', 1)[0] ?? ''
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return raw
+  }
+}
+
+function isAdminRoute(request: FastifyRequest) {
+  const routeUrl = request.routeOptions?.url ?? ''
+  if (routeUrl.startsWith('/api/v1/auth') || routeUrl.startsWith('/api/v1/admin')) return true
+  const pathname = pathnameOf(request.url)
+  return pathname === '/api/v1/auth' || pathname.startsWith('/api/v1/auth/')
+    || pathname === '/api/v1/admin' || pathname.startsWith('/api/v1/admin/')
+}
+
+function requestHostname(host: string) {
+  try {
+    return new URL(`http://${host}`).hostname.toLowerCase()
+  } catch {
+    return ''
+  }
+}
+
+function rejectCrossSiteFetch(request: FastifyRequest) {
+  const fetchSite = request.headers['sec-fetch-site']
+  return fetchSite !== undefined && fetchSite !== 'same-origin'
+}
+
 export function installSecurityHooks(app: FastifyInstance, config: AppConfig) {
   app.addHook('onRequest', async (request, reply) => {
     const host = request.headers.host
@@ -39,12 +86,31 @@ export function installSecurityHooks(app: FastifyInstance, config: AppConfig) {
     }
 
     if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
-      const fetchSite = request.headers['sec-fetch-site']
-      if (fetchSite === 'cross-site') {
+      const adminRoute = isAdminRoute(request)
+      if (adminRoute) {
+        // Preserve hostname isolation as a 404 from the preHandler (and avoid
+        // disclosing whether the admin mutation route exists on the public host).
+        if (config.adminOrigin) {
+          const adminHostname = new URL(config.adminOrigin).hostname.toLowerCase()
+          if (requestHostname(host) !== adminHostname) return
+        }
+        if (rejectCrossSiteFetch(request)) {
+          return reply.code(403).send({ error: 'Cross-site request rejected' })
+        }
+        // Admin mutations are strictly same-origin with the configured admin
+        // origin. When auth is not configured the public origin is the only
+        // origin accepted; the route still fails closed with 401/503.
+        const expectedAdminOrigin = config.adminOrigin ?? config.publicOrigin
+        if (request.headers.origin !== expectedAdminOrigin) {
+          return reply.code(403).send({ error: 'Request origin rejected' })
+        }
+        return
+      }
+
+      if (rejectCrossSiteFetch(request)) {
         return reply.code(403).send({ error: 'Cross-site request rejected' })
       }
-      const origin = request.headers.origin
-      if (!origin || !config.allowedOrigins.has(origin)) {
+      if (request.headers.origin !== config.publicOrigin) {
         return reply.code(403).send({ error: 'Request origin rejected' })
       }
     }
@@ -62,9 +128,9 @@ export function installSecurityHooks(app: FastifyInstance, config: AppConfig) {
 
     if (config.adminOrigin) {
       const host = request.headers.host ?? ''
-      const requestHostname = new URL(`http://${host}`).hostname.toLowerCase()
+      const requestHost = requestHostname(host)
       const adminHostname = new URL(config.adminOrigin).hostname.toLowerCase()
-      if (requestHostname !== adminHostname) {
+      if (requestHost !== adminHostname) {
         return reply.code(404).send({ error: 'Not found' })
       }
     }
@@ -84,7 +150,11 @@ function allowedHost(host: string, allowedHosts: Set<string>) {
   }
 }
 
-export function staticContentSecurityPolicy(filePath: string, extraScriptHashes: string[] = []) {
+export function staticContentSecurityPolicy(
+  filePath: string,
+  extraScriptHashes: string[] = [],
+  options: { admin?: boolean } = {},
+) {
   if (!filePath.endsWith('.html')) return null
   const html = readFileSync(filePath, 'utf8')
   const hashes = new Set<string>()
@@ -96,7 +166,8 @@ export function staticContentSecurityPolicy(filePath: string, extraScriptHashes:
     hashes.add(`'sha256-${digest}'`)
   }
   for (const hash of extraScriptHashes) hashes.add(`'sha256-${hash}'`)
-  return `${BASE_CSP}; script-src 'self' ${[...hashes].join(' ')}`
+  const base = options.admin ? ADMIN_CSP : BASE_CSP
+  return `${base}; script-src 'self' ${[...hashes].join(' ')}`.trimEnd()
 }
 
 export function isPublicClientRequest(request: FastifyRequest) {

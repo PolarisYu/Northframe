@@ -101,6 +101,7 @@ export function publicBuildEnvironment(
 
 export class PublishManager {
   private state: PublishState = 'idle'
+  private operation: 'build' | 'rollback' | null = null
   private current: ReleaseInfo | null = null
   private previous: ReleaseInfo | null = null
   private history: ReleaseInfo[] = []
@@ -150,8 +151,8 @@ export class PublishManager {
   }
 
   private assertIdle() {
-    if (this.state !== 'idle' && this.state !== 'failed') {
-      throw new PublishError('A publish build is already running', 409)
+    if (this.operation !== null || (this.state !== 'idle' && this.state !== 'failed')) {
+      throw new PublishError('A publish build or rollback is already running', 409)
     }
   }
 
@@ -159,11 +160,17 @@ export class PublishManager {
   async build() {
     this.assertIdle()
     const sourceOutput = path.join(this.options.repoRoot, 'apps', 'web', 'out')
-    if (path.resolve(this.options.webOutputRoot) === path.resolve(sourceOutput)) {
+    const webSource = path.join(this.options.repoRoot, 'apps', 'web')
+    const relativeToWeb = path.relative(path.resolve(this.options.webOutputRoot), path.resolve(webSource))
+    if (
+      path.resolve(this.options.webOutputRoot) === path.resolve(sourceOutput)
+      || (relativeToWeb !== '..' && !relativeToWeb.startsWith(`..${path.sep}`) && !path.isAbsolute(relativeToWeb))
+    ) {
       throw new PublishError(
-        'NORTHFRAME_WEB_OUTPUT_ROOT must be a dedicated release directory, not apps/web/out',
+        'NORTHFRAME_WEB_OUTPUT_ROOT must be a dedicated release directory outside the web source tree',
       )
     }
+    this.operation = 'build'
     this.state = 'building'
     this.startedAt = new Date(this.options.now?.() ?? Date.now()).toISOString()
     this.lastError = null
@@ -200,6 +207,8 @@ export class PublishManager {
         this.log(`FAILED: ${this.lastError}`)
         // The previous good release stays live; only staging is discarded.
         await rm(staging, { recursive: true, force: true }).catch(() => undefined)
+      } finally {
+        this.operation = null
       }
     })()
 
@@ -208,13 +217,41 @@ export class PublishManager {
 
   async rollback(targetId?: string) {
     this.assertIdle()
-    if (!targetId) return this.rollbackPrevious()
+    if (!targetId) {
+      if (!this.previous) throw new PublishError('No previous release to roll back to')
+      return this.withRollback(() => this.rollbackPrevious())
+    }
     if (this.current?.id === targetId) throw new PublishError('This release is already active')
-    if (this.previous?.id === targetId) return this.rollbackPrevious()
+    if (this.previous?.id === targetId) {
+      return this.withRollback(() => this.rollbackPrevious())
+    }
 
     const index = this.history.findIndex((release) => release.id === targetId)
     if (index < 0) throw new PublishError('Release not found in history', 404)
     const targetInfo = this.history[index]!
+    return this.withRollback(() => this.rollbackTo(targetId, targetInfo))
+  }
+
+  private async withRollback(task: () => Promise<PublishStatus>) {
+    this.operation = 'rollback'
+    this.state = 'promoting'
+    try {
+      const result = await task()
+      this.state = 'idle'
+      this.lastError = null
+      return result
+    } catch (error) {
+      this.state = 'failed'
+      this.lastError = error instanceof Error ? error.message : 'Rollback failed'
+      this.log(`FAILED: ${this.lastError}`)
+      if (error instanceof PublishError) throw error
+      throw new PublishError(this.lastError, 500)
+    } finally {
+      this.operation = null
+    }
+  }
+
+  private async rollbackTo(targetId: string, targetInfo: ReleaseInfo) {
     const live = this.options.webOutputRoot
     const releasesRoot = path.dirname(live)
     const previous = path.join(releasesRoot, 'previous')

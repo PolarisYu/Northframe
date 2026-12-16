@@ -22,7 +22,13 @@ function commentDate(value: string) {
 }
 
 function safeWebsite(value: string) {
-  return /^https:\/\/[^\s]+$/i.test(value) ? value : ''
+  try {
+    const url = new URL(value)
+    if (url.protocol !== 'https:' || !url.hostname || url.username || url.password) return ''
+    return url.href
+  } catch {
+    return ''
+  }
 }
 
 function CommentNode({

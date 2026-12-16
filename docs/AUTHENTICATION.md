@@ -88,7 +88,14 @@ same-origin admin client. No session or CSRF token is stored in localStorage.
 
 ## CSRF and request validation
 
-Every mutation first passes the global Host, Origin, and Fetch-Metadata checks.
+Every mutation first passes Host validation and route-specific Origin and
+Fetch-Metadata checks. Admin API mutations (`/api/v1/auth/*`, `/api/v1/admin/*`)
+only accept the exact configured `NORTHFRAME_ADMIN_ORIGIN` with
+`Sec-Fetch-Site: same-origin`; the public origin (and `same-site`) is rejected.
+Public write endpoints (comments, view counts, private unlock forms) only accept
+the exact configured `NORTHFRAME_PUBLIC_ORIGIN` and reject cross-site/same-site
+fetch metadata. Missing or mismatched Origin headers are rejected, and admin
+mutations on the public hostname still return 404 without route disclosure.
 Authenticated mutations additionally require `x-csrf-token` to match the hash in
 the current session row. The CSRF cookie must also match, creating a
 session-bound double-submit check.
@@ -120,21 +127,26 @@ production cutover.
 
 ## Rate limits
 
-In-memory bounded limiters apply per IP and per IP/account keys:
+In-memory bounded limiters apply per IP, per IP/account and global account keys:
 
 - 5 failures per account/IP key in 15 minutes
 - 20 login attempts per IP in 15 minutes
-- Successful login resets those two keys
+- 30 login attempts globally per configured administrator account in 15 minutes
+- Successful login resets those keys
 
-Trusted-proxy configuration must be exact. Clients cannot set forwarding headers
-to bypass limits unless the direct proxy address is explicitly trusted.
+The global account bucket is pinned so attacker-chosen IP/account keys cannot
+evict or reset it; the bounded table uses LRU eviction instead of failing closed
+for unrelated keys when full. Trusted-proxy configuration must be exact. Clients
+cannot set forwarding headers to bypass limits unless the direct proxy address
+is explicitly trusted.
 
 Authentication and public-view limiters have separate capacities. The IP limiter
 is consumed and rejected first; only then is an account key for the configured
 administrator consumed. A blocked IP therefore cannot create unlimited
 attacker-controlled username keys. Expired keys are reclaimed first; when the
-security bucket is full, unrelated new keys fail closed instead of evicting an
-existing blocked administrator key.
+bounded table is full, least-recently-used attacker keys are evicted so unrelated
+traffic is not denied globally, while pinned global account/article buckets are
+never evicted and retain their full budget.
 
 ## Article grants (reader side)
 

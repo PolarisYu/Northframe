@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { gzipSync } from 'node:zlib'
 import { mkdir, mkdtemp, readFile, rm, stat, unlink, writeFile, appendFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import type { FastifyInstance } from 'fastify'
 import { buildApp } from '../src/app'
+import { createBackup, restoreBackup, type BackupOptions } from '../src/backup'
+import { openDatabase } from '../src/database'
 import { hashPassword } from '../src/password'
 
 const ADMIN_PASSWORD = 'test-password-12345'
@@ -49,6 +53,50 @@ function adminHeaders(auth: { cookie: string; csrfToken: string }, json = false)
     'x-csrf-token': auth.csrfToken,
     ...(json ? { 'content-type': 'application/json' } : {}),
   }
+}
+
+function buildTarEntry(name: string, data: Buffer, badChecksum = false) {
+  const header = Buffer.alloc(512, 0)
+  header.write(name, 0, 100, 'utf8')
+  header.write('0000644\0', 100, 8, 'ascii')
+  header.write('0000000\0', 108, 8, 'ascii')
+  header.write('0000000\0', 116, 8, 'ascii')
+  header.write(`${data.length.toString(8).padStart(11, '0')}\0`, 124, 12, 'ascii')
+  header.write(`${Math.floor(Date.now() / 1000).toString(8).padStart(11, '0')}\0`, 136, 12, 'ascii')
+  header.fill(0x20, 148, 156)
+  header.write('0', 156, 1, 'ascii')
+  header.write('ustar\0', 257, 6, 'ascii')
+  header.write('00', 263, 2, 'ascii')
+  let checksum = 0
+  for (const byte of header) checksum += byte
+  header.write(`${checksum.toString(8).padStart(6, '0')}\0 `, 148, 8, 'ascii')
+  if (badChecksum) header.write('000000\0 ', 148, 8, 'ascii')
+  const padding = (512 - (data.length % 512)) % 512
+  return Buffer.concat([header, data, Buffer.alloc(padding, 0)])
+}
+
+function buildMaliciousArchive(entries: Array<{ name: string; data: string; badChecksum?: boolean }>) {
+  return gzipSync(Buffer.concat([
+    ...entries.map((entry) => buildTarEntry(entry.name, Buffer.from(entry.data), entry.badChecksum)),
+    Buffer.alloc(1024, 0),
+  ]))
+}
+
+async function writeBackupFixture(backupsDir: string, id: string, archive: Buffer) {
+  await mkdir(backupsDir, { recursive: true })
+  await writeFile(path.join(backupsDir, `${id}.tar.gz`), archive)
+  const sha256 = createHash('sha256').update(archive).digest('hex')
+  await writeFile(path.join(backupsDir, `${id}.json`), JSON.stringify({
+    id,
+    file: `${id}.tar.gz`,
+    createdAt: new Date().toISOString(),
+    bytes: archive.length,
+    sha256,
+    files: 1,
+    contentFiles: 1,
+    mediaFiles: 0,
+    databaseBytes: 0,
+  }))
 }
 
 async function setup(t: test.TestContext) {
@@ -200,6 +248,25 @@ test('backup, verify, download, restore and pending database swap', async (t) =>
   assert.match(await readFile(targetPost, 'utf8'), /版本一正文/)
   assert.equal(await readFile(path.join(storageRoot, 'media', 'ab', 'cd', 'photo.webp'), 'utf8'), 'media-one')
   assert.ok(await stat(path.join(storageRoot, 'northframe.db.restore-pending')))
+  if (process.platform !== 'win32') {
+    assert.equal((await stat(path.join(storageRoot, 'backups', `${manifest.id}.tar.gz`))).mode & 0o777, 0o600)
+    assert.equal((await stat(path.join(storageRoot, 'backups', `${manifest.id}.json`))).mode & 0o777, 0o600)
+    assert.equal((await stat(path.join(storageRoot, 'northframe.db.restore-pending'))).mode & 0o777, 0o600)
+  }
+
+  // Until the restart applies the pending DB, mutations must be refused.
+  const writeAfterRestore = await app.inject({
+    method: 'POST',
+    url: '/api/v1/comments',
+    headers: originHeaders(PUBLIC_ORIGIN),
+    payload: {
+      page: 'guestbook',
+      author: 'Blocked',
+      body: 'must not be lost on restart',
+      startedAt: Date.now() - 5_000,
+    },
+  })
+  assert.equal(writeAfterRestore.statusCode, 503)
 
   await app.close()
   const recovered = await buildApp(env)
@@ -232,4 +299,92 @@ test('backup, verify, download, restore and pending database swap', async (t) =>
   })
   assert.equal(badRestore.statusCode, 409)
   await recovered.close()
+})
+
+test('malicious archives with bad tar checksums or traversal are rejected atomically', async (t) => {
+  const { app, root, storageRoot, publicRoot } = await setup(t)
+  const auth = await login(app)
+  const targetPost = path.join(publicRoot, 'posts', 'backup-target.md')
+  const before = await readFile(targetPost, 'utf8')
+  const backupsDir = path.join(storageRoot, 'backups')
+
+  const badChecksumId = 'malicious-checksum'
+  await writeBackupFixture(backupsDir, badChecksumId, buildMaliciousArchive([
+    { name: 'content/public/posts/backup-target.md', data: 'EVIL', badChecksum: true },
+  ]))
+  const badChecksum = await app.inject({
+    method: 'POST',
+    url: `/api/v1/admin/backups/${badChecksumId}/restore`,
+    headers: adminHeaders(auth, true),
+    payload: { confirm: 'RESTORE' },
+  })
+  assert.equal(badChecksum.statusCode, 400, badChecksum.body)
+  assert.equal(await readFile(targetPost, 'utf8'), before)
+  await assert.rejects(() => stat(path.join(storageRoot, 'northframe.db.restore-pending')))
+
+  const traversalId = 'malicious-traversal'
+  await writeBackupFixture(backupsDir, traversalId, buildMaliciousArchive([
+    { name: '../escape.txt', data: 'EVIL' },
+  ]))
+  const traversal = await app.inject({
+    method: 'POST',
+    url: `/api/v1/admin/backups/${traversalId}/restore`,
+    headers: adminHeaders(auth, true),
+    payload: { confirm: 'RESTORE' },
+  })
+  assert.equal(traversal.statusCode, 400, traversal.body)
+  await assert.rejects(() => stat(path.join(root, 'escape.txt')))
+  assert.equal(await readFile(targetPost, 'utf8'), before)
+})
+
+test('a failure during restore commit rolls back already-swapped targets', async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), 'northframe-restore-rollback-'))
+  const storageRoot = path.join(root, 'storage')
+  const contentRoot = path.join(root, 'content')
+  const mediaRoot = path.join(storageRoot, 'media')
+  const privateMediaRoot = path.join(storageRoot, 'private-media')
+  const backupsDir = path.join(storageRoot, 'backups')
+  await mkdir(path.join(contentRoot, 'public', 'posts'), { recursive: true })
+  await mkdir(path.join(mediaRoot, 'ab'), { recursive: true })
+  const contentFile = path.join(contentRoot, 'public', 'posts', 'rollback-target.md')
+  const mediaFile = path.join(mediaRoot, 'ab', 'photo.webp')
+  await writeFile(contentFile, 'backup-content')
+  await writeFile(mediaFile, 'backup-media')
+  const database = openDatabase(storageRoot)
+  t.after(async () => {
+    try { database.close() } catch { /* already closed */ }
+    await rm(root, { recursive: true, force: true })
+  })
+  const options: BackupOptions = {
+    contentRoot,
+    storageRoot,
+    mediaRoot,
+    privateMediaRoot,
+    backupsDir,
+    database: { backupTo: (file: string) => database.backupTo(file) },
+  }
+  const manifest = await createBackup(options)
+  await writeFile(contentFile, 'pre-restore-content')
+  await writeFile(mediaFile, 'pre-restore-media')
+  options.restoreHooks = {
+    beforeSwap(_target: string, index: number) {
+      if (index === 1) throw new Error('injected swap failure')
+    },
+  }
+  await assert.rejects(() => restoreBackup(options, manifest.id), /恢复失败并已回滚/)
+  // index 0 (content) had already swapped before the injected failure; it must
+  // be restored to the pre-restore state together with untouched media.
+  assert.equal(await readFile(contentFile, 'utf8'), 'pre-restore-content')
+  assert.equal(await readFile(mediaFile, 'utf8'), 'pre-restore-media')
+  await assert.rejects(() => stat(path.join(storageRoot, 'northframe.db.restore-pending')))
+  if (process.platform !== 'win32') {
+    for (const file of [
+      path.join(storageRoot, 'northframe.db'),
+      path.join(storageRoot, 'northframe.db-wal'),
+      path.join(storageRoot, 'northframe.db-shm'),
+    ]) {
+      const info = await stat(file).catch(() => null)
+      if (info) assert.equal(info.mode & 0o777, 0o600, file)
+    }
+  }
 })

@@ -230,6 +230,80 @@ test('unlock attempts are rate limited per IP and article', async (t) => {
   assert.equal(blocked.statusCode, 429)
 })
 
+test('private article passwords require at least 12 characters', async (t) => {
+  const { app } = await service(t)
+  const auth = await login(app)
+  const created = await app.inject({
+    method: 'PUT',
+    url: '/api/v1/admin/drafts/short-password',
+    headers: adminWriteHeaders(auth),
+    payload: { content: draftSource('short-password', '正文') },
+  })
+  assert.equal(created.statusCode, 200, created.body)
+  const rejected = await app.inject({
+    method: 'POST',
+    url: '/api/v1/admin/drafts/short-password/promote-private',
+    headers: adminWriteHeaders(auth),
+    payload: { password: '12345678901' },
+  })
+  assert.equal(rejected.statusCode, 400)
+  const accepted = await app.inject({
+    method: 'POST',
+    url: '/api/v1/admin/drafts/short-password/promote-private',
+    headers: adminWriteHeaders(auth),
+    payload: { password: '123456789012' },
+  })
+  assert.equal(accepted.statusCode, 200, accepted.body)
+})
+
+test('distributed unlock attempts share a global per-article budget', async (t) => {
+  const { app } = await service(t)
+  const auth = await login(app)
+  await createPrivateArticle(app, auth, 'distributed-guess')
+  for (let index = 0; index < 30; index += 1) {
+    const attempt = await app.inject({
+      method: 'POST',
+      url: '/private/distributed-guess/',
+      remoteAddress: `198.51.100.${index + 1}`,
+      headers: { ...originHeaders(PUBLIC_ORIGIN), 'content-type': 'application/x-www-form-urlencoded' },
+      payload: `password=wrong-${index}`,
+    })
+    assert.equal(attempt.statusCode, 401, `attempt ${index}`)
+  }
+  const limited = await app.inject({
+    method: 'POST',
+    url: '/private/distributed-guess/',
+    remoteAddress: '198.51.100.200',
+    headers: { ...originHeaders(PUBLIC_ORIGIN), 'content-type': 'application/x-www-form-urlencoded' },
+    payload: `password=${encodeURIComponent(READER_PASSWORD)}`,
+  })
+  assert.equal(limited.statusCode, 429)
+})
+
+test('promote-private rejects duplicate YAML keys strictly', async (t) => {
+  const { app } = await service(t)
+  const auth = await login(app)
+  const duplicateSource = draftSource('duplicate-yaml', '正文').replace(
+    'title: 私密 duplicate-yaml',
+    'title: first\ntitle: second',
+  )
+  const created = await app.inject({
+    method: 'PUT',
+    url: '/api/v1/admin/drafts/duplicate-yaml',
+    headers: adminWriteHeaders(auth),
+    payload: { content: duplicateSource },
+  })
+  assert.equal(created.statusCode, 200, created.body)
+  const promoted = await app.inject({
+    method: 'POST',
+    url: '/api/v1/admin/drafts/duplicate-yaml/promote-private',
+    headers: adminWriteHeaders(auth),
+    payload: { password: READER_PASSWORD },
+  })
+  assert.equal(promoted.statusCode, 400)
+  assert.match(promoted.json().error, /YAML/i)
+})
+
 test('public → private removes the public source file', async (t) => {
   const root = await mkdtemp(path.join(tmpdir(), 'northframe-toprivate-'))
   const publicRoot = path.join(root, 'public')
