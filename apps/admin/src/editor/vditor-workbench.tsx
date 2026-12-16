@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Vditor from 'vditor'
 import 'vditor/dist/index.css'
 import './workbench.css'
 import './vditor-workbench.css'
+import './preview-prose.css'
 import { generateSyntheticLongDocument } from './synthetic-document'
 import { Markdown } from '@northframe/ui/markdown'
+import { splitDocument } from '../article-document'
 import {
   DraftSaveConflict,
   getDraft,
@@ -37,6 +39,7 @@ import {
   type ResolvedLayout,
 } from './editor-layout'
 import { caretScrollDelta } from './caret-scroll'
+import { syncedScrollTop } from './scroll-sync'
 
 const IR_STARTER = `# Northframe IR Workbench
 
@@ -115,6 +118,13 @@ function setFrontMatterTemplate(markdown: string, template: ArticleTemplateId): 
     : `${front}${eol}${line}`
   return `---${eol}${updated}${eol}---${eol}${markdown.slice(match[0].length)}`
 }
+
+/** The public renderer takes the Markdown body, never front matter. */
+function previewMarkdownBody(markdown: string) {
+  const document = splitDocument(markdown)
+  return document ? document.body : markdown
+}
+
 type SaveKind = 'loading' | 'pending' | 'saving' | 'saved' | 'error'
 type LeftPanel = 'documents' | 'media' | null
 type RightPanel = 'info' | 'preview' | null
@@ -168,11 +178,13 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
   // and can drop hard breaks. Saving/exporting must use serialiseEditor().
   const latestMarkdownRef = useRef(IR_STARTER)
   const dirtyRef = useRef(false)
-  const previewTimerRef = useRef<number | null>(null)
-  const observerRef = useRef<MutationObserver | null>(null)
+  const livePreviewRef = useRef<HTMLElement | null>(null)
+  const syncPreviewRef = useRef<(() => void) | null>(null)
   const selectionRangeRef = useRef<Range | null>(null)
   const [ready, setReady] = useState(false)
   const [markdown, setMarkdown] = useState(IR_STARTER)
+  const [previewMarkdown, setPreviewMarkdown] = useState(IR_STARTER)
+  const [fullscreen, setFullscreen] = useState(false)
   const [saveKind, setSaveKind] = useState<SaveKind>('loading')
   const [savedAt, setSavedAt] = useState<number | null>(null)
   const [notice, setNotice] = useState('Initializing Vditor IR and local recovery…')
@@ -208,7 +220,6 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
       const stored = readStoredTheme()
       const applied = stored ?? preferredTheme()
       vditorRef.current?.setTheme(applied === 'dark' ? 'dark' : 'classic', applied)
-      if (layoutRef.current === 'split') vditorRef.current?.renderPreview()
     }
     window.addEventListener('nf-theme-change', onThemeChange)
     return () => window.removeEventListener('nf-theme-change', onThemeChange)
@@ -256,8 +267,8 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
     dirtyRef.current = true
     latestMarkdownRef.current = updated
     setMarkdown(updated)
+    setPreviewMarkdown(updated)
     vditorRef.current?.setValue(updated)
-    if (layoutRef.current === 'split') vditorRef.current?.renderPreview()
     setNotice(`版式已设为 ${TEMPLATE_LABELS[next]}。发布后该文章会使用对应排版。`)
   }
 
@@ -480,7 +491,6 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
                 latestMarkdownRef.current = normaliseVditorMarkdown(current)
                 setMarkdown(latestMarkdownRef.current)
               }
-              schedulePreview()
 
               const ratioSaved = Math.round((1 - uploaded.bytes / Math.max(uploaded.originalBytes, 1)) * 100)
               setNotice(
@@ -500,8 +510,26 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
           vditorRef.current = vditor
           if (!mountedRef.current) dirtyRef.current = false
           mountedRef.current = true
-          vditor.setPreviewMode(editorMode === 'sv' ? 'both' : 'editor')
-          if (editorMode === 'sv') vditor.renderPreview()
+          // The split preview is our React public-prose renderer, not Vditor's
+          // Lute preview. Keep Vditor's internal preview pane hidden in all modes.
+          vditor.setPreviewMode('editor')
+          // Replace Vditor's native fullscreen with a shell-level fullscreen so
+          // the source and public-site preview panes stay visible together.
+          const root = document.getElementById('northframe-vditor-workbench')
+          const fullscreenButton = root?.querySelector<HTMLElement>('.vditor-toolbar [data-type="fullscreen"]')
+          fullscreenButton?.addEventListener('click', (event) => {
+            event.preventDefault()
+            event.stopImmediatePropagation()
+            setFullscreen((value) => !value)
+          }, true)
+          // The eye button toggles the shared public-prose preview panel rather
+          // than Vditor's Lute preview, which does not understand directives.
+          const previewButton = root?.querySelector<HTMLElement>('.vditor-toolbar [data-type="preview"]')
+          previewButton?.addEventListener('click', (event) => {
+            event.preventDefault()
+            event.stopImmediatePropagation()
+            setRightPanel((panel) => panel === 'preview' ? null : 'preview')
+          }, true)
           if (import.meta.env.DEV) {
             const debugWindow = window as Window & {
               __nfVditor?: Vditor
@@ -510,20 +538,9 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
             debugWindow.__nfVditor = vditor
             debugWindow.__nfSerialize = serialiseEditor
           }
-          if (editorMode === 'ir') {
-            const irElement = (vditor as unknown as {
-              vditor?: { ir?: { element?: HTMLPreElement } }
-            }).vditor?.ir?.element
-            if (irElement) {
-              observerRef.current = new MutationObserver(() => schedulePreview())
-              observerRef.current.observe(irElement, {
-                subtree: true,
-                childList: true,
-                characterData: true,
-              })
-            }
-          }
-          setMarkdown(normaliseVditorMarkdown(initialValue))
+          const normalisedInitial = normaliseVditorMarkdown(initialValue)
+          setMarkdown(normalisedInitial)
+          setPreviewMarkdown(normalisedInitial)
           improveEditorAccessibility()
           setReady(true)
           setNotice(
@@ -544,7 +561,6 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
           const normalised = normaliseVditorMarkdown(value)
           latestMarkdownRef.current = normalised
           setMarkdown(normalised)
-          schedulePreview()
         },
       })
     }
@@ -558,9 +574,6 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
 
     return () => {
       active = false
-      observerRef.current?.disconnect()
-      observerRef.current = null
-      if (previewTimerRef.current) window.clearTimeout(previewTimerRef.current)
       if (vditorRef.current) {
         // Capture the current source before switching between IR and SV modes.
         latestMarkdownRef.current = serialiseEditor()
@@ -758,14 +771,142 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
     void refreshDrafts()
   }, [])
 
-  function schedulePreview() {
-    if (layoutRef.current !== 'split') return
-    if (previewTimerRef.current) window.clearTimeout(previewTimerRef.current)
-    previewTimerRef.current = window.setTimeout(() => {
-      previewTimerRef.current = null
-      vditorRef.current?.renderPreview()
-    }, 300)
-  }
+  // Debounce the public renderer slightly while keeping the source state instant.
+  useEffect(() => {
+    const timer = window.setTimeout(() => setPreviewMarkdown(markdown), 180)
+    return () => window.clearTimeout(timer)
+  }, [markdown])
+
+  // Close publish/more menus on outside click, sibling open, action or Escape.
+  useEffect(() => {
+    const closeAll = () => {
+      document.querySelectorAll<HTMLDetailsElement>('.vditor-workbench .workbench-menu[open]').forEach((details) => {
+        details.open = false
+      })
+    }
+    const onClick = (event: globalThis.MouseEvent) => {
+      const target = event.target instanceof Element ? event.target : null
+      if (!target) {
+        closeAll()
+        return
+      }
+      const summary = target.closest('.vditor-workbench .workbench-menu > summary')
+      if (summary) {
+        const current = summary.parentElement
+        document.querySelectorAll<HTMLDetailsElement>('.vditor-workbench .workbench-menu[open]').forEach((details) => {
+          if (details !== current) details.open = false
+        })
+        return
+      }
+      const action = target.closest('.vditor-workbench .workbench-menu-panel button')
+      if (action) {
+        action.closest('details')?.removeAttribute('open')
+        return
+      }
+      if (!target.closest('.vditor-workbench .workbench-menu')) closeAll()
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeAll()
+    }
+    document.addEventListener('click', onClick)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('click', onClick)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [])
+
+  // Fullscreen covers the whole console shell; Escape exits and restores scroll.
+  useEffect(() => {
+    if (!fullscreen) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      setFullscreen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [fullscreen])
+
+  useEffect(() => {
+    const root = document.getElementById('northframe-vditor-workbench')
+    const use = root?.querySelector('[data-type="fullscreen"] use')
+    if (use) {
+      const href = fullscreen ? '#vditor-icon-contract' : '#vditor-icon-fullscreen'
+      use.setAttribute('href', href)
+      use.setAttribute('xlink:href', href)
+    }
+    root?.querySelector('[data-type="preview"]')
+      ?.classList.toggle('vditor-menu--current', rightPanel === 'preview')
+  }, [fullscreen, rightPanel, ready, layout])
+
+  // Keep the split source and public-prose preview vertically aligned.
+  useEffect(() => {
+    if (!ready || layout !== 'split') return
+    const root = document.getElementById('northframe-vditor-workbench')
+    const source = root?.querySelector<HTMLTextAreaElement>('textarea.vditor-sv')
+      ?? root?.querySelector<HTMLElement>('.vditor-sv')
+    const preview = livePreviewRef.current
+    if (!source || !preview) return
+
+    let lock: 'source' | 'preview' | null = null
+    let unlockTimer: number | null = null
+    const unlockSoon = () => {
+      if (unlockTimer !== null) window.clearTimeout(unlockTimer)
+      unlockTimer = window.setTimeout(() => {
+        lock = null
+        unlockTimer = null
+      }, 48)
+    }
+    const syncFromSource = () => {
+      if (lock === 'preview') return
+      lock = 'source'
+      const top = syncedScrollTop(
+        source.scrollTop,
+        source.scrollHeight,
+        source.clientHeight,
+        preview.scrollHeight,
+        preview.clientHeight,
+      )
+      if (Math.abs(preview.scrollTop - top) > 1) preview.scrollTop = top
+      unlockSoon()
+    }
+    const syncFromPreview = () => {
+      if (lock === 'source') return
+      lock = 'preview'
+      const top = syncedScrollTop(
+        preview.scrollTop,
+        preview.scrollHeight,
+        preview.clientHeight,
+        source.scrollHeight,
+        source.clientHeight,
+      )
+      if (Math.abs(source.scrollTop - top) > 1) source.scrollTop = top
+      unlockSoon()
+    }
+    source.addEventListener('scroll', syncFromSource, { passive: true })
+    preview.addEventListener('scroll', syncFromPreview, { passive: true })
+    syncPreviewRef.current = syncFromSource
+    syncFromSource()
+    return () => {
+      source.removeEventListener('scroll', syncFromSource)
+      preview.removeEventListener('scroll', syncFromPreview)
+      if (unlockTimer !== null) window.clearTimeout(unlockTimer)
+      syncPreviewRef.current = null
+    }
+  }, [ready, layout, fullscreen])
+
+  // Re-align after the preview re-renders taller/shorter content.
+  useEffect(() => {
+    if (layout !== 'split') return
+    const frame = window.requestAnimationFrame(() => syncPreviewRef.current?.())
+    return () => window.cancelAnimationFrame(frame)
+  }, [previewMarkdown, layout])
 
   function serialiseEditor() {
     const internals = vditorRef.current as unknown as {
@@ -802,9 +943,10 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
       setAssociation(document.slug, document.digest)
       setConfirmPromote(false)
       setPromoteConflictDigest(null)
-      setMarkdown(normaliseVditorMarkdown(document.content))
+      const normalisedDocument = normaliseVditorMarkdown(document.content)
+      setMarkdown(normalisedDocument)
+      setPreviewMarkdown(normalisedDocument)
       vditorRef.current?.setValue(document.content)
-      if (layoutRef.current === 'split') vditorRef.current?.renderPreview()
       setServerSaveKind('saved')
       setServerSavedAt(null)
       void saveRecovery(document.content, Date.now(), {
@@ -885,8 +1027,8 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
     setServerSaveKind('idle')
     setConfirmPromote(false)
     setMarkdown(IR_STARTER)
+    setPreviewMarkdown(IR_STARTER)
     vditorRef.current?.setValue(IR_STARTER)
-    if (layoutRef.current === 'split') vditorRef.current?.renderPreview()
     setNotice('Restored the synthetic starter document. No real article was loaded.')
   }
 
@@ -900,8 +1042,8 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
     setConfirmPromote(false)
     latestMarkdownRef.current = content
     setMarkdown(content)
+    setPreviewMarkdown(content)
     vditorRef.current?.setValue(content)
-    if (layoutRef.current === 'split') vditorRef.current?.renderPreview()
     setNotice('Generated a synthetic 96-section IR document. No real content was used.')
   }
 
@@ -938,14 +1080,9 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
     }
   }
 
-  function closeMenus(event: MouseEvent<HTMLElement>) {
-    const details = event.currentTarget.closest('details') as HTMLDetailsElement | null
-    if (details) details.open = false
-  }
-
   return (
     <section
-      className="workbench vditor-workbench"
+      className={`workbench vditor-workbench${fullscreen ? ' is-fullscreen' : ''}`}
       data-editor-chrome={chrome}
       data-editor-layout={layout}
       aria-label="Vditor instant-rendering workbench"
@@ -994,9 +1131,9 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
           <details className="workbench-menu">
             <summary>更多 ▾</summary>
             <div className="workbench-menu-panel">
-              <button type="button" onClick={(event) => { closeMenus(event); generateDocument() }} disabled={!ready}>生成长文</button>
-              <button type="button" onClick={(event) => { closeMenus(event); resetStarter() }} disabled={!ready}>重置样例</button>
-              <button type="button" onClick={(event) => { closeMenus(event); exportMarkdown() }} disabled={!ready}>导出 Markdown</button>
+              <button type="button" onClick={generateDocument} disabled={!ready}>生成长文</button>
+              <button type="button" onClick={resetStarter} disabled={!ready}>重置样例</button>
+              <button type="button" onClick={exportMarkdown} disabled={!ready}>导出 Markdown</button>
             </div>
           </details>
         </div>
@@ -1139,6 +1276,15 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
         <div className="workbench-editor" data-ready={ready}>
           {!ready ? <div className="editor-loading" role="status">正在加载 Vditor IR…</div> : null}
           <div id="northframe-vditor-workbench" />
+          {layout === 'split' ? (
+            <section
+              className="workbench-live-preview nf-prose-preview"
+              ref={livePreviewRef}
+              aria-label="公开站渲染预览"
+            >
+              <Markdown>{previewMarkdownBody(previewMarkdown)}</Markdown>
+            </section>
+          ) : null}
         </div>
 
         <aside className="workbench-context" data-open={rightPanel !== null} data-mode={rightPanel ?? 'info'}>
@@ -1162,8 +1308,8 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
             <button className="panel-close" type="button" onClick={() => setRightPanel(null)} aria-label="关闭右侧面板">×</button>
           </div>
           {rightPanel === 'preview' ? (
-            <div className="structured-preview-body" aria-label="结构化渲染预览">
-              <Markdown>{markdown}</Markdown>
+            <div className="structured-preview-body nf-prose-preview" aria-label="公开站渲染预览">
+              <Markdown>{previewMarkdownBody(previewMarkdown)}</Markdown>
             </div>
           ) : (
             <>

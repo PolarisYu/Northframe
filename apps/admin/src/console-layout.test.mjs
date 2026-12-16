@@ -11,21 +11,24 @@ function block(selector) {
   return match[1]
 }
 
-test('console shell is bounded and centred on wide screens', () => {
+test('console layout follows the full-width VanBlog-style app shell', () => {
   const shell = block('.console-shell')
-  assert.match(shell, /max-width\s*:\s*1760px/)
-  assert.match(shell, /margin-inline\s*:\s*auto/)
+  assert.match(shell, /width\s*:\s*100%/)
+  assert.doesNotMatch(shell, /max-width\s*:\s*1760px/)
 
-  const main = block('.console-main')
-  assert.match(main, /margin-inline\s*:\s*auto/)
+  const body = block('.console-body')
+  assert.match(body, /grid-template-columns\s*:\s*240px\s+minmax\(0,\s*1fr\)/)
+
+  const main = /\.console-view > \.console-main:not\(\.article-editor\)\s*\{([^}]*)\}/.exec(css)
+  assert.ok(main)
+  assert.match(main[1], /max-width\s*:\s*1360px/)
+  assert.match(main[1], /margin-inline\s*:\s*auto/)
 
   const login = block('.console-login')
-  assert.match(login, /align-items\s*:\s*center/)
-  assert.match(login, /margin-inline\s*:\s*auto/)
+  assert.match(login, /place-items\s*:\s*center/)
 
-  const loginForm = /\.login-form\s*\{([^}]*)\}/g
-  const matches = [...css.matchAll(loginForm)]
-  assert.ok(matches.some((match) => /align-self\s*:\s*center/.test(match[1])))
+  const loginCard = block('.login-card')
+  assert.match(loginCard, /width\s*:\s*min\(100%,\s*420px\)/)
 })
 
 test('admin header stays sticky and the sidebar fills the remaining viewport', () => {

@@ -15,33 +15,92 @@
 }
 
 .vditor-workbench .vditor-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
   min-height: 48px;
-  padding: 0 16px;
+  padding: 2px 12px;
+  overflow-x: auto;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
+  line-height: 1;
+  scrollbar-width: none;
+}
+
+.vditor-workbench .vditor-toolbar::-webkit-scrollbar {
+  display: none;
 }
 
 .vditor-workbench .vditor-toolbar__item {
+  position: relative;
+  display: flex;
+  float: none;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
   min-width: 36px;
   min-height: 44px;
 }
 
-.vditor-workbench .vditor-toolbar button {
+/* Vditor renders most tools as buttons but the upload tool as a div with a
+   hidden file input. Style both identically so alignment and hover feedback
+   never depend on the element tag. */
+.vditor-workbench .vditor-toolbar__item > button.vditor-tooltipped,
+.vditor-workbench .vditor-toolbar__item > div.vditor-tooltipped {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 44px;
   min-width: 36px;
   min-height: 44px;
-  padding: 0 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--muted);
+  font-size: 0;
+  cursor: pointer;
   transition: color var(--motion-fast), background var(--motion-fast);
 }
 
-.vditor-workbench .vditor-toolbar button:hover,
-.vditor-workbench .vditor-toolbar button:focus-visible {
+.vditor-workbench .vditor-toolbar__item > button.vditor-tooltipped:hover,
+.vditor-workbench .vditor-toolbar__item > div.vditor-tooltipped:hover,
+.vditor-workbench .vditor-toolbar__item > button.vditor-tooltipped:focus-visible,
+.vditor-workbench .vditor-toolbar__item > div.vditor-tooltipped:focus-visible,
+.vditor-workbench .vditor-toolbar__item > .vditor-tooltipped.vditor-menu--current {
   background: var(--accent-soft);
   color: var(--accent);
 }
 
+.vditor-workbench .vditor-toolbar__item svg {
+  width: 16px;
+  height: 16px;
+}
+
+.vditor-workbench .vditor-toolbar__item input {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
 .vditor-workbench .vditor-toolbar__divider {
-  border-left-color: var(--line);
+  float: none;
+  flex: 0 0 auto;
+  height: 24px;
+  margin: 10px 6px;
+  border-left: 1px solid var(--line);
+}
+
+.vditor-workbench .vditor-toolbar .vditor-counter {
+  float: none;
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 0 8px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 .vditor-workbench .vditor-reset {
@@ -333,7 +392,7 @@
 
 /* Desktop keeps the toolbar at the top of the editor. The shell must allow
    overflow for Vditor's sticky toolbar to follow the document. */
-.vditor-workbench[data-editor-chrome='desktop'] .workbench-editor {
+.vditor-workbench[data-editor-chrome='desktop'][data-editor-layout='single'] .workbench-editor {
   overflow: visible;
 }
 
@@ -356,7 +415,7 @@
   display: block !important;
   width: 100%;
   height: 100%;
-  min-height: 620px;
+  min-height: 0;
   padding: var(--space-6);
   border: 0;
   background: var(--surface);
@@ -368,19 +427,82 @@
   tab-size: 2;
 }
 
-/* Keep the rendered preview on the same Northframe prose scale as IR. */
+/* Split preview uses the shared public Markdown renderer in React; Vditor's
+   internal Lute preview is never shown because it cannot render directives. */
 .vditor-workbench .vditor-preview {
-  background: var(--surface);
-  color: var(--ink);
-  padding: var(--space-6);
-  overflow: auto;
+  display: none !important;
 }
 
-.vditor-workbench .vditor-preview .vditor-reset {
-  max-width: none !important;
-  padding: 0 !important;
-  font-size: 17px;
-  line-height: 1.95;
+.vditor-workbench[data-editor-layout='split'] .workbench-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+  height: clamp(620px, calc(100dvh - 250px), 1600px);
+  min-height: 620px;
+  overflow: hidden;
+}
+
+.vditor-workbench[data-editor-chrome='desktop'][data-editor-layout='split'] .workbench-editor {
+  overflow: hidden;
+}
+
+.vditor-workbench[data-editor-layout='split'] #northframe-vditor-workbench {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.vditor-workbench[data-editor-layout='split'] #northframe-vditor-workbench .vditor {
+  height: 100%;
+  min-height: 0;
+}
+
+.workbench-live-preview {
+  min-width: 0;
+  height: 100%;
+  padding: 24px clamp(20px, 2.4vw, 40px) 48px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+  scrollbar-width: thin;
+}
+
+.vditor-workbench.is-fullscreen {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.vditor-workbench.is-fullscreen .workbench-layout {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.vditor-workbench.is-fullscreen .workbench-editor {
+  flex: 1;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: hidden;
+}
+
+.vditor-workbench.is-fullscreen .workbench-editor > #northframe-vditor-workbench {
+  height: 100%;
+}
+
+.vditor-workbench.is-fullscreen[data-editor-layout='split'] .workbench-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.vditor-workbench.is-fullscreen .vditor-sv {
+  min-height: 0;
 }
 
 /* Vditor centers content with inline padding computed for the full width. In a
