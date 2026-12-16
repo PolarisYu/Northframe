@@ -208,13 +208,13 @@ Current coverage (2026-12-15): service **93**, admin **52**, web **58**, content
 - [`docs/TEMPLATES.md`](docs/TEMPLATES.md) / [`docs/DIRECTIVES.md`](docs/DIRECTIVES.md)
 - [`docs/PRIVATE.md`](docs/PRIVATE.md) / [`docs/AUTHENTICATION.md`](docs/AUTHENTICATION.md)
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
-- [`docs/MCP.md`](docs/MCP.md) — phased MCP plan, strict scopes and approval model (next focus, not enabled yet)
+- [`docs/MCP.md`](docs/MCP.md) — MCP strict scopes, approval model and Streamable HTTP endpoint (disabled by default)
 - [`SECURITY.md`](SECURITY.md) / [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md)
 
 ## Known boundaries
 
 - Production remains VanBlog; DNS/Caddy/cutover needs separate approval
-- MCP is planned and surfaced in the account page only; no server is enabled
+- MCP provides independent Bearer tokens, public read-only tools, draft read/write, human-approved publish/rollback and public media metadata; disabled by default, comment moderation/stats remain optional
 - Full restore replacement is covered by local tests; staging has only run create/verify
 - Real 360 px device review and Editor Lab motion/IME observations continue
 - Private runtime pages are not yet connected to site settings

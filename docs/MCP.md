@@ -1,11 +1,14 @@
 # Northframe MCP interface
 
-Status: **M0 foundations/token lifecycle implemented on the private `feature/mcp`
-branch; MCP protocol remains disabled until M1.** The console Account → MCP view
-now creates least-privilege bearer tokens, shows the secret once, lists metadata
-and revokes immediately when `NORTHFRAME_MCP_TOKEN_PEPPER` is configured. No MCP
-Streamable HTTP endpoint, tool, approval execution or CSP relaxation is enabled
-yet. Implementation must follow the phased plan and permission model below.
+Status: **M1–M3 (and the optional M4 public-media metadata read) are implemented
+on the private `feature/mcp` branch; MCP remains disabled by default via
+`NORTHFRAME_MCP_ENABLED=false`.** The console Account → MCP view manages
+least-privilege bearer tokens, copy-once secrets, revocation, last-used metadata
+and the human approval queue. When enabled, a stateless Streamable HTTP endpoint
+is exposed only on `NORTHFRAME_MCP_ORIGIN` (or the admin origin when no dedicated
+MCP origin is configured), never on the public static host. Comment moderation
+and stats tools (M4 optional remainder) are intentionally not included. This
+branch is internal-only and has not been pushed to the public GitHub repo.
 
 Northframe will expose an optional Model Context Protocol (MCP) interface using
 Streamable HTTP. It is disabled by default and binds to loopback during local
@@ -132,9 +135,10 @@ Hard rules:
 - Server config: `NORTHFRAME_MCP_ENABLED` (default false),
   `NORTHFRAME_MCP_TOKEN_PEPPER` (required and 32–512 chars when enabled),
   optional dedicated `NORTHFRAME_MCP_ORIGIN` (HTTPS in production, must differ
-  from the public hostname). Token management works with a configured pepper even
-  while MCP is disabled, so tokens can be pre-provisioned or revoked; protocol
-  routes remain disabled/absent until M1.
+  from the public hostname; requires `NORTHFRAME_ADMIN_ORIGIN` or
+  `NORTHFRAME_MCP_ORIGIN` when enabled). Token management works with a configured
+  pepper even while MCP is disabled, so tokens can be pre-provisioned or revoked;
+  when disabled, `/mcp` returns 404 before authentication.
 - Admin endpoints (session + admin host + CSRF + rate limit):
   - `GET /api/v1/admin/mcp/tokens` — enabled/pepper status plus metadata only
   - `POST /api/v1/admin/mcp/tokens` — `{ label, scopes, expiresInDays? }`;
@@ -146,41 +150,66 @@ Hard rules:
 - Tests: config/kill switch, entropy/format, HMAC hash storage, expiry, revocation,
   scope validation, admin-host/CSRF boundaries, audit redaction.
 
-### M1 — public read-only MCP (first release)
+### M1 — public read-only MCP (implemented on `feature/mcp`)
 
-- Pin the official MCP TypeScript SDK and add a bounded stateless Streamable HTTP
-  endpoint on the MCP/admin host only.
-- Implement `search_posts`, `list_posts`, `get_post`, `list_taxonomy`,
-  `get_site_info` with cursor pagination and UTF-8-safe article chunking.
-- Require a `public:read` bearer token even for public content so every caller is
-  identified, rate-limited and auditable. No tokenless MCP endpoint is enabled.
-- Tests: private/draft canary isolation, guessed slugs, malformed protocol,
-  oversized input/output, rate limits, no secret in logs/errors.
+- Official `@modelcontextprotocol/sdk` pinned to `1.32.2`. Stateless Streamable
+  HTTP endpoint is `POST /mcp` (JSON responses, GET/DELETE return 405, no session
+  storage, body limit 6 MiB) on the dedicated MCP/admin host only.
+- Tools: `search_posts`, `list_posts`, `get_post`, `list_taxonomy`,
+  `get_site_info`. Public list/search/taxonomy/site tools return `visibility:
+  public` content only (unlisted, drafts and private content are excluded; guessed
+  slugs return the same not-found tool error). Cursors are bounded opaque offsets;
+  article bodies use UTF-8-safe byte chunks (1024–16000 bytes, default 8000) and
+  never split code points.
+- Every request requires a valid Bearer token (`public:read` for public tools).
+  Missing/invalid/revoked/expired tokens return 401 with `WWW-Authenticate`;
+  per-token and per-IP bounded rate limits return 429 with `Retry-After`.
+- Origin/Fetch-Metadata rules remain: non-browser clients may omit Origin and
+  authenticate with Bearer; browsers must be same-origin on the MCP/admin host.
+  No CORS headers are sent.
+- Every tool result carries an explicit untrusted-data envelope/notice. Logs and
+  audit metadata contain token id/label, tool name, outcome, byte counts and
+  duration only—never bearer tokens, request bodies, article text or secrets.
+- Tests cover kill switch, host/origin isolation, bearer/revocation, protocol
+  version, Accept/Content-Type validation, candidate/private/draft/unlisted
+  isolation, prompt-injection canaries, pagination/cursors, UTF-8 chunking,
+  malformed offsets, media metadata, output/body limits and rate limits.
 
-### M2 — draft authoring
+### M2 — draft authoring (implemented on `feature/mcp`)
 
-- Add `drafts:read` / `drafts:write` tools through the existing draft service:
-  list/open/create/update/save with SHA-256 `If-Match`, conflict responses, size
-  limits and structured validation errors.
-- Reuse the same content schema checks as the admin API; never accept arbitrary
-  paths or raw filesystem operations.
-- Tests: conflict handling, scope denial, prompt-injection canaries producing no
-  side effects, chunk boundaries, output caps, audit records without bodies.
+- Tools: `list_drafts`, `get_draft`, `preview_draft` (`drafts:read`) and
+  `create_draft`, `update_draft` (`drafts:write`) backed by the existing
+  `writeDraft`/`readDraft` service.
+- `create_draft` is create-only; `update_draft` requires the current SHA-256
+  `expectedDigest` and returns structured conflict `currentDigest` on mismatch.
+  Preview uses the shared sanitized Markdown renderer. No publish, delete,
+  unpublish, promote, settings or arbitrary path operations are exposed.
+- Draft chunks use the same UTF-8-safe chunker; audit targets contain only slugs.
 
-### M3 — human-approved publishing
+### M3 — human-approved publishing (implemented on `feature/mcp`)
 
-- Add `publish:run` and `release:rollback` request tools that create approvals.
-- Console approval queue shows requested action, token label, target/title and
-  timestamp; owner approves or rejects. Execution runs the existing fixed-argument
-  publish manager/rollback only after approval; approval is single-use and expires.
-- Tests: approval required, expiry/single-use, no shell/parameter injection,
-  build/rollback failure leaves live release unchanged, audit coverage.
+- Tools: `request_publish` (`publish:run`) and `request_rollback`
+  (`release:rollback`, optional 12-hex releaseId or previous). They create pending
+  `mcp_approvals` only and never execute builds/rollbacks directly.
+- Admin APIs: `GET /api/v1/admin/mcp/approvals`,
+  `POST .../approvals/:id/approve`, `POST .../approvals/:id/reject` (session +
+  admin host + CSRF + rate limit). Approve atomically claims the pending,
+  unexpired row (single-use) before invoking the existing fixed-argument
+  `PublishManager.build()`/`rollback()`; failures mark the approval `failed` and
+  preserve the live release. Approvals default to 15 minutes (max 60) and expire.
+- Account → MCP console shows the approval queue (action, token label, target,
+  timestamps, status) with inline execution confirmation and rejection.
+- Tests cover no execution before approval, single-use/expired/duplicate claims,
+  rejection, successful publish/rollback, failure preservation, scope denial and
+  audit coverage without secrets.
 
-### M4 — optional media/comments operations
+### M4 — optional media/comments operations (partial)
 
-Only after M1–M3 pass review: consider `media:read` metadata, comment moderation
-tools with explicit scopes, or a separate read-only stats tool. Never add raw file
-access, backup restore, account/settings mutation, or token management to MCP.
+Implemented on `feature/mcp`: `list_public_media` with explicit `media:read`
+returns public media URL/size/modified metadata only (no private media, file
+contents, references or filesystem paths). Comment moderation tools and a
+read-only stats tool remain optional future additions. Never add raw file access,
+backup restore, account/settings mutation, or token management to MCP.
 
 ## Alpha gates
 

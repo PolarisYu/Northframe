@@ -322,6 +322,44 @@ export function openDatabase(storageRoot: string) {
   const touchMcpTokenStatement = database.prepare(`
     UPDATE mcp_tokens SET last_used_at = ? WHERE id = ? AND revoked_at IS NULL
   `)
+  const insertMcpApprovalStatement = database.prepare(`
+    INSERT INTO mcp_approvals (token_id, action, target, status, created_at, expires_at)
+    VALUES (?, ?, ?, 'pending', ?, ?)
+    RETURNING id
+  `)
+  const listMcpApprovalsStatement = database.prepare(`
+    SELECT a.id, a.token_id, t.label AS token_label, a.action, a.target, a.status,
+      a.created_at, a.expires_at, a.decided_at, a.decided_by, a.executed_at
+    FROM mcp_approvals a
+    LEFT JOIN mcp_tokens t ON t.token_id = a.token_id
+    ORDER BY a.created_at DESC, a.id DESC
+    LIMIT 200
+  `)
+  const getMcpApprovalStatement = database.prepare(`
+    SELECT a.id, a.token_id, t.label AS token_label, a.action, a.target, a.status,
+      a.created_at, a.expires_at, a.decided_at, a.decided_by, a.executed_at
+    FROM mcp_approvals a
+    LEFT JOIN mcp_tokens t ON t.token_id = a.token_id
+    WHERE a.id = ?
+  `)
+  const countPendingMcpApprovalsStatement = database.prepare(`
+    SELECT COUNT(*) AS count FROM mcp_approvals
+    WHERE token_id = ? AND status = 'pending' AND expires_at > ?
+  `)
+  const claimMcpApprovalStatement = database.prepare(`
+    UPDATE mcp_approvals
+    SET status = 'approved', decided_at = ?, decided_by = ?
+    WHERE id = ? AND status = 'pending' AND expires_at > ?
+  `)
+  const finishMcpApprovalStatement = database.prepare(`
+    UPDATE mcp_approvals SET status = ?, executed_at = ?
+    WHERE id = ? AND status = 'approved'
+  `)
+  const rejectMcpApprovalStatement = database.prepare(`
+    UPDATE mcp_approvals
+    SET status = 'rejected', decided_at = ?, decided_by = ?
+    WHERE id = ? AND status = 'pending'
+  `)
 
   function recordView(slug: string) {
     database.exec('BEGIN IMMEDIATE')
@@ -594,6 +632,56 @@ export function openDatabase(storageRoot: string) {
     touchMcpToken: (id: number, lastUsedAt: string) => {
       touchMcpTokenStatement.run(lastUsedAt, id)
     },
+    createMcpApproval: (input: {
+      tokenId: string
+      action: 'publish:run' | 'release:rollback'
+      target: string
+      createdAt: string
+      expiresAt: string
+    }) => {
+      const row = insertMcpApprovalStatement.get(
+        input.tokenId,
+        input.action,
+        input.target,
+        input.createdAt,
+        input.expiresAt,
+      ) as { id: number }
+      return row.id
+    },
+    listMcpApprovals: () => listMcpApprovalsStatement.all() as Array<{
+      id: number
+      token_id: string
+      token_label: string | null
+      action: 'publish:run' | 'release:rollback'
+      target: string
+      status: 'pending' | 'approved' | 'rejected' | 'expired' | 'executed' | 'failed'
+      created_at: string
+      expires_at: string
+      decided_at: string | null
+      decided_by: string | null
+      executed_at: string | null
+    }>,
+    getMcpApproval: (id: number) => getMcpApprovalStatement.get(id) as {
+      id: number
+      token_id: string
+      token_label: string | null
+      action: 'publish:run' | 'release:rollback'
+      target: string
+      status: 'pending' | 'approved' | 'rejected' | 'expired' | 'executed' | 'failed'
+      created_at: string
+      expires_at: string
+      decided_at: string | null
+      decided_by: string | null
+      executed_at: string | null
+    } | undefined,
+    countPendingMcpApprovals: (tokenId: string, now: string) =>
+      (countPendingMcpApprovalsStatement.get(tokenId, now) as { count: number }).count,
+    claimMcpApproval: (id: number, decidedAt: string, decidedBy: string, now: string) =>
+      Number(claimMcpApprovalStatement.run(decidedAt, decidedBy, id, now).changes),
+    finishMcpApproval: (id: number, status: 'executed' | 'failed', executedAt: string) =>
+      Number(finishMcpApprovalStatement.run(status, executedAt, id).changes),
+    rejectMcpApproval: (id: number, decidedAt: string, decidedBy: string) =>
+      Number(rejectMcpApprovalStatement.run(decidedAt, decidedBy, id).changes),
     backupTo: (filePath: string) => {
       database.prepare('VACUUM INTO ?').run(filePath)
     },

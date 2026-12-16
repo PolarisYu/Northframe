@@ -165,13 +165,15 @@ Implemented on `dev` (2026-12-14):
   `admin_account` in SQLite; this row then takes precedence. Changing either the
   environment username or password hash clears the row on the next service start,
   restoring environment access. The account page states this explicitly.
-- **MCP token lifecycle (M0, `feature/mcp`)**: the account page shows enabled/
-  pepper status, lets the owner create least-privilege bearer tokens (scopes +
-  1–90 day expiry), reveals the secret once, lists metadata/last-used/expiry and
-  revokes with inline confirmation. Tokens are HMAC-hashed with
-  `NORTHFRAME_MCP_TOKEN_PEPPER`; no secret is stored or re-displayed. No MCP
-  protocol endpoint, tool, approval execution or CSP relaxation is enabled yet
-  (M1–M3 remain). `docs/MCP.md` remains the design source of truth.
+- **MCP (M0–M3 + public media read, `feature/mcp`)**: the account page shows
+  enabled/pepper status, creates least-privilege bearer tokens (public/drafts/
+  media/publish/rollback scopes, 1–90 day expiry), reveals the secret once, lists
+  metadata/last-used/expiry and revokes with inline confirmation. Tokens are
+  HMAC-hashed with `NORTHFRAME_MCP_TOKEN_PEPPER`; no secret is stored or
+  re-displayed. The same page shows the human approval queue for
+  `publish:run`/`release:rollback` requests with action/token/target/times and
+  inline approve-execute/reject controls. Protocol tools remain disabled unless
+  `NORTHFRAME_MCP_ENABLED=true`; `docs/MCP.md` is the source of truth.
 
 Tests cover the summary/overview shape, wrong current password, short password,
 invalid username, successful username+password change, old session and old

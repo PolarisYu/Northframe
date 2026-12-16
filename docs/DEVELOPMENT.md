@@ -605,10 +605,13 @@ MCP 非浏览器请求需要独立 Bearer 与协议头验证，**不得为了兼
 - 只保存 token hash，支持过期和吊销
 - 文章中的指令文本永远只是数据，不能触发工具副作用
 
-M0 已在私有 `feature/mcp` 分支实现：`mcp_tokens` / `mcp_approvals` 表、
-`NORTHFRAME_MCP_ENABLED` / `NORTHFRAME_MCP_TOKEN_PEPPER` / `NORTHFRAME_MCP_ORIGIN`
-配置、HMAC-SHA-256 令牌摘要、管理 API 与 Account → MCP 凭证 UI。当前仍不存在
-可调用的 MCP Streamable HTTP 端点或工具；M1 才接入协议端点与 `public:read` 工具。
+MCP 已在私有 `feature/mcp` 分支实现到 M1–M3（并包含 M4 的公开媒体元数据只读工具）：
+官方 `@modelcontextprotocol/sdk@1.32.2` 的无状态 Streamable HTTP `POST /mcp`
+（仅 MCP/admin host、独立 Bearer、`public:read` 公开内容、`drafts:read/write`
+草稿服务、`publish:run`/`release:rollback` 人工审批队列、`media:read` 公开媒体
+元数据）、HMAC-SHA-256 令牌、`mcp_tokens`/`mcp_approvals` 表、管理 API 与
+Account → MCP UI。默认 `NORTHFRAME_MCP_ENABLED=false`；评论审核/统计工具仍为可选
+后续项。该分支仅推送内网个人仓库，未推送 GitHub 公开仓库。
 
 ---
 

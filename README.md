@@ -250,13 +250,13 @@ Content **12**、根脚本 **2**。生产构建会检查私有/草稿金丝雀�
 - [`docs/TEMPLATES.md`](docs/TEMPLATES.md) / [`docs/DIRECTIVES.md`](docs/DIRECTIVES.md) — 版式与指令
 - [`docs/PRIVATE.md`](docs/PRIVATE.md) / [`docs/AUTHENTICATION.md`](docs/AUTHENTICATION.md) — 私有内容与认证
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — Caddy、systemd 与发布部署
-- [`docs/MCP.md`](docs/MCP.md) — MCP 分阶段实现、严格作用域与审批模型（下一阶段重点，尚未启用）
+- [`docs/MCP.md`](docs/MCP.md) — MCP 严格作用域、审批模型与 Streamable HTTP 协议端点（默认关闭）
 - [`SECURITY.md`](SECURITY.md) / [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md)
 
 ## 已知边界
 
 - 生产仍是 VanBlog；DNS/Caddy/流量切换需单独批准与演练
-- MCP 目前只完成接口规划与账号页准备，尚未开放服务端
+- MCP 已实现独立 Bearer 凭证、公开只读工具、草稿读写、人工审批发布/回滚与公开媒体元数据；默认关闭，评论审核/统计工具仍为可选项
 - 备份恢复的完整替换流程在本地测试覆盖，staging 只执行过创建与校验
 - Editor Lab 仍保留独立的紧凑工具栏，真实 360px 设备体验需要继续复核
 - 私有文章运行页暂未接入站点设置

@@ -101,17 +101,20 @@ admin sessions, cookies, CSRF or passwords.
   (`mcp_tokens`, `mcp_approvals`), keyed-hash storage with deployment pepper,
   scopes, expiry/revocation, audit events, Account → MCP create-once/revoke UI,
   kill switch (`NORTHFRAME_MCP_ENABLED=false` default); not merged/public yet
-- **M1 (planned, first release)**: official SDK pinned, loopback/HTTPS Streamable
-  HTTP on MCP/admin host only, `public:read` tools with cursors, article chunking,
-  rate/output caps and prompt-injection envelopes
-- **M2 (planned)**: `drafts:read` / `drafts:write` through the validated draft
-  service (If-Match conflicts, no publish/delete/settings)
-- **M3 (planned)**: human-approved `publish:run` / `release:rollback` requests;
-  console approval queue, single-use expiring approval, existing fixed build
-  manager only
-- **M4 (optional later)**: media metadata read / comments moderation with
-  explicit scopes; never filesystem, backup restore, account/settings mutation
-  or token management
+- **M1 (implemented on private `feature/mcp` branch)**: official MCP SDK
+  `1.32.2` pinned, stateless Streamable HTTP JSON `POST /mcp` on MCP/admin host
+  only, `public:read` tools with opaque cursors, UTF-8-safe article chunking,
+  per-token/IP rate limits, bearer revocation, untrusted-content envelopes and
+  redacted audit/log metadata
+- **M2 (implemented on private `feature/mcp` branch)**: `drafts:read` /
+  `drafts:write` through the validated draft service (If-Match conflicts,
+  preview sanitization, no publish/delete/settings)
+- **M3 (implemented on private `feature/mcp` branch)**: human-approved
+  `publish:run` / `release:rollback` requests; console approval queue, single-use
+  expiring approval, existing fixed build manager only
+- **M4 (partial)**: `media:read` public metadata list implemented; comments
+  moderation/stats optional later; never filesystem, backup restore,
+  account/settings mutation or token management
 - Gates: private/draft canary isolation, scope denial, revocation/expiry, protocol
   and size limits, rate limits, no token/body in logs, prompt-injection canaries
   with zero side effects, approval gating, and audit coverage

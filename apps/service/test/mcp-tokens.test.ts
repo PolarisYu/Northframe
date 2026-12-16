@@ -379,10 +379,10 @@ test('token management reports missing pepper and respects enabled config', asyn
   })
   assert.equal(enabledList.json().enabled, true)
   assert.equal(enabledList.json().tokenPepperConfigured, true)
-  // M0 does not register the MCP protocol endpoint yet; kill switch stays off.
+  // The stateless MCP endpoint accepts POST only; GET is rejected without auth.
   assert.equal((await enabled.app.inject({
     method: 'GET',
     url: '/mcp',
     headers: { ...originHeaders('http://mcp.example') },
-  })).statusCode, 404)
+  })).statusCode, 405)
 })

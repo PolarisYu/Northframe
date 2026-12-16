@@ -110,6 +110,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     allowedHosts.add(mcpOrigin.hostname.toLowerCase())
   }
 
+  if (mcpEnabled && !adminOrigin && !mcpOrigin) {
+    throw new Error('NORTHFRAME_ADMIN_ORIGIN or NORTHFRAME_MCP_ORIGIN is required when MCP is enabled')
+  }
+
   const publicContentRoot = absoluteFromWorkspace(
     parsed.NORTHFRAME_PUBLIC_CONTENT_ROOT,
     path.join('..', '..', 'examples', 'content', 'public'),

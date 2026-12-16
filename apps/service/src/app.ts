@@ -49,6 +49,8 @@ import {
   writeArticle,
 } from './articles'
 import { BoundedRateLimiter } from './rate-limit'
+import { McpApprovalError, McpApprovalService } from './mcp-approvals'
+import { handleMcpRequest, type McpRuntime } from './mcp'
 import { McpTokenError, McpTokenService } from './mcp-tokens'
 import { PublishError, PublishManager } from './publish'
 import {
@@ -169,8 +171,10 @@ export async function buildApp(
   const articleLimiter = new BoundedRateLimiter(2_000)
   const privateLimiter = new BoundedRateLimiter(2_000)
   const commentLimiter = new BoundedRateLimiter(5_000)
+  const mcpLimiter = new BoundedRateLimiter(1_000)
   const auth = new AuthService(config, database, authLimiter, options.now)
   const mcpTokens = new McpTokenService(config, database, clock)
+  const mcpApprovals = new McpApprovalService(database, clock)
   const publish = new PublishManager({
     repoRoot: config.repoRoot,
     publicContentRoot: config.publicContentRoot,
@@ -181,6 +185,16 @@ export async function buildApp(
     buildRunner: options.publishBuildRunner,
   })
   await publish.initialize()
+  const mcpRuntime: McpRuntime = {
+    config,
+    tokens: mcpTokens,
+    approvals: mcpApprovals,
+    publish,
+    limiter: mcpLimiter,
+    now: clock,
+    log: (entry) => app.log.info({ mcp: entry }, 'mcp tool call'),
+    audit: (input) => database.recordAudit(input),
+  }
 
   await app.register(fastifyCookie)
   await app.register(fastifyFormbody)
@@ -217,7 +231,7 @@ export async function buildApp(
     if (error instanceof SiteSettingsConflictError) {
       return reply.code(409).send({ error: error.message, currentDigest: error.currentDigest })
     }
-    if (error instanceof McpTokenError) {
+    if (error instanceof McpTokenError || error instanceof McpApprovalError) {
       return reply.code(error.statusCode).send({ error: error.message })
     }
     const statusCode = error.statusCode && error.statusCode >= 400 && error.statusCode < 500
@@ -476,6 +490,80 @@ export async function buildApp(
     if (!mcpTokens.revoke(id)) throw new McpTokenError('MCP 凭证不存在或已撤销。', 404)
     recordAudit(request, 'mcp.token.revoke', `#${id}`)
     return reply.code(204).send()
+  })
+
+  function parseMcpApprovalId(raw: string) {
+    if (!/^[1-9][0-9]{0,14}$/.test(raw)) throw new McpApprovalError('无效的 MCP 审批 ID。')
+    const id = Number(raw)
+    if (!Number.isSafeInteger(id) || id < 1) throw new McpApprovalError('无效的 MCP 审批 ID。')
+    return id
+  }
+
+  app.get('/api/v1/admin/mcp/approvals', {
+    preHandler: requireAdmin,
+  }, async (_request, reply) => {
+    reply.header('cache-control', 'no-store')
+    return { approvals: mcpApprovals.list() }
+  })
+
+  app.post<{ Params: { id: string } }>('/api/v1/admin/mcp/approvals/:id/approve', {
+    preHandler: [requireAdmin, requireCsrf],
+    bodyLimit: 2048,
+  }, async (request, reply) => {
+    const identity = request.adminIdentity!
+    const rate = articleLimiter.consume(`mcp-approval:${identity.username}:${request.ip}`, 30, 10 * 60 * 1000)
+    if (!rate.allowed) {
+      return reply.code(429).header('retry-after', rate.retryAfterSeconds).send({
+        error: 'MCP approval rate limit exceeded',
+      })
+    }
+    const id = parseMcpApprovalId(request.params.id)
+    if (!config.mcpEnabled) throw new McpApprovalError('MCP 当前已关闭，无法执行审批请求。', 409)
+    const approval = mcpApprovals.claim(id, identity.username)
+    recordAudit(request, 'mcp.approval.approve', `${approval.action}:#${id}`)
+    try {
+      if (approval.action === 'publish:run') {
+        const started = await publish.build()
+        const updated = mcpApprovals.finish(id, 'executed')
+        recordAudit(request, 'mcp.approval.execute', `${approval.action}:#${id} release=${started.id}`)
+        reply.header('cache-control', 'no-store')
+        return { approval: updated, result: started }
+      }
+      const releaseId = approval.target === 'previous' ? undefined : approval.target
+      const result = await publish.rollback(releaseId)
+      const updated = mcpApprovals.finish(id, 'executed')
+      recordAudit(request, 'mcp.approval.execute', `${approval.action}:#${id} target=${approval.target}`)
+      reply.header('cache-control', 'no-store')
+      return { approval: updated, result }
+    } catch (error) {
+      mcpApprovals.finish(id, 'failed')
+      recordAudit(request, 'mcp.approval.execute', `${approval.action}:#${id} failed`)
+      if (error instanceof PublishError) throw error
+      throw new McpApprovalError(error instanceof Error ? error.message : 'MCP 审批执行失败。', 500)
+    }
+  })
+
+  app.post<{ Params: { id: string } }>('/api/v1/admin/mcp/approvals/:id/reject', {
+    preHandler: [requireAdmin, requireCsrf],
+    bodyLimit: 2048,
+  }, async (request) => {
+    const identity = request.adminIdentity!
+    const rate = articleLimiter.consume(`mcp-approval:${identity.username}:${request.ip}`, 30, 10 * 60 * 1000)
+    if (!rate.allowed) {
+      const error = new McpApprovalError('MCP approval rate limit exceeded', 429)
+      throw error
+    }
+    const id = parseMcpApprovalId(request.params.id)
+    const approval = mcpApprovals.reject(id, identity.username)
+    recordAudit(request, 'mcp.approval.reject', `${approval.action}:#${id}`)
+    return { approval }
+  })
+
+  app.route({
+    method: ['GET', 'POST', 'DELETE'],
+    url: '/mcp',
+    bodyLimit: 3 * MAX_DRAFT_BYTES,
+    handler: async (request, reply) => handleMcpRequest(request, reply, mcpRuntime),
   })
 
   async function refreshPublicPageSlugs() {

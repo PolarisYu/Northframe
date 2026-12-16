@@ -659,11 +659,19 @@ and must only be pushed to the internal personal remote `origin`
 (`git.polaristation.fun`), never to GitHub. `origin` no longer has a GitHub
 pushurl and `.git/hooks/pre-push` blocks GitHub pushes unless
 `ALLOW_GITHUB_PUSH=1` is explicitly set; the public GitHub repo remains at the
-pre-MCP commit `b98bca7`. M0 adds `mcp_tokens` / `mcp_approvals`, HMAC token
-lifecycle (`nfmcp_<lookup>_<secret>`, pepper `NORTHFRAME_MCP_TOKEN_PEPPER`),
-admin token list/create/revoke APIs, Account → MCP UI and tests. MCP protocol
-routes/tools (M1) are not implemented yet; `NORTHFRAME_MCP_ENABLED` remains false
-by default.
+pre-MCP commit `b98bca7`. MCP M0–M3 plus optional `media:read` public metadata are implemented:
+`mcp_tokens` / `mcp_approvals`, HMAC token lifecycle (`nfmcp_<lookup>_<secret>`,
+pepper `NORTHFRAME_MCP_TOKEN_PEPPER`), admin token list/create/revoke APIs,
+stateless Streamable HTTP `POST /mcp` with official SDK `1.32.2`, public
+`public:read` tools (`search_posts`, `list_posts`, `get_post`, `list_taxonomy`,
+`get_site_info`), draft tools (`list_drafts`, `get_draft`, `preview_draft`,
+`create_draft`, `update_draft`), publish/rollback request tools with console
+human approval queue (`approve` executes via existing build/rollback manager
+only after atomic single-use claim; expires in 15 min default/60 max), public
+media metadata `list_public_media`, Account → MCP token + approval UI and tests.
+MCP remains disabled by default via `NORTHFRAME_MCP_ENABLED=false`; comment
+moderation/stats tools remain optional M4 follow-ups. The public GitHub repo
+still has no MCP branch/commits; follow the branch-only internal push rule above.
 
 1. Resume: read `docs/MCP.md`, `docs/ROADMAP.md` (Phase 4 + 4.6), and the "Phase F
    operations" bullet above; then run `npm run typecheck` and `npm test`.

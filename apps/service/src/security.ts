@@ -52,6 +52,11 @@ function isAdminRoute(request: FastifyRequest) {
     || pathname === '/api/v1/admin' || pathname.startsWith('/api/v1/admin/')
 }
 
+function isMcpRoute(request: FastifyRequest) {
+  const pathname = pathnameOf(request.url)
+  return pathname === '/mcp' || pathname === '/mcp/'
+}
+
 function requestHostname(host: string) {
   try {
     return new URL(`http://${host}`).hostname.toLowerCase()
@@ -83,6 +88,26 @@ export function installSecurityHooks(app: FastifyInstance, config: AppConfig) {
 
     if (config.production) {
       reply.header('strict-transport-security', 'max-age=31536000')
+    }
+
+    if (isMcpRoute(request)) {
+      reply.header('cache-control', 'no-store')
+      reply.header('x-robots-tag', 'noindex, nofollow, noarchive')
+      if (!config.mcpEnabled) return reply.code(404).send({ error: 'Not found' })
+      const expectedOrigin = config.mcpOrigin ?? config.adminOrigin
+      if (!expectedOrigin) return reply.code(404).send({ error: 'Not found' })
+      if (requestHostname(host) !== new URL(expectedOrigin).hostname.toLowerCase()) {
+        return reply.code(404).send({ error: 'Not found' })
+      }
+      // Non-browser MCP clients authenticate with a bearer token and may omit
+      // Origin/Sec-Fetch-Site. Browsers must still be same-origin; no CORS is opened.
+      if (rejectCrossSiteFetch(request)) {
+        return reply.code(403).send({ error: 'Cross-site request rejected' })
+      }
+      if (request.headers.origin !== undefined && request.headers.origin !== expectedOrigin) {
+        return reply.code(403).send({ error: 'Request origin rejected' })
+      }
+      return
     }
 
     if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
