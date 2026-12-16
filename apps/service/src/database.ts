@@ -350,6 +350,12 @@ export function openDatabase(storageRoot: string) {
     UPDATE mcp_approvals
     SET status = 'approved', decided_at = ?, decided_by = ?
     WHERE id = ? AND status = 'pending' AND expires_at > ?
+      AND EXISTS (
+        SELECT 1 FROM mcp_tokens t
+        WHERE t.token_id = mcp_approvals.token_id
+          AND t.revoked_at IS NULL
+          AND t.expires_at > ?
+      )
   `)
   const finishMcpApprovalStatement = database.prepare(`
     UPDATE mcp_approvals SET status = ?, executed_at = ?
@@ -359,6 +365,13 @@ export function openDatabase(storageRoot: string) {
     UPDATE mcp_approvals
     SET status = 'rejected', decided_at = ?, decided_by = ?
     WHERE id = ? AND status = 'pending'
+  `)
+  const cancelPendingMcpApprovalsStatement = database.prepare(`
+    UPDATE mcp_approvals
+    SET status = CASE WHEN expires_at <= ? THEN 'expired' ELSE 'rejected' END,
+        decided_at = ?, decided_by = 'token-revoked'
+    WHERE token_id = (SELECT token_id FROM mcp_tokens WHERE id = ?)
+      AND status = 'pending'
   `)
 
   function recordView(slug: string) {
@@ -677,11 +690,13 @@ export function openDatabase(storageRoot: string) {
     countPendingMcpApprovals: (tokenId: string, now: string) =>
       (countPendingMcpApprovalsStatement.get(tokenId, now) as { count: number }).count,
     claimMcpApproval: (id: number, decidedAt: string, decidedBy: string, now: string) =>
-      Number(claimMcpApprovalStatement.run(decidedAt, decidedBy, id, now).changes),
+      Number(claimMcpApprovalStatement.run(decidedAt, decidedBy, id, now, now).changes),
     finishMcpApproval: (id: number, status: 'executed' | 'failed', executedAt: string) =>
       Number(finishMcpApprovalStatement.run(status, executedAt, id).changes),
     rejectMcpApproval: (id: number, decidedAt: string, decidedBy: string) =>
       Number(rejectMcpApprovalStatement.run(decidedAt, decidedBy, id).changes),
+    cancelPendingMcpApprovals: (tokenDbId: number, now: string) =>
+      Number(cancelPendingMcpApprovalsStatement.run(now, now, tokenDbId).changes),
     backupTo: (filePath: string) => {
       database.prepare('VACUUM INTO ?').run(filePath)
     },

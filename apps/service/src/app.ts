@@ -514,7 +514,8 @@ export async function buildApp(
     }
     const id = parseMcpTokenId(request.params.id)
     if (!mcpTokens.revoke(id)) throw new McpTokenError('MCP 凭证不存在或已撤销。', 404)
-    recordAudit(request, 'mcp.token.revoke', `#${id}`)
+    const cancelledApprovals = mcpApprovals.cancelPendingForToken(id)
+    recordAudit(request, 'mcp.token.revoke', `#${id} cancelledApprovals=${cancelledApprovals}`)
     return reply.code(204).send()
   })
 
@@ -549,11 +550,23 @@ export async function buildApp(
     recordAudit(request, 'mcp.approval.approve', `${approval.action}:#${id}`)
     try {
       if (approval.action === 'publish:run') {
-        const started = await publish.build()
-        const updated = mcpApprovals.finish(id, 'executed')
-        recordAudit(request, 'mcp.approval.execute', `${approval.action}:#${id} release=${started.id}`)
+        const approver = identity.username
+        const started = await publish.build({
+          onSettled: (settled) => {
+            mcpApprovals.finish(id, settled.ok ? 'executed' : 'failed')
+            database.recordAudit({
+              actor: approver,
+              action: 'mcp.approval.execute',
+              target: settled.ok
+                ? `${approval.action}:#${id} release=${settled.id}`
+                : `${approval.action}:#${id} failed`,
+            })
+          },
+        })
+        // The build runs asynchronously; the approval stays "approved" until
+        // the completion callback records executed/failed after the real build.
         reply.header('cache-control', 'no-store')
-        return { approval: updated, result: started }
+        return { approval: mcpApprovals.get(id), result: started }
       }
       const releaseId = approval.target === 'previous' ? undefined : approval.target
       const result = await publish.rollback(releaseId)
@@ -985,7 +998,7 @@ export async function buildApp(
         editorWrite: true,
         mediaUpload: true,
         publish: true,
-        mcp: false,
+        mcp: config.mcpEnabled,
       },
       site: {
         name: settings?.settings.identity.name ?? null,

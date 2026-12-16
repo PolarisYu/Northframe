@@ -54,6 +54,7 @@ interface DatabaseLike {
   claimMcpApproval(id: number, decidedAt: string, decidedBy: string, now: string): number
   finishMcpApproval(id: number, status: 'executed' | 'failed', executedAt: string): number
   rejectMcpApproval(id: number, decidedAt: string, decidedBy: string): number
+  cancelPendingMcpApprovals(tokenDbId: number, now: string): number
 }
 
 function normalizeAction(raw: unknown): McpApprovalAction {
@@ -156,6 +157,11 @@ export class McpApprovalService {
   finish(id: number, status: 'executed' | 'failed'): McpApprovalSummary {
     this.database.finishMcpApproval(id, status, new Date(this.now()).toISOString())
     return this.get(id)!
+  }
+
+  /** Invalidate every still-pending request created by a revoked token. */
+  cancelPendingForToken(tokenDbId: number): number {
+    return this.database.cancelPendingMcpApprovals(tokenDbId, new Date(this.now()).toISOString())
   }
 
   reject(id: number, decidedBy: string): McpApprovalSummary {
