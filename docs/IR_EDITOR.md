@@ -1,38 +1,39 @@
 # Typora-style Instant Rendering editor evaluation
 
-Status: Vditor 4.0.1 IR prototype on `dev`. Source fidelity and remote-image
-policy now have explicit verification. It is still **not** the accepted final
-editor and `main` is unchanged.
+Status: **Vditor 4.0.1 is the sole editor core** (approved for Beta 2). Source
+fidelity, sanitization and remote-image policy have explicit verification. Legacy
+Cherry Markdown and CodeMirror prototypes, dependencies and dead lab files were
+removed on 2026-12-16. Real-device Chinese IME/keyboard and sustained typing checks
+remain follow-up validation items.
 
 ## Why the editor direction changed
 
-Cherry Markdown 0.11.14 was integrated and accepted on desktop for its mature
-workbench, Northframe styling, KaTeX, Mermaid and sanitized preview. It remains a
-source editor with a separate preview and does not provide true line-level Instant
-Rendering.
+Cherry Markdown 0.11.14 was integrated early for its mature workbench, Northframe
+styling, KaTeX, Mermaid and sanitized preview, but it remained a source editor with
+a separate preview and did not provide true line-level Instant Rendering. It has
+since been removed.
 
 The owner prioritizes the Typora interaction, especially for mobile: completed
 valid Markdown becomes prose in place while incomplete syntax remains source.
 CSS-only marker hiding is forbidden because it breaks selection, cursor mapping
 and IME.
 
-Vditor 4.0.1 `mode: 'ir'` was selected for a focused prototype in the existing
-Northframe workbench shell. Cherry remains a fallback until Vditor passes every
-acceptance gate.
+Vditor 4.0.1 `mode: 'ir'` was selected for the Northframe workbench shell and is
+now the only editor implementation.
 
 ## Current implementation
 
 - `apps/admin/src/editor/vditor-workbench.tsx` — editor integration
 - `apps/admin/src/editor/vditor-workbench.css` — token/typography adaptation
+- `apps/admin/src/editor/workbench.css` — neutral shared workbench shell
 - `apps/admin/src/editor/vditor-serialization.ts` — save/export serialization
 - `apps/admin/src/editor/vditor-security.ts` — preview image-source policy
 - `scripts/stage-vditor-assets.mjs` — self-hosted runtime assets
 - `scripts/check-vditor-fidelity.mjs` — read-only legacy-corpus fidelity report
 - `apps/admin/index.html` — admin document CSP for images
 
-The shared workbench shell remains in `cherry-workbench.css` for now; it is reused
-as the common layout while the editor core is being evaluated. If Vditor is
-accepted, extract that shell into a neutral file and remove Cherry.
+The shared workbench shell now lives in the neutral `workbench.css`; Cherry
+Markdown/CodeMirror source, CSS, dependencies and dead lab files were removed.
 
 ### IR preview surfaces
 
@@ -294,9 +295,9 @@ or Chinese IME support.
    devices and the long-document fixture, not only one serialization call.
 4. **Accessibility and theme** — toolbar keyboard navigation, focus,
    forced-colors, dark/light, no independent Vditor skin or rounded language.
-5. **Final selection** — if accepted, keep Vditor as the only wired editor and
-   connect real versioned drafts. The owner explicitly asked to retain the Cherry
-   and CodeMirror source as fallback; do not delete them without a new decision.
+5. **Final selection** — done on 2026-12-16: Vditor is the only wired editor,
+   connects real versioned drafts, and legacy Cherry/CodeMirror source, CSS,
+   dependencies and dead lab files were removed by owner approval.
 
 ## Commands
 

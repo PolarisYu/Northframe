@@ -1,75 +1,90 @@
-# Northframe beta release — v0.1.0-beta.1
+# Northframe beta release — v0.1.0-beta.2
 
-Status: **prepared for the first public beta release (2026-12-15).**
-Version `0.1.0-beta.1`; release notes below are ready to publish once the
+Status: **prepared for the second public beta release (2026-12-16).**
+Version `0.1.0-beta.2`; release notes below are ready to publish once the
 maintainer confirms the tag and GitHub release.
 
-## Highlights since v0.1.0-alpha.3
+## Highlights since v0.1.0-beta.1
 
-- **Complete admin console**: overview, in-place article editing with revision
-  snapshots and restore, public/private media library with WebP/gallery
-  variants and reference-aware orphan cleanup, site settings, comments and
-  guestbook moderation, backups, release history/rollback and audit log.
-- **Self-hosted comments**: SQLite-backed article comments and guestbook with
-  pending-first moderation, replies, blocklist, honeypot, minimum submit time
-  and salted HMAC rate limiting; no IP addresses are stored.
-- **Backups and operations**: streamed tar.gz archives containing content,
-  public/private media and a SQLite `VACUUM INTO` snapshot with SHA-256
-  verification; restore performs a safety backup and stages the DB snapshot for
-  the next service start.
-- **Editor Lab refresh**: compact top bar, split document/media and
-  information/preview panels, responsive layout, Vditor IR self-hosted assets
-  and IndexedDB recovery.
-- **SEO and metadata**: canonical URLs on all pages, Open Graph/Twitter cards
-  with a default 1200×630 PNG share image and SVG fallback, JSON-LD
-  (`WebSite`, `Person`, `BlogPosting`, `BreadcrumbList`), favicon/Apple icons
-  and `noindex` for the search page.
-- **Article cover presentation**: cover titles render as a title-area backdrop
-  with a theme-aware gradient scrim; the admin editor provides a draggable
-  crop preview and centre-relative X/Y offsets (`coverPosition`) that adapt to
-  responsive header aspect ratios.
-- **Performance and accessibility**: public test homepage achieved 100 across
-  Performance, Accessibility, Best Practices and SEO in PageSpeed Insights
-  (desktop and mobile), with WCAG AA secondary text contrast tokens and lighter
-  gallery derivatives.
-- **Deployment packaging**: fixed-argument serialized builds, artifact
-  isolation scans, Linux/Windows native optional dependencies in the lockfile,
-  Caddy/systemd examples and production-test deployment documentation.
-- **Security hardening (2026-12-16 audit fixes)**: route-scoped Origin and
-  Fetch-Metadata enforcement (admin only admin origin + `same-origin`, public
-  writes only public origin), pinned global login/private-unlock rate budgets
-  with LRU bounded tables, comment read rate limits and queue caps, rendered-
-  resource private-media authorization with normalized public media scans,
-  transactional backup restore with tar checksum/hash verification and restart
-  write lock, shared build/rollback mutex and rollback rate limit, AVIF/HEIF
-  policy, strict comment IDs/YAML, admin CSP/entity-safe preview sanitizer,
-  reserved-site-path URL validation and systemd build-path isolation.
+## Northframe
+
+- **MCP interface (default off)**: optional Model Context Protocol endpoint at
+  `POST /mcp` using the official `@modelcontextprotocol/sdk@1.32.2` stateless
+  Streamable HTTP transport. Independent Bearer credentials
+  (`nfmcp_<lookup>_<secret>`, HMAC-SHA-256 with deployment pepper), explicit
+  scopes, bounded output/body limits and per-token/per-IP rate limits. Tools:
+  public search/list/get/taxonomy/site info, draft read/write/preview, public
+  media metadata, and publish/rollback **request** tools that only create a
+  short-lived pending approval; execution requires human approval in the
+  console, is single-use, and release/rollback state is settled only after the
+  real build finishes. Revoking a token cancels its pending approvals. MCP stays
+  disabled unless `NORTHFRAME_MCP_ENABLED=true` with a token pepper; never reuses
+  admin sessions/cookies.
+- **Vditor is the sole editor**: removed the early Cherry Markdown and CodeMirror
+  prototypes, dead Editor Lab files, CSS and npm dependencies. The shared
+  workbench shell is now `apps/admin/src/editor/workbench.css`; the admin bundle
+  and lockfile are lighter and there is one editor save/sanitization path.
+- **Review hardening**:
+  - fixed Editor Lab private-upload stale ref so private images cannot be
+    uploaded to the public media store;
+  - published-article editor now uses `serializeVditorIr()` (preserves `<br>`
+    hard breaks) and `safePreviewHtml()` preview sanitization;
+  - removed the unauthenticated global login lock bucket in favour of per-IP,
+    per-IP/account and IPv4 `/24` / IPv6 `/64` subnet limits so remote
+    wrong-password traffic cannot lock the administrator out;
+  - unified draft/article mutation locks; promoting over an existing public
+    post requires its current `If-Match` digest and snapshots the previous
+    bytes into revisions;
+  - media reference scanning/deletion now includes `content/site.yaml` assets,
+    and large underived migrated media is listed instead of hidden;
+  - new article views and stats work without a service restart;
+  - backup restore refuses during active publish/rollback and reports that a
+    fresh publish is required afterwards;
+  - build canary scanning combines built-in sentinels with dynamic
+    titles/summaries/password hashes/private-media URLs/long body lines from the
+    configured drafts and private roots;
+  - public HTML 404 uses the static `404.html`, non-raster `/media/` files send
+    `Content-Disposition: attachment`, sitemap URLs use trailing slashes and
+    include `/about/` and `/c/tools/`;
+  - Linux build timeouts kill the whole detached process group;
+  - retired third-party illustration/real-photo demo assets were removed and
+    replaced with tiny local synthetic SVG placeholders.
+- **Engineering**: added GitHub Actions CI (`typecheck`, `test`,
+  `test:production-build` for `main`/`dev`) and reconciled stale docs with the
+  current implementation.
 
 ## Verification
 
 - `npm run typecheck` — pass
-- `npm test` — **253/253** pass (root 2, admin 57, service 111, web 70, content 13)
+- `npm test` — **268/268** pass (root 2, admin 52, service 129, web 72,
+  content 13; includes MCP protocol/approval/revocation tests)
 - `npm run test:production-build` — pass (artifact isolation and design-preview
   exclusion scans)
-- Public test host: `https://northframe.polaristation.fun`; admin:
-  `https://northframe-admin.polaristation.fun` (web release `91bb4e474142`;
-  service/admin rebuilt with the security-hardening commit)
+- Production-test host: `https://northframe.polaristation.fun`; admin:
+  `https://northframe-admin.polaristation.fun`
 - VanBlog production remains separate and untouched.
 
 ## Not included / known limitations
 
-- MCP interface is designed in `docs/MCP.md` but **not enabled** in this beta.
-- The existing VanBlog blog remains the production blog; final domain/cutover
-  requires separate owner approval.
+- **MCP is default-off**: this beta ships the code and console management UI,
+  but `NORTHFRAME_MCP_ENABLED=false` unless explicitly configured with
+  `NORTHFRAME_MCP_TOKEN_PEPPER` and an allowed MCP/admin hostname. Comment
+  moderation and stats MCP tools remain optional follow-ups.
+- The existing VanBlog blog remains the production blog; final DNS/Caddy cutover
+  requires separate owner approval and a restore/cutover rehearsal.
 - No zero-downtime deployment or multi-host orchestration yet.
 - Scheduled backups, retention/offsite automation and a disposable-host restore
   drill remain follow-up work.
 - Private runtime pages use a dedicated lightweight shell rather than full
   template parity.
 - Single-administrator authentication only; multi-user RBAC, MFA and recovery
-  codes are not implemented in beta.
+  codes are not implemented in beta. Lightweight guest-author collaboration is
+  planned in `docs/ROADMAP.md` Phase 4.7, not included in this beta.
 - Restoring a backup that includes SQLite requires a service restart; mutations
-  are rejected with 503 until then.
+  are rejected with 503 until then; static output must be republished after a
+  restore.
+- Real-device Chinese IME/keyboard and sustained typing checks on iOS/Android
+  remain follow-up validation for the Vditor editor.
 - Upstream low-severity markdown/math dependency advisories remain tracked for
   dependency review.
 

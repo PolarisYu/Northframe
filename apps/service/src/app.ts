@@ -372,7 +372,7 @@ export async function buildApp(
   app.get('/api/v1/health', async () => ({
     status: 'ok',
     service: 'northframe',
-    version: '0.1.0-beta.1',
+    version: '0.1.0-beta.2',
   }))
 
   app.post<{ Body: { username: string; password: string } }>('/api/v1/auth/login', {

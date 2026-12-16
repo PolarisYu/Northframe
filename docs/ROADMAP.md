@@ -145,9 +145,10 @@ and production-readiness gates done before enabling it.
 4. **Mobile/accessibility acceptance**: real 360/390 px iOS/Android/Via review,
    Editor Lab drawer focus trap/Escape/scroll lock, tab arrow keys, label
    semantics, remaining spacing-token/dead-CSS cleanup and forced-colors.
-5. **Editor Lab maintainability**: split the ~46 KB `vditor-workbench.tsx` into
+5. **Editor Lab maintainability**: split the ~49 KB `vditor-workbench.tsx` into
    editor lifecycle, draft/recovery hooks, header/panels/status components;
-   remove unused Cherry/EditorLab files and generic class-name pollution.
+   legacy Cherry/CodeMirror files, CSS and dependencies were removed on
+   2026-12-16; remaining work is generic class-name cleanup.
 6. **Trash management**: list `content/trash`, restore trashed articles, and
    permanent cleanup with explicit confirmation.
 7. **Revision diff**: show line-level differences between revisions/current

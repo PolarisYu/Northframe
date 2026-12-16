@@ -53,26 +53,25 @@ workspace must occupy most of the viewport. Public content templates may change
 information density and editorial rhythm but must retain the same app shell,
 navigation, tokens, focus, motion, and image interactions.
 
-## 4. Cherry Markdown integration rules
+## 4. Vditor integration rules
 
-Cherry supplies editing behavior, not an independent visual identity.
+Vditor supplies editing behavior, not an independent visual identity.
 
 Required mappings:
 
 - Toolbars, editor, preview, sidebars, dialogs, menus, popovers, form controls,
   tables, code blocks, and mobile accessory controls use Northframe tokens.
-- Cherry SVG icons keep their geometry but use currentColor/Northframe icon color.
-- Cherry controls use the shared radius and interactive sizing. Touch targets are
+- Vditor SVG icons keep their geometry but use currentColor/Northframe icon color.
+- Vditor controls use the shared radius and interactive sizing. Touch targets are
   at least 44 CSS pixels on mobile; safe-area insets are preserved.
-- Internal Cherry themes are not mixed arbitrarily. Northframe owns the theme.
+- Internal Vditor themes are not mixed arbitrarily. Northframe owns the theme.
 - Plugin-specific logos, promotional panels, unrelated links, and decorative color
   schemes are removed unless explicitly approved as product content.
 - External CDN JavaScript, fonts, icons, themes, and tracking are forbidden.
   Required assets are self-hosted or imported through the build.
-
-Do not restyle individual features into unrelated custom components when Cherry
-already provides an accessible equivalent. Customize through configuration and a
-single scoped theme adapter whenever possible.
+- Keep Vditor as the only editor core. Legacy Cherry Markdown and CodeMirror
+  prototypes and dependencies were removed on 2026-12-16; do not reintroduce a
+  second editor surface or fallback bundle.
 
 ## 5. Typography and content templates
 
@@ -107,17 +106,14 @@ If any panel looks like it belongs to another product, the feature is not comple
 
 ## 7. Current editor decision
 
-Cherry Markdown 0.11.14 is the current integrated workbench core. Desktop light
-and dark themes, KaTeX, Mermaid, sanitization, typography parity and no-CDN checks
-have passed local browser acceptance.
+**Vditor 4.0.1 is the sole editor core** in the admin console: single-column
+Instant Rendering on mobile and source + preview split on wide screens, with
+Northframe tokens, self-hosted assets, KaTeX/Mermaid preview, sanitization and
+IndexedDB recovery.
 
-The owner subsequently identified Typora-style Instant Rendering as a higher
-editor priority, especially for mobile. Cherry Core does not provide true line-level
-IR. Vditor `ir` mode does, and a Vditor 4.0.1 prototype is now integrated on `dev`
-inside the same workbench shell with Northframe tokens and self-hosted assets.
-
-It is not yet accepted. Source round-trip, real-device Chinese IME/keyboard,
-remote-media policy, long-document typing performance and final Cherry removal
-remain blocking. If it passes, Vditor replaces Cherry rather than becoming a second
-visual language. Neither editor may bypass sanitization, revision safety, offline
-recovery, or Markdown source-of-truth requirements.
+The earlier Cherry Markdown and CodeMirror prototypes were evaluation history.
+On 2026-12-16 the owner approved removing them; their source, CSS, dependencies
+and dead lab files are gone. Future editor work stays on the Vditor path and must
+not bypass sanitization, revision safety, offline recovery, or Markdown
+source-of-truth requirements. Real-device Chinese IME/keyboard and sustained
+typing checks remain follow-up validation items.

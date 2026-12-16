@@ -396,11 +396,6 @@
     padding-inline: 16px;
   }
 
-  .editor-lab-title-row {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
   .generate-button {
     align-self: flex-start;
     margin-left: 0;

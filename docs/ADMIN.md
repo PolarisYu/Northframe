@@ -289,8 +289,10 @@ Editor Lab shell refresh (2026-12-15, `6da755c` / `2319cab`):
 Deliberately left as follow-up design debt, **not** represented as fixed:
 
 - Tab arrow-key behavior, remaining label semantics and complete `--space-*`
-  token adoption/dead-CSS cleanup (`cherry-workbench.css` / `editor-lab.css`)
-  need a separate pass. Browser screenshots were captured at 1000 px, so real
+  token adoption need a separate pass. Legacy Cherry/CodeMirror files and CSS
+  (`cherry-workbench.css`, `editor-lab.css`, `codemirror-editor.tsx`,
+  `cherry-workbench.tsx`, etc.) were removed on 2026-12-16; the shared shell is
+  now `workbench.css`. Browser screenshots were captured at 1000 px, so real
   360 px device review is still required even though mobile CSS rules exist.
 - Image ownership and template controls are only in the right 信息 panel; a
   subsequent pass can surface draft/author metadata there too.

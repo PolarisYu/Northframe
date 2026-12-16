@@ -9,15 +9,16 @@ before a dependency is pinned or source code is copied.
 | --- | --- | --- | --- |
 | [SilverBullet](https://github.com/silverbulletmd/silverbullet) | MIT, actively maintained | CodeMirror 6 frontend, Markdown files, extensible editing UI | Study the editor interaction and offline architecture. Do not import its Rust server, Lua execution, or headless-Chrome runtime. |
 | [Vditor](https://github.com/Vanessa219/vditor) | MIT, actively maintained | WYSIWYG, instant-rendering and split modes, Chinese Markdown ecosystem, diagrams/math | Build a small comparison prototype. Require self-hosted assets, sanitization, long-document/mobile measurements, and source-fidelity tests before adoption. |
-| [Cherry Markdown](https://github.com/Tencent/cherry-markdown) | Apache-2.0 plus documented third-party licenses, actively maintained | Mobile feature list, formulas, Mermaid, toolbars, multiple modes | Same prototype gate as Vditor. GitHub reports `NOASSERTION`, but the repository LICENSE contains Apache-2.0 and third-party notices; preserve the full notices if used. |
+| [Cherry Markdown](https://github.com/Tencent/cherry-markdown) | Apache-2.0 plus documented third-party licenses, actively maintained | Mobile feature list, formulas, Mermaid, toolbars, multiple modes | Evaluated early and rejected in favour of Vditor IR; source, CSS and dependency removed on 2026-12-16. |
 | [Milkdown](https://github.com/Milkdown/milkdown) | MIT, actively maintained | Plugin-driven ProseMirror WYSIWYG with a Markdown ecosystem | Not the default. Consider only if raw HTML, comments, directives, math, and all imported Markdown survive lossless round trips. |
 | [Joplin](https://github.com/laurent22/joplin) | Mixed/per-component licensing; repository metadata reports `NOASSERTION` | Real iOS/Android editing, offline data, synchronization and conflict handling | Study behavior and tests only; do not copy code without a per-file license review. |
 | [HedgeDoc](https://github.com/hedgedoc/hedgedoc) | AGPL-3.0, actively maintained | Collaborative Markdown workflows and technical rendering | Interaction reference only for now. Do not copy implementation into Northframe without an explicit licensing decision. |
 
-CodeMirror 6 remains the minimal source-editor baseline, but Northframe should not
-reimplement capabilities that pass the Vditor/Cherry evaluation. A final editor
-choice requires the same representative long Chinese document, IME operations,
-offline recovery, media upload, and mobile UI tests.
+Northframe uses Vditor as its sole editor core (self-hosted assets). CodeMirror 6
+was an early prototype only and its source/dependencies were removed on
+2026-12-16. Do not reintroduce a second editor or fallback bundle; future editor
+validation stays on the Vditor path with representative long Chinese documents,
+IME operations, offline recovery, media upload and mobile UI tests.
 
 ## Mermaid and technical rendering
 

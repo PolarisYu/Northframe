@@ -30,7 +30,7 @@ Start with `docs/SESSION_HANDOFF.md` for the latest pause/resume state, then
 ## Current architecture
 
 - `apps/web`: Next.js 16.5 static public site and design previews
-- `apps/admin`: authenticated console with the Vditor workbench (versioned drafts), published-article editor and revisions, media library, settings, comments, backups and MCP panels (MCP only on private `feature/mcp`). Cherry/CodeMirror remain owner-requested fallback sources and are not loaded in the active editor path.
+- `apps/admin`: authenticated console with the Vditor workbench (versioned drafts), published-article editor and revisions, media library, settings, comments, backups and MCP panels. Vditor is the sole editor core; legacy Cherry/CodeMirror prototypes and dependencies were removed on 2026-12-16.
 - `apps/service`: Fastify static hosting for public/admin hosts, privacy-friendly view counts and comments, admin authentication/CSRF, WebP media + article-scoped private media, drafts/articles, backup/restore and the scanned atomic publish/rollback pipeline
 - `packages/content`: YAML/Zod content loading
 - `packages/ui`: shared Metro design tokens/CSS
@@ -75,6 +75,7 @@ Do not assume old-session processes are running or stop processes you did not st
 - Development and verification commits stay on `dev`; merge to `main` only after owner confirmation.
 - Read `apps/web/AGENTS.md` and installed Next.js docs before web changes.
 - Use `page.preview.tsx` / `layout.preview.tsx` for design-only routes.
+- Keep Vditor as the only editor; do not reintroduce Cherry Markdown or CodeMirror.
 - Keep the Windows RSC normalization step until the upstream fix is verified.
 - Use `-LiteralPath` for PowerShell paths containing `[template]`.
 - Keep `apps/web/lib/routes.ts` client-safe; `lib/content.ts` is Node-only.

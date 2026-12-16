@@ -51,8 +51,8 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 | 包管理 | npm 11、npm workspaces、精确依赖版本与 lockfile |
 | 公开前台 | Next.js 16.5.0、React 19.3.1、React DOM 19.3.1 |
 | 静态导出 | Next.js `output: 'export'`，正式与评审构建分离 |
-| 管理后台 | Vite 8.4.1 + React；认证控制台与隔离 Vditor IR Editor Lab |
-| 编辑器原型 | Vditor 4.0.1 IR 为当前原型；Cherry 0.11.14 和 CodeMirror 6 保留为对照/回退 |
+| 管理后台 | Vite 8.4.1 + React；认证控制台与唯一 Vditor IR 编辑器 |
+| 编辑器 | Vditor 4.0.1 IR 为唯一编辑器内核；早期 Cherry Markdown / CodeMirror 原型与依赖已移除 |
 | 服务端 | Fastify 5.12.8、`@fastify/static`、`@fastify/cookie`、`@fastify/multipart` |
 | 媒体处理 | sharp 0.35.6：解码、自动旋转、尺寸限制、WebP 编码 |
 | 动态数据 | Node.js 内置 `node:sqlite`；唯一原生依赖为 sharp |
@@ -65,15 +65,14 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 
 ### 编辑器相关当前状态
 
-- Vditor 4.0.1 IR 是当前 Editor Lab 原型，尚未通过最终验收
-- Cherry 0.11.14 是已验证的桌面工作台参考，暂留作回退
-- CodeMirror 6 是更早的实验/回退代码，不参与当前生产 bundle
-- Cherry 直接使用 KaTeX 0.19.1；Vditor 的公式/Mermaid 资源从其固定版本
-  自托管 dist 按需加载
+- Vditor 4.0.1 IR 是唯一编辑器内核（移动端单栏 IR / 桌面源码+预览双栏）
+- 早期 Cherry Markdown 与 CodeMirror 原型、死代码与依赖已于 2026-12-16 移除
+- Vditor 的公式/Mermaid 资源从其固定版本自托管 dist 按需加载
+- 共享工作台壳样式位于 `apps/admin/src/editor/workbench.css`
 - 认证媒体上传已接入：sharp 转 WebP、长边 2560、内容寻址、`/media` immutable
   缓存；详见 `docs/MEDIA.md`
 - `rehype-mermaid` / Playwright：候选方案，尚未接入
-- MCP TypeScript SDK：尚未接入
+- MCP TypeScript SDK：已接入（`@modelcontextprotocol/sdk@1.32.2`，默认关闭）
 - Docker：本地当前直接运行 Node 进程；生产镜像尚未实现
 
 ---
@@ -339,15 +338,15 @@ iOS 设备验证。
 7. 完整浏览器 XSS、真机、备份恢复与上线验收
 
 后台 Vite 应用当前提供管理员登录、注销、文章列表与原位编辑、独立媒体库、
-权限状态页、隔离 Editor Lab、认证媒体上传和版本化草稿读写。
-实验区当前使用 Vditor 4.0.1 IR，支持合法 Markdown 原位渲染、自托管公式/Mermaid
+权限状态页、Vditor 工作台、认证媒体上传和版本化草稿读写。
+工作台使用 Vditor 4.0.1 IR（唯一编辑器），支持合法 Markdown 原位渲染、自托管公式/Mermaid
 资源、IndexedDB 本地恢复和 96 节合成长文测试；它通过 React.lazy 按需加载，文档面板
-连接真实服务器草稿（不连接发布或 MCP 接口）。草稿 API 契约与冲突模型见 `docs/DRAFTS.md`。`editor-layout.ts` 会根据 UA、指针类型、窗口尺寸与长宽比选择
+连接真实服务器草稿与发布流程。草稿 API 契约与冲突模型见 `docs/DRAFTS.md`。`editor-layout.ts` 会根据 UA、指针类型、窗口尺寸与长宽比选择
 单栏 IR 或桌面源码+预览双栏，可在界面切换自动/单栏/双栏；手机工具栏固定到底部。保存与导出
 必须经过 `vditor-serialization.ts`：`getValue()` 会丢失硬换行并放大任务列表空格。
 旧文章语料校验脚本为 `scripts/check-vditor-fidelity.mjs`，管理页通过
-`img-src 'self' data: blob:` CSP 阻止 IR 加载任意远程图片。Cherry 与 CodeMirror
-实现按当前决定保留为回退源码，但未接入界面。图片上传经 sharp 转为 WebP 并按
+`img-src 'self' data: blob:` CSP 阻止 IR 加载任意远程图片。早期 Cherry 与 CodeMirror
+原型、样式与依赖已于 2026-12-16 移除，不再保留回退编辑器。图片上传经 sharp 转为 WebP 并按
 内容哈希存储，静态服务使用一年 immutable 缓存；详细状态与验收门槛见
 `docs/IR_EDITOR.md` 与 `docs/MEDIA.md`。
 

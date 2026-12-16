@@ -9,10 +9,11 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 The sections below this block are a chronological work log; some early entries
 describe intermediate states that are no longer current. Current facts:
 
-- Public baseline is `dev` (no MCP code). `feature/mcp` is a private branch
-  pushed only to internal `origin`; GitHub `dev`/`main` contain no MCP code.
-  MCP is default-off (`NORTHFRAME_MCP_ENABLED=false`), uses independent Bearer
-  tokens, strict scopes and human approval for publish/rollback.
+- Public baseline is `dev`; MCP was merged into `dev` and `main` for
+  `v0.1.0-beta.2` (2026-12-16) and `feature/mcp` is kept as a synced internal
+  branch. MCP remains default-off (`NORTHFRAME_MCP_ENABLED=false`), uses
+  independent Bearer tokens, strict scopes and human approval for
+  publish/rollback; it never reuses admin sessions.
 - Core blog is complete on the test station: static public site, admin console,
   drafts, in-place article editing with revisions, media/private media,
   comments, site settings, backups/restore, aggregate stats and atomic publish
@@ -29,9 +30,12 @@ describe intermediate states that are no longer current. Current facts:
   publish approvals settle to executed/failed only after the async build
   finishes, token revocation cancels pending approvals and claim re-checks token
   state, and overview `capabilities.mcp` reflects the enabled switch.
-  Note: Cherry/CodeMirror fallback sources/deps are intentionally retained per
-  the owner's recorded choice in `docs/IR_EDITOR.md`, though they are not loaded
-  by the active Vditor path.
+  Editor cleanup (2026-12-16): on owner approval, Cherry Markdown/CodeMirror
+  prototypes, dead Editor Lab files, CSS and npm dependencies were removed;
+  Vditor 4.0.1 is now the sole editor core and the workbench shell lives in
+  `apps/admin/src/editor/workbench.css`. `v0.1.0-beta.2` bumps all workspace
+  versions/health/MCP server info; tests are root 2, admin 52, service 129, web
+  72, content 13 (268 total) plus production build.
 - VanBlog remains the only production blog; final DNS/Caddy cutover requires a
   separate owner-approved rehearsal and window.
 
@@ -39,16 +43,18 @@ describe intermediate states that are no longer current. Current facts:
 
 - Local repo: `D:\Code\OpenSource\Northframe`
 - Branch: `dev`, tracking `origin/dev`. `main` is fast-forwarded from `dev`
-  for the `v0.1.0-beta.1` public beta release on 2026-12-15; the previous
-  `v0.1.0-alpha.3` tag remains on its original release commit.
+  for the `v0.1.0-beta.2` public beta release on 2026-12-16; the previous
+  `v0.1.0-beta.1` tag remains on `b98bca7` and `v0.1.0-alpha.3` on its original
+  release commit.
 - Latest code commit: run `git log -1 --oneline`.
 - Next work starts from `dev`, not `main`; staging deploys and verification
   commits remain on `dev` until the next owner-approved release.
-- Remotes: `origin` = `https://git.polaristation.fun/Polaris_Yu/Northframe.git`,
-  `github` = `https://github.com/PolarisYu/Northframe.git` (public).
-  `origin` has both URLs as pushurls, so `git push origin <ref>` updates both
-  remotes; use `git push origin dev --tags` for branches and tags. HTTPS push to
-  the internal remote intermittently fails authentication once; retry immediately.
+- Remotes: `origin` = `https://git.polaristation.fun/Polaris_Yu/Northframe.git`
+  (internal), `github` = `https://github.com/PolarisYu/Northframe.git` (public).
+  Use `git push origin <ref>` for internal and an explicit approved
+  `ALLOW_GITHUB_PUSH=1 git push github <ref>` for public pushes. The local
+  `.git/hooks/pre-push` blocks GitHub pushes without that env flag. HTTPS push to
+  the internal remote may fail authentication once; retry immediately.
 - Working tree was clean at this snapshot.
 
 ## At a glance

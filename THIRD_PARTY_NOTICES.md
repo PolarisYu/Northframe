@@ -12,18 +12,11 @@ No upstream personal content or branding is redistributed as Northframe content.
 If source code is copied or adapted from NextMe in the future, the relevant Apache
 License 2.0 text, copyright notices, and modification notices must accompany it.
 
-- **Cherry Markdown Writer** — https://github.com/Tencent/cherry-markdown
-  - Copyright Tencent and the Cherry Markdown contributors.
-  - Licensed under Apache License 2.0, with additional third-party notices in the
-    upstream LICENSE file.
-  - Retained as fallback editor source with a Northframe-owned theme; not wired
-    into the current workbench UI.
-
 - **Vditor** — https://github.com/Vanessa219/vditor
   - Copyright the Vditor contributors.
   - Licensed under the MIT License.
-  - Used in the current `dev` Instant Rendering prototype with self-hosted runtime
-    assets and a Northframe-owned workbench/theme. Final adoption is pending.
+  - The sole Markdown editor core, with self-hosted runtime assets and a
+    Northframe-owned workbench/theme.
 
 - **sharp** — https://github.com/lovell/sharp
   - Copyright the sharp contributors.
