@@ -413,6 +413,7 @@ html.is-theme-switching::view-transition-new(root) {
 }
 
 .featured-story {
+  position: relative;
   display: grid;
   grid-template-columns: 1.15fr 0.85fr;
   min-height: 360px;
@@ -563,6 +564,7 @@ html.is-theme-switching::view-transition-new(root) {
 }
 
 .post-card {
+  position: relative;
   display: flex;
   min-height: 310px;
   padding: var(--space-5);
@@ -571,6 +573,32 @@ html.is-theme-switching::view-transition-new(root) {
   background: var(--surface);
   flex-direction: column;
   transition: background var(--motion-fast);
+}
+
+/* Pinned articles carry a corner triangle with a pushpin in the top-right. */
+.pinned-badge {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  right: 0;
+  display: flex;
+  width: 46px;
+  height: 46px;
+  padding: 7px 7px 0 0;
+  align-items: flex-start;
+  justify-content: flex-end;
+  background: var(--accent);
+  color: var(--accent-ink);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 18%));
+  pointer-events: none;
+}
+
+.pinned-badge svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: none;
 }
 
 .post-card:hover {
