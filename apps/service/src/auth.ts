@@ -20,7 +20,7 @@ export interface AdminAccountSummary {
   username: string
   source: 'environment' | 'database'
   updatedAt: string | null
-  mcp: { enabled: false; status: 'design' }
+  mcp: { enabled: boolean; status: 'design' | 'ready' }
 }
 
 interface AdminCredentials {
@@ -99,7 +99,10 @@ export class AuthService {
       username: credentials.username,
       source: credentials.source,
       updatedAt: credentials.updatedAt,
-      mcp: { enabled: false, status: 'design' },
+      mcp: {
+        enabled: this.config.mcpEnabled,
+        status: this.config.mcpTokenPepper ? 'ready' : 'design',
+      },
     }
   }
 

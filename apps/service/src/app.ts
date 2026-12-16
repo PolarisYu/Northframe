@@ -49,6 +49,7 @@ import {
   writeArticle,
 } from './articles'
 import { BoundedRateLimiter } from './rate-limit'
+import { McpTokenError, McpTokenService } from './mcp-tokens'
 import { PublishError, PublishManager } from './publish'
 import {
   checkArticlePassword,
@@ -169,6 +170,7 @@ export async function buildApp(
   const privateLimiter = new BoundedRateLimiter(2_000)
   const commentLimiter = new BoundedRateLimiter(5_000)
   const auth = new AuthService(config, database, authLimiter, options.now)
+  const mcpTokens = new McpTokenService(config, database, clock)
   const publish = new PublishManager({
     repoRoot: config.repoRoot,
     publicContentRoot: config.publicContentRoot,
@@ -214,6 +216,9 @@ export async function buildApp(
     }
     if (error instanceof SiteSettingsConflictError) {
       return reply.code(409).send({ error: error.message, currentDigest: error.currentDigest })
+    }
+    if (error instanceof McpTokenError) {
+      return reply.code(error.statusCode).send({ error: error.message })
     }
     const statusCode = error.statusCode && error.statusCode >= 400 && error.statusCode < 500
       ? error.statusCode
@@ -400,6 +405,78 @@ export async function buildApp(
       return result
     },
   )
+
+  function parseMcpTokenId(raw: string) {
+    if (!/^[1-9][0-9]{0,14}$/.test(raw)) throw new McpTokenError('无效的 MCP 凭证 ID。')
+    const id = Number(raw)
+    if (!Number.isSafeInteger(id) || id < 1) throw new McpTokenError('无效的 MCP 凭证 ID。')
+    return id
+  }
+
+  app.get('/api/v1/admin/mcp/tokens', {
+    preHandler: requireAdmin,
+  }, async (_request, reply) => {
+    reply.header('cache-control', 'no-store')
+    return {
+      enabled: config.mcpEnabled,
+      tokenPepperConfigured: mcpTokens.tokenPepperConfigured,
+      tokens: mcpTokens.list(),
+    }
+  })
+
+  app.post<{ Body: { label: string; scopes: string[]; expiresInDays?: number } }>(
+    '/api/v1/admin/mcp/tokens',
+    {
+      preHandler: [requireAdmin, requireCsrf],
+      bodyLimit: 8 * 1024,
+      schema: {
+        body: {
+          type: 'object',
+          required: ['label', 'scopes'],
+          additionalProperties: false,
+          properties: {
+            label: { type: 'string', minLength: 1, maxLength: 80 },
+            scopes: {
+              type: 'array',
+              minItems: 1,
+              maxItems: 6,
+              items: { type: 'string', minLength: 1, maxLength: 80 },
+            },
+            expiresInDays: { type: 'integer', minimum: 1, maximum: 90 },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const identity = request.adminIdentity!
+      const rate = articleLimiter.consume(`mcp-token:${identity.username}:${request.ip}`, 20, 10 * 60 * 1000)
+      if (!rate.allowed) {
+        return reply.code(429).header('retry-after', rate.retryAfterSeconds).send({
+          error: 'MCP token management rate limit exceeded',
+        })
+      }
+      const result = mcpTokens.create(request.body, identity.username)
+      recordAudit(request, 'mcp.token.create', `#${result.token.id} ${result.token.label}`)
+      reply.header('cache-control', 'no-store')
+      return reply.code(201).send(result)
+    },
+  )
+
+  app.delete<{ Params: { id: string } }>('/api/v1/admin/mcp/tokens/:id', {
+    preHandler: [requireAdmin, requireCsrf],
+  }, async (request, reply) => {
+    const identity = request.adminIdentity!
+    const rate = articleLimiter.consume(`mcp-token:${identity.username}:${request.ip}`, 20, 10 * 60 * 1000)
+    if (!rate.allowed) {
+      return reply.code(429).header('retry-after', rate.retryAfterSeconds).send({
+        error: 'MCP token management rate limit exceeded',
+      })
+    }
+    const id = parseMcpTokenId(request.params.id)
+    if (!mcpTokens.revoke(id)) throw new McpTokenError('MCP 凭证不存在或已撤销。', 404)
+    recordAudit(request, 'mcp.token.revoke', `#${id}`)
+    return reply.code(204).send()
+  })
 
   async function refreshPublicPageSlugs() {
     if (!publicPageRefresh) {

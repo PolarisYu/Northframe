@@ -73,7 +73,34 @@ export interface AdminAccount {
   username: string
   source: 'environment' | 'database'
   updatedAt: string | null
-  mcp: { enabled: false; status: 'design' }
+  mcp: { enabled: boolean; status: 'design' | 'ready' }
+}
+
+export type McpScope =
+  | 'public:read'
+  | 'drafts:read'
+  | 'drafts:write'
+  | 'media:read'
+  | 'publish:run'
+  | 'release:rollback'
+
+export interface AdminMcpToken {
+  id: number
+  tokenId: string
+  label: string
+  scopes: McpScope[]
+  createdBy: string
+  createdAt: string
+  expiresAt: string
+  lastUsedAt: string | null
+  revokedAt: string | null
+  expired: boolean
+}
+
+export interface AdminMcpTokens {
+  enabled: boolean
+  tokenPepperConfigured: boolean
+  tokens: AdminMcpToken[]
 }
 
 export async function getAdminAccount(): Promise<AdminAccount> {
@@ -101,6 +128,42 @@ export async function updateAdminAccount(
   })
   if (!response.ok) throw new ApiError(await errorMessage(response, '账户凭据更新失败'), response.status)
   return response.json() as Promise<{ relogin: true; username: string; source: 'database'; updatedAt: string }>
+}
+
+export async function getMcpTokens(): Promise<AdminMcpTokens> {
+  const response = await fetch('/api/v1/admin/mcp/tokens', {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '无法读取 MCP 凭证'), response.status)
+  return response.json() as Promise<AdminMcpTokens>
+}
+
+export async function createMcpToken(
+  input: { label: string; scopes: McpScope[]; expiresInDays: number },
+  csrfToken: string,
+): Promise<{ secret: string; token: AdminMcpToken }> {
+  const response = await fetch('/api/v1/admin/mcp/tokens', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json',
+      'x-csrf-token': csrfToken,
+    },
+    body: JSON.stringify(input),
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, 'MCP 凭证创建失败'), response.status)
+  return response.json() as Promise<{ secret: string; token: AdminMcpToken }>
+}
+
+export async function revokeMcpToken(id: number, csrfToken: string): Promise<void> {
+  const response = await fetch(`/api/v1/admin/mcp/tokens/${id}`, {
+    method: 'DELETE',
+    credentials: 'same-origin',
+    headers: { accept: 'application/json', 'x-csrf-token': csrfToken },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, 'MCP 凭证撤销失败'), response.status)
 }
 
 export interface AdminPostSummary {
