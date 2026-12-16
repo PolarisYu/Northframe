@@ -122,8 +122,9 @@ Auth/admin responses use `Cache-Control: no-store` and
 
 The overview explicitly reports `editorWrite: true` (versioned drafts),
 `mediaUpload: true`, `publish: true` (Northframe's own release directory only),
-and `mcp: false`. It is a test of the authentication boundary, not a hidden
-production cutover.
+and `mcp` reflecting `NORTHFRAME_MCP_ENABLED` (`false` by default; the MCP code
+exists only on the private `feature/mcp` branch). It is a test of the
+authentication boundary, not a hidden production cutover.
 
 ## Rate limits
 

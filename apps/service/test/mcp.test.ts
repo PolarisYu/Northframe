@@ -778,13 +778,21 @@ test('MCP publish and rollback require human approval, are single-use and expire
     headers: { ...originHeaders(ADMIN_ORIGIN), cookie: auth.cookie, 'x-csrf-token': auth.csrfToken },
   })
   assert.equal(approved.statusCode, 200, approved.body)
-  assert.equal(approved.json().approval.status, 'executed')
+  assert.ok(['approved', 'executed'].includes(approved.json().approval.status))
   const started = approved.json().result as { started: boolean; id: string }
   assert.equal(started.started, true)
   const first = await waitForPublish(app, auth)
   assert.equal(first.current?.id, started.id)
   assert.equal(buildCalls, 1)
   assert.equal(await readFile(path.join(root, 'releases', 'current', 'index.html'), 'utf8'), '<!doctype html><title>mcp-1</title>')
+  const executedList = await app.inject({
+    method: 'GET',
+    url: '/api/v1/admin/mcp/approvals',
+    headers: { ...originHeaders(ADMIN_ORIGIN), cookie: auth.cookie },
+  })
+  const executedApproval = (executedList.json().approvals as Array<{ id: number; status: string }>)
+    .find((approval) => approval.id === requestData.approval.id)
+  assert.equal(executedApproval?.status, 'executed')
 
   const approveAgain = await app.inject({
     method: 'POST',
@@ -892,4 +900,76 @@ test('MCP publish and rollback require human approval, are single-use and expire
   assert.equal(auditText.includes(publisher.secret), false)
   assert.equal(auditText.includes(rollbacker.secret), false)
   assert.ok((audit.json().entries as Array<{ action: string }>).some((entry) => entry.action === 'mcp.approval.execute'))
+})
+
+test('failed MCP publish builds mark the approval failed after settlement', async (t) => {
+  const runner: PublishManagerOptions['buildRunner'] = async (stagingDir) => {
+    await mkdir(stagingDir, { recursive: true })
+    await writeFile(path.join(stagingDir, 'index.html'), '<!doctype html><title>failing</title>')
+    throw new Error('synthetic MCP publish failure')
+  }
+  const { app } = await makeWorkspace(t, { publishBuildRunner: runner })
+  const auth = await login(app)
+  const publisher = await createToken(app, auth, 'failing-publisher', ['publish:run'])
+  const { client, transport } = await connectClient(app, publisher.secret, '203.0.113.33')
+  t.after(async () => { await transport.close().catch(() => undefined) })
+
+  const requested = await client.callTool({ name: 'request_publish', arguments: {} })
+  const approvalId = (parsed(requested).data as { approval: { id: number } }).approval.id
+  const approved = await app.inject({
+    method: 'POST',
+    url: `/api/v1/admin/mcp/approvals/${approvalId}/approve`,
+    headers: { ...originHeaders(ADMIN_ORIGIN), cookie: auth.cookie, 'x-csrf-token': auth.csrfToken },
+  })
+  assert.equal(approved.statusCode, 200, approved.body)
+  const failed = await waitForPublish(app, auth, 'failed')
+  assert.equal(failed.state, 'failed')
+  const list = await app.inject({
+    method: 'GET',
+    url: '/api/v1/admin/mcp/approvals',
+    headers: { ...originHeaders(ADMIN_ORIGIN), cookie: auth.cookie },
+  })
+  const approval = (list.json().approvals as Array<{ id: number; status: string }>)
+    .find((entry) => entry.id === approvalId)
+  assert.equal(approval?.status, 'failed')
+})
+
+test('revoking a token cancels its pending approvals and exposes MCP capability', async (t) => {
+  const { app } = await makeWorkspace(t)
+  const auth = await login(app)
+  const publisher = await createToken(app, auth, 'revoked-publisher', ['publish:run'])
+  const { client, transport } = await connectClient(app, publisher.secret, '203.0.113.34')
+  t.after(async () => { await transport.close().catch(() => undefined) })
+
+  const overview = await app.inject({
+    method: 'GET',
+    url: '/api/v1/admin/overview',
+    headers: { ...originHeaders(ADMIN_ORIGIN), cookie: auth.cookie },
+  })
+  assert.equal(overview.statusCode, 200, overview.body)
+  assert.equal(overview.json().capabilities.mcp, true)
+
+  const requested = await client.callTool({ name: 'request_publish', arguments: {} })
+  const approvalId = (parsed(requested).data as { approval: { id: number } }).approval.id
+  const revoked = await app.inject({
+    method: 'DELETE',
+    url: `/api/v1/admin/mcp/tokens/${publisher.token.id}`,
+    headers: { ...originHeaders(ADMIN_ORIGIN), cookie: auth.cookie, 'x-csrf-token': auth.csrfToken },
+  })
+  assert.equal(revoked.statusCode, 204, revoked.body)
+
+  const list = await app.inject({
+    method: 'GET',
+    url: '/api/v1/admin/mcp/approvals',
+    headers: { ...originHeaders(ADMIN_ORIGIN), cookie: auth.cookie },
+  })
+  const approval = (list.json().approvals as Array<{ id: number; status: string }>)
+    .find((entry) => entry.id === approvalId)
+  assert.equal(approval?.status, 'rejected')
+  const approve = await app.inject({
+    method: 'POST',
+    url: `/api/v1/admin/mcp/approvals/${approvalId}/approve`,
+    headers: { ...originHeaders(ADMIN_ORIGIN), cookie: auth.cookie, 'x-csrf-token': auth.csrfToken },
+  })
+  assert.equal(approve.statusCode, 409, approve.body)
 })

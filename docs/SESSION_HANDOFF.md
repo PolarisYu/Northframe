@@ -25,7 +25,13 @@ describe intermediate states that are no longer current. Current facts:
   underived media, refreshed public views/stats after publication, restored
   static 404 for HTML, attachment headers for non-raster media, dynamic
   drafts/private canary scanning, process-group build kill, synthetic demo
-  assets, CI workflow and docs reconciliation.
+  assets, CI workflow and docs reconciliation. MCP follow-ups on `feature/mcp`:
+  publish approvals settle to executed/failed only after the async build
+  finishes, token revocation cancels pending approvals and claim re-checks token
+  state, and overview `capabilities.mcp` reflects the enabled switch.
+  Note: Cherry/CodeMirror fallback sources/deps are intentionally retained per
+  the owner's recorded choice in `docs/IR_EDITOR.md`, though they are not loaded
+  by the active Vditor path.
 - VanBlog remains the only production blog; final DNS/Caddy cutover requires a
   separate owner-approved rehearsal and window.
 

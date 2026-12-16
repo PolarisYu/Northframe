@@ -95,7 +95,7 @@ a tool checks the required scope before reading any resource.
 | `public:read` | public search/list/get/taxonomy/site info | drafts, private content, media, admin data, stats detail, settings, backups, audit, tokens |
 | `drafts:read` | list/read drafts and revisions in bounded chunks | public mutation, publishing, deleting public posts |
 | `drafts:write` | create/update drafts through validated services | publishing, unpublishing/deleting public posts, site settings |
-| `media:read` (future) | list public media metadata and references | uploads/deletion, private media, filesystem paths |
+| `media:read` | list public media metadata | uploads/deletion, private media, filesystem paths |
 | `publish:run` | request a publish build after console approval | arbitrary shell/parameters, rollback, settings/account changes |
 | `release:rollback` | request rollback after console approval | arbitrary release paths, deleting backups/releases |
 | `tokens:manage` (never granted to MCP tokens) | admin-only token lifecycle | — |
@@ -143,7 +143,9 @@ Hard rules:
   - `GET /api/v1/admin/mcp/tokens` — enabled/pepper status plus metadata only
   - `POST /api/v1/admin/mcp/tokens` — `{ label, scopes, expiresInDays? }`;
     returns the full secret once and metadata
-  - `DELETE /api/v1/admin/mcp/tokens/:id` — immediate revocation
+  - `DELETE /api/v1/admin/mcp/tokens/:id` — immediate revocation; also
+    invalidates every pending approval created by that token (and approval
+    claim re-checks that the token is still unrevoked and unexpired)
   - audit actions `mcp.token.create` / `mcp.token.revoke` never include secrets
   - Account → MCP UI supports create, copy-once secret, metadata list, inline
     revoke confirmation and last-used/expiry display.
@@ -195,8 +197,11 @@ Hard rules:
   `POST .../approvals/:id/approve`, `POST .../approvals/:id/reject` (session +
   admin host + CSRF + rate limit). Approve atomically claims the pending,
   unexpired row (single-use) before invoking the existing fixed-argument
-  `PublishManager.build()`/`rollback()`; failures mark the approval `failed` and
-  preserve the live release. Approvals default to 15 minutes (max 60) and expire.
+  `PublishManager.build()`/`rollback()`. A publish approval is marked `approved`
+  immediately and transitions to `executed` or `failed` only when the background
+  build actually settles; failures preserve the live release. Revoking the token
+  cancels its pending approvals, and claiming re-checks token revocation/expiry.
+  Approvals default to 15 minutes (max 60) and expire.
 - Account → MCP console shows the approval queue (action, token label, target,
   timestamps, status) with inline execution confirmation and rejection.
 - Tests cover no execution before approval, single-use/expired/duplicate claims,
