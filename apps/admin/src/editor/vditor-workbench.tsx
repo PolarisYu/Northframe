@@ -14,6 +14,7 @@ import {
   MediaReferencedError,
   promoteDraft,
   promoteDraftPrivate,
+  PromoteConflict,
   putDraft,
   uploadMedia,
   uploadPrivateMedia,
@@ -39,7 +40,7 @@ import { caretScrollDelta } from './caret-scroll'
 
 const IR_STARTER = `# Northframe IR Workbench
 
-> Typora-style instant rendering prototype. Synthetic content only; no server writes.
+> Typora-style instant rendering workbench. This starter is a local sample document.
 
 ## 即时渲染检查
 
@@ -52,7 +53,7 @@ const IR_STARTER = `# Northframe IR Workbench
 | 项目 | 状态 |
 | --- | --- |
 | IR | 验证中 |
-| 服务器写入 | 关闭 |
+| 服务器草稿 | 可保存 |
 
 ## 公式
 
@@ -159,6 +160,8 @@ function readStoredLayout(): LayoutPreference {
 
 
 export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
+  const csrfTokenRef = useRef(csrfToken)
+  csrfTokenRef.current = csrfToken
   const vditorRef = useRef<Vditor | null>(null)
   const initialValueRef = useRef(IR_STARTER)
   // Display/recovery mirror only: Vditor's input-callback value comes from Lute
@@ -193,6 +196,7 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
   const [mediaError, setMediaError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
   const [confirmPromote, setConfirmPromote] = useState(false)
+  const [promoteConflictDigest, setPromoteConflictDigest] = useState<string | null>(null)
   const [privateUpload, setPrivateUpload] = useState(false)
   const privateUploadRef = useRef(false)
   const [template, setTemplate] = useState<ArticleTemplateId | ''>('')
@@ -276,15 +280,25 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
       setNotice('请先保存草稿，再转为公开。')
       return
     }
-    if (!confirmPromote) {
+    if (!confirmPromote && !promoteConflictDigest) {
       setConfirmPromote(true)
       return
     }
     setConfirmPromote(false)
     try {
-      await promoteDraft(slug, csrfToken)
+      await promoteDraft(slug, csrfToken, promoteConflictDigest ?? undefined)
+      setPromoteConflictDigest(null)
       setNotice(`草稿 ${slug} 已复制到公开内容根。到权限概览执行“发布站点”即可构建上线。`)
     } catch (error) {
+      if (error instanceof PromoteConflict) {
+        if (error.currentDigest) {
+          setPromoteConflictDigest(error.currentDigest)
+          setNotice('线上已存在同名文章。再次点击“确认覆盖公开文章”会先保存线上修订快照，再覆盖为当前草稿内容。')
+        } else {
+          setNotice('公开文章状态已变化，请重试。')
+        }
+        return
+      }
       setNotice(error instanceof Error ? error.message : '公开失败。')
     }
   }
@@ -428,9 +442,9 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
 
             setNotice(`正在压缩并上传 ${file.name}…`)
             try {
-              const uploaded = privateUpload
-                ? await uploadPrivateMedia(file, csrfToken)
-                : await uploadMedia(file, csrfToken)
+              const uploaded = privateUploadRef.current
+                ? await uploadPrivateMedia(file, csrfTokenRef.current)
+                : await uploadMedia(file, csrfTokenRef.current)
               const editor = document.querySelector<HTMLElement>('#northframe-vditor-workbench .vditor-ir > pre.vditor-reset')
               const selection = window.getSelection()
               const saved = selectionRangeRef.current
@@ -515,9 +529,9 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
           setNotice(
             firstMount
               ? recovery
-                ? 'Recovered the browser-only draft. Server drafts and publishing remain disabled.'
-                : 'Started a synthetic document. No real article was loaded.'
-              : 'Editor layout changed; the current Markdown was preserved.',
+                ? '已恢复浏览器本地草稿；服务器草稿仍可在“文档”面板中打开。'
+                : '已打开本地实验文档；新建或打开服务器草稿后可保存并发布。'
+              : '编辑器布局已切换，当前 Markdown 内容已保留。',
           )
         },
         input: (value) => {
@@ -787,6 +801,7 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
       dirtyRef.current = false
       setAssociation(document.slug, document.digest)
       setConfirmPromote(false)
+      setPromoteConflictDigest(null)
       setMarkdown(normaliseVditorMarkdown(document.content))
       vditorRef.current?.setValue(document.content)
       if (layoutRef.current === 'split') vditorRef.current?.renderPreview()
@@ -961,7 +976,11 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
               {currentSlug ? (
                 <>
                   <button type="button" onClick={() => void promoteCurrentDraft()} disabled={!ready}>
-                    {confirmPromote ? '确认转为公开？' : '转为公开'}
+                    {promoteConflictDigest
+                      ? '确认覆盖公开文章'
+                      : confirmPromote
+                        ? '确认转为公开？'
+                        : '转为公开'}
                   </button>
                   <button type="button" onClick={() => void promoteCurrentPrivate()} disabled={!ready}>
                     {showPrivateForm ? '确认转为私密？' : '转为私密'}

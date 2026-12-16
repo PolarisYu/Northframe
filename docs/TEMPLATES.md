@@ -143,8 +143,8 @@ width, typeface and metadata presentation.
   previous/next buttons and arrow keys. Click-to-zoom is now a shared lightbox
   used by every article image (not only Photo Journal): blurred backdrop,
   contained photo without a frame, smooth wheel zoom with drag-to-pan,
-  top-right close button and Escape close with scroll restoration. The demo article groups 9 Pixiv illustrations and
-  12 travel photographs, with captions derived from the visible image content.
+  top-right close button and Escape close with scroll restoration. The demo article groups 9 synthetic illustration-style
+  SVG placeholders and 12 synthetic travel-style SVG placeholders, with captions describing the demo content.
   The stack mimics a hand-held pile: the top card pulls out to one side, the
   next card rises and straightens, then the pulled card settles at the bottom;
   up to three unused cards show their edges at deterministic per-photo tilts of

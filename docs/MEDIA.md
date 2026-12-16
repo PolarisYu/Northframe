@@ -81,17 +81,20 @@ The console **媒体** page manages both stores:
 
 - `GET /api/v1/admin/media/library?store=public|private` returns
   `{ store, totalBytes, items: [{ url, preview, bytes, modifiedAt, alt, caption }] }`.
-  Public entries include migrated files outside the content-addressed layout;
-  generated `.gallery-*.webp` siblings are not listed as separate items.
+  Public entries include migrated files outside the content-addressed layout
+  (including large underived originals, which are listed with their own URL as
+  preview so nothing silently disappears); generated `.gallery-*.webp` siblings
+  are not listed as separate items.
 - `GET …/library/info?url=…` adds `width`, `height`, and every Markdown file that
   references the URL. Dimensions are read lazily through sharp (buffer input, so
   no file handle is held on Windows).
 - `PUT …/library/metadata` stores alt text (300 chars) and caption (1000 chars).
   The sidecar is `storage/media-library.json`, deliberately outside the served
   media root; writes are serialised and atomic.
-- `GET …/library/usage` scans public articles, drafts and private content and
-  returns referenced locations plus the orphan list. References are parsed from
-  Markdown/HTML resource URLs, `cover` front matter, and normalized for
+- `GET …/library/usage` scans public articles, drafts, private content and
+  `content/site.yaml` (logo, favicon, social image) and returns referenced
+  locations plus the orphan list. References are parsed from Markdown/HTML
+  resource URLs, `cover` front matter and YAML settings strings, normalized for
   percent-encoding/HTML entities (a private article referencing a public image
   protects it from public cleanup). The private store scan covers private
   articles and the same normalization rules.

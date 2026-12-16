@@ -312,6 +312,7 @@ npm run check:editor-fidelity -- --dir "I:\Backup\Vanblog"
 Admin: `http://127.0.0.1:5173/`, then Editor Lab.
 
 Vditor runtime assets must never load from a CDN. The workbench reads and writes
-versioned server drafts (`docs/DRAFTS.md`); no publish API exists. Never call
+versioned server drafts (`docs/DRAFTS.md`); promotion and publishing use
+`docs/PUBLISH.md`. Never call
 `vditor.getValue()` directly for save/export; use `serializeVditorIr()` so hard
 breaks survive.

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
@@ -94,4 +94,40 @@ test('view counter is parameterized, bounded per article, and hides non-public s
   assert.equal(duplicate.json().duplicate, true)
   assert.equal((await request('private-canary')).statusCode, 404)
   assert.equal((await request("../storage/northframe.db")).statusCode, 404)
+})
+
+test('public HTML 404 requests receive the static 404 page while APIs keep JSON', async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), 'northframe-404-'))
+  const webOutputRoot = path.join(root, 'web')
+  await mkdir(webOutputRoot, { recursive: true })
+  await writeFile(path.join(webOutputRoot, '404.html'), '<!doctype html><html><body><h1>Lost page</h1></body></html>')
+  const app = await buildApp({
+    NODE_ENV: 'test',
+    NORTHFRAME_STORAGE_ROOT: path.join(root, 'storage'),
+    NORTHFRAME_WEB_OUTPUT_ROOT: webOutputRoot,
+    NORTHFRAME_PUBLIC_ORIGIN: 'http://localhost:3000',
+  })
+  t.after(async () => {
+    await app.close()
+    await rm(root, { recursive: true, force: true })
+  })
+
+  const html = await app.inject({
+    method: 'GET',
+    url: '/does-not-exist',
+    headers: { host: 'localhost:3000', accept: 'text/html' },
+  })
+  assert.equal(html.statusCode, 404)
+  assert.match(String(html.headers['content-type']), /text\/html/)
+  assert.match(html.body, /Lost page/)
+  assert.match(String(html.headers['content-security-policy']), /script-src 'self'/)
+  assert.equal(html.headers['x-content-type-options'], 'nosniff')
+
+  const api = await app.inject({
+    method: 'GET',
+    url: '/api/v1/unknown',
+    headers: { host: 'localhost:3000', accept: 'text/html' },
+  })
+  assert.equal(api.statusCode, 404)
+  assert.deepEqual(api.json(), { error: 'Not found' })
 })

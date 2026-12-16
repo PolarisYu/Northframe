@@ -316,11 +316,31 @@ export async function promoteDraftPrivate(slug: string, password: string, csrfTo
   if (!response.ok) throw new ApiError(await errorMessage(response, 'Private promotion failed'), response.status)
 }
 
-export async function promoteDraft(slug: string, csrfToken: string): Promise<{ digest: string }> {  const response = await fetch(`/api/v1/admin/drafts/${encodeURIComponent(slug)}/promote`, {
+export class PromoteConflict extends Error {
+  constructor(readonly currentDigest: string | null) {
+    super('The published article has changed on the server')
+    this.name = 'PromoteConflict'
+  }
+}
+
+export async function promoteDraft(
+  slug: string,
+  csrfToken: string,
+  ifMatch?: string,
+): Promise<{ digest: string }> {
+  const response = await fetch(`/api/v1/admin/drafts/${encodeURIComponent(slug)}/promote`, {
     method: 'POST',
     credentials: 'same-origin',
-    headers: { 'x-csrf-token': csrfToken, accept: 'application/json' },
+    headers: {
+      'x-csrf-token': csrfToken,
+      accept: 'application/json',
+      ...(ifMatch ? { 'if-match': `"${ifMatch}"` } : {}),
+    },
   })
+  if (response.status === 409) {
+    const value = await json(response)
+    throw new PromoteConflict(typeof value.currentDigest === 'string' ? value.currentDigest : null)
+  }
   if (!response.ok) throw new ApiError(await errorMessage(response, 'Draft promotion failed'), response.status)
   const value = await json(response)
   if (typeof value.digest !== 'string') throw new Error('Invalid promotion response')
@@ -857,6 +877,7 @@ export async function restoreBackup(id: string, csrfToken: string): Promise<{
   contentRestored: boolean
   mediaRestored: boolean
   privateMediaRestored: boolean
+  republishRequired: boolean
 }> {
   const response = await fetch(`/api/v1/admin/backups/${encodeURIComponent(id)}/restore`, {
     method: 'POST',

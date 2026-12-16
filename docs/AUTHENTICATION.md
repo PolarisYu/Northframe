@@ -127,26 +127,30 @@ production cutover.
 
 ## Rate limits
 
-In-memory bounded limiters apply per IP, per IP/account and global account keys:
+In-memory bounded limiters apply per IP, per IP/subnet and per IP/account keys:
 
 - 5 failures per account/IP key in 15 minutes
 - 20 login attempts per IP in 15 minutes
-- 30 login attempts globally per configured administrator account in 15 minutes
+- 60 login attempts per `/24` (IPv4) or `/64` (IPv6) subnet in 15 minutes
 - Successful login resets those keys
 
-The global account bucket is pinned so attacker-chosen IP/account keys cannot
-evict or reset it; the bounded table uses LRU eviction instead of failing closed
-for unrelated keys when full. Trusted-proxy configuration must be exact. Clients
-cannot set forwarding headers to bypass limits unless the direct proxy address
-is explicitly trusted.
+There is deliberately **no unauthenticated global login bucket**: a few wrong
+password requests from unrelated addresses must never be able to lock the real
+administrator out of the console. Distributed brute-force cost is bounded by the
+per-IP/per-subnet budgets and scrypt verification cost. Pinned global buckets
+remain in place for other flows such as password-protected article unlock (per
+article), where a bounded public unlock budget is required. The bounded table
+uses LRU eviction instead of failing closed for unrelated keys when full.
+Trusted-proxy configuration must be exact. Clients cannot set forwarding headers
+to bypass limits unless the direct proxy address is explicitly trusted.
 
 Authentication and public-view limiters have separate capacities. The IP limiter
-is consumed and rejected first; only then is an account key for the configured
-administrator consumed. A blocked IP therefore cannot create unlimited
-attacker-controlled username keys. Expired keys are reclaimed first; when the
-bounded table is full, least-recently-used attacker keys are evicted so unrelated
-traffic is not denied globally, while pinned global account/article buckets are
-never evicted and retain their full budget.
+is consumed and rejected first; only then are the subnet and account keys for
+the configured administrator consumed. A blocked IP therefore cannot create
+unlimited attacker-controlled username keys. Expired keys are reclaimed first;
+when the bounded table is full, least-recently-used attacker keys are evicted so
+unrelated traffic is not denied globally, while pinned buckets are never evicted
+and retain their full budget.
 
 ## Article grants (reader side)
 

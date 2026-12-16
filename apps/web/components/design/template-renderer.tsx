@@ -1,5 +1,5 @@
 import type { TemplateId } from '../../lib/design'
-import { demoPhotos, pixivPhotos, travelPhotos } from './fixtures'
+import { demoPhotos, illustrationPhotos, travelPhotos } from './fixtures'
 import { PhotoGallery } from './photo-gallery'
 
 export function TemplateRenderer({ template }: { template: TemplateId }) {
@@ -134,22 +134,22 @@ function PhotoJournal() {
   return (
     <article className="photo-layout">
       <div className="shell">
-        <DemoHeader index="FRAME SET 04" label="PHOTO JOURNAL" title="画面分组：插画收藏与旅途切片" summary="两组真实素材共享摄影集版式，图注只描述可见内容与确定的背景。" />
+        <DemoHeader index="FRAME SET 04" label="PHOTO JOURNAL" title="画面分组：合成示例与多图集" summary="两组本地合成的 SVG 占位图共享摄影集版式，用于验证比例、图注与浏览状态。" />
       </div>
       <div className="photo-intro shell">
-        <p>Pixiv 插画以蓝色与双人构成为主，出游照片记录灯塔、建筑、街区与海面。两组画廊分别维护自己的浏览状态，用来检查混合比例与多实例布局。</p>
-        <div className="photo-exif"><span>21 IMAGES</span><span>2 GROUPS</span><span>MIXED RATIOS</span><span>WEBP</span></div>
+        <p>两组小型合成渐变图不包含第三方插画或真实照片，分别维护自己的浏览状态，用来检查混合比例与多实例布局。</p>
+        <div className="photo-exif"><span>21 IMAGES</span><span>2 GROUPS</span><span>MIXED RATIOS</span><span>SYNTHETIC SVG</span></div>
       </div>
-      <section className="photo-preview-group shell" aria-labelledby="pixiv-preview-title">
+      <section className="photo-preview-group shell" aria-labelledby="illustration-preview-title">
         <div className="photo-preview-heading">
-          <div><p className="eyebrow">PIXIV / ILLUSTRATIONS</p><h2 id="pixiv-preview-title">蓝色与相伴</h2></div>
+          <div><p className="eyebrow">SYNTHETIC / ILLUSTRATIONS</p><h2 id="illustration-preview-title">插画占位示例</h2></div>
           <span>09 IMAGES</span>
         </div>
-        <PhotoGallery photos={pixivPhotos} />
+        <PhotoGallery photos={illustrationPhotos} />
       </section>
       <section className="photo-preview-group shell" aria-labelledby="travel-preview-title">
         <div className="photo-preview-heading">
-          <div><p className="eyebrow">TRAVEL / 2024–2025</p><h2 id="travel-preview-title">建筑、街区与海面</h2></div>
+          <div><p className="eyebrow">SYNTHETIC / TRAVEL SET</p><h2 id="travel-preview-title">旅途占位示例</h2></div>
           <span>12 IMAGES</span>
         </div>
         <PhotoGallery photos={travelPhotos} />

@@ -5,12 +5,12 @@ import sharp from 'sharp'
 import {
   GALLERY_MEDIA_EDGES,
   MediaError,
-  extractMediaUrls,
+  extractContentMediaUrls,
   galleryMediaVariantPath,
   listMedia,
   listMediaLibrary,
-  markdownFilesUnder,
   normalizeMediaUrl,
+  referenceFilesFor,
   type MediaLibraryEntry,
 } from './media'
 
@@ -54,6 +54,8 @@ export interface MediaDeleteResult {
 export interface MediaScanRoot {
   store: MediaReferenceStore
   root: string
+  files?: string[] | undefined
+  onlyFiles?: boolean | undefined
 }
 
 const MAX_ALT = 300
@@ -256,10 +258,10 @@ export async function findLibraryReferences(
 ): Promise<MediaLibraryReference[]> {
   const target = normalizeMediaUrl(url) ?? url
   const references: MediaLibraryReference[] = []
-  for (const { store, root } of scanRoots) {
-    for (const file of await markdownFilesUnder(root)) {
+  for (const { store, root, files, onlyFiles } of scanRoots) {
+    for (const file of await referenceFilesFor({ root, files, onlyFiles })) {
       const content = await readFile(file, 'utf8')
-      if (extractMediaUrls(content).has(target)) {
+      if (extractContentMediaUrls(file, content).has(target)) {
         references.push({ store, file: path.relative(root, file).split(path.sep).join('/') })
       }
     }
@@ -299,22 +301,19 @@ export async function scanLibraryUsage(
   entries: MediaLibraryEntry[],
   scanRoots: MediaScanRoot[],
 ): Promise<MediaLibraryUsage> {
-  const documents: Array<{ store: MediaReferenceStore; file: string; content: string }> = []
-  for (const { store, root } of scanRoots) {
-    for (const file of await markdownFilesUnder(root)) {
+  const documents: Array<{ store: MediaReferenceStore; file: string; urls: Set<string> }> = []
+  for (const { store, root, files, onlyFiles } of scanRoots) {
+    for (const file of await referenceFilesFor({ root, files, onlyFiles })) {
+      const content = await readFile(file, 'utf8')
       documents.push({
         store,
         file: path.relative(root, file).split(path.sep).join('/'),
-        content: await readFile(file, 'utf8'),
+        urls: extractContentMediaUrls(file, content),
       })
     }
   }
 
-  const scanned = documents.map((document) => ({
-    store: document.store,
-    file: document.file,
-    urls: extractMediaUrls(document.content),
-  }))
+  const scanned = documents
   const references: Record<string, MediaLibraryReference[]> = {}
   const orphans: string[] = []
   for (const entry of entries) {

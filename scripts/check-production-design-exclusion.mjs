@@ -27,8 +27,9 @@ async function scanForDesignAssets(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const filePath = path.join(directory, entry.name)
     if (entry.isDirectory()) await scanForDesignAssets(filePath)
-    if (entry.isFile() && /^photo-0[1-4]\./.test(entry.name)) {
-      failures.push(`Production output contains a design-only asset: ${filePath}`)
+    if (!entry.isFile()) continue
+    if (/^(?:photo-0[1-4]|pixiv-|travel-).+\.(?:webp|png|jpe?g|avif)$/i.test(entry.name)) {
+      failures.push(`Production output contains a retired third-party/real-photo asset: ${filePath}`)
     }
   }
 }

@@ -183,6 +183,32 @@ test('private canaries and design previews in the output block promotion', async
   await assert.rejects(() => readFile(path.join(webOutputRoot, 'index.html'), 'utf8'))
 })
 
+test('real draft titles and body lines in the configured drafts root are canaries', async (t) => {
+  const marker = 'UNPUBLISHED_DRAFT_FINGERPRINT_9a8b7c'
+  const runner = async (stagingDir: string) => {
+    await mkdir(path.join(stagingDir, '_next', 'static'), { recursive: true })
+    await writeFile(path.join(stagingDir, 'index.html'), `<!doctype html><title>${marker}</title>`)
+    await writeFile(path.join(stagingDir, '_next', 'static', 'chunk.js'), 'console.log(1)')
+  }
+  const { app, root, webOutputRoot } = await service(t, runner)
+  await mkdir(path.join(root, 'drafts'), { recursive: true })
+  await writeFile(path.join(root, 'drafts', 'secret-future-post.md'), [
+    '---',
+    `title: ${marker}`,
+    'slug: secret-future-post',
+    '---',
+    '',
+    `Body line that should stay private: ${marker}`,
+    '',
+  ].join('\n'))
+  const auth = await login(app)
+
+  await app.inject({ method: 'POST', url: '/api/v1/admin/publish/build', headers: writeHeaders(auth) })
+  const failed = await waitSettled(app, auth)
+  assert.equal(failed.state, 'failed')
+  await assert.rejects(() => readFile(path.join(webOutputRoot, 'index.html'), 'utf8'))
+})
+
 test('rollback swaps the live and previous releases', async (t) => {
   let version = 'v1'
   const runner = async (stagingDir: string, log: (line: string) => void) => validBuild(version)(stagingDir, log)

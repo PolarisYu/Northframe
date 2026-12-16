@@ -323,11 +323,15 @@ Internet
   VanBlog/root/cloud/console still HTTP 200. `blog.polaristation.fun` remains
   VanBlog; this test host is **not** the final DNS/Caddy cutover.
 
-## Alpha limitations
+## Current deployment limitations
 
-- One host, one SQLite writer, no build queue or atomic release promotion
-- No media deletion, private media, or image variants
-- No automatic database migrations
+- One host, one SQLite writer, single-flight build (no queue); release promotion
+  and rollback are atomic on the same filesystem, with a brief rename window
+- No automatic SQLite schema migrations yet
 - No zero-downtime restart
+- Backups include content/media/database, not the live release directory: after
+  restoring a backup and restarting, run a fresh publish build to sync static HTML
+- Multi-hop proxy headers must be checked on the actual deployment; do not
+  override application CSP/X-Frame-Options/Permissions-Policy in Caddy
 - VanBlog is still the production blog; do not cut over DNS without a separate
   owner-approved migration and rollback rehearsal

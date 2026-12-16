@@ -192,9 +192,6 @@ export interface MediaLibraryEntry {
 
 const LIBRARY_LIMIT = 2_000
 const LIBRARY_EXTENSIONS = /\.(webp|jpe?g|png|gif|avif|svg)$/i
-// Decoding a multi-megapixel original per grid cell stalls the picker; raster
-// files without a 960 px derivative are only listed when they are small.
-const LIBRARY_MAX_UNDERIVED_BYTES = 512 * 1024
 // Derivatives are generated siblings, not separate library items; listing them
 // would duplicate every photo and make an orphan scan lie about the original.
 const GALLERY_VARIANT_FILE = /\.gallery-\d+\.webp$/i
@@ -228,7 +225,6 @@ export async function listMediaLibrary(mediaRoot: string): Promise<MediaLibraryE
         : null
       const hasDerivative = derivative ? await lstat(derivative).then(() => true, () => false) : false
 
-      if (!isSvg && !hasDerivative && info.size > LIBRARY_MAX_UNDERIVED_BYTES) continue
       entries.push({
         url: toUrl(full),
         preview: hasDerivative && derivative ? toUrl(derivative) : toUrl(full),
@@ -394,19 +390,78 @@ export function extractMediaUrls(content: string): Set<string> {
   return urls
 }
 
-/** Locate actual Markdown/HTML references to a media file in the given stores. */
+/**
+ * Pull candidate media URLs from a YAML settings document (for example
+ * `content/site.yaml` identity.logo / favicon / seo.image). Only string values
+ * under `/media/` or `/private-media/` survive URL normalisation.
+ */
+export function extractYamlMediaUrls(content: string): Set<string> {
+  const urls = new Set<string>()
+  const visit = (value: unknown) => {
+    if (typeof value === 'string') addUrlCandidate(urls, value)
+    else if (Array.isArray(value)) value.forEach(visit)
+    else if (value && typeof value === 'object') {
+      for (const child of Object.values(value as Record<string, unknown>)) visit(child)
+    }
+  }
+  try {
+    const document = YAML.parseDocument(content, {
+      uniqueKeys: true,
+      strict: true,
+      schema: 'core',
+    })
+    if (document.errors.length === 0) visit(document.toJS({ maxAliasCount: 32 }))
+  } catch {
+    // Invalid YAML is rejected on save; an unreadable file contributes no refs.
+  }
+  return urls
+}
+
+/** Extract media references according to the document type. */
+export function extractContentMediaUrls(file: string, content: string): Set<string> {
+  return /\.ya?ml$/i.test(file) ? extractYamlMediaUrls(content) : extractMediaUrls(content)
+}
+
+export interface MediaReferenceStoreRoot {
+  store: MediaReference['store']
+  root: string
+  files?: string[] | undefined
+  onlyFiles?: boolean | undefined
+}
+
+/** All markdown plus explicitly supplied files (for example site.yaml). */
+export async function referenceFilesFor({
+  root,
+  files = [],
+  onlyFiles = false,
+}: Pick<MediaReferenceStoreRoot, 'root' | 'files' | 'onlyFiles'>): Promise<string[]> {
+  const found = onlyFiles ? [] : await markdownFilesUnder(root)
+  const seen = new Set(found.map((file) => path.resolve(file)))
+  for (const file of files) {
+    const resolved = path.resolve(file)
+    if (seen.has(resolved)) continue
+    const info = await lstat(file).catch(() => null)
+    if (info && info.isFile() && !info.isSymbolicLink() && info.size <= MAX_MARKDOWN_BYTES) {
+      found.push(file)
+      seen.add(resolved)
+    }
+  }
+  return found
+}
+
+/** Locate actual Markdown/HTML/YAML references to a media file in the given stores. */
 export async function findMediaReferences(
   digest: string,
-  stores: Array<{ store: MediaReference['store']; root: string }>,
+  stores: MediaReferenceStoreRoot[],
   prefix: '/media/' | '/private-media/' = '/media/',
 ): Promise<MediaReference[]> {
   if (!DIGEST_PATTERN.test(digest)) return []
   const target = `/${prefix.slice(1, -1)}/${digest.slice(0, 2)}/${digest.slice(2, 4)}/${digest}.webp`
   const references: MediaReference[] = []
-  for (const { store, root } of stores) {
-    for (const file of await markdownFilesUnder(root)) {
+  for (const { store, root, files, onlyFiles } of stores) {
+    for (const file of await referenceFilesFor({ root, files, onlyFiles })) {
       const content = await readFile(file, 'utf8')
-      if (extractMediaUrls(content).has(target)) {
+      if (extractContentMediaUrls(file, content).has(target)) {
         references.push({ store, file: path.relative(root, file) })
       }
     }

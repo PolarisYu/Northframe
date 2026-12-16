@@ -32,7 +32,6 @@ import {
   MAX_DRAFT_BYTES,
   parseStrictDraftYaml,
   promoteDraftToPrivate,
-  promoteDraftToPublic,
   readDraft,
   removePublicPost,
   writeDraft,
@@ -41,6 +40,7 @@ import {
   ArticleConflictError,
   ArticleError,
   listArticleRevisions,
+  promoteDraftToPublic,
   readArticle,
   readArticleRevision,
   restoreArticleRevision,
@@ -154,13 +154,13 @@ export async function buildApp(
     commentHashSalt = randomBytes(32).toString('hex')
     database.setMetadata('comment_hash_salt', commentHashSalt)
   }
-  const posts = await loadPublicPosts(config.publicContentRoot)
-  const publicSlugs = new Set(posts.map((post) => post.metadata.slug))
+  const initialPublicPosts = await loadPublicPosts(config.publicContentRoot)
+  let publicPageSlugs = new Set(initialPublicPosts.map((post) => post.metadata.slug))
   const clock = options.now ?? Date.now
-  let publicPageSlugs = new Set(publicSlugs)
   let publicPageCacheExpiresAt = clock() + 30_000
   let publicPageRefresh: Promise<void> | null = null
   let restorePending = false
+  let restoreInProgress = false
   const authLimiter = new BoundedRateLimiter(2_000)
   const viewLimiter = new BoundedRateLimiter(10_000)
   const mediaLimiter = new BoundedRateLimiter(500)
@@ -172,6 +172,8 @@ export async function buildApp(
   const publish = new PublishManager({
     repoRoot: config.repoRoot,
     publicContentRoot: config.publicContentRoot,
+    draftsRoot: config.draftsRoot,
+    privateContentRoot: config.privateContentRoot,
     siteSettingsPath: config.siteSettingsPath,
     publicOrigin: config.publicOrigin,
     webOutputRoot: config.webOutputRoot,
@@ -194,14 +196,32 @@ export async function buildApp(
   installSecurityHooks(app, config)
 
   app.addHook('preHandler', async (request, reply) => {
-    if (!restorePending) return
     if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return
+    if (restoreInProgress) {
+      return reply.code(503).header('retry-after', '5').send({
+        error: '备份恢复进行中，请稍候再试。',
+      })
+    }
+    if (!restorePending) return
     return reply.code(503).header('retry-after', '30').send({
       error: '备份已恢复，请重启服务后再继续写入。',
     })
   })
 
-  app.setNotFoundHandler(async (_request, reply) => {
+  app.setNotFoundHandler(async (request, reply) => {
+    const notFoundPath = (request.url.split('?', 1)[0] ?? '')
+    if ((request.method === 'GET' || request.method === 'HEAD')
+      && String(request.headers.accept ?? '').includes('text/html')
+      && !notFoundPath.startsWith('/api/')
+      && !notFoundPath.startsWith('/private/')
+      && publicHostPattern(config).test(request.headers.host ?? '')) {
+      const page = path.join(config.webOutputRoot, '404.html')
+      if (existsSync(page)) {
+        applyStaticHeaders(reply, page, config.webOutputRoot, '_next/static/')
+        reply.code(404).type('text/html; charset=utf-8')
+        return request.method === 'HEAD' ? reply.send() : reply.send(readFileSync(page, 'utf8'))
+      }
+    }
     return reply.code(404).send({ error: 'Not found' })
   })
 
@@ -318,6 +338,12 @@ export async function buildApp(
       mediaRoot: config.mediaRoot,
       scanRoots: [
         { store: 'public', root: config.publicContentRoot },
+        {
+          store: 'public',
+          root: path.dirname(config.siteSettingsPath),
+          files: [config.siteSettingsPath],
+          onlyFiles: true,
+        },
         { store: 'drafts', root: config.draftsRoot },
         { store: 'private', root: config.privateContentRoot },
       ],
@@ -417,18 +443,23 @@ export async function buildApp(
     publicPageCacheExpiresAt = 0
   }
 
-  async function assertCommentPageExists(page: string) {
-    if (page === COMMENT_GUESTBOOK_PAGE) return
+  async function publicPageExists(page: string) {
     if (clock() >= publicPageCacheExpiresAt) {
       await refreshPublicPageSlugs()
     }
-    if (publicPageSlugs.has(page)) return
+    if (publicPageSlugs.has(page)) return true
     // A newly promoted/created post is visible immediately without forcing a
     // full Markdown scan for every attacker-chosen unknown page.
     if (existsSync(path.join(config.publicContentRoot, 'posts', `${page}.md`))) {
       await refreshPublicPageSlugs()
-      if (publicPageSlugs.has(page)) return
+      if (publicPageSlugs.has(page)) return true
     }
+    return false
+  }
+
+  async function assertCommentPageExists(page: string) {
+    if (page === COMMENT_GUESTBOOK_PAGE) return
+    if (await publicPageExists(page)) return
     throw new CommentError('页面不存在。', 404)
   }
 
@@ -721,11 +752,23 @@ export async function buildApp(
       throw new BackupError('请输入 RESTORE 确认恢复。')
     }
     const id = validateBackupId(request.params.id)
-    const result = await restoreBackup(backupOptions, id)
-    if (result.restartRequired) restorePending = true
-    invalidatePublicPageCache()
-    recordAudit(request, 'backup.restore', `${id} safety=${result.safetyBackup.id}`)
-    return result
+    const publishState = publish.getStatus().state
+    if (publishState === 'building' || publishState === 'scanning' || publishState === 'promoting') {
+      throw new BackupError('发布构建或回滚进行中，暂不能恢复备份。', 409)
+    }
+    restoreInProgress = true
+    try {
+      const result = await restoreBackup(backupOptions, id)
+      if (result.restartRequired) restorePending = true
+      invalidatePublicPageCache()
+      recordAudit(request, 'backup.restore', `${id} safety=${result.safetyBackup.id}`)
+      return {
+        ...result,
+        republishRequired: Boolean(result.contentRestored || result.mediaRestored || result.privateMediaRestored),
+      }
+    } finally {
+      restoreInProgress = false
+    }
   })
 
   app.delete<{ Params: { id: string } }>('/api/v1/admin/backups/:id', {
@@ -882,6 +925,7 @@ export async function buildApp(
     const expected = parseArticleIfMatch(request.headers['if-match'])
     if (expected === null) throw new ArticleError('If-Match is required to update an article')
     const saved = await writeArticle(config.publicContentRoot, slug, request.body.content, expected)
+    invalidatePublicPageCache()
     recordAudit(request, 'article.save', slug)
     reply.header('etag', `"${saved.digest}"`)
     return reply.send({ digest: saved.digest })
@@ -926,6 +970,7 @@ export async function buildApp(
       request.params.name,
       expected,
     )
+    invalidatePublicPageCache()
     recordAudit(request, 'article.revision.restore', `${slug}/${request.params.name}`)
     reply.header('etag', `"${restored.digest}"`)
     return reply.send({ digest: restored.digest })
@@ -1160,6 +1205,12 @@ export async function buildApp(
     // Never delete a file that published articles or drafts still reference.
     const references = await findMediaReferences(digest, [
       { store: 'public', root: config.publicContentRoot },
+      {
+        store: 'public',
+        root: path.dirname(config.siteSettingsPath),
+        files: [config.siteSettingsPath],
+        onlyFiles: true,
+      },
       { store: 'drafts', root: config.draftsRoot },
       { store: 'private', root: config.privateContentRoot },
     ], '/media/')
@@ -1191,7 +1242,10 @@ export async function buildApp(
     } catch (error) {
       throw new DraftError(`Draft is not publishable: ${error instanceof Error ? error.message : 'invalid metadata'}`)
     }
-    const promoted = await promoteDraftToPublic(config.publicContentRoot, slug, draft.content)
+    const expected = request.headers['if-match'] === undefined
+      ? null
+      : parseArticleIfMatch(request.headers['if-match'])
+    const promoted = await promoteDraftToPublic(config.publicContentRoot, slug, draft.content, expected)
     invalidatePublicPageCache()
     recordAudit(request, 'draft.promote', slug)
     return reply.send({ slug, digest: promoted.digest, promoted: true })
@@ -1355,6 +1409,7 @@ export async function buildApp(
     preHandler: requireAdmin,
   }, async () => {
     // Aggregate counters only: no IPs, user agents or per-visitor records exist.
+    const posts = await loadPublicPosts(config.publicContentRoot)
     const counts = new Map(database.listViews().map((row) => [row.slug, row]))
     for (const post of posts) {
       if (!counts.has(post.metadata.slug)) {
@@ -1575,7 +1630,7 @@ export async function buildApp(
       return reply.code(403).send({ error: 'Public client marker required' })
     }
     const parsed = slugSchema.safeParse(request.params.slug)
-    if (!parsed.success || !publicSlugs.has(parsed.data)) {
+    if (!parsed.success || !(await publicPageExists(parsed.data))) {
       return reply.code(404).send({ error: 'Article not found' })
     }
 
@@ -1602,9 +1657,13 @@ export async function buildApp(
     decorateReply: false,
     index: false,
     wildcard: true,
-    setHeaders(reply) {
+    setHeaders(reply, filePath) {
       reply.header('cache-control', 'public, max-age=31536000, immutable')
       reply.header('x-content-type-options', 'nosniff')
+      const extension = path.extname(filePath).toLowerCase()
+      if (!/^\.(?:webp|jpe?g|png|gif|avif)$/i.test(extension)) {
+        reply.header('content-disposition', 'attachment')
+      }
     },
   })
 
