@@ -42,6 +42,9 @@ export interface PublishManagerOptions {
   repoRoot: string
   /** Public Markdown input for the build. */
   publicContentRoot: string
+  /** Draft/private roots used only for the post-build leak canary scan. */
+  draftsRoot?: string | undefined
+  privateContentRoot?: string | undefined
   /** Public, non-secret YAML settings consumed by the static build. */
   siteSettingsPath?: string | undefined
   /** Canonical public origin used for RSS/sitemap/canonical URLs. */
@@ -77,9 +80,15 @@ function killProcessTree(pid: number | undefined) {
     spawn('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true }).on('error', () => undefined)
   } else {
     try {
-      process.kill(pid, 'SIGKILL')
+      // The child was spawned detached, so it leads its own process group;
+      // killing -pid also terminates Next.js build worker children.
+      process.kill(-pid, 'SIGKILL')
     } catch {
-      // The process already exited.
+      try {
+        process.kill(pid, 'SIGKILL')
+      } catch {
+        // The process already exited.
+      }
     }
   }
 }
@@ -157,7 +166,9 @@ export class PublishManager {
   }
 
   /** Start a build in the background; poll getStatus() for the result. */
-  async build() {
+  async build(options: {
+    onSettled?: (result: { ok: boolean; id: string; error?: string }) => void | Promise<void>
+  } = {}) {
     this.assertIdle()
     const sourceOutput = path.join(this.options.repoRoot, 'apps', 'web', 'out')
     const webSource = path.join(this.options.repoRoot, 'apps', 'web')
@@ -179,6 +190,7 @@ export class PublishManager {
     const staging = path.join(path.dirname(this.options.webOutputRoot), `staging-${id}`)
 
     void (async () => {
+      let settled: { ok: boolean; id: string; error?: string } = { ok: false, id }
       try {
         await mkdir(staging, { recursive: true })
         const runner = this.options.buildRunner ?? this.nextBuildRunner()
@@ -200,15 +212,24 @@ export class PublishManager {
         }
         await this.promote(staging, release)
         this.state = 'idle'
+        settled = { ok: true, id }
         this.log(`Release ${id} promoted with ${files} files.`)
       } catch (error) {
         this.state = 'failed'
         this.lastError = error instanceof Error ? error.message : 'Publish build failed'
+        settled = { ok: false, id, error: this.lastError }
         this.log(`FAILED: ${this.lastError}`)
         // The previous good release stays live; only staging is discarded.
         await rm(staging, { recursive: true, force: true }).catch(() => undefined)
       } finally {
         this.operation = null
+        if (options.onSettled) {
+          try {
+            await options.onSettled(settled)
+          } catch (error) {
+            this.log(`Publish completion callback failed: ${error instanceof Error ? error.message : 'unknown error'}`)
+          }
+        }
       }
     })()
 
@@ -392,8 +413,14 @@ export class PublishManager {
 
   private async scan(staging: string) {
     const scripts = path.join(this.options.repoRoot, 'scripts')
+    const contentRoot = path.dirname(this.options.publicContentRoot)
+    const scanEnv: NodeJS.ProcessEnv = {
+      NORTHFRAME_PUBLIC_CONTENT_ROOT: this.options.publicContentRoot,
+      NORTHFRAME_DRAFTS_ROOT: this.options.draftsRoot ?? path.join(contentRoot, 'drafts'),
+      NORTHFRAME_PRIVATE_CONTENT_ROOT: this.options.privateContentRoot ?? path.join(contentRoot, 'private'),
+    }
     for (const script of ['check-public-build.mjs', 'check-production-design-exclusion.mjs']) {
-      await this.runStep([path.join(scripts, script), staging], this.options.repoRoot, {})
+      await this.runStep([path.join(scripts, script), staging], this.options.repoRoot, scanEnv)
     }
   }
 
@@ -421,6 +448,7 @@ export class PublishManager {
         env: { ...extraEnv },
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
+        detached: process.platform !== 'win32',
       })
       const timer = setTimeout(() => {
         killProcessTree(child.pid)

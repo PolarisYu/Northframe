@@ -258,12 +258,13 @@ test('the media library lists migrated files outside the content-addressed layou
   assert.ok(urls.includes('/media/vanblog/logo.svg'))
   assert.ok(!urls.some((url) => url.endsWith('notes.txt')))
   assert.ok(!urls.some((url) => url.endsWith('.photo.tmp')))
-  // A 960 derivative is used for the grid, and an underived 600 KB PNG is skipped.
+  // A 960 derivative is used for the grid; underived large files are still
+  // listed so migrated media never becomes invisible to the library.
   assert.equal(
     items.find((item) => item.url.endsWith('photo.webp'))?.preview,
     '/media/vanblog/photo.gallery-960.webp',
   )
-  assert.ok(!urls.includes('/media/vanblog/huge.png'))
+  assert.ok(urls.includes('/media/vanblog/huge.png'))
 
   const anonymous = await app.inject({
     method: 'GET',

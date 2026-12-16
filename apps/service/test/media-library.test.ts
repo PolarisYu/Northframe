@@ -350,6 +350,52 @@ test('public media scans private articles and normalizes encoded URLs', async (t
   await readFile(path.join(mediaRoot, 'vanblog', 'photo one.webp'))
 })
 
+test('site.yaml media references are never reported as orphans', async (t) => {
+  const { app, root, mediaRoot } = await service(t)
+  const auth = await login(app)
+  await writePhoto(mediaRoot, 'vanblog/logo.webp')
+  await writePhoto(mediaRoot, 'vanblog/share.webp')
+  await writePhoto(mediaRoot, 'vanblog/orphan.webp')
+  await writeFile(path.join(root, 'site.yaml'), [
+    'identity:',
+    '  name: Test',
+    '  logo: /media/vanblog/logo.webp',
+    'seo:',
+    '  image: /media/vanblog/share.webp',
+    '',
+  ].join('\n'))
+
+  const scan = await app.inject({
+    method: 'GET',
+    url: '/api/v1/admin/media/library/usage',
+    headers: { ...originHeaders(ADMIN_ORIGIN), cookie: auth.cookie },
+  })
+  assert.equal(scan.statusCode, 200, scan.body)
+  const usage = scan.json() as {
+    orphanCount: number
+    orphans: string[]
+    references: Record<string, Array<{ store: string; file: string }>>
+  }
+  assert.deepEqual(usage.orphans, ['/media/vanblog/orphan.webp'])
+  assert.deepEqual(usage.references['/media/vanblog/logo.webp'], [{ store: 'public', file: 'site.yaml' }])
+  assert.deepEqual(usage.references['/media/vanblog/share.webp'], [{ store: 'public', file: 'site.yaml' }])
+
+  const blocked = await app.inject({
+    method: 'POST',
+    url: '/api/v1/admin/media/library/delete',
+    headers: {
+      ...originHeaders(ADMIN_ORIGIN),
+      cookie: auth.cookie,
+      'x-csrf-token': auth.csrfToken,
+      'content-type': 'application/json',
+    },
+    payload: { urls: ['/media/vanblog/logo.webp'] },
+  })
+  assert.equal(blocked.statusCode, 200, blocked.body)
+  assert.equal(blocked.json().skipped[0].reason, 'referenced')
+  await readFile(path.join(mediaRoot, 'vanblog', 'logo.webp'))
+})
+
 test('private media has an authenticated listing, preview and reference scan', async (t) => {
   const { app, privateContentRoot, privateMediaRoot } = await service(t)
   const auth = await login(app)

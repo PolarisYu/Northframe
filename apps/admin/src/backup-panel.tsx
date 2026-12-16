@@ -80,7 +80,8 @@ export function BackupPanel({ csrfToken }: { csrfToken: string }) {
       const result = await restoreBackup(id, csrfToken)
       setNotice(
         `已恢复备份 ${id}，恢复前已自动创建安全备份 ${result.safetyBackup.id}。`
-        + (result.restartRequired ? ' 数据库快照将在下次重启服务后生效。' : ''),
+        + (result.restartRequired ? ' 数据库快照将在下次重启服务后生效。' : '')
+        + (result.republishRequired ? ' 当前线上静态页面仍来自恢复前的发布版本，请重启（如需要）后重新执行“发布站点”以同步内容。' : ''),
       )
       await load()
     } catch (reason) {
@@ -132,6 +133,7 @@ export function BackupPanel({ csrfToken }: { csrfToken: string }) {
         <p>
           恢复前会校验归档 SHA-256 并自动创建一份安全备份。content/ 与媒体目录会立即替换；
           SQLite 数据库快照写入待恢复文件，在下次重启服务前不会覆盖当前正在使用的数据库。
+          静态发布目录不在备份归档内，恢复后请重新启动并执行一次“发布站点”。
         </p>
       </div>
 

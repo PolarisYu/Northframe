@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
@@ -85,4 +85,69 @@ test('aggregate stats combine view counters with public titles, with boundaries 
     headers: { ...originHeaders(PUBLIC_ORIGIN), cookie: cookies },
   })
   assert.equal(onPublicHost.statusCode, 404)
+})
+
+test('a newly published article accepts views and appears in stats without a restart', async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), 'northframe-stats-live-'))
+  const publicRoot = path.join(root, 'content', 'public')
+  await mkdir(path.join(publicRoot, 'posts'), { recursive: true })
+  const app = await buildApp({
+    NODE_ENV: 'test',
+    NORTHFRAME_STORAGE_ROOT: path.join(root, 'storage'),
+    NORTHFRAME_DRAFTS_ROOT: path.join(root, 'content', 'drafts'),
+    NORTHFRAME_PUBLIC_CONTENT_ROOT: publicRoot,
+    NORTHFRAME_PUBLIC_ORIGIN: PUBLIC_ORIGIN,
+    NORTHFRAME_ADMIN_ORIGIN: ADMIN_ORIGIN,
+    NORTHFRAME_ADMIN_USERNAME: 'admin',
+    NORTHFRAME_ADMIN_PASSWORD_HASH: adminHash,
+  })
+  t.after(async () => {
+    await app.close()
+    await rm(root, { recursive: true, force: true })
+  })
+
+  await writeFile(path.join(publicRoot, 'posts', 'fresh-release.md'), [
+    '---',
+    'title: 刚发布的文章',
+    'slug: fresh-release',
+    'summary: 不需要重启服务就能读取阅读量并出现在统计中。',
+    'publishedAt: 2026-12-16T08:00:00+08:00',
+    'category: 测试',
+    'tags: []',
+    'top: 0',
+    'visibility: public',
+    '---',
+    '',
+    '# 正文',
+    '',
+  ].join('\n'))
+
+  const view = await app.inject({
+    method: 'POST',
+    url: '/api/v1/views/fresh-release',
+    headers: { ...originHeaders(PUBLIC_ORIGIN), 'x-northframe-client': 'public' },
+    payload: {},
+  })
+  assert.equal(view.statusCode, 200, view.body)
+  assert.equal(view.json().views, 1)
+
+  const login = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/login',
+    headers: originHeaders(ADMIN_ORIGIN),
+    payload: { username: 'admin', password: ADMIN_PASSWORD },
+  })
+  assert.equal(login.statusCode, 200)
+  const cookies = (Array.isArray(login.headers['set-cookie']) ? login.headers['set-cookie'] : [login.headers['set-cookie']])
+    .map((value) => String(value).split(';', 1)[0]).join('; ')
+  const stats = await app.inject({
+    method: 'GET',
+    url: '/api/v1/admin/stats',
+    headers: { ...originHeaders(ADMIN_ORIGIN), cookie: cookies },
+  })
+  assert.equal(stats.statusCode, 200, stats.body)
+  assert.equal(stats.json().publicArticleCount, 1)
+  assert.equal(stats.json().articles[0].slug, 'fresh-release')
+  assert.equal(stats.json().articles[0].title, '刚发布的文章')
+  assert.equal(stats.json().articles[0].views, 1)
 })
