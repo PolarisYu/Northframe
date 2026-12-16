@@ -18,8 +18,9 @@ must survive editing, formatting, and save unchanged except for intended edits.
 - Mobile: full-width source with an explicit preview tab; no forced split view.
 - Preferred interaction: Typora-style Instant Rendering where completed, valid
   Markdown lines display as prose in place while incomplete syntax remains source.
-  Cherry Core does not provide this; Vditor IR is the next candidate. Hiding source
-  markers with CSS alone is forbidden because it breaks Markdown editing semantics.
+  Vditor IR provides this; legacy Cherry/CodeMirror prototypes were removed. Hiding
+  source markers with CSS alone is forbidden because it breaks Markdown editing
+  semantics.
 - A keyboard-adjacent accessory bar provides undo, heading, emphasis, link,
   image, code, math, and checklist insertion without covering the selection.
 - Touch targets are at least 44 CSS pixels, respect safe-area insets, and avoid

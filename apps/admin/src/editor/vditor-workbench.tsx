@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import Vditor from 'vditor'
 import 'vditor/dist/index.css'
-import './cherry-workbench.css'
+import './workbench.css'
 import './vditor-workbench.css'
 import { generateSyntheticLongDocument } from './synthetic-document'
 import { Markdown } from '@northframe/ui/markdown'
@@ -945,7 +945,7 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
 
   return (
     <section
-      className="cherry-workbench vditor-workbench"
+      className="workbench vditor-workbench"
       data-editor-chrome={chrome}
       data-editor-layout={layout}
       aria-label="Vditor instant-rendering workbench"
