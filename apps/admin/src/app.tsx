@@ -218,16 +218,18 @@ export function App() {
 
       {authentication.status === 'anonymous' ? (
         <section className="console-main console-login">
-          <div>
-            <p className="eyebrow">AUTHENTICATED ACCESS</p>
-            <h1>登录 Northframe。</h1>
-            <p>认证通过后按账户权限管理文章、媒体、评论与发布；敏感操作需要当前会话与 CSRF 校验。</p>
-            {authentication.message ? <p className="form-error" role="alert">{authentication.message}</p> : null}
+          <div className="login-card">
+            <div className="login-card-head">
+              <p className="eyebrow">AUTHENTICATED ACCESS</p>
+              <h1>登录 Northframe。</h1>
+              <p>认证通过后按账户权限管理文章、媒体、评论与发布；敏感操作需要当前会话与 CSRF 校验。</p>
+              {authentication.message ? <p className="form-error" role="alert">{authentication.message}</p> : null}
+            </div>
+            <LoginForm onSuccess={(user, csrfToken) => {
+              setAuthentication({ status: 'authenticated', user, csrfToken })
+              notifyAuthenticationChanged()
+            }} />
           </div>
-          <LoginForm onSuccess={(user, csrfToken) => {
-            setAuthentication({ status: 'authenticated', user, csrfToken })
-            notifyAuthenticationChanged()
-          }} />
         </section>
       ) : null}
 
@@ -246,7 +248,11 @@ export function App() {
               </button>
             ))}
           </nav>
-          <div className="console-view" id="console-view" tabIndex={-1}>
+          <div
+            className={view === 'editor' ? 'console-view is-full-bleed' : 'console-view'}
+            id="console-view"
+            tabIndex={-1}
+          >
             {view === 'posts' ? (
               articleSlug ? (
                 <ArticleEditor

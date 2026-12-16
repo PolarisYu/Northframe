@@ -1,0 +1,417 @@
+/*
+ * Shared public-site prose presentation for admin previews. Keep these rules in
+ * sync with apps/web/app/globals.css so the editor preview, the side preview
+ * panel and the published article use the same typography and directives.
+ */
+
+.nf-prose-preview {
+  min-width: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.nf-prose-preview .prose {
+  min-width: 0;
+  max-width: none;
+  font-size: 17px;
+  line-height: 1.95;
+}
+
+.nf-prose-preview .prose > :first-child {
+  margin-top: 0;
+}
+
+.nf-prose-preview .prose h1 {
+  margin: 1.8em 0 0.8em;
+  color: var(--ink);
+  font-size: clamp(28px, 2.6vw, 36px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.35;
+}
+
+.nf-prose-preview .prose h2,
+.nf-prose-preview .prose h3,
+.nf-prose-preview .prose h4,
+.nf-prose-preview .prose h5,
+.nf-prose-preview .prose h6 {
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+.nf-prose-preview .prose h2 {
+  margin: 3.2em 0 1.1em;
+  padding-top: 1.15em;
+  border-top: 1px solid var(--line-strong);
+  background: linear-gradient(var(--accent), var(--accent)) left top / 44px 3px no-repeat;
+  font-size: clamp(26px, 2.4vw, 31px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+.nf-prose-preview .prose h3 {
+  margin: 2.6em 0 0.9em;
+  padding-left: 0.65em;
+  border-left: 3px solid var(--accent);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.nf-prose-preview .prose h4 {
+  margin: 2.3em 0 0.7em;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.nf-prose-preview .prose h4::before {
+  content: '◆';
+  display: inline-block;
+  margin-right: 0.5em;
+  color: var(--accent);
+  font-size: 0.62em;
+  vertical-align: 0.2em;
+}
+
+.nf-prose-preview .prose h5 {
+  margin: 2em 0 0.6em;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+.nf-prose-preview .prose h5::before {
+  content: '▸';
+  margin-right: 0.45em;
+  color: var(--accent);
+  font-size: 0.9em;
+}
+
+.nf-prose-preview .prose h6 {
+  margin: 1.8em 0 0.5em;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+.nf-prose-preview .prose hr {
+  height: 9px;
+  margin: 3.4em 0;
+  border: 0;
+  background:
+    linear-gradient(var(--accent), var(--accent)) center / 7px 7px no-repeat,
+    linear-gradient(var(--line-strong), var(--line-strong)) left center / calc(50% - 14px) 1px no-repeat,
+    linear-gradient(var(--line-strong), var(--line-strong)) right center / calc(50% - 14px) 1px no-repeat;
+}
+
+.nf-prose-preview .prose p,
+.nf-prose-preview .prose ul,
+.nf-prose-preview .prose ol {
+  margin-block: 1.2em;
+}
+
+.nf-prose-preview .prose a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.nf-prose-preview .prose blockquote {
+  margin: 2em 0;
+  padding: 4px 0 4px var(--space-5);
+  border-left: 3px solid var(--accent);
+  color: var(--muted);
+}
+
+.nf-prose-preview .prose blockquote p {
+  margin: 0;
+}
+
+.nf-prose-preview .prose code {
+  padding: 0.15em 0.35em;
+  background: var(--accent-soft);
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+}
+
+.nf-prose-preview .prose pre {
+  max-width: 100%;
+  margin: 2em 0;
+  padding: var(--space-5);
+  overflow: auto;
+  border: 1px solid var(--line);
+  background: var(--code-bg);
+  color: var(--code-ink);
+  line-height: 1.7;
+  tab-size: 2;
+}
+
+.nf-prose-preview .prose pre code {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+}
+
+.nf-prose-preview .prose pre .hljs-keyword,
+.nf-prose-preview .prose pre .hljs-literal,
+.nf-prose-preview .prose pre .hljs-selector-tag,
+.nf-prose-preview .prose pre .hljs-section,
+.nf-prose-preview .prose pre .hljs-link {
+  color: var(--syntax-keyword);
+}
+
+.nf-prose-preview .prose pre .hljs-string,
+.nf-prose-preview .prose pre .hljs-attr,
+.nf-prose-preview .prose pre .hljs-attribute,
+.nf-prose-preview .prose pre .hljs-template-tag,
+.nf-prose-preview .prose pre .hljs-template-variable,
+.nf-prose-preview .prose pre .hljs-addition {
+  color: var(--syntax-string);
+}
+
+.nf-prose-preview .prose pre .hljs-number,
+.nf-prose-preview .prose pre .hljs-symbol,
+.nf-prose-preview .prose pre .hljs-bullet,
+.nf-prose-preview .prose pre .hljs-meta,
+.nf-prose-preview .prose pre .hljs-doctag {
+  color: var(--syntax-number);
+}
+
+.nf-prose-preview .prose pre .hljs-comment,
+.nf-prose-preview .prose pre .hljs-quote {
+  color: var(--syntax-comment);
+  font-style: italic;
+}
+
+.nf-prose-preview .prose pre .hljs-title,
+.nf-prose-preview .prose pre .hljs-title.function_,
+.nf-prose-preview .prose pre .hljs-title.class_,
+.nf-prose-preview .prose pre .hljs-name,
+.nf-prose-preview .prose pre .hljs-regexp,
+.nf-prose-preview .prose pre .hljs-char.escape_ {
+  color: var(--syntax-title);
+}
+
+.nf-prose-preview .prose pre .hljs-type,
+.nf-prose-preview .prose pre .hljs-built_in,
+.nf-prose-preview .prose pre .hljs-variable,
+.nf-prose-preview .prose pre .hljs-variable.language_,
+.nf-prose-preview .prose pre .hljs-formula {
+  color: var(--syntax-type);
+}
+
+.nf-prose-preview .prose pre .hljs-tag,
+.nf-prose-preview .prose pre .hljs-selector-id,
+.nf-prose-preview .prose pre .hljs-selector-class,
+.nf-prose-preview .prose pre .hljs-selector-attr,
+.nf-prose-preview .prose pre .hljs-selector-pseudo {
+  color: var(--syntax-meta);
+}
+
+.nf-prose-preview .prose pre .hljs-deletion {
+  color: var(--syntax-deleted);
+}
+
+.nf-prose-preview .prose pre .hljs-emphasis { font-style: italic; }
+.nf-prose-preview .prose pre .hljs-strong { font-weight: 600; }
+
+.nf-prose-preview .prose .katex {
+  font-size: 1.05em;
+}
+
+.nf-prose-preview .prose .katex-display {
+  display: block;
+  max-width: 100%;
+  margin: 1.6em 0;
+  padding: 4px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+}
+
+.nf-prose-preview .nf-mermaid {
+  max-width: 100%;
+  margin: 2em 0;
+  padding: var(--space-5);
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.nf-prose-preview .nf-mermaid-svg svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+
+.nf-prose-preview .nf-mermaid-source {
+  margin: 0;
+}
+
+.nf-prose-preview .nf-mermaid-error {
+  margin-top: var(--space-3);
+  color: var(--danger);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.nf-prose-preview .prose figure {
+  margin: 2em 0;
+}
+
+.nf-prose-preview .prose figure img {
+  margin: 0 auto;
+}
+
+.nf-prose-preview .prose figcaption {
+  margin-top: var(--space-2);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.nf-prose-preview .prose img {
+  height: auto;
+  margin: 2em auto;
+  border: 1px solid var(--line);
+}
+
+.nf-prose-preview .prose .table-scroll {
+  margin: 2em 0;
+}
+
+.nf-prose-preview .prose .table-scroll table {
+  margin: 0;
+}
+
+.nf-prose-preview .prose table {
+  width: 100%;
+  margin: 2em 0;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.nf-prose-preview .prose th,
+.nf-prose-preview .prose td {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  text-align: left;
+}
+
+.nf-prose-preview .prose th {
+  background: var(--surface-subtle);
+  font-weight: 600;
+}
+
+.nf-prose-preview .prose li::marker {
+  color: var(--accent);
+}
+
+.nf-prose-preview .prose input[type='checkbox'] {
+  margin-right: 8px;
+  accent-color: var(--accent);
+}
+
+.nf-prose-preview .nf-callout {
+  margin: var(--space-6) 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line-strong);
+  background: var(--surface-subtle);
+}
+
+.nf-prose-preview .nf-callout--note { border-left-color: var(--line-strong); }
+.nf-prose-preview .nf-callout--info { border-left-color: var(--accent); }
+.nf-prose-preview .nf-callout--tip,
+.nf-prose-preview .nf-callout--success { border-left-color: var(--success); }
+.nf-prose-preview .nf-callout--warning { border-left-color: var(--warning); }
+.nf-prose-preview .nf-callout--danger { border-left-color: var(--danger); }
+
+.nf-prose-preview .nf-callout-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.nf-prose-preview .nf-callout-kind { color: var(--muted); }
+.nf-prose-preview .nf-callout--info .nf-callout-kind { color: var(--accent); }
+.nf-prose-preview .nf-callout--tip .nf-callout-kind,
+.nf-prose-preview .nf-callout--success .nf-callout-kind { color: var(--success); }
+.nf-prose-preview .nf-callout--warning .nf-callout-kind { color: var(--warning); }
+.nf-prose-preview .nf-callout--danger .nf-callout-kind { color: var(--danger); }
+
+.nf-prose-preview .nf-callout-title {
+  color: var(--ink);
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.nf-prose-preview .nf-callout-body > :first-child { margin-top: 0; }
+.nf-prose-preview .nf-callout-body > :last-child { margin-bottom: 0; }
+
+.nf-prose-preview .nf-details {
+  margin: var(--space-6) 0;
+  border: 1px solid var(--line);
+  background: var(--surface-subtle);
+  padding: var(--space-3) var(--space-4);
+}
+
+.nf-prose-preview .nf-details summary {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.nf-prose-preview .nf-details-body > :first-child { margin-top: var(--space-3); }
+.nf-prose-preview .nf-details-body > :last-child { margin-bottom: 0; }
+
+.nf-prose-preview .nf-gallery {
+  margin: var(--space-7) 0;
+  border-block: 1px solid var(--line);
+  padding-block: var(--space-5);
+}
+
+.nf-prose-preview .nf-gallery-title {
+  margin-bottom: var(--space-4);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+.nf-prose-preview .nf-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+.nf-prose-preview .nf-gallery-grid figure { margin: 0; }
+
+.nf-prose-preview .nf-gallery-grid img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  object-fit: cover;
+}
+
+.nf-prose-preview .nf-gallery-grid figcaption {
+  margin-top: var(--space-2);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.6;
+}

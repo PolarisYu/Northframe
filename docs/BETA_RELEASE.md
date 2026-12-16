@@ -56,8 +56,9 @@ maintainer confirms the tag and GitHub release.
 ## Verification
 
 - `npm run typecheck` — pass
-- `npm test` — **270/270** pass (root 2, admin 54, service 129, web 72,
-  content 13; includes MCP protocol/approval/revocation and admin layout tests)
+- `npm test` — **272/272** pass (root 2, admin 56, service 129, web 72,
+  content 13; includes MCP protocol/approval/revocation, admin layout and
+  split-preview scroll-sync tests)
 - `npm run test:production-build` — pass (artifact isolation and design-preview
   exclusion scans)
 - Production-test host: `https://northframe.polaristation.fun`; admin:

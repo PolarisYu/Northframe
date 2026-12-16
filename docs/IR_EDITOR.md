@@ -35,6 +35,17 @@ now the only editor implementation.
 The shared workbench shell now lives in the neutral `workbench.css`; Cherry
 Markdown/CodeMirror source, CSS, dependencies and dead lab files were removed.
 
+### Shared public-site preview
+
+The editor's split preview and side preview panel render through the same
+`@northframe/ui` Markdown pipeline as the public site (including `:::tip`,
+`:::note`, details, galleries, KaTeX and Mermaid), styled by
+`apps/admin/src/editor/preview-prose.css`. Vditor's internal Lute preview is
+hidden; its toolbar eye button toggles the shared preview panel and fullscreen
+uses a shell-level mode so both split panes remain visible. Split source and
+preview scroll positions stay aligned proportionally, and publish/more menus
+close on outside click, action, sibling open or Escape.
+
 ### IR preview surfaces
 
 Vditor wraps math, Mermaid, HTML blocks and code blocks in `<pre>` preview

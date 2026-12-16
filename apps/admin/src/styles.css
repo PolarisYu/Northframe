@@ -1,17 +1,9 @@
 .console-shell {
   --console-header-h: 72px;
   width: 100%;
-  max-width: 1760px;
   min-height: 100vh;
   min-height: 100dvh;
-  margin-inline: auto;
   background: var(--page);
-}
-
-@media (min-width: 1840px) {
-  .console-shell {
-    border-inline: 1px solid var(--line);
-  }
 }
 
 .console-header {
@@ -58,9 +50,9 @@
 
 .console-main {
   width: 100%;
-  max-width: 880px;
-  margin-inline: auto;
-  padding: 12vh 32px;
+  max-width: none;
+  margin: 0;
+  padding: clamp(24px, 2.4vw, 40px);
 }
 
 .console-main h1 {
@@ -131,7 +123,7 @@
 
 .console-body {
   display: grid;
-  grid-template-columns: 216px minmax(0, 1fr);
+  grid-template-columns: 240px minmax(0, 1fr);
   align-items: start;
   min-height: calc(100vh - var(--console-header-h));
   min-height: calc(100dvh - var(--console-header-h));
@@ -180,6 +172,11 @@
   min-width: 0;
 }
 
+.console-view.is-full-bleed {
+  min-height: calc(100vh - var(--console-header-h));
+  min-height: calc(100dvh - var(--console-header-h));
+}
+
 /* Shared by every view, including when the lazy editor chunk was never loaded. */
 .panel-note {
   margin: 12px 0;
@@ -215,9 +212,9 @@
 /* Authenticated workspaces share the compact article inventory rhythm. Login
    and first-run setup intentionally keep the centred, spacious presentation. */
 .console-view > .console-main:not(.article-editor) {
-  max-width: 1080px;
+  max-width: 1360px;
   margin-inline: auto;
-  padding: 48px 32px 80px;
+  padding: 32px clamp(20px, 2.4vw, 40px) 64px;
 }
 
 .console-view > .console-main:not(.article-editor) h1 {
@@ -233,8 +230,10 @@
 /* ── Article inventory ─────────────────────────────────────────────────── */
 
 .posts-panel {
-  max-width: 1080px;
-  padding: 48px 32px 80px;
+  width: 100%;
+  max-width: 1360px;
+  margin-inline: auto;
+  padding: 32px clamp(20px, 2.4vw, 40px) 64px;
 }
 
 .posts-panel .eyebrow {
@@ -435,39 +434,55 @@
 
 .console-login {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(340px, 420px);
-  align-items: center;
+  place-items: center;
   width: 100%;
-  max-width: 1120px;
+  max-width: none;
   min-height: calc(100vh - var(--console-header-h));
   min-height: calc(100dvh - var(--console-header-h));
-  margin-inline: auto;
-  padding: clamp(48px, 8vh, 96px) clamp(24px, 4vw, 48px);
-  gap: clamp(32px, 6vw, 80px);
+  margin: 0;
+  padding: clamp(32px, 7vh, 72px) 20px;
 }
 
-.console-login > div {
-  min-width: 0;
+.login-card {
+  display: flex;
+  width: min(100%, 420px);
+  padding: 28px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  flex-direction: column;
+  gap: 22px;
 }
 
-.console-login h1 {
-  font-size: clamp(42px, 5.2vw, 68px);
+.login-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.console-login .login-form {
-  width: 100%;
-  max-width: 420px;
-  justify-self: end;
+.login-card-head .eyebrow {
+  margin: 0;
+}
+
+.login-card-head h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.login-card-head p:last-child {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
 }
 
 .login-form {
   display: flex;
-  align-self: center;
-  padding: 24px;
-  border: 1px solid var(--line);
-  background: var(--surface);
+  align-self: stretch;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
 .login-form label {
@@ -575,19 +590,16 @@
   }
 
   .console-main.console-login {
-    grid-template-columns: minmax(0, 1fr);
     min-height: auto;
-    padding: 40px 20px 64px;
-    gap: 32px;
+    padding: 32px 16px 56px;
   }
 
-  .console-login .login-form {
-    max-width: none;
-    justify-self: stretch;
+  .login-card {
+    padding: 22px;
   }
 
   .console-main {
-    padding: 8vh 20px;
+    padding: 24px 16px 48px;
   }
 
   .capability-grid {
@@ -764,8 +776,10 @@
 }
 
 .article-editor {
-  max-width: 1240px;
-  padding: 40px 32px 80px;
+  width: 100%;
+  max-width: 1360px;
+  margin-inline: auto;
+  padding: 32px clamp(20px, 2.4vw, 40px) 64px;
 }
 
 .article-editor-head {
