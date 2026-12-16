@@ -1,3 +1,4 @@
+import { isIP } from 'node:net'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import type { AppConfig } from './config'
 import type { openDatabase } from './database'
@@ -8,6 +9,32 @@ const IDLE_SESSION_MS = 24 * 60 * 60 * 1000
 const ABSOLUTE_SESSION_MS = 7 * 24 * 60 * 60 * 1000
 const TOUCH_INTERVAL_MS = 5 * 60 * 1000
 const LOGIN_WINDOW_MS = 15 * 60 * 1000
+
+/**
+ * Group addresses into /24 (IPv4) or /64 (IPv6) buckets so one host cannot
+ * rotate through a subnet cheaply, without a global unauthenticated bucket
+ * that lets a few requests lock the administrator out of the console.
+ */
+function loginSubnet(ip: string) {
+  const normalized = ip.startsWith('::ffff:') && isIP(ip.slice(7)) === 4 ? ip.slice(7) : ip
+  const family = isIP(normalized)
+  if (family === 4) {
+    return `${normalized.split('.').slice(0, 3).join('.')}.0/24`
+  }
+  if (family === 6) {
+    const [head = '', tail] = normalized.toLowerCase().split('::')
+    const headParts = head ? head.split(':') : []
+    const tailParts = tail !== undefined ? tail.split(':') : []
+    const fill = tail !== undefined ? Math.max(0, 8 - headParts.length - tailParts.length) : 0
+    const parts = [
+      ...headParts,
+      ...Array.from({ length: fill }, () => '0'),
+      ...tailParts,
+    ].slice(0, 4).map((part) => part.replace(/^0+(?=.)/, '') || '0')
+    return `${parts.join(':')}::/64`
+  }
+  return normalized
+}
 
 export class AccountError extends Error {
   constructor(message: string, readonly statusCode = 400) {
@@ -165,18 +192,19 @@ export class AuthService {
     }
     const credentials = this.currentCredentials()
 
-    const globalKey = `login-global:${credentials.username}`
     const accountKey = `login-account:${request.ip}:${credentials.username}`
     const ipKey = `login-ip:${request.ip}`
-    // A global account budget stops distributed brute force across many IPs.
-    // It is pinned so filling the IP table cannot evict/reset it.
-    const globalRate = this.limiter.consume(globalKey, 30, LOGIN_WINDOW_MS, { pinned: true })
-    if (!globalRate.allowed) {
-      return reply.code(429).header('retry-after', globalRate.retryAfterSeconds).send({ error: 'Too many login attempts' })
-    }
+    const subnetKey = `login-subnet:${loginSubnet(request.ip)}`
+    // Bounded per-IP, per-subnet and per-IP/account budgets. There is deliberately
+    // no unauthenticated global bucket: a small number of wrong-password requests
+    // from unrelated addresses must never be able to lock the administrator out.
     const ipRate = this.limiter.consume(ipKey, 20, LOGIN_WINDOW_MS)
     if (!ipRate.allowed) {
       return reply.code(429).header('retry-after', ipRate.retryAfterSeconds).send({ error: 'Too many login attempts' })
+    }
+    const subnetRate = this.limiter.consume(subnetKey, 60, LOGIN_WINDOW_MS)
+    if (!subnetRate.allowed) {
+      return reply.code(429).header('retry-after', subnetRate.retryAfterSeconds).send({ error: 'Too many login attempts' })
     }
     const accountRate = this.limiter.consume(accountKey, 5, LOGIN_WINDOW_MS)
     if (!accountRate.allowed) {
@@ -192,7 +220,7 @@ export class AuthService {
       return reply.code(401).send({ error: 'Invalid username or password' })
     }
 
-    this.limiter.reset(accountKey, ipKey, globalKey)
+    this.limiter.reset(accountKey, ipKey, subnetKey)
     const previousToken = request.cookies[this.cookieName]
     if (previousToken) {
       this.database.revokeSession(tokenDigest(previousToken), new Date(this.now()).toISOString())

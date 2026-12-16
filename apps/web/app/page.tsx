@@ -15,11 +15,15 @@ export const metadata: Metadata = buildPageMetadata(siteSettings, {
   absoluteTitle: true,
 })
 
+const HOME_SECTION_LIMIT = 12
+
 export default async function HomePage() {
   const posts = await getListedPosts()
   const categories = new Set(posts.map((post) => post.metadata.category))
   const [featured, ...rest] = posts
+  const visiblePosts = rest.slice(0, HOME_SECTION_LIMIT)
   const featuredImage = featured ? previewImage(featured) : null
+  const featuredIsPinned = Boolean(featured && featured.metadata.top > 0)
 
   return (
     <>
@@ -53,8 +57,8 @@ export default async function HomePage() {
         <section className="featured shell" aria-labelledby="featured-heading">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">LATEST ENTRY</p>
-              <h2 id="featured-heading">最近更新</h2>
+              <p className="eyebrow">{featuredIsPinned ? 'PINNED ENTRY' : 'LATEST ENTRY'}</p>
+              <h2 id="featured-heading">{featuredIsPinned ? '置顶推荐' : '最近更新'}</h2>
             </div>
             <Link href={getPostPath(featured.metadata.slug)}>阅读全文 <span aria-hidden="true">&gt;</span></Link>
           </div>
@@ -82,9 +86,12 @@ export default async function HomePage() {
             <p className="eyebrow">MORE NOTES</p>
             <h2 id="latest-heading">继续阅读</h2>
           </div>
+          {rest.length > visiblePosts.length ? (
+            <Link href="/archive">查看全部归档 <span aria-hidden="true">&gt;</span></Link>
+          ) : null}
         </div>
         <div className="post-grid">
-          {rest.map((post, index) => <PostCard key={post.metadata.slug} post={post} index={index + 1} />)}
+          {visiblePosts.map((post, index) => <PostCard key={post.metadata.slug} post={post} index={index + 1} />)}
         </div>
       </section>
     </>

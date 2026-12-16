@@ -94,17 +94,17 @@ slug.
 Implemented (2026-12-14): the read-only `media/library` endpoint, the cover picker
 built on it, and the standalone **媒体** page. It lists public uploads and migrated
 VanBlog media plus a private-media tab, uses each photo's 960 px derivative for the
-grid, and skips underived raster files above 512 KB, so hundreds of migrated
-originals never stall the page; the grid renders 60 items at a time with a "load
+grid when available and lists large underived originals with lazy-loaded previews
+so no migrated file is hidden; the grid renders 60 items at a time with a "load
 more" control. The page supports multi-file and drag-and-drop upload, search and
 sort, per-item and total storage, dimensions, copy URL/Markdown/HTML, editable
 alt/caption stored in `storage/media-library.json` (outside the served media root),
-reference locations, an orphan scan, and confirmed deletion that re-checks
-references server-side. The article editor's Vditor upload handler now accepts
-multiple files and paste-to-upload. Alt/caption metadata and the reference scan
-cover both stores; private thumbnails are served only through an authenticated
-admin route. Bulk cleanup is limited to files reported as unreferenced and is
-confirmed in the UI.
+reference locations, an orphan scan (including `content/site.yaml` assets), and
+confirmed deletion that re-checks references server-side. The article editor's
+Vditor upload handler accepts multiple files and paste-to-upload. Alt/caption
+metadata and the reference scan cover both stores; private thumbnails are served
+only through an authenticated admin route. Bulk cleanup is limited to files
+reported as unreferenced and is confirmed in the UI.
 
 ## Phase D — site settings
 
