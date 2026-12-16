@@ -34,8 +34,10 @@ describe intermediate states that are no longer current. Current facts:
   prototypes, dead Editor Lab files, CSS and npm dependencies were removed;
   Vditor 4.0.1 is now the sole editor core and the workbench shell lives in
   `apps/admin/src/editor/workbench.css`. `v0.1.0-beta.2` bumps all workspace
-  versions/health/MCP server info; tests are root 2, admin 52, service 129, web
-  72, content 13 (268 total) plus production build.
+  versions/health/MCP server info; tests are root 2, admin 54, service 129, web
+  72, content 13 (270 total) plus production build. Admin shell layout polish
+  centers the shell/content on wide screens, makes the header sticky and sizes
+  the sidebar to fill the viewport below it (no scroll gap).
 - VanBlog remains the only production blog; final DNS/Caddy cutover requires a
   separate owner-approved rehearsal and window.
 
