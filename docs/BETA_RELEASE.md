@@ -52,7 +52,8 @@ maintainer confirms the tag and GitHub release.
 - `npm run test:production-build` — pass (artifact isolation and design-preview
   exclusion scans)
 - Public test host: `https://northframe.polaristation.fun`; admin:
-  `https://northframe-admin.polaristation.fun` (release `71dff673fda4`)
+  `https://northframe-admin.polaristation.fun` (web release `91bb4e474142`;
+  service/admin rebuilt with the security-hardening commit)
 - VanBlog production remains separate and untouched.
 
 ## Not included / known limitations

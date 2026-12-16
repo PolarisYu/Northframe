@@ -638,8 +638,17 @@ sensitive state and systemd build-dir write paths. Tracked deployment/handoff
 docs were generalized to remove private/public IPs, SSH key filenames and
 credential paths. Checks: `npm run typecheck`, `npm test` **253/253** (root 2,
 admin 57, service 111, web 70, content 13), and `npm run test:production-build`
-pass. Production-test deployment and tag/Release refresh are next; no changes to
-VanBlog, DNS or Caddy.
+pass. The security-hardening commit was rebuilt and deployed to the
+production-test host (service/admin active, `/api/v1/health` returns
+`0.1.0-beta.1`, live admin CSP header/CSP meta updated, public-origin admin login
+and admin-origin public writes and same-site fetch metadata all return 403, web
+release remains `91bb4e474142`); `/home/polaris/northframe-prod-data` and its
+storage/backups/content directories are 700 with SQLite/WAL/SHM 600. Tracked
+docs history was scrubbed for internal/public IPs, server paths, SSH key names
+and credential filenames; rewritten `dev`/`main` and tags were force-pushed to
+both remotes, and `v0.1.0-beta.1` points at the hardened commit. GitHub draft
+Release still needs owner publication/tag confirmation. No changes to VanBlog,
+DNS or Caddy.
 
 The owner confirmed **MCP is the next strategic focus** with strict permission
 limits; the other improvement items are accepted into the plan. Detailed design:
