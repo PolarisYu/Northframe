@@ -1,14 +1,30 @@
 .console-shell {
+  --console-header-h: 72px;
+  width: 100%;
+  max-width: 1760px;
   min-height: 100vh;
+  min-height: 100dvh;
+  margin-inline: auto;
   background: var(--page);
 }
 
+@media (min-width: 1840px) {
+  .console-shell {
+    border-inline: 1px solid var(--line);
+  }
+}
+
 .console-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
   display: flex;
   align-items: center;
-  min-height: 72px;
-  padding: 0 32px;
+  height: var(--console-header-h);
+  min-height: var(--console-header-h);
+  padding: 0 clamp(16px, 2.4vw, 32px);
   border-bottom: 1px solid var(--line);
+  background: var(--page);
   gap: 16px;
 }
 
@@ -41,7 +57,9 @@
 }
 
 .console-main {
+  width: 100%;
   max-width: 880px;
+  margin-inline: auto;
   padding: 12vh 32px;
 }
 
@@ -113,19 +131,27 @@
 
 .console-body {
   display: grid;
-  grid-template-columns: 208px minmax(0, 1fr);
+  grid-template-columns: 216px minmax(0, 1fr);
   align-items: start;
+  min-height: calc(100vh - var(--console-header-h));
+  min-height: calc(100dvh - var(--console-header-h));
 }
 
 .console-nav {
   position: sticky;
-  top: 0;
+  top: var(--console-header-h);
   display: flex;
+  align-self: start;
+  height: calc(100vh - var(--console-header-h));
+  height: calc(100dvh - var(--console-header-h));
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   flex-direction: column;
-  min-height: calc(100vh - 72px);
   padding: 20px 0;
   border-right: 1px solid var(--line);
   background: var(--surface);
+  scrollbar-width: thin;
 }
 
 .console-nav button {
@@ -150,6 +176,7 @@
 }
 
 .console-view {
+  width: 100%;
   min-width: 0;
 }
 
@@ -189,6 +216,7 @@
    and first-run setup intentionally keep the centred, spacious presentation. */
 .console-view > .console-main:not(.article-editor) {
   max-width: 1080px;
+  margin-inline: auto;
   padding: 48px 32px 80px;
 }
 
@@ -354,9 +382,11 @@
 
   .console-nav {
     position: static;
-    overflow-x: auto;
-    flex-direction: row;
+    height: auto;
     min-height: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex-direction: row;
     padding: 0;
     border-right: 0;
     border-bottom: 1px solid var(--line);
@@ -405,9 +435,29 @@
 
 .console-login {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 0.65fr);
-  max-width: 1180px;
-  gap: 64px;
+  grid-template-columns: minmax(0, 1.15fr) minmax(340px, 420px);
+  align-items: center;
+  width: 100%;
+  max-width: 1120px;
+  min-height: calc(100vh - var(--console-header-h));
+  min-height: calc(100dvh - var(--console-header-h));
+  margin-inline: auto;
+  padding: clamp(48px, 8vh, 96px) clamp(24px, 4vw, 48px);
+  gap: clamp(32px, 6vw, 80px);
+}
+
+.console-login > div {
+  min-width: 0;
+}
+
+.console-login h1 {
+  font-size: clamp(42px, 5.2vw, 68px);
+}
+
+.console-login .login-form {
+  width: 100%;
+  max-width: 420px;
+  justify-self: end;
 }
 
 .login-form {
@@ -524,9 +574,16 @@
     padding-inline: 16px;
   }
 
-  .console-login {
-    grid-template-columns: 1fr;
+  .console-main.console-login {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: auto;
+    padding: 40px 20px 64px;
     gap: 32px;
+  }
+
+  .console-login .login-form {
+    max-width: none;
+    justify-self: stretch;
   }
 
   .console-main {
