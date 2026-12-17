@@ -27,9 +27,13 @@
   --polaroid-edge: #d8d8d0;
   --polaroid-ink: #4a4a44;
   --polaroid-shadow: 0 2px 6px rgb(0 0 0 / 10%), 0 12px 28px rgb(0 0 0 / 8%);
-  /* Code blocks stay dark in both themes; syntax roles share this palette. */
+  /* Code blocks stay dark in both themes; chrome and syntax roles share this palette. */
   --code-bg: #17191c;
+  --code-head: #1d2025;
   --code-ink: #e8edf2;
+  --code-muted: #aab3c0;
+  --code-border: rgb(255 255 255 / 9%);
+  --code-hover: #242830;
   --syntax-keyword: #ff7ab6;
   --syntax-string: #a5d6a7;
   --syntax-number: #f2c14e;
