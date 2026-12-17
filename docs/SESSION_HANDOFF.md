@@ -44,14 +44,17 @@ describe intermediate states that are no longer current. Current facts:
   optional filename (`title="..."`, `filename=...`, bare path, `lang:path`),
   clipboard copy with fallback, and client-only auto-collapse for tall blocks
   using the same details-disclosure motion (200ms `max-height` easing, 160ms
-  gradient fade, 180° chevron rotation). No-JS/static output keeps complete code
+  gradient fade, 180° chevron rotation). Wheel pass-through fix (2026-12-17):
+  removed `overscroll-behavior: contain` from `.nf-code-body` so vertical wheel
+  events over code blocks continue scrolling the page or editor preview pane.
+  No-JS/static output keeps complete code
   and hides dead controls until hydration; `apps/web/test/code-block.test.tsx`
-  covers parsing, sanitization, icon definitions, static output and thresholds;
-  test counts are now root 2, admin 56, service 129, web 80, content 13
-  (280 total). Test station release `7ef03e5ac2f7` passed the baseline 20/20
-  browser checks and release `2dbe4f27777d` (736 files) passed 14/14 refinement
-  checks covering borderless logos, per-language colours, monochrome fallback,
-  animated max-height/gradient/chevron, copy and admin preview parity; the only
+  covers parsing, sanitization, icon definitions, static output, thresholds and
+  wheel pass-through CSS; test counts are now root 2, admin 56, service 129,
+  web 81, content 13 (281 total). Test station release `7ef03e5ac2f7` passed
+  the baseline 20/20 browser checks, release `2dbe4f27777d` passed 14/14
+  refinement checks, and release `64a776bdb38c` (736 files) passed 4/4 wheel
+  checks (collapsed/expanded/short public blocks + admin preview pane); the only
   console error was the pre-existing admin `/favicon.ico` 404. Admin layout now follows the
   full-width VanBlog-style app shell: left sticky sidebar at the viewport edge,
   full-width header, 1360px adaptive views and a compact centred login card.

@@ -31,7 +31,9 @@ maintainer confirms the tag and GitHub release.
   `filename=...`, bare path or `lang:path`), a one-click copy button with
   clipboard fallback, and automatic client-side collapse for long blocks.
   Expansion matches the body `:::details` disclosure motion: 200ms
-  `max-height` easing, 160ms gradient fade and rotating chevron. Static/no-JS
+  `max-height` easing, 160ms gradient fade and rotating chevron. Horizontal code
+  scrolling no longer traps vertical wheel events: wheel input over collapsed,
+  expanded or short blocks continues scrolling the page/preview pane. Static/no-JS
   output retains the complete code and interactive controls appear only after
   hydration; logo SVG attribution is recorded in `THIRD_PARTY_NOTICES.md`.
 - **Review hardening**:
@@ -66,19 +68,21 @@ maintainer confirms the tag and GitHub release.
 ## Verification
 
 - `npm run typecheck` — pass
-- `npm test` — **280/280** pass (root 2, admin 56, service 129, web 80,
+- `npm test` — **281/281** pass (root 2, admin 56, service 129, web 81,
   content 13; includes MCP protocol/approval/revocation, admin layout,
-  split-preview scroll-sync and code-block metadata/icon/copy/collapse tests)
+  split-preview scroll-sync and code-block metadata/icon/copy/collapse/wheel tests)
 - `npm run test:production-build` — pass (artifact isolation and design-preview
   exclusion scans)
-- Test-station browser verification (2026-12-17; releases `7ef03e5ac2f7` and
-  `2dbe4f27777d`, 736 files) — baseline **20/20** on public `/post/13/` + admin
-  Editor Lab preview (filenames, Clipboard API + `execCommand` fallback, mobile
-  targets/no overflow); refinement **14/14**: borderless 16px SVG logos with
-  brand colours + monochrome fallback, details-matched 200ms max-height
-  transition with intermediate animation samples, 160ms gradient fade, 180°
-  chevron rotation, copy and admin preview parity; no runtime exceptions
-  (excluding the pre-existing admin `/favicon.ico` 404)
+- Test-station browser verification (2026-12-17; releases `7ef03e5ac2f7`,
+  `2dbe4f27777d` and `64a776bdb38c`, 736 files) — baseline **20/20** on public
+  `/post/13/` + admin Editor Lab preview (filenames, Clipboard API +
+  `execCommand` fallback, mobile targets/no overflow); refinement **14/14**:
+  borderless 16px SVG logos with brand colours + monochrome fallback,
+  details-matched 200ms max-height transition with intermediate animation
+  samples, 160ms gradient fade, 180° chevron rotation, copy and admin preview
+  parity; wheel pass-through **4/4** (collapsed/expanded/short public blocks +
+  admin preview pane); no runtime exceptions (excluding the pre-existing admin
+  `/favicon.ico` 404)
 - Production-test host: `https://northframe.polaristation.fun`; admin:
   `https://northframe-admin.polaristation.fun`
 - VanBlog production remains separate and untouched.

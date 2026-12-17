@@ -52,7 +52,7 @@ square corners, grids, rules and restrained motion.
 - Photo Journal gallery with keyboard navigation, flat/polaroid layouts and geometric FLIP handoffs
 - Allowlisted `:::tip / note / info / warning / danger / success / details / gallery` directives
 - KaTeX MathML, lazy-loaded Mermaid SVG, syntax highlighting, search, RSS, Sitemap and theme switching
-- OpenCode-style code blocks: borderless SVG language logo, language name or optional filename (```` ```ts title="src/app.ts" ````), one-click copy and automatic collapse for long snippets with details-matched 200ms expansion motion
+- OpenCode-style code blocks: borderless SVG language logo, language name or optional filename (```` ```ts title="src/app.ts" ````), one-click copy and automatic collapse for long snippets with details-matched 200ms expansion motion while vertical wheel scrolling passes through to the page
 - Static SEO: site-wide canonicals, Open Graph/Twitter cards with a default 1200×630 share image (SVG fallback), JSON-LD (WebSite / Person / BlogPosting / BreadcrumbList), favicon and noindex on the search page
 - Covers become the article title backdrop under a theme-aware translucent gradient scrim; the console provides a draggable crop preview and X/Y sliders that save a centre-relative cover offset and adapt to responsive title boxes
 - 960/1600 px WebP derivatives for list cards and galleries; originals remain in the lightbox

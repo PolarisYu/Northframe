@@ -104,6 +104,9 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
   `cubic-bezier(0.22, 0.75, 0.3, 1)` 的 `max-height` 过渡、160ms 渐变遮罩
   淡入淡出与 180° 箭头旋转；初始自动折叠不播放动画，
   `prefers-reduced-motion` 由共享全局规则关闭过渡。
+- 代码块容器只承担横向代码滚动，不设置 `overscroll-behavior: contain`，因此
+  鼠标位于折叠/展开/短代码块上时，纵向滚轮事件仍会传递给页面或后台预览面板，
+  不会像旧目录滚动容器那样拦截页面滚动。
 - 围栏元数据在净化前转为受白名单约束的 `dataLanguage`/`dataFilename`，不会
   进入代码文本或生成内联属性；Mermaid 围栏仍走既有图形渲染分支。
   `apps/web/test/code-block.test.tsx` 覆盖语言别名、文件名标注、净化、安全
