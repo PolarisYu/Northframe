@@ -178,17 +178,20 @@ svg {
 }
 
 .nf-code-logo {
-  display: inline-grid;
-  width: 19px;
-  height: 19px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
   flex: 0 0 auto;
-  place-items: center;
-  border-radius: 3px;
-  font-family: var(--font-mono);
-  font-size: 7px;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1;
+  color: var(--code-muted);
+}
+
+.nf-code-logo-svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  overflow: visible;
 }
 
 .nf-code-title {
@@ -259,20 +262,40 @@ svg {
   scrollbar-width: thin;
 }
 
+/* Disclosure motion mirrors the body `:::details` block: 200ms
+   block-size/max-height easing, 160ms gradient fade and a rotating chevron. */
+.nf-code-block[data-animated='true'] .nf-code-body {
+  transition: max-height 200ms cubic-bezier(0.22, 0.75, 0.3, 1);
+}
+
+.nf-code-block[data-animated='true'] .nf-code-body::after {
+  transition: opacity 160ms ease;
+}
+
+.prose .nf-code-block[data-can-collapse='true'] .nf-code-body {
+  max-height: var(--nf-code-expanded-height, none);
+}
+
+.prose .nf-code-block .nf-code-body::after {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 76px;
+  background: linear-gradient(to bottom, transparent, var(--code-bg));
+  opacity: 0;
+  pointer-events: none;
+  content: '';
+}
+
 .prose .nf-code-block .nf-code-body.is-collapsed {
   max-height: 22rem;
   overflow: hidden;
 }
 
 .prose .nf-code-block .nf-code-body.is-collapsed::after {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 76px;
-  background: linear-gradient(to bottom, transparent, var(--code-bg));
-  pointer-events: none;
-  content: '';
+  opacity: 1;
 }
 
 .prose .nf-code-block pre.nf-code-pre {
@@ -325,6 +348,11 @@ svg {
 .nf-code-toggle svg {
   width: 12px;
   height: 12px;
+  transition: transform 200ms cubic-bezier(0.22, 0.75, 0.3, 1);
+}
+
+.nf-code-toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
 }
 
 @media (max-width: 640px) {
@@ -355,42 +383,3 @@ svg {
   }
 }
 
-/* Language logo colours (kept in CSS so rendered code never needs inline styles). */
-.nf-code-logo { background: #4b5563; color: #ffffff; }
-.nf-code-block[data-language='typescript'] .nf-code-logo,
-.nf-code-block[data-language='tsx'] .nf-code-logo { background: #3178c6; }
-.nf-code-block[data-language='javascript'] .nf-code-logo,
-.nf-code-block[data-language='jsx'] .nf-code-logo { background: #f0db4f; color: #151515; }
-.nf-code-block[data-language='python'] .nf-code-logo { background: #3776ab; }
-.nf-code-block[data-language='go'] .nf-code-logo { background: #00add8; }
-.nf-code-block[data-language='rust'] .nf-code-logo { background: #b7410e; }
-.nf-code-block[data-language='shell'] .nf-code-logo { background: #4eaa25; }
-.nf-code-block[data-language='powershell'] .nf-code-logo { background: #5391fe; }
-.nf-code-block[data-language='html'] .nf-code-logo,
-.nf-code-block[data-language='xml'] .nf-code-logo { background: #e34f26; }
-.nf-code-block[data-language='css'] .nf-code-logo { background: #1572b6; }
-.nf-code-block[data-language='scss'] .nf-code-logo { background: #cf649a; }
-.nf-code-block[data-language='less'] .nf-code-logo { background: #1d365d; }
-.nf-code-block[data-language='json'] .nf-code-logo { background: #8b949e; color: #151515; }
-.nf-code-block[data-language='yaml'] .nf-code-logo { background: #cb171e; }
-.nf-code-block[data-language='toml'] .nf-code-logo { background: #9c4121; }
-.nf-code-block[data-language='markdown'] .nf-code-logo { background: #6b7280; }
-.nf-code-block[data-language='sql'] .nf-code-logo { background: #00758f; }
-.nf-code-block[data-language='c'] .nf-code-logo { background: #a8b9cc; color: #151515; }
-.nf-code-block[data-language='cpp'] .nf-code-logo { background: #00599c; }
-.nf-code-block[data-language='csharp'] .nf-code-logo { background: #239120; }
-.nf-code-block[data-language='java'] .nf-code-logo { background: #b07219; }
-.nf-code-block[data-language='kotlin'] .nf-code-logo { background: #7f52ff; }
-.nf-code-block[data-language='swift'] .nf-code-logo { background: #f05138; }
-.nf-code-block[data-language='ruby'] .nf-code-logo { background: #cc342d; }
-.nf-code-block[data-language='php'] .nf-code-logo { background: #777bb4; }
-.nf-code-block[data-language='dockerfile'] .nf-code-logo { background: #2496ed; }
-.nf-code-block[data-language='nginx'] .nf-code-logo { background: #009639; }
-.nf-code-block[data-language='lua'] .nf-code-logo { background: #2c2d72; }
-.nf-code-block[data-language='r'] .nf-code-logo { background: #276dc3; }
-.nf-code-block[data-language='dart'] .nf-code-logo { background: #0175c2; }
-.nf-code-block[data-language='elixir'] .nf-code-logo { background: #6e4a7e; }
-.nf-code-block[data-language='scala'] .nf-code-logo { background: #c22d40; }
-.nf-code-block[data-language='diff'] .nf-code-logo { background: #22c55e; }
-.nf-code-block[data-language='makefile'] .nf-code-logo { background: #6d4c41; }
-.nf-code-block[data-language='mermaid'] .nf-code-logo { background: #ff3670; }

@@ -10,6 +10,7 @@ import React, {
   type ReactNode,
 } from 'react'
 import { codeLanguageMeta } from './code-meta'
+import { codeLanguageIcon } from './language-icons'
 
 const COLLAPSED_THRESHOLD_PX = 420
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
@@ -52,33 +53,49 @@ export function CodeBlock({
 }) {
   const bodyId = useId()
   const meta = codeLanguageMeta(language)
+  const icon = codeLanguageIcon(meta.id)
   const lineCount = useMemo(() => source.split(/\r?\n/).length, [source])
   const [expanded, setExpanded] = useState(false)
   // Interactive chrome is a client enhancement: static HTML and no-JS readers
   // always receive the complete code block and never dead controls.
   const [enhanced, setEnhanced] = useState(false)
   const [canCollapse, setCanCollapse] = useState(false)
+  const [animated, setAnimated] = useState(false)
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const bodyRef = useRef<HTMLDivElement>(null)
+  const preRef = useRef<HTMLPreElement>(null)
   const copyTimer = useRef<number | null>(null)
 
   useIsomorphicLayoutEffect(() => {
     const body = bodyRef.current
     if (!body) return
+    setEnhanced(true)
+    setAnimated(false)
     const measure = () => {
-      const collapsible = codeBlockShouldCollapse(body.scrollHeight)
+      const natural = Math.max(body.scrollHeight, preRef.current?.scrollHeight ?? 0)
+      // Keep a little room for a horizontal scrollbar once overflow becomes
+      // auto, so the expanded cap never adds a vertical scrollbar of its own.
+      body.style.setProperty('--nf-code-expanded-height', `${natural + 32}px`)
+      const collapsible = codeBlockShouldCollapse(natural)
       setCanCollapse(collapsible)
       if (!collapsible) setExpanded(false)
     }
-    setEnhanced(true)
     measure()
+    // Enable transitions only after the initial static -> collapsed layout so
+    // the first auto-collapse does not animate on page load.
+    let frame = window.requestAnimationFrame(() => setAnimated(true))
+    let observer: ResizeObserver | null = null
     if (typeof ResizeObserver === 'function') {
-      const observer = new ResizeObserver(measure)
-      observer.observe(body)
-      return () => observer.disconnect()
+      observer = new ResizeObserver(measure)
+      observer.observe(preRef.current ?? body)
+    } else {
+      window.addEventListener('resize', measure)
     }
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      observer?.disconnect()
+      if (!observer) window.removeEventListener('resize', measure)
+    }
   }, [source])
 
   useEffect(() => () => {
@@ -113,6 +130,8 @@ export function CodeBlock({
       className="nf-code-block"
       data-language={meta.id}
       data-enhanced={enhanced ? 'true' : 'false'}
+      data-can-collapse={canCollapse ? 'true' : 'false'}
+      data-animated={animated ? 'true' : 'false'}
       data-collapsed={collapsed ? 'true' : 'false'}
     >
       <figcaption className="nf-code-head">
@@ -123,7 +142,13 @@ export function CodeBlock({
             aria-label={`${meta.label} 语言`}
             role="img"
           >
-            {meta.glyph}
+            <svg
+              className="nf-code-logo-svg"
+              viewBox={icon.viewBox}
+              aria-hidden="true"
+              focusable="false"
+              dangerouslySetInnerHTML={{ __html: icon.body }}
+            />
           </span>
           <span className="nf-code-title" title={filename || meta.label}>
             {filename || meta.label}
@@ -154,7 +179,7 @@ export function CodeBlock({
         ref={bodyRef}
         className={`nf-code-body${collapsed ? ' is-collapsed' : ''}`}
       >
-        <pre className="nf-code-pre">{children}</pre>
+        <pre ref={preRef} className="nf-code-pre">{children}</pre>
       </div>
       {canCollapse ? (
         <button
@@ -166,7 +191,7 @@ export function CodeBlock({
         >
           <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">
             <path
-              d={expanded ? 'm2.5 7.5 3.5-3.5 3.5 3.5' : 'm2.5 4.5 3.5 3.5 3.5-3.5'}
+              d="m2.5 4.5 3.5 3.5 3.5-3.5"
               fill="none"
               stroke="currentColor"
               strokeWidth="1.4"
