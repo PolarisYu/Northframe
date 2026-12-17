@@ -8,9 +8,6 @@ export interface CodeFenceInfo {
 export interface CodeLanguageMeta {
   id: string
   label: string
-  color: string
-  foreground: string
-  glyph: string
 }
 
 function cleanFilename(raw: string) {
@@ -81,53 +78,46 @@ export function parseCodeFenceInfo(
   }
 }
 
-interface LanguageDefinition {
-  label: string
-  color: string
-  foreground?: string
-  glyph: string
-}
-
-const LANGUAGES: Record<string, LanguageDefinition> = {
-  typescript: { label: 'TypeScript', color: '#3178c6', glyph: 'TS' },
-  tsx: { label: 'TSX', color: '#3178c6', glyph: 'TX' },
-  javascript: { label: 'JavaScript', color: '#f0db4f', foreground: '#151515', glyph: 'JS' },
-  jsx: { label: 'JSX', color: '#f0db4f', foreground: '#151515', glyph: 'JX' },
-  python: { label: 'Python', color: '#3776ab', glyph: 'PY' },
-  go: { label: 'Go', color: '#00add8', glyph: 'GO' },
-  rust: { label: 'Rust', color: '#b7410e', glyph: 'RS' },
-  shell: { label: 'Shell', color: '#4eaa25', glyph: '>_' },
-  powershell: { label: 'PowerShell', color: '#5391fe', glyph: 'PS' },
-  html: { label: 'HTML', color: '#e34f26', glyph: '<>' },
-  xml: { label: 'XML', color: '#e34f26', glyph: '<>' },
-  css: { label: 'CSS', color: '#1572b6', glyph: '{}' },
-  scss: { label: 'SCSS', color: '#cf649a', glyph: 'SC' },
-  less: { label: 'Less', color: '#1d365d', glyph: 'LE' },
-  json: { label: 'JSON', color: '#8b949e', foreground: '#151515', glyph: '{}' },
-  yaml: { label: 'YAML', color: '#cb171e', glyph: 'Y' },
-  toml: { label: 'TOML', color: '#9c4121', glyph: 'TM' },
-  markdown: { label: 'Markdown', color: '#6b7280', glyph: 'M↓' },
-  sql: { label: 'SQL', color: '#00758f', glyph: 'SQ' },
-  c: { label: 'C', color: '#a8b9cc', foreground: '#151515', glyph: 'C' },
-  cpp: { label: 'C++', color: '#00599c', glyph: 'C+' },
-  csharp: { label: 'C#', color: '#239120', glyph: 'C#' },
-  java: { label: 'Java', color: '#b07219', glyph: 'JV' },
-  kotlin: { label: 'Kotlin', color: '#7f52ff', glyph: 'KT' },
-  swift: { label: 'Swift', color: '#f05138', glyph: 'SW' },
-  ruby: { label: 'Ruby', color: '#cc342d', glyph: 'RB' },
-  php: { label: 'PHP', color: '#777bb4', glyph: 'PH' },
-  dockerfile: { label: 'Dockerfile', color: '#2496ed', glyph: 'DK' },
-  nginx: { label: 'Nginx', color: '#009639', glyph: 'NG' },
-  lua: { label: 'Lua', color: '#2c2d72', glyph: 'LU' },
-  r: { label: 'R', color: '#276dc3', glyph: 'R' },
-  dart: { label: 'Dart', color: '#0175c2', glyph: 'DA' },
-  elixir: { label: 'Elixir', color: '#6e4a7e', glyph: 'EX' },
-  scala: { label: 'Scala', color: '#c22d40', glyph: 'SL' },
-  diff: { label: 'Diff', color: '#22c55e', glyph: '±' },
-  ini: { label: 'INI', color: '#6b7280', glyph: 'INI' },
-  makefile: { label: 'Makefile', color: '#6d4c41', glyph: 'MK' },
-  mermaid: { label: 'Mermaid', color: '#ff3670', glyph: 'MM' },
-  text: { label: 'Text', color: '#4b5563', glyph: 'TX' },
+const LANGUAGE_LABELS: Record<string, string> = {
+  typescript: 'TypeScript',
+  tsx: 'TSX',
+  javascript: 'JavaScript',
+  jsx: 'JSX',
+  python: 'Python',
+  go: 'Go',
+  rust: 'Rust',
+  shell: 'Shell',
+  powershell: 'PowerShell',
+  html: 'HTML',
+  xml: 'XML',
+  css: 'CSS',
+  scss: 'SCSS',
+  less: 'Less',
+  json: 'JSON',
+  yaml: 'YAML',
+  toml: 'TOML',
+  markdown: 'Markdown',
+  sql: 'SQL',
+  c: 'C',
+  cpp: 'C++',
+  csharp: 'C#',
+  java: 'Java',
+  kotlin: 'Kotlin',
+  swift: 'Swift',
+  ruby: 'Ruby',
+  php: 'PHP',
+  dockerfile: 'Dockerfile',
+  nginx: 'Nginx',
+  lua: 'Lua',
+  r: 'R',
+  dart: 'Dart',
+  elixir: 'Elixir',
+  scala: 'Scala',
+  diff: 'Diff',
+  ini: 'INI',
+  makefile: 'Makefile',
+  mermaid: 'Mermaid',
+  text: 'Text',
 }
 
 const ALIASES: Record<string, string> = {
@@ -220,21 +210,7 @@ const ALIASES: Record<string, string> = {
 export function codeLanguageMeta(rawLanguage: string | null | undefined): CodeLanguageMeta {
   const raw = (rawLanguage ?? '').trim().toLowerCase()
   const id = raw ? ALIASES[raw] ?? raw : 'text'
-  const definition = LANGUAGES[id]
-  if (definition) {
-    return {
-      id,
-      label: definition.label,
-      color: definition.color,
-      foreground: definition.foreground ?? '#ffffff',
-      glyph: definition.glyph,
-    }
-  }
-  return {
-    id: id || 'text',
-    label: raw ? raw.replace(/[^\w+#.-]+/g, '').slice(0, 24) || 'Code' : 'Text',
-    color: '#4b5563',
-    foreground: '#ffffff',
-    glyph: '</>',
-  }
+  const label = LANGUAGE_LABELS[id]
+    ?? (raw ? raw.replace(/[^\w+#.-]+/g, '').slice(0, 24) || 'Code' : 'Text')
+  return { id, label }
 }

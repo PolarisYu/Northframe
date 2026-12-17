@@ -4,17 +4,20 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { Markdown } from '../components/markdown'
 import { codeLanguageMeta, parseCodeFenceInfo } from '../../../packages/ui/src/code-meta'
 import { codeBlockShouldCollapse } from '../../../packages/ui/src/code-block'
+import { LANGUAGE_ICONS, codeLanguageIcon } from '../../../packages/ui/src/language-icons'
 
 function render(source: string) {
   return renderToStaticMarkup(<Markdown>{source}</Markdown>)
 }
 
-test('code blocks render a language logo, language name and copy control', () => {
+test('code blocks render a borderless language SVG logo, language name and copy control', () => {
   const html = render('```ts\nconst answer = 42\n```')
 
   assert.match(html, /class="nf-code-block"/)
   assert.match(html, /data-language="typescript"/)
-  assert.match(html, /class="nf-code-logo"[^>]*>TS<\/span>/)
+  assert.match(html, /class="nf-code-logo"[^>]*><svg[^>]*viewBox="0 0 16 16"/)
+  assert.match(html, /nf-code-logo-svg[\s\S]*?#0288d1/)
+  assert.doesNotMatch(html, /style=/)
   assert.match(html, /class="nf-code-title"[^>]*>TypeScript<\/span>/)
   assert.match(html, /class="nf-code-copy"/)
   assert.match(html, /aria-label="复制代码"/)
@@ -22,6 +25,8 @@ test('code blocks render a language logo, language name and copy control', () =>
   assert.doesNotMatch(html, /nf-code-toggle/)
   assert.doesNotMatch(html, /is-collapsed/)
   assert.match(html, /data-enhanced="false"/)
+  assert.match(html, /data-can-collapse="false"/)
+  assert.match(html, /data-animated="false"/)
   assert.match(html, /data-collapsed="false"/)
 })
 
@@ -94,15 +99,25 @@ test('collapse threshold only hides clearly tall code blocks', () => {
 })
 
 test('language metadata maps aliases and keeps unknown languages safe', () => {
-  assert.deepEqual(codeLanguageMeta('bash'), {
-    id: 'shell',
-    label: 'Shell',
-    color: '#4eaa25',
-    foreground: '#ffffff',
-    glyph: '>_',
-  })
-  const unknown = codeLanguageMeta('not-a-language')
-  assert.equal(unknown.label, 'not-a-language')
-  assert.equal(unknown.glyph, '</>')
-  assert.deepEqual(codeLanguageMeta(''), codeLanguageMeta('text'))
+  assert.deepEqual(codeLanguageMeta('bash'), { id: 'shell', label: 'Shell' })
+  assert.deepEqual(codeLanguageMeta('c++'), { id: 'cpp', label: 'C++' })
+  assert.deepEqual(codeLanguageMeta('not-a-language'), { id: 'not-a-language', label: 'not-a-language' })
+  assert.deepEqual(codeLanguageMeta(''), { id: 'text', label: 'Text' })
+  assert.deepEqual(codeLanguageMeta('plaintext'), { id: 'text', label: 'Text' })
+})
+
+test('language logos are local borderless SVGs with a monochrome fallback', () => {
+  assert.equal(Object.keys(LANGUAGE_ICONS).length, 38)
+
+  for (const [id, icon] of Object.entries(LANGUAGE_ICONS)) {
+    assert.match(id, /^[a-z0-9-]+$/)
+    assert.match(icon.viewBox, /^[0-9. -]+$/)
+    assert.ok(icon.body.length > 20 && icon.body.length < 5000, id)
+    assert.doesNotMatch(icon.body, /<script|\son\w+\s*=|javascript:|<foreignObject|<iframe|<style|<image/i, id)
+    assert.doesNotMatch(icon.body, /\bid="a"/, id)
+  }
+
+  assert.match(codeLanguageIcon('typescript').body, /#0288d1/)
+  assert.deepEqual(codeLanguageIcon('unknown-language'), codeLanguageIcon('text'))
+  assert.match(codeLanguageIcon('text').body, /currentColor/)
 })
