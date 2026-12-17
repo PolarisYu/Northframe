@@ -68,6 +68,12 @@ maintainer confirms the tag and GitHub release.
   split-preview scroll-sync and code-block metadata/copy/collapse tests)
 - `npm run test:production-build` — pass (artifact isolation and design-preview
   exclusion scans)
+- Test-station release `7ef03e5ac2f7` (736 files) browser verification
+  (2026-12-17) — **20/20** checks on public `/post/13/` and admin Editor Lab
+  preview: hydrated language headers/filenames, Clipboard API copy and
+  `execCommand` fallback, tall-block collapse/expand and line counts, 390px
+  mobile 36px target/no overflow, admin preview parity, no runtime exceptions
+  (excluding the pre-existing admin `/favicon.ico` 404)
 - Production-test host: `https://northframe.polaristation.fun`; admin:
   `https://northframe-admin.polaristation.fun`
 - VanBlog production remains separate and untouched.

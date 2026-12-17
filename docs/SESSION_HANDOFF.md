@@ -43,7 +43,13 @@ describe intermediate states that are no longer current. Current facts:
   tall blocks. No-JS/static output keeps complete code and hides dead controls
   until hydration; `apps/web/test/code-block.test.tsx` covers parsing,
   sanitization, static output and thresholds; test counts are now root 2,
-  admin 56, service 129, web 79, content 13 (279 total). Admin layout now follows the
+  admin 56, service 129, web 79, content 13 (279 total). Test station release
+  `7ef03e5ac2f7` (736 files) was promoted and browser-verified on 2026-12-17:
+  20/20 CDP checks across public `/post/13/` and the admin Editor Lab preview
+  covered hydrated code chrome, language logos, all filename syntaxes,
+  Clipboard API + `execCommand` fallback, long-block collapse/expand, 390px
+  mobile targets/no overflow and admin preview rendering; the only console
+  error was the pre-existing admin `/favicon.ico` 404. Admin layout now follows the
   full-width VanBlog-style app shell: left sticky sidebar at the viewport edge,
   full-width header, 1360px adaptive views and a compact centred login card.
   Editor previews use the shared public `@northframe/ui` Markdown renderer
@@ -56,8 +62,10 @@ describe intermediate states that are no longer current. Current facts:
 ## Branch and repository
 
 - Local repo: `D:\Code\OpenSource\Northframe`
-- Branch: `dev`, tracking `origin/dev`. `main` is fast-forwarded from `dev`
-  for the `v0.1.0-beta.2` public beta release on 2026-12-16; the previous
+- Branch: `dev`, tracking `origin/dev`. `main`, `feature/mcp` and tag
+  `v0.1.0-beta.2` are fast-forwarded with `dev` for the second public beta
+  (updated 2026-12-17 with the code-block experience); the GitHub Release
+  remains a Draft pending owner publication approval. The previous
   `v0.1.0-beta.1` tag remains on `b98bca7` and `v0.1.0-alpha.3` on its original
   release commit.
 - Latest code commit: run `git log -1 --oneline`.
