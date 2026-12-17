@@ -45,9 +45,11 @@ hidden; its toolbar eye button toggles the shared preview panel and fullscreen
 uses a shell-level mode so both split panes remain visible. Split source and
 preview scroll positions stay aligned proportionally, and publish/more menus
 close on outside click, action, sibling open or Escape. Code blocks in the
-preview use the same OpenCode-style header as the public site: language logo
-plus language name or optional filename, copy button and client-side collapse
-for long snippets, with all chrome styles shared from `components.css`.
+preview use the same OpenCode-style header as the public site: borderless
+16px SVG language logo plus language name or optional filename, copy button
+and client-side collapse for long snippets. Expansion uses the same 200ms
+`max-height` easing, 160ms gradient fade and rotating chevron as body
+`:::details` disclosures, with all chrome styles shared from `components.css`.
 
 ### IR preview surfaces
 

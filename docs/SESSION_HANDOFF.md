@@ -36,20 +36,23 @@ describe intermediate states that are no longer current. Current facts:
   `apps/admin/src/editor/workbench.css`. `v0.1.0-beta.2` bumps all workspace
   versions/health/MCP server info; tests were root 2, admin 56, service 129, web
   72, content 13 (272 total) plus production build before the code-block work.
-  Code block experience (2026-12-17): shared `packages/ui/src/code-block.tsx` and
-  `code-meta.ts` add OpenCode-style headers with per-language logo + language
-  name or optional filename (`title="..."`, `filename=...`, bare path,
-  `lang:path`), clipboard copy with fallback, and client-only auto-collapse for
-  tall blocks. No-JS/static output keeps complete code and hides dead controls
-  until hydration; `apps/web/test/code-block.test.tsx` covers parsing,
-  sanitization, static output and thresholds; test counts are now root 2,
-  admin 56, service 129, web 79, content 13 (279 total). Test station release
-  `7ef03e5ac2f7` (736 files) was promoted and browser-verified on 2026-12-17:
-  20/20 CDP checks across public `/post/13/` and the admin Editor Lab preview
-  covered hydrated code chrome, language logos, all filename syntaxes,
-  Clipboard API + `execCommand` fallback, long-block collapse/expand, 390px
-  mobile targets/no overflow and admin preview rendering; the only console
-  error was the pre-existing admin `/favicon.ico` 404. Admin layout now follows the
+  Code block experience (updated 2026-12-17): shared
+  `packages/ui/src/code-block.tsx` and `code-meta.ts` add OpenCode-style headers
+  with borderless 16px SVG language logos (`packages/ui/src/language-icons.ts`,
+  38 MIT-licensed OpenCode file-type icons with attribution in
+  `THIRD_PARTY_NOTICES.md` and a monochrome fallback) plus language name or
+  optional filename (`title="..."`, `filename=...`, bare path, `lang:path`),
+  clipboard copy with fallback, and client-only auto-collapse for tall blocks
+  using the same details-disclosure motion (200ms `max-height` easing, 160ms
+  gradient fade, 180° chevron rotation). No-JS/static output keeps complete code
+  and hides dead controls until hydration; `apps/web/test/code-block.test.tsx`
+  covers parsing, sanitization, icon definitions, static output and thresholds;
+  test counts are now root 2, admin 56, service 129, web 80, content 13
+  (280 total). Test station release `7ef03e5ac2f7` passed the baseline 20/20
+  browser checks and release `2dbe4f27777d` (736 files) passed 14/14 refinement
+  checks covering borderless logos, per-language colours, monochrome fallback,
+  animated max-height/gradient/chevron, copy and admin preview parity; the only
+  console error was the pre-existing admin `/favicon.ico` 404. Admin layout now follows the
   full-width VanBlog-style app shell: left sticky sidebar at the viewport edge,
   full-width header, 1360px adaptive views and a compact centred login card.
   Editor previews use the shared public `@northframe/ui` Markdown renderer

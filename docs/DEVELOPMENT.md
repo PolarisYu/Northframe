@@ -80,10 +80,12 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 - 公开站、私有文章和后台共享预览统一由 `packages/ui/src/markdown.tsx` 的
   `pre` 组件渲染：`code-block.tsx` 输出 `.nf-code-block` 外壳，`code-meta.ts`
   负责语言别名与文件名解析；顶部样式位于 `packages/ui/src/components.css`，
-  颜色取自 `tokens.css` 的 `--code-*` token（语言 logo 的品牌色集中在该 CSS
-  中，避免在渲染 HTML 里输出内联样式）。
-- 顶部栏左侧显示语言短标与语言名；如果围栏标注了文件名，则在 logo 后显示
-  文件名。支持以下等价写法：
+  颜色取自 `tokens.css` 的 `--code-*` token。语言 logo 使用
+  `packages/ui/src/language-icons.ts` 内置的 38 个无边框 SVG（取自 OpenCode
+  的 MIT 许可 file-type 图标集，署名与许可全文见 `THIRD_PARTY_NOTICES.md`），
+  未知语言回退到单色代码图标；全部本地内联，不请求外部图标 CDN。
+- 顶部栏左侧显示无边框语言 SVG logo 与语言名；如果围栏标注了文件名，则在
+  logo 后显示文件名。支持以下等价写法：
 
   ````md
   ```ts title="src/app.ts"
@@ -98,10 +100,14 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 - 超过约 420px 的代码块在客户端挂载后折叠为 22rem 并显示“展开全部 · N 行”/
   “收起代码”；该交互是渐进增强。静态 HTML、无 JS 读者和私有静态页始终获得
   完整代码，复制按钮也只在客户端增强后显示，避免出现不可用的死控件。
+- 展开/收起动画与正文 `:::details` 折叠块保持同一节奏：200ms
+  `cubic-bezier(0.22, 0.75, 0.3, 1)` 的 `max-height` 过渡、160ms 渐变遮罩
+  淡入淡出与 180° 箭头旋转；初始自动折叠不播放动画，
+  `prefers-reduced-motion` 由共享全局规则关闭过渡。
 - 围栏元数据在净化前转为受白名单约束的 `dataLanguage`/`dataFilename`，不会
   进入代码文本或生成内联属性；Mermaid 围栏仍走既有图形渲染分支。
   `apps/web/test/code-block.test.tsx` 覆盖语言别名、文件名标注、净化、安全
-  转义、无 JS 静态输出与折叠阈值。
+  转义、无 JS 静态输出、折叠阈值及 38 个语言图标的安全/回退定义。
 
 ---
 

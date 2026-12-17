@@ -62,7 +62,7 @@ WebP 派生图，避免在列表页解码大图。
 - Photo Journal 摄影画廊：方向键/Escape、平铺与拍立得堆叠、直接几何 FLIP 交接
 - 白名单 `:::tip / note / info / warning / danger / success / details / gallery` 指令
 - KaTeX MathML 公式与按需加载的 Mermaid SVG
-- 代码块高亮与 OpenCode 风格顶部栏：语言 logo、语言名或可选文件名（```` ```ts title="src/app.ts" ````）、一键复制、超长自动折叠
+- 代码块高亮与 OpenCode 风格顶部栏：无边框 SVG 语言 logo、语言名或可选文件名（```` ```ts title="src/app.ts" ````）、一键复制、超长自动折叠（沿用正文折叠块的 200ms 展开动画）
 - 目录锚点、搜索、RSS、Sitemap、主题切换
 - 完整静态 SEO：全站 canonical、Open Graph / Twitter 分享卡片与默认 1200×630 分享图（SVG 自动回退）、JSON-LD（WebSite / Person / BlogPosting / BreadcrumbList）、favicon 与搜索页 noindex
 - 有封面的文章将封面作为标题区背景，叠加随浅/深主题变化的渐变半透明遮罩；后台提供可拖动的封面裁切预览与 X/Y 滑块，以图片中心为原点保存偏移并自适应响应式标题区

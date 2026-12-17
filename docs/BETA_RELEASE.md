@@ -25,12 +25,15 @@ maintainer confirms the tag and GitHub release.
   workbench shell is now `apps/admin/src/editor/workbench.css`; the admin bundle
   and lockfile are lighter and there is one editor save/sanitization path.
 - **Code block experience**: shared public/admin Markdown rendering now wraps
-  fenced code in an OpenCode-style header with a per-language logo and language
-  name, optional filename annotations (`title="..."`, `filename=...`, bare path
-  or `lang:path`), a one-click copy button with clipboard fallback, and
-  automatic client-side collapse for long blocks. Static/no-JS output retains
-  the complete code and interactive controls appear only after hydration; logo
-  colours and code chrome tokens live in shared CSS without inline styles.
+  fenced code in an OpenCode-style header with borderless 16px SVG language
+  logos (38 MIT-licensed OpenCode file-type icons, self-hosted with a monochrome
+  fallback) and language name, optional filename annotations (`title="..."`,
+  `filename=...`, bare path or `lang:path`), a one-click copy button with
+  clipboard fallback, and automatic client-side collapse for long blocks.
+  Expansion matches the body `:::details` disclosure motion: 200ms
+  `max-height` easing, 160ms gradient fade and rotating chevron. Static/no-JS
+  output retains the complete code and interactive controls appear only after
+  hydration; logo SVG attribution is recorded in `THIRD_PARTY_NOTICES.md`.
 - **Review hardening**:
   - fixed Editor Lab private-upload stale ref so private images cannot be
     uploaded to the public media store;
@@ -63,16 +66,18 @@ maintainer confirms the tag and GitHub release.
 ## Verification
 
 - `npm run typecheck` — pass
-- `npm test` — **279/279** pass (root 2, admin 56, service 129, web 79,
+- `npm test` — **280/280** pass (root 2, admin 56, service 129, web 80,
   content 13; includes MCP protocol/approval/revocation, admin layout,
-  split-preview scroll-sync and code-block metadata/copy/collapse tests)
+  split-preview scroll-sync and code-block metadata/icon/copy/collapse tests)
 - `npm run test:production-build` — pass (artifact isolation and design-preview
   exclusion scans)
-- Test-station release `7ef03e5ac2f7` (736 files) browser verification
-  (2026-12-17) — **20/20** checks on public `/post/13/` and admin Editor Lab
-  preview: hydrated language headers/filenames, Clipboard API copy and
-  `execCommand` fallback, tall-block collapse/expand and line counts, 390px
-  mobile 36px target/no overflow, admin preview parity, no runtime exceptions
+- Test-station browser verification (2026-12-17; releases `7ef03e5ac2f7` and
+  `2dbe4f27777d`, 736 files) — baseline **20/20** on public `/post/13/` + admin
+  Editor Lab preview (filenames, Clipboard API + `execCommand` fallback, mobile
+  targets/no overflow); refinement **14/14**: borderless 16px SVG logos with
+  brand colours + monochrome fallback, details-matched 200ms max-height
+  transition with intermediate animation samples, 160ms gradient fade, 180°
+  chevron rotation, copy and admin preview parity; no runtime exceptions
   (excluding the pre-existing admin `/favicon.ico` 404)
 - Production-test host: `https://northframe.polaristation.fun`; admin:
   `https://northframe-admin.polaristation.fun`

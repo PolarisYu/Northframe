@@ -23,9 +23,11 @@ a documented accessibility or rendering reason, not personal preference.
 ## 2. Shared visual grammar
 
 - Square corners for cards, buttons, inputs, dialogs, menus, code blocks, and images.
-- Code blocks keep the dark `--code-*` chrome in both themes; per-language logo
-  badges use a small, centrally maintained brand-colour map in `components.css`
-  (a documented content-identity exception, like syntax tokens).
+- Code blocks keep the dark `--code-*` chrome in both themes; language logos are
+  borderless 16px inline SVG icons adapted from OpenCode's MIT-licensed
+  file-type set (`packages/ui/src/language-icons.ts`, attribution in
+  `THIRD_PARTY_NOTICES.md`) with a monochrome code fallback for unknown
+  languages (a documented content-identity exception, like syntax tokens).
 - Thin neutral borders and clear grid lines; no diffuse drop shadows.
 - One primary accent. Status colors are reserved for status, not decoration.
 - `Segoe UI Variable`/`Segoe UI` + `Noto Sans SC` system stack for UI text.
@@ -34,8 +36,9 @@ a documented accessibility or rendering reason, not personal preference.
 - SVG icons use one consistent outline/fill family. No emoji as toolbar icons.
 - Motion is short and functional: translate, wipe, or fade; no spring/bounce.
 - Theme changes use a 300ms root crossfade with named gallery snapshots disabled;
-  disclosure content animates height/opacity over about 200ms; lazy photos fade
-  in after load with a small stack stagger.
+  disclosure content and long code blocks animate height/opacity over about
+  200ms with a rotating chevron; lazy photos fade in after load with a small
+  stack stagger.
 - Every interaction has visible keyboard focus and reduced-motion behavior.
   `prefers-reduced-motion` disables View Transitions, fades and disclosure motion.
 
