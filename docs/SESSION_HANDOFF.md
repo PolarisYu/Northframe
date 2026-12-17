@@ -4,7 +4,7 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 `docs/DEVELOPMENT.md`, `docs/IR_EDITOR.md`, `docs/DRAFTS.md`, `docs/MEDIA.md`,
 `docs/DEPLOYMENT.md`, `docs/PUBLISH.md` and `docs/DESIGN_SYSTEM.md`.
 
-## Current status — 2026-12-16 (authoritative)
+## Current status — 2026-12-17 (authoritative)
 
 The sections below this block are a chronological work log; some early entries
 describe intermediate states that are no longer current. Current facts:
@@ -34,8 +34,16 @@ describe intermediate states that are no longer current. Current facts:
   prototypes, dead Editor Lab files, CSS and npm dependencies were removed;
   Vditor 4.0.1 is now the sole editor core and the workbench shell lives in
   `apps/admin/src/editor/workbench.css`. `v0.1.0-beta.2` bumps all workspace
-  versions/health/MCP server info; tests are root 2, admin 56, service 129, web
-  72, content 13 (272 total) plus production build. Admin layout now follows the
+  versions/health/MCP server info; tests were root 2, admin 56, service 129, web
+  72, content 13 (272 total) plus production build before the code-block work.
+  Code block experience (2026-12-17): shared `packages/ui/src/code-block.tsx` and
+  `code-meta.ts` add OpenCode-style headers with per-language logo + language
+  name or optional filename (`title="..."`, `filename=...`, bare path,
+  `lang:path`), clipboard copy with fallback, and client-only auto-collapse for
+  tall blocks. No-JS/static output keeps complete code and hides dead controls
+  until hydration; `apps/web/test/code-block.test.tsx` covers parsing,
+  sanitization, static output and thresholds; test counts are now root 2,
+  admin 56, service 129, web 79, content 13 (279 total). Admin layout now follows the
   full-width VanBlog-style app shell: left sticky sidebar at the viewport edge,
   full-width header, 1360px adaptive views and a compact centred login card.
   Editor previews use the shared public `@northframe/ui` Markdown renderer

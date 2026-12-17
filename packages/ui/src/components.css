@@ -147,3 +147,250 @@ svg {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Code blocks shared by the public site, admin editor preview and private pages. */
+.nf-code-block {
+  margin: 2em 0;
+  border: 1px solid color-mix(in srgb, var(--code-bg) 82%, var(--line));
+  background: var(--code-bg);
+  color: var(--code-ink);
+}
+
+.prose .nf-code-block .nf-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 38px;
+  margin: 0;
+  padding: 5px 8px 5px 12px;
+  border-bottom: 1px solid var(--code-border);
+  background: var(--code-head);
+  color: var(--code-ink);
+  text-align: left;
+  gap: 12px;
+}
+
+.nf-code-identity {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+}
+
+.nf-code-logo {
+  display: inline-grid;
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.nf-code-title {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--code-ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nf-code-copy {
+  display: none;
+  flex: 0 0 auto;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--code-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.4;
+  cursor: pointer;
+  gap: 5px;
+  transition: color var(--motion-fast), background var(--motion-fast), border-color var(--motion-fast);
+}
+
+.nf-code-block[data-enhanced='true'] .nf-code-copy {
+  display: inline-flex;
+}
+
+.nf-code-copy:hover,
+.nf-code-copy:focus-visible {
+  border-color: color-mix(in srgb, var(--code-ink) 16%, transparent);
+  background: color-mix(in srgb, var(--code-ink) 8%, transparent);
+  color: var(--code-ink);
+}
+
+.nf-code-copy:focus-visible,
+.nf-code-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.nf-code-copy[data-state='copied'] {
+  color: var(--syntax-added);
+}
+
+.nf-code-copy[data-state='failed'] {
+  color: var(--syntax-deleted);
+}
+
+.nf-code-copy svg {
+  width: 14px;
+  height: 14px;
+}
+
+.prose .nf-code-block .nf-code-body {
+  position: relative;
+  overflow: auto;
+  background: var(--code-bg);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.prose .nf-code-block .nf-code-body.is-collapsed {
+  max-height: 22rem;
+  overflow: hidden;
+}
+
+.prose .nf-code-block .nf-code-body.is-collapsed::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 76px;
+  background: linear-gradient(to bottom, transparent, var(--code-bg));
+  pointer-events: none;
+  content: '';
+}
+
+.prose .nf-code-block pre.nf-code-pre {
+  width: max-content;
+  min-width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 16px 18px;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: var(--code-ink);
+  line-height: 1.7;
+  tab-size: 2;
+}
+
+.prose .nf-code-block pre.nf-code-pre code {
+  display: block;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: inherit;
+}
+
+.nf-code-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-top: 1px solid var(--code-border);
+  background: var(--code-head);
+  color: var(--code-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+  gap: 6px;
+  transition: color var(--motion-fast), background var(--motion-fast);
+}
+
+.nf-code-toggle:hover {
+  background: var(--code-hover);
+  color: var(--code-ink);
+}
+
+.nf-code-toggle svg {
+  width: 12px;
+  height: 12px;
+}
+
+@media (max-width: 640px) {
+  .prose .nf-code-block .nf-code-head {
+    padding-left: 9px;
+  }
+
+  .nf-code-title {
+    font-size: 10px;
+  }
+
+  .nf-code-copy span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 513, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .nf-code-copy {
+    min-width: 36px;
+    min-height: 36px;
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+/* Language logo colours (kept in CSS so rendered code never needs inline styles). */
+.nf-code-logo { background: #4b5563; color: #ffffff; }
+.nf-code-block[data-language='typescript'] .nf-code-logo,
+.nf-code-block[data-language='tsx'] .nf-code-logo { background: #3178c6; }
+.nf-code-block[data-language='javascript'] .nf-code-logo,
+.nf-code-block[data-language='jsx'] .nf-code-logo { background: #f0db4f; color: #151515; }
+.nf-code-block[data-language='python'] .nf-code-logo { background: #3776ab; }
+.nf-code-block[data-language='go'] .nf-code-logo { background: #00add8; }
+.nf-code-block[data-language='rust'] .nf-code-logo { background: #b7410e; }
+.nf-code-block[data-language='shell'] .nf-code-logo { background: #4eaa25; }
+.nf-code-block[data-language='powershell'] .nf-code-logo { background: #5391fe; }
+.nf-code-block[data-language='html'] .nf-code-logo,
+.nf-code-block[data-language='xml'] .nf-code-logo { background: #e34f26; }
+.nf-code-block[data-language='css'] .nf-code-logo { background: #1572b6; }
+.nf-code-block[data-language='scss'] .nf-code-logo { background: #cf649a; }
+.nf-code-block[data-language='less'] .nf-code-logo { background: #1d365d; }
+.nf-code-block[data-language='json'] .nf-code-logo { background: #8b949e; color: #151515; }
+.nf-code-block[data-language='yaml'] .nf-code-logo { background: #cb171e; }
+.nf-code-block[data-language='toml'] .nf-code-logo { background: #9c4121; }
+.nf-code-block[data-language='markdown'] .nf-code-logo { background: #6b7280; }
+.nf-code-block[data-language='sql'] .nf-code-logo { background: #00758f; }
+.nf-code-block[data-language='c'] .nf-code-logo { background: #a8b9cc; color: #151515; }
+.nf-code-block[data-language='cpp'] .nf-code-logo { background: #00599c; }
+.nf-code-block[data-language='csharp'] .nf-code-logo { background: #239120; }
+.nf-code-block[data-language='java'] .nf-code-logo { background: #b07219; }
+.nf-code-block[data-language='kotlin'] .nf-code-logo { background: #7f52ff; }
+.nf-code-block[data-language='swift'] .nf-code-logo { background: #f05138; }
+.nf-code-block[data-language='ruby'] .nf-code-logo { background: #cc342d; }
+.nf-code-block[data-language='php'] .nf-code-logo { background: #777bb4; }
+.nf-code-block[data-language='dockerfile'] .nf-code-logo { background: #2496ed; }
+.nf-code-block[data-language='nginx'] .nf-code-logo { background: #009639; }
+.nf-code-block[data-language='lua'] .nf-code-logo { background: #2c2d72; }
+.nf-code-block[data-language='r'] .nf-code-logo { background: #276dc3; }
+.nf-code-block[data-language='dart'] .nf-code-logo { background: #0175c2; }
+.nf-code-block[data-language='elixir'] .nf-code-logo { background: #6e4a7e; }
+.nf-code-block[data-language='scala'] .nf-code-logo { background: #c22d40; }
+.nf-code-block[data-language='diff'] .nf-code-logo { background: #22c55e; }
+.nf-code-block[data-language='makefile'] .nf-code-logo { background: #6d4c41; }
+.nf-code-block[data-language='mermaid'] .nf-code-logo { background: #ff3670; }

@@ -1,6 +1,6 @@
 # Northframe beta release — v0.1.0-beta.2
 
-Status: **prepared for the second public beta release (2026-12-16).**
+Status: **prepared for the second public beta release (2026-12-17).**
 Version `0.1.0-beta.2`; release notes below are ready to publish once the
 maintainer confirms the tag and GitHub release.
 
@@ -24,6 +24,13 @@ maintainer confirms the tag and GitHub release.
   prototypes, dead Editor Lab files, CSS and npm dependencies. The shared
   workbench shell is now `apps/admin/src/editor/workbench.css`; the admin bundle
   and lockfile are lighter and there is one editor save/sanitization path.
+- **Code block experience**: shared public/admin Markdown rendering now wraps
+  fenced code in an OpenCode-style header with a per-language logo and language
+  name, optional filename annotations (`title="..."`, `filename=...`, bare path
+  or `lang:path`), a one-click copy button with clipboard fallback, and
+  automatic client-side collapse for long blocks. Static/no-JS output retains
+  the complete code and interactive controls appear only after hydration; logo
+  colours and code chrome tokens live in shared CSS without inline styles.
 - **Review hardening**:
   - fixed Editor Lab private-upload stale ref so private images cannot be
     uploaded to the public media store;
@@ -56,9 +63,9 @@ maintainer confirms the tag and GitHub release.
 ## Verification
 
 - `npm run typecheck` — pass
-- `npm test` — **272/272** pass (root 2, admin 56, service 129, web 72,
-  content 13; includes MCP protocol/approval/revocation, admin layout and
-  split-preview scroll-sync tests)
+- `npm test` — **279/279** pass (root 2, admin 56, service 129, web 79,
+  content 13; includes MCP protocol/approval/revocation, admin layout,
+  split-preview scroll-sync and code-block metadata/copy/collapse tests)
 - `npm run test:production-build` — pass (artifact isolation and design-preview
   exclusion scans)
 - Production-test host: `https://northframe.polaristation.fun`; admin:

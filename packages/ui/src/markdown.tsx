@@ -8,6 +8,9 @@ import rehypeHighlight from 'rehype-highlight'
 import katex from 'katex'
 import { fromHtmlIsomorphic } from 'hast-util-from-html-isomorphic'
 import { common as defaultHighlightLanguages, type LanguageFn } from 'lowlight'
+import { visit } from 'unist-util-visit'
+import { CodeBlock } from './code-block'
+import { parseCodeFenceInfo } from './code-meta'
 import { MermaidDiagram } from './mermaid'
 import {
   parseGallery,
@@ -31,7 +34,11 @@ const sanitizeSchema = {
   attributes: {
     ...defaultSchema.attributes,
     '*': [...(defaultSchema.attributes?.['*'] ?? [])],
-    code: [['className', /^language-./, /^hljs$/, /^math-(?:inline|display)$/]],
+    code: [
+      ['className', /^language-./, /^hljs$/, /^math-(?:inline|display)$/],
+      ['dataLanguage', /^[a-z0-9+#._-]{1,32}$/i],
+      ['dataFilename', /^[^\u0000-\u001f\u007f]{1,200}$/],
+    ],
     div: [...(defaultSchema.attributes?.div ?? []), 'align', ['className', /^legacy-note$/, /^math$/, /^math-display$/]],
     img: [...(defaultSchema.attributes?.img ?? []), 'align', 'width', 'height', 'loading'],
     span: [...(defaultSchema.attributes?.span ?? []), ['className', /^hljs-/, /^math-(?:inline|display)$/]],
@@ -114,6 +121,54 @@ function rehypeKatex() {
   }
 }
 
+interface CodeFenceNode {
+  type: string
+  lang?: string | null
+  meta?: string | null
+  data?: {
+    hProperties?: Record<string, unknown>
+    [key: string]: unknown
+  }
+}
+
+/**
+ * Move filename/language annotations out of fence metadata before highlighting,
+ * so `title="app.ts"` is never mistaken for a grammar or rendered into the code.
+ */
+function remarkCodeMeta() {
+  return (tree: unknown) => {
+    visit(tree as never, 'code', (visited) => {
+      const node = visited as unknown as CodeFenceNode
+      const info = parseCodeFenceInfo(node.lang, node.meta)
+      node.lang = info.language || null
+      const data = node.data ?? (node.data = {})
+      const properties = data.hProperties ?? {}
+      if (info.language) properties.dataLanguage = info.language
+      if (info.filename) properties.dataFilename = info.filename
+      data.hProperties = properties
+    })
+  }
+}
+
+function textFromReactNode(node: React.ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(textFromReactNode).join('')
+  if (React.isValidElement<{ children?: React.ReactNode }>(node)) {
+    return textFromReactNode(node.props.children)
+  }
+  return ''
+}
+
+function hastString(properties: Record<string, unknown> | undefined, keys: string[]) {
+  if (!properties) return ''
+  for (const key of keys) {
+    const value = properties[key]
+    if (typeof value === 'string') return value
+    if (Array.isArray(value)) return value.map(String).join('')
+  }
+  return ''
+}
+
 const components: Components = {
   a({ href = '', children }) {
     const external = /^https?:\/\//i.test(href)
@@ -130,15 +185,27 @@ const components: Components = {
   code({ className, children }) {
     return <code className={className}>{children}</code>
   },
-  pre({ children }) {
+  pre({ children, node }) {
     const first = React.Children.toArray(children)[0]
-    if (React.isValidElement(first)) {
-      const props = first.props as { className?: string; children?: React.ReactNode }
-      if (props.className?.split(/\s+/).includes('language-mermaid')) {
-        return <MermaidDiagram source={String(props.children ?? '').replace(/\n$/, '')} />
-      }
+    if (!React.isValidElement(first)) return <pre>{children}</pre>
+    const props = first.props as { className?: string; children?: React.ReactNode }
+    const childNode = (node as { children?: Array<{ properties?: Record<string, unknown> }> } | undefined)
+      ?.children?.[0]
+    const properties = childNode?.properties
+    const className = props.className ?? hastString(properties, ['className'])
+    if (className.split(/\s+/).includes('language-mermaid')) {
+      return <MermaidDiagram source={String(props.children ?? '').replace(/\n$/, '')} />
     }
-    return <pre>{children}</pre>
+    const annotatedLanguage = hastString(properties, ['dataLanguage', 'data-language'])
+    const classLanguage = /(?:^|\s)language-([a-z0-9-]+)/i.exec(className)?.[1] ?? ''
+    const language = annotatedLanguage || classLanguage || 'text'
+    const filename = hastString(properties, ['dataFilename', 'data-filename'])
+    const source = textFromReactNode(props.children).replace(/\n$/, '')
+    return (
+      <CodeBlock language={language} filename={filename} source={source}>
+        {children}
+      </CodeBlock>
+    )
   },
   table({ children }) {
     return <div className="table-scroll"><table>{children}</table></div>
@@ -169,7 +236,7 @@ function MarkdownBody({ content, headings, languages = defaultHighlightLanguages
   }
   return (
     <ReactMarkdown
-      remarkPlugins={[remarkGfm, remarkMath]}
+      remarkPlugins={[remarkGfm, remarkMath, remarkCodeMeta]}
       rehypePlugins={[
         rehypeRaw,
         [rehypeHighlight, {

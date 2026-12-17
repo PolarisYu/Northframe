@@ -23,6 +23,9 @@ a documented accessibility or rendering reason, not personal preference.
 ## 2. Shared visual grammar
 
 - Square corners for cards, buttons, inputs, dialogs, menus, code blocks, and images.
+- Code blocks keep the dark `--code-*` chrome in both themes; per-language logo
+  badges use a small, centrally maintained brand-colour map in `components.css`
+  (a documented content-identity exception, like syntax tokens).
 - Thin neutral borders and clear grid lines; no diffuse drop shadows.
 - One primary accent. Status colors are reserved for status, not decoration.
 - `Segoe UI Variable`/`Segoe UI` + `Noto Sans SC` system stack for UI text.

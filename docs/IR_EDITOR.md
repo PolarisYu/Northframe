@@ -44,7 +44,10 @@ The editor's split preview and side preview panel render through the same
 hidden; its toolbar eye button toggles the shared preview panel and fullscreen
 uses a shell-level mode so both split panes remain visible. Split source and
 preview scroll positions stay aligned proportionally, and publish/more menus
-close on outside click, action, sibling open or Escape.
+close on outside click, action, sibling open or Escape. Code blocks in the
+preview use the same OpenCode-style header as the public site: language logo
+plus language name or optional filename, copy button and client-side collapse
+for long snippets, with all chrome styles shared from `components.css`.
 
 ### IR preview surfaces
 
