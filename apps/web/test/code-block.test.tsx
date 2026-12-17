@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import test from 'node:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Markdown } from '../components/markdown'
@@ -96,6 +98,13 @@ test('collapse threshold only hides clearly tall code blocks', () => {
   assert.equal(codeBlockShouldCollapse(0), false)
   assert.equal(codeBlockShouldCollapse(420), false)
   assert.equal(codeBlockShouldCollapse(421), true)
+})
+
+test('code block horizontal scroller never traps vertical wheel events', () => {
+  const css = readFileSync(path.resolve('..', '..', 'packages', 'ui', 'src', 'components.css'), 'utf8')
+  const bodyRule = /\.prose \.nf-code-block \.nf-code-body\s*\{([^}]*)\}/.exec(css)?.[1] ?? ''
+  assert.match(bodyRule, /overflow:\s*auto/)
+  assert.doesNotMatch(bodyRule, /overscroll-behavior\s*:/)
 })
 
 test('language metadata maps aliases and keeps unknown languages safe', () => {

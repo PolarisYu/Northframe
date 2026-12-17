@@ -254,11 +254,12 @@ svg {
   height: 14px;
 }
 
+/* Only horizontal code overflow lives here; vertical wheel events must chain
+   to the page (or the editor preview pane) instead of being trapped. */
 .prose .nf-code-block .nf-code-body {
   position: relative;
   overflow: auto;
   background: var(--code-bg);
-  overscroll-behavior: contain;
   scrollbar-width: thin;
 }
 
