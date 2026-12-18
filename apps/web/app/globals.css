@@ -789,31 +789,6 @@ html.is-theme-switching::view-transition-new(root) {
   color: var(--cover-fg);
 }
 
-.has-cover .article-toc-mobile {
-  border-top-color: var(--cover-border);
-}
-
-.has-cover .article-toc-label {
-  color: var(--cover-fg-soft);
-}
-
-.has-cover .article-toc-mobile summary,
-.has-cover .article-toc a {
-  color: var(--cover-fg-soft);
-}
-
-.has-cover .article-toc-mobile summary:hover,
-.has-cover .article-toc a:hover,
-.has-cover .article-toc a:focus-visible {
-  color: var(--cover-fg);
-}
-
-.has-cover .article-toc a.is-active,
-.has-cover .article-toc a[aria-current='location'] {
-  background: var(--cover-active-bg);
-  color: var(--cover-fg);
-}
-
 .article-meta {
   display: flex;
   flex-wrap: wrap;

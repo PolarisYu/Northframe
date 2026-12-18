@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { PublicMetadata } from '@northframe/content'
-import { EditorialSerif, MetroTechnical, PhotoJournal } from '../components/article-templates'
+import { EditorialSerif, MetroTechnical, PhotoJournal, ProjectLog, SwissResearch } from '../components/article-templates'
 
 function metadata(overrides: Partial<PublicMetadata> = {}): PublicMetadata {
   return {
@@ -66,4 +66,17 @@ test('all article templates use the cover title backdrop and no separate photo h
   assert.match(editorial, /class="article-header has-cover"/)
   assert.match(editorial, /class="article-cover-bg"/)
   assert.match(editorial, /class="article-header-inner"/)
+})
+
+test('the mobile chapter disclosure sits outside the cover-backed title header', () => {
+  const withCover = metadata({ cover: '/media/aa/bb/cover.webp' })
+  for (const Template of [MetroTechnical, SwissResearch, ProjectLog]) {
+    const html = renderToStaticMarkup(<Template metadata={withCover} content={'## Section\n\nBody'} />)
+    const header = /<header class="photo-header has-cover"[\s\S]*?<\/header>/.exec(html)?.[0] ?? ''
+    assert.ok(header)
+    assert.match(header, /class="article-cover-bg"/)
+    assert.doesNotMatch(header, /article-toc-mobile/)
+    assert.match(html, /<\/header><details class="article-toc-mobile">/)
+    assert.match(html, /class="article-toc"/)
+  }
 })
