@@ -1940,6 +1940,7 @@ html.is-theme-switching::view-transition-new(root) {
 .article-toc-mobile {
   display: none;
   margin-top: var(--space-4);
+  margin-bottom: var(--space-6);
   border-top: 1px solid var(--line);
   padding-top: var(--space-3);
 }
