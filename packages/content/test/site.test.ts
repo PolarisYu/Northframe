@@ -96,3 +96,49 @@ test('analytics identifiers accept UUIDs but never markup', () => {
   settings.analytics.snippetId = 'id" onload="alert(1)'
   assert.equal(siteSettingsSchema.safeParse(settings).success, false)
 })
+
+test('dynamic background defaults to the built-in pixel Macintosh preset', () => {
+  assert.deepEqual(DEFAULT_SITE_SETTINGS.dynamicBackground, {
+    enabled: true,
+    preset: 'pixel-macintosh',
+    palette: 'grey',
+    defaultOn: false,
+    toggle: { variant: 'macintosh', label: 'PIXEL BG' },
+  })
+  const legacy = structuredClone(DEFAULT_SITE_SETTINGS) as Partial<typeof DEFAULT_SITE_SETTINGS>
+  delete legacy.dynamicBackground
+  const parsed = siteSettingsSchema.parse(legacy)
+  assert.deepEqual(parsed.dynamicBackground, DEFAULT_SITE_SETTINGS.dynamicBackground)
+})
+
+test('dynamic background accepts the public customization interface and rejects unknown values', () => {
+  const settings = structuredClone(DEFAULT_SITE_SETTINGS)
+  settings.dynamicBackground = {
+    enabled: false,
+    preset: 'pixel-macintosh',
+    palette: 'blue',
+    defaultOn: true,
+    toggle: { variant: 'terminal', label: '像素背景' },
+  }
+  assert.equal(siteSettingsSchema.safeParse(settings).success, true)
+
+  const badPreset = structuredClone(DEFAULT_SITE_SETTINGS)
+  badPreset.dynamicBackground.preset = 'unknown-preset' as typeof badPreset.dynamicBackground.preset
+  assert.equal(siteSettingsSchema.safeParse(badPreset).success, false)
+
+  const badPalette = structuredClone(DEFAULT_SITE_SETTINGS)
+  badPalette.dynamicBackground.palette = 'neon' as typeof badPalette.dynamicBackground.palette
+  assert.equal(siteSettingsSchema.safeParse(badPalette).success, false)
+
+  const emptyLabel = structuredClone(DEFAULT_SITE_SETTINGS)
+  emptyLabel.dynamicBackground.toggle.label = ''
+  assert.equal(siteSettingsSchema.safeParse(emptyLabel).success, false)
+
+  const longLabel = structuredClone(DEFAULT_SITE_SETTINGS)
+  longLabel.dynamicBackground.toggle.label = 'x'.repeat(25)
+  assert.equal(siteSettingsSchema.safeParse(longLabel).success, false)
+
+  const unknownField = structuredClone(DEFAULT_SITE_SETTINGS) as typeof DEFAULT_SITE_SETTINGS & { dynamicBackground: Record<string, unknown> }
+  unknownField.dynamicBackground.extra = true
+  assert.equal(siteSettingsSchema.safeParse(unknownField).success, false)
+})

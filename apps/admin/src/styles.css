@@ -1855,6 +1855,7 @@
 
 .settings-fields input,
 .settings-fields textarea,
+.settings-fields select,
 .settings-link input {
   width: 100%;
   min-height: 38px;
@@ -1864,6 +1865,46 @@
   color: var(--ink);
   font-family: inherit;
   font-size: 13px;
+}
+
+.settings-fields label.settings-check {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: row;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.settings-fields label.settings-check input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 2px 0 0;
+  padding: 0;
+  flex: 0 0 auto;
+  accent-color: var(--accent);
+}
+
+.settings-fields label.settings-check > span {
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.settings-field-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 2px solid var(--accent);
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.settings-field-note code {
+  font-family: var(--font-mono);
+  font-size: 10px;
 }
 
 .settings-fields textarea {

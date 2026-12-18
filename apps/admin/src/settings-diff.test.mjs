@@ -29,3 +29,13 @@ test('added and removed links appear in the diff', () => {
   assert.equal(formatSettingValue(undefined), '（空）')
   assert.equal(formatSettingValue(''), '（空）')
 })
+
+test('dynamic background fields have readable diff labels', () => {
+  const next = structuredClone(DEFAULT_SITE_SETTINGS)
+  next.dynamicBackground.enabled = false
+  next.dynamicBackground.palette = 'mint'
+  next.dynamicBackground.toggle.variant = 'minimal'
+  next.dynamicBackground.toggle.label = '像素'
+  const labels = diffSiteSettings(DEFAULT_SITE_SETTINGS, next).map((change) => change.label)
+  assert.deepEqual(labels, ['动态背景功能', '动态背景配色', '动态背景按钮样式', '动态背景按钮文案'])
+})

@@ -28,6 +28,15 @@ a documented accessibility or rendering reason, not personal preference.
   file-type set (`packages/ui/src/language-icons.ts`, attribution in
   `THIRD_PARTY_NOTICES.md`) with a monochrome code fallback for unknown
   languages (a documented content-identity exception, like syntax tokens).
+- The optional Pixel Macintosh dynamic background is a documented
+  content-identity exception: its pixel-art ink palette (including the retro
+  keycap toggle and the keycap's pressed shadow) is self-contained, while its
+  scene background always matches the page's `--page` token and switches with
+  the light/dark theme. The default toggle is a 44×44 pixel-art Macintosh
+  (matching the back-to-top footprint) whose CRT shows `^_^` when powered on
+  and plays a short boot/shutdown collapse when toggled; alternative variants
+  (`keycap`/`terminal`/`minimal`) and caption remain configurable, position is
+  fixed. See `docs/DYNAMIC_BACKGROUND.md`.
 - Thin neutral borders and clear grid lines; no diffuse drop shadows.
 - One primary accent. Status colors are reserved for status, not decoration.
 - `Segoe UI Variable`/`Segoe UI` + `Noto Sans SC` system stack for UI text.

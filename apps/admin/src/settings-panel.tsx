@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import YAML from 'yaml'
-import { siteSettingsSchema, type SiteLink, type SiteSettings } from '@northframe/content/site'
+import {
+  DYNAMIC_BACKGROUND_PALETTES,
+  DYNAMIC_BACKGROUND_PRESETS,
+  DYNAMIC_BACKGROUND_TOGGLE_VARIANTS,
+  siteSettingsSchema,
+  type SiteLink,
+  type SiteSettings,
+} from '@northframe/content/site'
 import {
   getSiteSettings,
   putSiteSettings,
@@ -296,6 +303,25 @@ export function SettingsPanel({
           <label><span>浅色强调色</span><div className="settings-colour"><input type="color" value={settings.appearance.accentColor} aria-label="选择浅色强调色" onChange={(event) => update((draft) => { draft.appearance.accentColor = event.target.value })} /><input value={settings.appearance.accentColor} maxLength={7} onChange={(event) => update((draft) => { draft.appearance.accentColor = event.target.value })} /></div></label>
           <label><span>暗色强调色</span><div className="settings-colour"><input type="color" value={settings.appearance.accentColorDark} aria-label="选择暗色强调色" onChange={(event) => update((draft) => { draft.appearance.accentColorDark = event.target.value })} /><input value={settings.appearance.accentColorDark} maxLength={7} onChange={(event) => update((draft) => { draft.appearance.accentColorDark = event.target.value })} /></div></label>
           <label className="is-wide"><span>Analytics snippet ID（预留；不加载第三方脚本）</span><input value={settings.analytics.snippetId} maxLength={128} placeholder="留空；支持 UUID 等受限标识符" onChange={(event) => update((draft) => { draft.analytics.snippetId = event.target.value })} /></label>
+        </div>
+      </section>
+
+      <section className="settings-group">
+        <header><span>07</span><div><h2>动态背景</h2><p>公开站宽屏桌面（≥1024px）的趣味动态背景；移动端暂不启用。开关按钮位置固定于右下角，仅样式、配色与文案可自定义。</p></div></header>
+        <div className="settings-fields">
+          <label className="settings-check is-wide">
+            <input type="checkbox" checked={settings.dynamicBackground.enabled} onChange={(event) => update((draft) => { draft.dynamicBackground.enabled = event.target.checked })} />
+            <span>启用动态背景功能（关闭后公开站不显示入口按钮，也不会加载背景资源）</span>
+          </label>
+          <label className="settings-check is-wide">
+            <input type="checkbox" checked={settings.dynamicBackground.defaultOn} onChange={(event) => update((draft) => { draft.dynamicBackground.defaultOn = event.target.checked })} />
+            <span>宽屏桌面首次访问默认开启（访客的手动开关会保存在本机）</span>
+          </label>
+          <label><span>内置用例</span><select value={settings.dynamicBackground.preset} onChange={(event) => update((draft) => { draft.dynamicBackground.preset = event.target.value as SiteSettings['dynamicBackground']['preset'] })}>{DYNAMIC_BACKGROUND_PRESETS.map((preset) => <option key={preset} value={preset}>{preset === 'pixel-macintosh' ? '像素 Macintosh 图标墙' : preset}</option>)}</select></label>
+          <label><span>默认配色</span><select value={settings.dynamicBackground.palette} onChange={(event) => update((draft) => { draft.dynamicBackground.palette = event.target.value as SiteSettings['dynamicBackground']['palette'] })}>{DYNAMIC_BACKGROUND_PALETTES.map((palette) => <option key={palette} value={palette}>{palette.toUpperCase()}</option>)}</select></label>
+          <label><span>按钮样式</span><select value={settings.dynamicBackground.toggle.variant} onChange={(event) => update((draft) => { draft.dynamicBackground.toggle.variant = event.target.value as SiteSettings['dynamicBackground']['toggle']['variant'] })}>{DYNAMIC_BACKGROUND_TOGGLE_VARIANTS.map((variant) => <option key={variant} value={variant}>{variant === 'macintosh' ? '像素小电脑（仅图标，推荐）' : variant === 'keycap' ? '复古键帽' : variant === 'terminal' ? '终端提示符' : '极简方块'}</option>)}</select></label>
+          <label><span>按钮文案 · {settings.dynamicBackground.toggle.label.length} / 24</span><input value={settings.dynamicBackground.toggle.label} maxLength={24} onChange={(event) => update((draft) => { draft.dynamicBackground.toggle.label = event.target.value })} /></label>
+          <p className="settings-field-note is-wide">内置用例通过 <code>@northframe/content/site</code> 的 <code>dynamicBackground</code> 接口配置；按钮位置固定。像素小电脑样式为 44×44 图标按钮，开机点亮屏幕显示 <code>^_^</code>、关机黑屏，文案作为悬停提示与无障碍名称；其余样式直接显示文案。</p>
         </div>
       </section>
 
