@@ -1,12 +1,14 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import type { DynamicBackgroundSettings } from '@northframe/content/site'
 import {
   DYNAMIC_BACKGROUND_QUERY,
   DYNAMIC_BACKGROUND_STORAGE_KEY,
   dynamicBackgroundAriaLabel,
   isDynamicBackgroundEligible,
+  isDynamicBackgroundHomePath,
   resolveDynamicBackgroundPreference,
 } from '../lib/dynamic-background'
 import {
@@ -77,46 +79,118 @@ function MacintoshToggleIcon() {
   )
 }
 
+/** Route-aware wrapper; keeps the inner view hook-free for unit rendering. */
 export function DynamicBackground({ settings }: { settings: DynamicBackgroundSettings }) {
+  const pathname = usePathname() ?? '/'
+  return <DynamicBackgroundView settings={settings} pathname={pathname} />
+}
+
+export function DynamicBackgroundView({
+  settings,
+  pathname = '/',
+}: {
+  settings: DynamicBackgroundSettings
+  pathname?: string
+}) {
   const [eligible, setEligible] = useState(false)
-  const [preferredOn, setPreferredOn] = useState(false)
+  const [storedOn, setStoredOn] = useState(false)
+  const [preferenceLoaded, setPreferenceLoaded] = useState(false)
+  const [backgroundOn, setBackgroundOn] = useState(false)
+  const [fadingOut, setFadingOut] = useState(false)
   const [powerEffect, setPowerEffect] = useState<PowerEffect>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const effectTimer = useRef<number | null>(null)
-  const active = settings.enabled && eligible && preferredOn
+  const engineRef = useRef<DynamicBackgroundEngine | null>(null)
+  const fadeToken = useRef(0)
+  const previousPath = useRef<string | null>(null)
+  const isHome = isDynamicBackgroundHomePath(pathname)
+  const isHomeRef = useRef(isHome)
+  isHomeRef.current = isHome
+  const enabled = settings.enabled
+  const layerVisible = enabled && eligible && backgroundOn
+  const active = layerVisible && !fadingOut
   const lit = active || powerEffect === 'shutdown'
 
   useEffect(() => {
-    if (!settings.enabled) return
+    if (!enabled) return
     const query = window.matchMedia(DYNAMIC_BACKGROUND_QUERY)
     const sync = () => setEligible(query.matches && isDynamicBackgroundEligible(window.innerWidth))
     sync()
     query.addEventListener('change', sync)
     return () => query.removeEventListener('change', sync)
-  }, [settings.enabled])
+  }, [enabled])
 
   useEffect(() => {
-    if (!settings.enabled) return
+    if (!enabled) return
     let stored: string | null = null
     try {
       stored = window.localStorage.getItem(DYNAMIC_BACKGROUND_STORAGE_KEY)
     } catch {
       // Storage can be disabled (private mode); fall back to the site default.
     }
-    setPreferredOn(resolveDynamicBackgroundPreference(stored, settings.defaultOn))
-  }, [settings.enabled, settings.defaultOn])
+    const preferred = resolveDynamicBackgroundPreference(stored, settings.defaultOn)
+    setStoredOn(preferred)
+    setPreferenceLoaded(true)
+    // Only the home page opens automatically; inner pages default off.
+    if (isHomeRef.current) setBackgroundOn(preferred)
+  }, [enabled, settings.defaultOn])
+
+  // Inner pages default to no background. Leaving the home page (or moving
+  // between non-home pages) while it is on plays the pixel dissolve first;
+  // returning home restores the remembered preference. A manual toggle click
+  // can still bring the background back on any page.
+  useEffect(() => {
+    if (previousPath.current === pathname) return
+    const previous = previousPath.current
+    previousPath.current = pathname
+    const token = ++fadeToken.current
+
+    if (!isHome && previous !== null) {
+      if (!layerVisible) return
+      const engine = engineRef.current
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      if (engine?.pixelFadeOut && !reduced) {
+        setFadingOut(true)
+        void engine.pixelFadeOut().then(() => {
+          if (fadeToken.current !== token) return
+          setBackgroundOn(false)
+          setFadingOut(false)
+        })
+      } else {
+        setBackgroundOn(false)
+        setFadingOut(false)
+      }
+      return
+    }
+
+    if (isHome && previous !== null) {
+      engineRef.current?.cancelPixelFadeOut?.()
+      setFadingOut(false)
+      let next = storedOn
+      if (!preferenceLoaded) {
+        let stored: string | null = null
+        try {
+          stored = window.localStorage.getItem(DYNAMIC_BACKGROUND_STORAGE_KEY)
+        } catch {
+          // Ignore storage failures.
+        }
+        next = resolveDynamicBackgroundPreference(stored, settings.defaultOn)
+      }
+      setBackgroundOn(next)
+    }
+  }, [pathname, isHome, layerVisible, preferenceLoaded, storedOn, settings.defaultOn])
 
   useEffect(() => {
     const root = document.documentElement
-    if (active) root.dataset.dynamicBg = 'on'
+    if (layerVisible) root.dataset.dynamicBg = 'on'
     else delete root.dataset.dynamicBg
     return () => {
       delete root.dataset.dynamicBg
     }
-  }, [active])
+  }, [layerVisible])
 
   useEffect(() => {
-    if (!active) return
+    if (!layerVisible) return
     const container = containerRef.current
     if (!container) return
     let cancelled = false
@@ -126,6 +200,7 @@ export function DynamicBackground({ settings }: { settings: DynamicBackgroundSet
       .then((mount) => {
         if (cancelled) return
         engine = mount(container, { palette: settings.palette, reducedMotion })
+        engineRef.current = engine
       })
       .catch(() => {
         // The background is an optional enhancement; a chunk/network failure
@@ -134,25 +209,28 @@ export function DynamicBackground({ settings }: { settings: DynamicBackgroundSet
     return () => {
       cancelled = true
       engine?.destroy()
+      if (engineRef.current === engine) engineRef.current = null
       engine = null
       container.replaceChildren()
     }
-  }, [active, settings.preset, settings.palette])
+  }, [layerVisible, settings.preset, settings.palette])
 
   useEffect(() => () => {
     if (effectTimer.current !== null) window.clearTimeout(effectTimer.current)
   }, [])
 
-  if (!settings.enabled) return null
+  if (!enabled) return null
 
   const label = settings.toggle.label
   const ariaLabel = dynamicBackgroundAriaLabel(label, active)
   const isMacintosh = settings.toggle.variant === 'macintosh'
 
   function toggle() {
-    if (!eligible) return
-    const next = !preferredOn
-    setPreferredOn(next)
+    if (!eligible || fadingOut) return
+    const next = !backgroundOn
+    setBackgroundOn(next)
+    setStoredOn(next)
+    setPreferenceLoaded(true)
     try {
       window.localStorage.setItem(DYNAMIC_BACKGROUND_STORAGE_KEY, next ? 'on' : 'off')
     } catch {
@@ -168,7 +246,7 @@ export function DynamicBackground({ settings }: { settings: DynamicBackgroundSet
 
   return (
     <>
-      {active ? <div ref={containerRef} className="nf-dynbg" aria-hidden="true" /> : null}
+      {layerVisible ? <div ref={containerRef} className="nf-dynbg" aria-hidden="true" /> : null}
       <button
         type="button"
         className="nf-dynbg-toggle"
@@ -178,6 +256,7 @@ export function DynamicBackground({ settings }: { settings: DynamicBackgroundSet
         aria-pressed={active}
         aria-label={ariaLabel}
         title={ariaLabel}
+        aria-busy={fadingOut || undefined}
         onClick={toggle}
       >
         {isMacintosh ? (

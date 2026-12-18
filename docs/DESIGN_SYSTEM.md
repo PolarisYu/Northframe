@@ -32,7 +32,13 @@ a documented accessibility or rendering reason, not personal preference.
   content-identity exception: its pixel-art ink palette (including the retro
   keycap toggle and the keycap's pressed shadow) is self-contained, while its
   scene background always matches the page's `--page` token and switches with
-  the light/dark theme. The default toggle is a 44×44 pixel-art Macintosh
+  the light/dark theme. Both themes use a content-weighted `--page` scrim
+  that washes the reading area more strongly than the outer margins so
+  thin/small type stays readable without flattening the whole wallpaper (the
+  dark theme uses a gentler wash). Automatic display is home-only; leaving home
+  closes the background with the same pixel dissolve used for page switches,
+  and the fixed toggle can reopen it manually. The default
+  toggle is a 44×44 pixel-art Macintosh
   (matching the back-to-top footprint) whose CRT shows `^_^` when powered on
   and plays a short boot/shutdown collapse when toggled; alternative variants
   (`keycap`/`terminal`/`minimal`) and caption remain configurable, position is

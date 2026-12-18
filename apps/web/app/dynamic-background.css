@@ -12,24 +12,48 @@
   animation: nf-dynbg-in 260ms ease both;
 }
 
-/* The scene itself paints the page's --page colour in both themes; this veil
-   only softens the pixel ink so foreground content stays readable. */
+/* The scene itself paints the page's --page colour in both themes. In the
+   light theme the pixel ink is also dark, so a flat veil is not enough for
+   thin/small type: wash the reading area with a content-weighted page-colour
+   scrim while keeping the outer margins and corners livelier. */
 .nf-dynbg::after {
   position: absolute;
   z-index: 1;
   inset: 0;
-  background: color-mix(in srgb, var(--page) 38%, transparent);
+  background:
+    radial-gradient(
+      ellipse 86% 78% at 50% 42%,
+      color-mix(in srgb, var(--page) 72%, transparent) 0%,
+      color-mix(in srgb, var(--page) 62%, transparent) 55%,
+      color-mix(in srgb, var(--page) 0%, transparent) 100%
+    ),
+    color-mix(in srgb, var(--page) 46%, transparent);
   content: '';
   pointer-events: none;
 }
 
+/* Dark theme keeps the same weighting with a gentler wash. */
 :root[data-theme='dark'] .nf-dynbg::after {
-  background: color-mix(in srgb, var(--page) 30%, transparent);
+  background:
+    radial-gradient(
+      ellipse 86% 78% at 50% 42%,
+      color-mix(in srgb, var(--page) 50%, transparent) 0%,
+      color-mix(in srgb, var(--page) 40%, transparent) 55%,
+      color-mix(in srgb, var(--page) 0%, transparent) 100%
+    ),
+    color-mix(in srgb, var(--page) 32%, transparent);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .nf-dynbg::after {
-    background: color-mix(in srgb, var(--page) 30%, transparent);
+    background:
+      radial-gradient(
+        ellipse 86% 78% at 50% 42%,
+        color-mix(in srgb, var(--page) 50%, transparent) 0%,
+        color-mix(in srgb, var(--page) 40%, transparent) 55%,
+        color-mix(in srgb, var(--page) 0%, transparent) 100%
+      ),
+      color-mix(in srgb, var(--page) 32%, transparent);
   }
 }
 

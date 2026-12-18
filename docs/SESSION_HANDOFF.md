@@ -82,9 +82,15 @@ describe intermediate states that are no longer current. Current facts:
   engine only on wide desktops (`>=1024px`); the scene paints the current
   `--page` colour in both light and dark themes and switches automatically with
   theme/system changes, while the toggle remembers the visitor's choice in
-  `localStorage` (`nf-dynamic-bg`). Narrow/mobile backgrounds remain disabled
-  pending later verification; reduced-motion renders a static frame. Details:
-  `docs/DYNAMIC_BACKGROUND.md`.
+  `localStorage` (`nf-dynamic-bg`). Both themes use a content-weighted radial
+  page-colour scrim (stronger over the reading area, livelier margins; dark
+  theme gentler) so thin and small type stays legible. Automatic display is
+  home-page only: navigating from home into an article (or between non-home
+  pages) closes the background with the same left-to-right pixel dissolve via
+  `pixelFadeOut()`, while returning home restores the remembered preference and
+  a manual toggle click can reopen it on inner pages. Narrow/mobile
+  backgrounds remain disabled pending later verification; reduced-motion
+  renders a static frame. Details: `docs/DYNAMIC_BACKGROUND.md`.
 - VanBlog remains the only production blog; final DNS/Caddy cutover requires a
   separate owner-approved rehearsal and window.
 

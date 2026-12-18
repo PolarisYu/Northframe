@@ -9,6 +9,10 @@ export interface DynamicBackgroundMountOptions {
 }
 
 export interface DynamicBackgroundEngine {
+  /** Fade the scene into the page background with the preset's pixel dissolve. */
+  pixelFadeOut?(): Promise<void>
+  /** Stop an in-progress pixel fade and restore the live scene. */
+  cancelPixelFadeOut?(): void
   destroy(): void
 }
 

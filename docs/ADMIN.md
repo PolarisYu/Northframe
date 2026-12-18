@@ -127,7 +127,9 @@ remain build-time input, not runtime database state.
   (title template, description, author name, default image), social links,
   separate light/dark accent colours, and the optional **动态背景** section
   (enable switch, built-in preset, palette, first-visit default, fixed-position
-  toggle variant and caption). It includes a field-level change preview,
+  toggle variant and caption; automatic display is home-only, inner pages fade
+  out with the pixel dissolve and can still be reopened manually). It includes
+  a field-level change preview,
   save, a "save and publish" hand-off to the publish view, and the shared media
   picker for logo, favicon and the SEO image. Dynamic background details live in
   `docs/DYNAMIC_BACKGROUND.md`.

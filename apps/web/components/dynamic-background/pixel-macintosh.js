@@ -321,6 +321,7 @@ export function createPixelMacintoshBackground(container, options = {}) {
   let lastAnimTick = -1
   let animDirty = true
   let rafId = 0
+  let closing = null
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 }
 
   // Offscreen layers used to fade the simulated plane pixels themselves.
@@ -1051,6 +1052,7 @@ export function createPixelMacintoshBackground(container, options = {}) {
   }
 
   function startTransition(to) {
+    if (closing) return
     if (transition) return
     if (to === currentPage) return
     if (reducedMotion) {
@@ -1063,6 +1065,41 @@ export function createPixelMacintoshBackground(container, options = {}) {
     // exposes the bare icon field underneath the window.
     renderTransitionFrame(0, 'out')
     anim.style.visibility = 'hidden'
+  }
+
+  /**
+   * Fade the whole pixel scene into the page background using the same
+   * left-to-right pixel dissolve as page switches. Resolves when the scene is
+   * fully faded so the host can unmount the layer.
+   */
+  function pixelFadeOut() {
+    if (closing) return closing.promise
+    if (reducedMotion || destroyed) return Promise.resolve()
+    let resolveFn
+    const promise = new Promise((resolve) => { resolveFn = resolve })
+    transition = null
+    closing = { promise, resolve: resolveFn, time: 0, tick: -1 }
+    renderTransitionFrame(0, 'out')
+    anim.style.visibility = 'hidden'
+    if (!rafId) {
+      lastTs = 0
+      rafId = window.requestAnimationFrame(frame)
+    }
+    return promise
+  }
+
+  function cancelPixelFadeOut() {
+    if (!closing) return
+    const done = closing.resolve
+    closing = null
+    anim.style.visibility = 'visible'
+    renderPlane(currentPage, currentPalette())
+    renderAnim()
+    if (!rafId && !reducedMotion && !destroyed) {
+      lastTs = 0
+      rafId = window.requestAnimationFrame(frame)
+    }
+    done()
   }
 
   function nextPage() {
@@ -1154,6 +1191,26 @@ export function createPixelMacintoshBackground(container, options = {}) {
     const dt = Math.min(0.1, Math.max(0, (ts - lastTs) / 1000))
     lastTs = ts
 
+    if (closing) {
+      closing.time += dt
+      const p = clamp01(closing.time / TIMING.out)
+      const tick = Math.floor(closing.time * 24)
+      if (tick !== closing.tick) {
+        closing.tick = tick
+        renderTransitionFrame(p, 'out')
+      }
+      if (closing.time >= TIMING.out) {
+        renderTransitionFrame(1, 'out')
+        const done = closing.resolve
+        closing = null
+        rafId = 0
+        done()
+        return
+      }
+      rafId = window.requestAnimationFrame(frame)
+      return
+    }
+
     if (!paused) elapsed += dt
     if (transition) {
       updateTransition(dt)
@@ -1208,10 +1265,17 @@ export function createPixelMacintoshBackground(container, options = {}) {
   if (!reducedMotion) rafId = window.requestAnimationFrame(frame)
 
   return {
+    pixelFadeOut,
+    cancelPixelFadeOut,
     destroy() {
       if (destroyed) return
       destroyed = true
       if (rafId) window.cancelAnimationFrame(rafId)
+      if (closing) {
+        const done = closing.resolve
+        closing = null
+        done()
+      }
       themeObserver.disconnect()
       themeMedia.removeEventListener('change', onThemeChange)
       window.removeEventListener('pointermove', onPointerMove)

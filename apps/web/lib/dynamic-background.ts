@@ -14,6 +14,11 @@ export function isDynamicBackgroundEligible(width: number) {
   return width >= DYNAMIC_BACKGROUND_BREAKPOINT
 }
 
+/** Automatic display is limited to the home page; inner pages default off. */
+export function isDynamicBackgroundHomePath(pathname: string) {
+  return pathname === '/'
+}
+
 export function dynamicBackgroundAriaLabel(label: string, on: boolean) {
   return `${label} 动态背景：${on ? '已开启，点击关闭' : '已关闭，点击开启'}`
 }

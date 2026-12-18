@@ -321,7 +321,7 @@ export function SettingsPanel({
           <label><span>默认配色</span><select value={settings.dynamicBackground.palette} onChange={(event) => update((draft) => { draft.dynamicBackground.palette = event.target.value as SiteSettings['dynamicBackground']['palette'] })}>{DYNAMIC_BACKGROUND_PALETTES.map((palette) => <option key={palette} value={palette}>{palette.toUpperCase()}</option>)}</select></label>
           <label><span>按钮样式</span><select value={settings.dynamicBackground.toggle.variant} onChange={(event) => update((draft) => { draft.dynamicBackground.toggle.variant = event.target.value as SiteSettings['dynamicBackground']['toggle']['variant'] })}>{DYNAMIC_BACKGROUND_TOGGLE_VARIANTS.map((variant) => <option key={variant} value={variant}>{variant === 'macintosh' ? '像素小电脑（仅图标，推荐）' : variant === 'keycap' ? '复古键帽' : variant === 'terminal' ? '终端提示符' : '极简方块'}</option>)}</select></label>
           <label><span>按钮文案 · {settings.dynamicBackground.toggle.label.length} / 24</span><input value={settings.dynamicBackground.toggle.label} maxLength={24} onChange={(event) => update((draft) => { draft.dynamicBackground.toggle.label = event.target.value })} /></label>
-          <p className="settings-field-note is-wide">内置用例通过 <code>@northframe/content/site</code> 的 <code>dynamicBackground</code> 接口配置；按钮位置固定。像素小电脑样式为 44×44 图标按钮，开机点亮屏幕显示 <code>^_^</code>、关机黑屏，文案作为悬停提示与无障碍名称；其余样式直接显示文案。</p>
+          <p className="settings-field-note is-wide">内置用例通过 <code>@northframe/content/site</code> 的 <code>dynamicBackground</code> 接口配置；按钮位置固定。自动开启仅限主页，进入文章等内页时会以像素淡出特效关闭，手动点击开关仍可重新打开；浅/暗主题均带内容区加权遮罩。像素小电脑样式为 44×44 图标按钮，开机点亮屏幕显示 <code>^_^</code>、关机黑屏，文案作为悬停提示与无障碍名称；其余样式直接显示文案。</p>
         </div>
       </section>
 

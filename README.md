@@ -64,7 +64,7 @@ WebP 派生图，避免在列表页解码大图。
 - KaTeX MathML 公式与按需加载的 Mermaid SVG
 - 代码块高亮与 OpenCode 风格顶部栏：无边框 SVG 语言 logo、语言名或可选文件名（```` ```ts title="src/app.ts" ````）、一键复制、超长自动折叠（沿用正文折叠块的 200ms 展开动画，代码块内纵向滚轮继续滚动页面）
 - 目录锚点、搜索、RSS、Sitemap、主题切换
-- 可选动态背景（`dynamicBackground`）：内置 Pixel Macintosh 像素图标墙与四组模拟窗口动画，宽屏桌面右下角固定 44×44 像素小电脑开关（开机屏幕显示 `^_^`、关机黑屏 CRT 熄灭动画；键帽/终端/极简样式与文案可配置），场景底色与页面背景一致并随浅/暗主题自动切换；移动端暂不启用，reduced-motion 渲染静态帧，详见 `docs/DYNAMIC_BACKGROUND.md`
+- 可选动态背景（`dynamicBackground`）：内置 Pixel Macintosh 像素图标墙与四组模拟窗口动画，宽屏桌面右下角固定 44×44 像素小电脑开关（开机屏幕显示 `^_^`、关机黑屏 CRT 熄灭动画；键帽/终端/极简样式与文案可配置），场景底色与页面背景一致并随浅/暗主题自动切换，浅/暗主题均带内容区加权遮罩以保证小字重可读；默认仅在主页自动开启，进入文章等内页时以同款像素淡出特效关闭，手动点击开关仍可再次打开；移动端暂不启用，reduced-motion 渲染静态帧，详见 `docs/DYNAMIC_BACKGROUND.md`
 - 完整静态 SEO：全站 canonical、Open Graph / Twitter 分享卡片与默认 1200×630 分享图（SVG 自动回退）、JSON-LD（WebSite / Person / BlogPosting / BreadcrumbList）、favicon 与搜索页 noindex
 - 有封面的文章将封面作为标题区背景，叠加随浅/深主题变化的渐变半透明遮罩；后台提供可拖动的封面裁切预览与 X/Y 滑块，以图片中心为原点保存偏移并自适应响应式标题区
 

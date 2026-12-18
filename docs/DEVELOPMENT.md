@@ -196,8 +196,10 @@ CSRF 与 SHA-256 `If-Match`，冲突返回 409，文件串行原子替换。保�
 `defaultOn` 以及固定位置的趣味开关按钮 `toggle.variant`（`keycap`/`terminal`/
 `minimal`）与 `toggle.label`。公开站仅在 `>=1024px` 宽屏桌面挂载懒加载引擎，
 访客选择保存在 `localStorage`（`nf-dynamic-bg`）；背景场景底色始终读取页面
-`--page` 并在浅/暗主题切换时自动换色，reduced-motion 下只渲染静态帧。详见
-`docs/DYNAMIC_BACKGROUND.md`。后台 **设置 → 动态背景** 提供同一接口的表单与
+`--page` 并在浅/暗主题切换时自动换色，浅/暗主题均有内容区加权遮罩保证小字重
+可读；默认仅在主页自动开启，进入文章等内页时以同款像素淡出（`pixelFadeOut()`）
+关闭，返回主页恢复偏好，手动点击开关仍可重新打开；reduced-motion 下只渲染静态
+帧。详见 `docs/DYNAMIC_BACKGROUND.md`。后台 **设置 → 动态背景** 提供同一接口的表单与
 变更预览；移动端动态背景验证仍留待后续。
 
 SEO 元数据由 `apps/web/lib/site-metadata.ts` 统一生成：所有静态页面都输出

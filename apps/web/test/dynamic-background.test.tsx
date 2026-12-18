@@ -4,12 +4,13 @@ import path from 'node:path'
 import test from 'node:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { DEFAULT_DYNAMIC_BACKGROUND, DEFAULT_SITE_SETTINGS } from '@northframe/content/site'
-import { DynamicBackground } from '../components/dynamic-background'
+import { DynamicBackgroundView as DynamicBackground } from '../components/dynamic-background'
 import {
   DYNAMIC_BACKGROUND_BREAKPOINT,
   DYNAMIC_BACKGROUND_STORAGE_KEY,
   dynamicBackgroundAriaLabel,
   isDynamicBackgroundEligible,
+  isDynamicBackgroundHomePath,
   resolveDynamicBackgroundPreference,
 } from '../lib/dynamic-background'
 
@@ -28,6 +29,13 @@ test('dynamic backgrounds are only eligible on wide desktop viewports', () => {
   assert.equal(isDynamicBackgroundEligible(1023), false)
   assert.equal(isDynamicBackgroundEligible(1024), true)
   assert.equal(isDynamicBackgroundEligible(1440), true)
+})
+
+test('automatic dynamic backgrounds are limited to the home path', () => {
+  assert.equal(isDynamicBackgroundHomePath('/'), true)
+  assert.equal(isDynamicBackgroundHomePath('/archive/'), false)
+  assert.equal(isDynamicBackgroundHomePath('/post/demo-metro-technical/'), false)
+  assert.equal(isDynamicBackgroundHomePath('/search/'), false)
 })
 
 test('toggle aria label describes the current state and custom label', () => {
@@ -80,4 +88,14 @@ test('dynamic background styles pin the toggle and hide it below the desktop bre
   assert.match(css, /\.nf-dynbg-toggle\s*\{[^}]*position:\s*fixed/s)
   assert.match(css, /@media \(max-width: 1023px\)\s*\{[^}]*\.nf-dynbg-toggle[^}]*display:\s*none/s)
   assert.match(css, /html\[data-dynamic-bg='on'\] main/)
+})
+
+test('both themes use a content-weighted page-colour scrim for small type', () => {
+  const css = readFileSync(path.resolve('app', 'dynamic-background.css'), 'utf8')
+  assert.match(css, /\.nf-dynbg::after\s*\{[^}]*radial-gradient\([^}]*ellipse 86% 78% at 50% 42%/s)
+  assert.match(css, /\.nf-dynbg::after\s*\{[^}]*color-mix\(in srgb, var\(--page\) 46%, transparent\)/s)
+  assert.match(css, /\.nf-dynbg::after\s*\{[^}]*color-mix\(in srgb, var\(--page\) 72%, transparent\)/s)
+  assert.match(css, /:root\[data-theme='dark'\] \.nf-dynbg::after\s*\{[^}]*radial-gradient\([^}]*ellipse 86% 78% at 50% 42%/s)
+  assert.match(css, /:root\[data-theme='dark'\] \.nf-dynbg::after\s*\{[^}]*color-mix\(in srgb, var\(--page\) 32%, transparent\)/s)
+  assert.match(css, /:root\[data-theme='dark'\] \.nf-dynbg::after\s*\{[^}]*color-mix\(in srgb, var\(--page\) 50%, transparent\)/s)
 })
