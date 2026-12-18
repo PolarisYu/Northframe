@@ -68,17 +68,19 @@ function PhotoStyleHeader({ metadata, label, toc }: {
   toc?: TocEntry[]
 }) {
   return (
-    <header className={metadata.cover ? 'photo-header has-cover' : 'photo-header'} style={coverStyle(metadata)}>
-      <ArticleCover metadata={metadata} />
-      <div className="article-header-inner">
-        <BackLink />
-        <p className="eyebrow">{label} / {metadata.category}</p>
-        <h1>{metadata.title}</h1>
-        <p className="photo-summary">{metadata.summary}</p>
-        <Meta metadata={metadata} compact />
-        {toc && toc.length > 0 ? <CollapsibleToc entries={toc} /> : null}
-      </div>
-    </header>
+    <>
+      <header className={metadata.cover ? 'photo-header has-cover' : 'photo-header'} style={coverStyle(metadata)}>
+        <ArticleCover metadata={metadata} />
+        <div className="article-header-inner">
+          <BackLink />
+          <p className="eyebrow">{label} / {metadata.category}</p>
+          <h1>{metadata.title}</h1>
+          <p className="photo-summary">{metadata.summary}</p>
+          <Meta metadata={metadata} compact />
+        </div>
+      </header>
+      {toc && toc.length > 0 ? <CollapsibleToc entries={toc} /> : null}
+    </>
   )
 }
 
