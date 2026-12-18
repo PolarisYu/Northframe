@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { HIDE_AFTER, SHOW_AFTER, nextHeaderState, type HeaderScrollState } from '../components/scroll-state'
 
 function visible(anchorY: number): HeaderScrollState {
@@ -38,4 +40,13 @@ test('continued downward travel moves the hidden anchor', () => {
 test('focus and the top of the page always reveal the header', () => {
   assert.deepEqual(nextHeaderState(hidden(500), 510, true), visible(510))
   assert.deepEqual(nextHeaderState(hidden(500), 40), visible(40))
+})
+
+test('root opts into Next smooth-scroll route transition handling', () => {
+  const layout = readFileSync(path.resolve('app', 'layout.tsx'), 'utf8')
+  const tokens = readFileSync(path.resolve('..', '..', 'packages', 'ui', 'src', 'components.css'), 'utf8')
+  // CSS smooth scrolling stays enabled, so <html> must carry the attribute
+  // Next.js uses to disable it temporarily while resetting route scroll.
+  assert.match(layout, /<html[^>]*data-scroll-behavior="smooth"/)
+  assert.match(tokens, /html\s*\{[^}]*scroll-behavior:\s*smooth;/s)
 })

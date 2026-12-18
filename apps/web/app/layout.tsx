@@ -37,7 +37,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
     ? [...siteSettings.navigation, { label: '版式', href: '/design' }]
     : siteSettings.navigation
   return (
-    <html lang="zh-CN" suppressHydrationWarning style={accentStyle}>
+    <html lang="zh-CN" data-scroll-behavior="smooth" suppressHydrationWarning style={accentStyle}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
         <JsonLd data={buildSiteJsonLd(siteSettings, site.url)} />
