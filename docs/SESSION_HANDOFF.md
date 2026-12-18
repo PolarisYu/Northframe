@@ -54,13 +54,16 @@ describe intermediate states that are no longer current. Current facts:
   `.article-toc-mobile` disclosure now renders outside the cover-backed
   `<header>` for Metro Technical, Swiss Research and Project Log, so expanding
   the TOC no longer stretches or re-crops the cover backdrop; desktop sidebar
-  TOC is unchanged. Test counts are now root 2, admin 56, service 129, web 82,
-  content 13 (282 total). Test station release `7ef03e5ac2f7` passed the
-  baseline 20/20 browser checks, `2dbe4f27777d` passed 14/14 refinement checks,
-  `64a776bdb38c` passed 4/4 wheel checks, and `1992e7b4d843` (736 files) passed
-  4/4 mobile cover/TOC checks (390px header 524→524px, TOC 31→308px, desktop
-  sidebar retained); the only console error was the pre-existing admin
-  `/favicon.ico` 404. Admin layout now follows the
+  TOC is unchanged. Spacing follow-up (2026-12-18): the mobile TOC disclosure
+  reserves a 32px bottom margin before the article body so the first body
+  element no longer touches the TOC links. Test counts are now root 2, admin 56,
+  service 129, web 83, content 13 (283 total). Test station release
+  `7ef03e5ac2f7` passed the baseline 20/20 browser checks, `2dbe4f27777d`
+  passed 14/14 refinement checks, `64a776bdb38c` passed 4/4 wheel checks,
+  `1992e7b4d843` passed 4/4 mobile cover/TOC checks (390px header 524→524px,
+  TOC 31→308px, desktop sidebar retained), and `79dd44356819` (736 files)
+  passed 2/2 spacing checks (closed/open gap 32px before first H2); the only
+  console error was the pre-existing admin `/favicon.ico` 404. Admin layout now follows the
   full-width VanBlog-style app shell: left sticky sidebar at the viewport edge,
   full-width header, 1360px adaptive views and a compact centred login card.
   Editor previews use the shared public `@northframe/ui` Markdown renderer

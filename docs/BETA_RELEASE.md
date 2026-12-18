@@ -63,7 +63,8 @@ maintainer confirms the tag and GitHub release.
     replaced with tiny local synthetic SVG placeholders;
   - mobile article chapter TOC disclosure now renders below the cover-backed
     title header, so expanding it cannot stretch/re-crop the cover backdrop;
-    desktop sidebar TOC behavior is unchanged.
+    it reserves a 32px bottom gap before the first body element, and desktop
+    sidebar TOC behavior is unchanged.
 - **Engineering**: added GitHub Actions CI (`typecheck`, `test`,
   `test:production-build` for `main`/`dev`) and reconciled stale docs with the
   current implementation.
@@ -71,9 +72,10 @@ maintainer confirms the tag and GitHub release.
 ## Verification
 
 - `npm run typecheck` — pass
-- `npm test` — **282/282** pass (root 2, admin 56, service 129, web 82,
+- `npm test` — **283/283** pass (root 2, admin 56, service 129, web 83,
   content 13; includes MCP protocol/approval/revocation, admin layout,
-  split-preview scroll-sync and code-block metadata/icon/copy/collapse/wheel tests)
+  split-preview scroll-sync, code-block metadata/icon/copy/collapse/wheel and
+  mobile article cover/TOC layout tests)
 - `npm run test:production-build` — pass (artifact isolation and design-preview
   exclusion scans)
 - Test-station browser verification (2026-12-17/18; releases `7ef03e5ac2f7`,
@@ -86,7 +88,10 @@ maintainer confirms the tag and GitHub release.
   copy and admin preview parity; wheel pass-through **4/4**
   (collapsed/expanded/short public blocks + admin preview pane); mobile cover
   TOC **4/4** (390px: header stays 524px when TOC expands 31→308px, cover
-  background stays matched, desktop sidebar TOC retained); no runtime exceptions
+  background stays matched, desktop sidebar TOC retained) on release
+  `1992e7b4d843`; spacing follow-up **2/2** on release `79dd44356819` (closed
+  and open TOC both leave 32px before the article body, first H2 clears the TOC
+  bottom); no runtime exceptions
   (excluding the pre-existing admin `/favicon.ico` 404)
 - Production-test host: `https://northframe.polaristation.fun`; admin:
   `https://northframe-admin.polaristation.fun`
