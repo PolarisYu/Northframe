@@ -31,3 +31,11 @@ appearance:
   accentColorDark: "#4cb5f5"
 analytics:
   snippetId: ""
+dynamicBackground:
+  enabled: true
+  preset: "pixel-macintosh"
+  palette: "grey"
+  defaultOn: false
+  toggle:
+    variant: "macintosh"
+    label: "PIXEL BG"

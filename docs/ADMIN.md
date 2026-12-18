@@ -124,10 +124,13 @@ remain build-time input, not runtime database state.
   Writes are serialized and replace the file atomically.
 - The console's **设置** view covers identity (name, description, logo,
   favicon), navigation, footer text/credit/copyright/links/ICP, SEO defaults
-  (title template, description, author name, default image), social links, and
-  separate light/dark accent colours. It includes a field-level change preview,
+  (title template, description, author name, default image), social links,
+  separate light/dark accent colours, and the optional **动态背景** section
+  (enable switch, built-in preset, palette, first-visit default, fixed-position
+  toggle variant and caption). It includes a field-level change preview,
   save, a "save and publish" hand-off to the publish view, and the shared media
-  picker for logo, favicon and the SEO image.
+  picker for logo, favicon and the SEO image. Dynamic background details live in
+  `docs/DYNAMIC_BACKGROUND.md`.
 - Saving only changes `content/site.yaml`; the public site is rebuilt and
   promoted as a separate step. The console does not mutate the live release.
 - The web build reads `NORTHFRAME_SITE_SETTINGS_PATH` on the server and bakes

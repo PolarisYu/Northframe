@@ -52,6 +52,7 @@ square corners, grids, rules and restrained motion.
 - Photo Journal gallery with keyboard navigation, flat/polaroid layouts and geometric FLIP handoffs
 - Allowlisted `:::tip / note / info / warning / danger / success / details / gallery` directives
 - KaTeX MathML, lazy-loaded Mermaid SVG, syntax highlighting, search, RSS, Sitemap and theme switching
+- Optional dynamic background (`dynamicBackground`): built-in Pixel Macintosh icon field with four animated simulated windows and a fixed bottom-right 44×44 pixel-Macintosh toggle (lit `^_^` CRT when on, dark screen with a short shutdown collapse when off; keycap/terminal/minimal styles and caption configurable), a scene background matching the page colour and switching automatically with light/dark themes; desktop-only for now, static frame under reduced motion, see `docs/DYNAMIC_BACKGROUND.md`
 - OpenCode-style code blocks: borderless SVG language logo, language name or optional filename (```` ```ts title="src/app.ts" ````), one-click copy and automatic collapse for long snippets with details-matched 200ms expansion motion while vertical wheel scrolling passes through to the page
 - Static SEO: site-wide canonicals, Open Graph/Twitter cards with a default 1200×630 share image (SVG fallback), JSON-LD (WebSite / Person / BlogPosting / BreadcrumbList), favicon and noindex on the search page
 - Covers become the article title backdrop under a theme-aware translucent gradient scrim; the console provides a draggable crop preview and X/Y sliders that save a centre-relative cover offset and adapt to responsive title boxes
@@ -86,7 +87,7 @@ square corners, grids, rules and restrained motion.
 - **Articles**: in-place editing, revision snapshots/restore, duplicate to draft, unpublish and trash
 - **Media**: public/private stores, paged thumbnails, multi-upload, copy URL/Markdown/HTML, alt/caption metadata, references and orphan cleanup
 - **Comments**: pending/approved/rejected queue, bulk actions, replies and blocklist
-- **Settings**: identity, navigation, footer, SEO, social links, light/dark accents, diff preview and save-and-publish
+- **Settings**: identity, navigation, footer, SEO, social links, light/dark accents, dynamic background (enable switch, preset, palette, default-on, toggle style and caption), diff preview and save-and-publish
 - **Account**: Windows-8-style user tile, username/password changes, session revocation
 - **Publish**: build log, release history and direct rollback
 - **Backups**: streamed tar.gz of content, media and a SQLite `VACUUM INTO` snapshot with SHA-256 verification

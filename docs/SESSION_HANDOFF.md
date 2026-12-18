@@ -70,6 +70,21 @@ describe intermediate states that are no longer current. Current facts:
   (including directive callouts/galleries) with source↔preview scroll sync,
   unified toolbar dimensions/hover states, shell-level fullscreen and
   outside-click/Escape closing for publish/more menus.
+- Dynamic background (2026-12-19, `dev`): `site.yaml` gained the optional
+  `dynamicBackground` interface (`enabled`, built-in `pixel-macintosh` preset,
+  `palette`, `defaultOn`, fixed-position toggle `variant`/`label`) with legacy
+  files defaulting cleanly, admin **设置 → 动态背景** controls and diff labels.
+  Default toggle variant `macintosh` is a 44×44 pixel-art compact Macintosh
+  (same footprint/gap-aligned above the back-to-top button): the lit CRT shows
+  `^_^` with a green LED, power-off collapses the CRT to a dark screen, and
+  power-on replays a short warm-up; `keycap`/`terminal`/`minimal` remain as
+  optional captioned styles. The public site lazy-loads the Pixel Macintosh
+  engine only on wide desktops (`>=1024px`); the scene paints the current
+  `--page` colour in both light and dark themes and switches automatically with
+  theme/system changes, while the toggle remembers the visitor's choice in
+  `localStorage` (`nf-dynamic-bg`). Narrow/mobile backgrounds remain disabled
+  pending later verification; reduced-motion renders a static frame. Details:
+  `docs/DYNAMIC_BACKGROUND.md`.
 - VanBlog remains the only production blog; final DNS/Caddy cutover requires a
   separate owner-approved rehearsal and window.
 

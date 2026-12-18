@@ -23,6 +23,12 @@ const LABELS: Record<string, string> = {
   'appearance.accentColor': '浅色强调色',
   'appearance.accentColorDark': '暗色强调色',
   'analytics.snippetId': '统计 ID',
+  'dynamicBackground.enabled': '动态背景功能',
+  'dynamicBackground.preset': '动态背景内置用例',
+  'dynamicBackground.palette': '动态背景配色',
+  'dynamicBackground.defaultOn': '动态背景默认开启',
+  'dynamicBackground.toggle.variant': '动态背景按钮样式',
+  'dynamicBackground.toggle.label': '动态背景按钮文案',
 }
 
 function flatten(value: unknown, prefix = '', output = new Map<string, unknown>()) {

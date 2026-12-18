@@ -74,6 +74,39 @@ const navigationSchema = z.array(siteLinkSchema).max(12).superRefine((links, con
   })
 })
 
+export const DYNAMIC_BACKGROUND_PRESETS = ['pixel-macintosh'] as const
+export const DYNAMIC_BACKGROUND_PALETTES = ['grey', 'blue', 'mint', 'rose'] as const
+export const DYNAMIC_BACKGROUND_TOGGLE_VARIANTS = ['macintosh', 'keycap', 'terminal', 'minimal'] as const
+
+export const DEFAULT_DYNAMIC_BACKGROUND = {
+  enabled: true,
+  preset: 'pixel-macintosh' as const,
+  palette: 'grey' as const,
+  defaultOn: false,
+  toggle: {
+    variant: 'macintosh' as const,
+    label: 'PIXEL BG',
+  },
+}
+
+/**
+ * Public dynamic-background interface. The schema is the single source of
+ * truth for `content/site.yaml` and the admin settings form; new built-in
+ * presets are added to DYNAMIC_BACKGROUND_PRESETS and the web preset registry.
+ */
+export const dynamicBackgroundSchema = z.object({
+  enabled: z.boolean().default(true),
+  preset: z.enum(DYNAMIC_BACKGROUND_PRESETS).default('pixel-macintosh'),
+  palette: z.enum(DYNAMIC_BACKGROUND_PALETTES).default('grey'),
+  defaultOn: z.boolean().default(false),
+  toggle: z.object({
+    variant: z.enum(DYNAMIC_BACKGROUND_TOGGLE_VARIANTS).default('macintosh'),
+    label: text(24).pipe(z.string().min(1)).default('PIXEL BG'),
+  }).strict().default({ variant: 'macintosh', label: 'PIXEL BG' }),
+}).strict()
+
+export type DynamicBackgroundSettings = z.infer<typeof dynamicBackgroundSchema>
+
 export const siteSettingsSchema = z.object({
   identity: z.object({
     name: text(80).pipe(z.string().min(1)),
@@ -107,6 +140,9 @@ export const siteSettingsSchema = z.object({
     // An identifier only, never an arbitrary script or HTML snippet.
     snippetId: z.string().trim().max(128).regex(/^[a-zA-Z0-9_.:-]*$/, 'Invalid analytics identifier'),
   }).strict(),
+  // Optional for existing site.yaml files; missing sections fall back to the
+  // built-in pixel Macintosh preset with its toggle button ready to click.
+  dynamicBackground: dynamicBackgroundSchema.default(() => structuredClone(DEFAULT_DYNAMIC_BACKGROUND)),
 }).strict()
 
 export type SiteSettings = z.infer<typeof siteSettingsSchema>
@@ -143,4 +179,5 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   social: [],
   appearance: { accentColor: '#0078d4', accentColorDark: '#4cb5f5' },
   analytics: { snippetId: '' },
+  dynamicBackground: structuredClone(DEFAULT_DYNAMIC_BACKGROUND),
 }

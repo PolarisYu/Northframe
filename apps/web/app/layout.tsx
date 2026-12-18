@@ -5,7 +5,9 @@ import '@northframe/ui/tokens.css'
 import '@northframe/ui/components.css'
 import 'katex/dist/katex.min.css'
 import './globals.css'
+import './dynamic-background.css'
 import { ThemeToggle } from './theme-toggle'
+import { DynamicBackground } from '../components/dynamic-background'
 import { ImageZoom } from '../components/image-lightbox'
 import { ScrollChrome } from '../components/scroll-chrome'
 import { ImageLoading } from '../components/image-loading'
@@ -88,6 +90,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             </div>
           </div>
         </footer>
+        <DynamicBackground settings={siteSettings.dynamicBackground} />
         <ScrollChrome />
         <ImageLoading />
         <ImageZoom />

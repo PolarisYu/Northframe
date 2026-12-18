@@ -1,0 +1,446 @@
+/* Dynamic background layer + playful toggle key.
+   The pixel-art palette is a documented content-identity exception, like the
+   code block and polaroid surfaces; page chrome keeps the shared tokens. */
+
+.nf-dynbg {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  background: var(--page);
+  pointer-events: none;
+  animation: nf-dynbg-in 260ms ease both;
+}
+
+/* The scene itself paints the page's --page colour in both themes; this veil
+   only softens the pixel ink so foreground content stays readable. */
+.nf-dynbg::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: color-mix(in srgb, var(--page) 38%, transparent);
+  content: '';
+  pointer-events: none;
+}
+
+:root[data-theme='dark'] .nf-dynbg::after {
+  background: color-mix(in srgb, var(--page) 30%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .nf-dynbg::after {
+    background: color-mix(in srgb, var(--page) 30%, transparent);
+  }
+}
+
+html[data-dynamic-bg='on'] main,
+html[data-dynamic-bg='on'] .site-footer {
+  position: relative;
+  z-index: 1;
+}
+
+.nf-dynbg-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  perspective: 1300px;
+  perspective-origin: 50% 46%;
+}
+
+.nf-dynbg-plane-wrap {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+.nf-dynbg-plane,
+.nf-dynbg-anim {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes nf-dynbg-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Fixed-position key: only its style, label and colour treatment are configurable. */
+.nf-dynbg-toggle {
+  position: fixed;
+  z-index: 60;
+  right: clamp(16px, 3vw, 32px);
+  bottom: calc(clamp(16px, 3vw, 32px) + 56px);
+  display: inline-flex;
+  align-items: center;
+  max-width: min(260px, calc(100vw - 32px));
+  min-height: 44px;
+  padding: 7px 14px 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.15;
+  text-align: left;
+  cursor: pointer;
+  gap: 10px;
+  transition:
+    transform 140ms ease,
+    box-shadow 140ms ease,
+    background 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease;
+}
+
+.nf-dynbg-toggle:hover {
+  border-color: var(--ink);
+}
+
+.nf-dynbg-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.nf-dynbg-toggle-led {
+  width: 9px;
+  height: 9px;
+  border: 1px solid currentColor;
+  background: transparent;
+  flex: 0 0 auto;
+}
+
+.nf-dynbg-toggle[aria-pressed='true'] .nf-dynbg-toggle-led {
+  background: currentColor;
+}
+
+.nf-dynbg-toggle-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.nf-dynbg-toggle-label {
+  overflow: hidden;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nf-dynbg-toggle-state {
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  line-height: 1;
+}
+
+.nf-dynbg-toggle[aria-pressed='true'] .nf-dynbg-toggle-state {
+  color: inherit;
+  opacity: 0.78;
+}
+
+/* Retro keycap: pressed down when the background is on. */
+.nf-dynbg-toggle[data-variant='keycap'] {
+  padding: 8px 14px 9px 12px;
+  border: 2px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+  transform: translateY(-1px);
+}
+
+.nf-dynbg-toggle[data-variant='keycap']:hover {
+  box-shadow: 0 5px 0 var(--ink);
+  transform: translateY(-2px);
+}
+
+.nf-dynbg-toggle[data-variant='keycap'][aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--page);
+  box-shadow: 0 1px 0 var(--ink);
+  transform: translateY(3px);
+}
+
+.nf-dynbg-toggle[data-variant='keycap'][aria-pressed='true']:hover {
+  box-shadow: 0 2px 0 var(--ink);
+  transform: translateY(2px);
+}
+
+/* Terminal prompt style. */
+.nf-dynbg-toggle[data-variant='terminal'] {
+  padding: 8px 12px;
+  border-color: var(--ink);
+  background: var(--code-bg);
+  color: var(--code-ink);
+}
+
+.nf-dynbg-toggle[data-variant='terminal']:hover {
+  border-color: var(--accent);
+}
+
+.nf-dynbg-toggle[data-variant='terminal'] .nf-dynbg-toggle-state {
+  color: var(--code-muted);
+}
+
+.nf-dynbg-toggle[data-variant='terminal'] .nf-dynbg-toggle-label::before {
+  color: var(--syntax-string);
+  content: '> ';
+}
+
+.nf-dynbg-toggle[data-variant='terminal'][aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.nf-dynbg-toggle[data-variant='terminal'][aria-pressed='true'] .nf-dynbg-toggle-state {
+  color: var(--syntax-string);
+  opacity: 1;
+}
+
+/* Minimal square style. */
+.nf-dynbg-toggle[data-variant='minimal'] {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.nf-dynbg-toggle[data-variant='minimal'][aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.nf-dynbg-toggle[data-variant='minimal'][aria-pressed='true'] .nf-dynbg-toggle-state {
+  color: inherit;
+  opacity: 1;
+}
+
+/* Pixel Macintosh computer button (default): 44×44, same footprint as the
+   back-to-top control. Lit screen shows ^_^; off is a dark screen; toggling
+   replays a miniature CRT power-on / power-off animation. */
+.nf-dynbg-toggle[data-variant='macintosh'] {
+  --mac-outline: #2f2d2a;
+  --mac-body: #d8d6ce;
+  --mac-body-hi: #f1f0eb;
+  --mac-body-lo: #b4b2a9;
+  --mac-bezel: #4b4944;
+  --mac-screen-off: #16181a;
+  --mac-glare: #2b3137;
+  --mac-screen-on: #8ef0c9;
+  --mac-screen-ink: #0f3b2f;
+  --mac-led-off: #6f6c64;
+  --mac-led-on: #46ff86;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  gap: 0;
+  transition: transform 140ms ease;
+}
+
+:root[data-theme='dark'] .nf-dynbg-toggle[data-variant='macintosh'] {
+  --mac-outline: #ecebe4;
+  --mac-body: #3a3a37;
+  --mac-body-hi: #55554f;
+  --mac-body-lo: #292926;
+  --mac-bezel: #1e1e1c;
+  --mac-glare: #3b4148;
+  --mac-led-off: #84817a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .nf-dynbg-toggle[data-variant='macintosh'] {
+    --mac-outline: #ecebe4;
+    --mac-body: #3a3a37;
+    --mac-body-hi: #55554f;
+    --mac-body-lo: #292926;
+    --mac-bezel: #1e1e1c;
+    --mac-glare: #3b4148;
+    --mac-led-off: #84817a;
+  }
+}
+
+.nf-dynbg-toggle[data-variant='macintosh']:hover {
+  border-color: transparent;
+  box-shadow: none;
+  transform: translateY(-2px);
+}
+
+.nf-dynbg-toggle[data-variant='macintosh']:active {
+  transform: translateY(1px);
+}
+
+.nf-dynbg-mac {
+  display: block;
+  width: 44px;
+  height: 44px;
+  overflow: visible;
+}
+
+.nf-dynbg-mac .mac-outline { fill: var(--mac-outline); }
+.nf-dynbg-mac .mac-body { fill: var(--mac-body); }
+.nf-dynbg-mac .mac-hi { fill: var(--mac-body-hi); }
+.nf-dynbg-mac .mac-lo { fill: var(--mac-body-lo); }
+.nf-dynbg-mac .mac-bezel { fill: var(--mac-bezel); }
+.nf-dynbg-mac .mac-screen { fill: var(--mac-screen-off); }
+.nf-dynbg-mac .mac-glare { fill: var(--mac-glare); }
+.nf-dynbg-mac .mac-crt { display: none; transform-box: fill-box; }
+.nf-dynbg-mac .mac-crt-screen { fill: var(--mac-screen-on); }
+.nf-dynbg-mac .mac-crt-ink { fill: var(--mac-screen-ink); }
+.nf-dynbg-mac .mac-eyes { animation: mac-blink 5.4s steps(1) infinite; }
+.nf-dynbg-mac .mac-led { fill: var(--mac-led-off); }
+
+.nf-dynbg-toggle[data-variant='macintosh'][data-lit='true'] .mac-crt {
+  display: block;
+}
+
+.nf-dynbg-toggle[data-variant='macintosh'][data-lit='true'] .mac-glare {
+  opacity: 0;
+}
+
+.nf-dynbg-toggle[data-variant='macintosh'][data-lit='true'] .mac-led {
+  fill: var(--mac-led-on);
+}
+
+.nf-dynbg-toggle[data-variant='macintosh'][data-effect='boot'] .mac-crt {
+  animation: mac-boot 560ms steps(5, end) both;
+}
+
+.nf-dynbg-toggle[data-variant='macintosh'][data-effect='shutdown'] .mac-crt {
+  animation: mac-shutdown 480ms steps(5, end) both;
+}
+
+.nf-dynbg-toggle[data-variant='macintosh'][data-effect='boot'] .mac-eyes,
+.nf-dynbg-toggle[data-variant='macintosh'][data-effect='shutdown'] .mac-eyes {
+  animation: none;
+}
+
+@keyframes mac-boot {
+  0% {
+    clip-path: inset(48% 0 48% 0);
+    filter: brightness(2.6);
+    opacity: 1;
+  }
+  35% {
+    clip-path: inset(0 0 0 0);
+    filter: brightness(2.2);
+    opacity: 1;
+  }
+  65% {
+    clip-path: inset(0 0 0 0);
+    filter: brightness(1.45);
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    filter: brightness(1);
+    opacity: 1;
+  }
+}
+
+@keyframes mac-shutdown {
+  0% {
+    clip-path: inset(0 0 0 0);
+    filter: brightness(1.15);
+    opacity: 1;
+  }
+  35% {
+    clip-path: inset(45% 0 45% 0);
+    filter: brightness(2.4);
+    opacity: 1;
+  }
+  70% {
+    clip-path: inset(48% 46% 48% 46%);
+    filter: brightness(3);
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(50% 50% 50% 50%);
+    filter: brightness(3);
+    opacity: 0;
+  }
+}
+
+@keyframes mac-blink {
+  0%, 91%, 96%, 100% { opacity: 1; }
+  92%, 95% { opacity: 0; }
+}
+
+/* Mobile stays on the normal page background until the narrow-screen
+   background experience is verified. */
+@media (max-width: 1023px) {
+  .nf-dynbg,
+  .nf-dynbg-toggle {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-dynbg {
+    animation: none;
+  }
+
+  .nf-dynbg-toggle {
+    transition: none;
+  }
+
+  .nf-dynbg-mac .mac-eyes,
+  .nf-dynbg-toggle[data-variant='macintosh'][data-effect] .mac-crt {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .nf-dynbg-toggle,
+  .nf-dynbg-toggle[data-variant='keycap'],
+  .nf-dynbg-toggle[data-variant='terminal'],
+  .nf-dynbg-toggle[data-variant='minimal'] {
+    border: 2px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+    box-shadow: none;
+    transform: none;
+  }
+
+  .nf-dynbg-toggle[aria-pressed='true'],
+  .nf-dynbg-toggle[data-variant='keycap'][aria-pressed='true'],
+  .nf-dynbg-toggle[data-variant='terminal'][aria-pressed='true'],
+  .nf-dynbg-toggle[data-variant='minimal'][aria-pressed='true'] {
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .nf-dynbg-toggle[aria-pressed='true'] .nf-dynbg-toggle-state {
+    color: inherit;
+    opacity: 1;
+  }
+
+  .nf-dynbg-toggle[data-variant='macintosh'] {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+    forced-color-adjust: none;
+  }
+}
+
+@media print {
+  .nf-dynbg,
+  .nf-dynbg-toggle {
+    display: none !important;
+  }
+}

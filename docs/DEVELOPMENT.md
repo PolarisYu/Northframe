@@ -191,6 +191,15 @@ CSRF 与 SHA-256 `If-Match`，冲突返回 409，文件串行原子替换。保�
 “保存并发布”跳到发布视图；设置随后烘入 HTML/RSS/OG。Analytics 的
 `snippetId` 目前仅是受限预留字段，不输出脚本；私有文章运行页不在本期接入。
 
+站点设置还提供可开关的 `dynamicBackground` 动态背景接口（缺省自动补齐，兼容
+旧 `site.yaml`）：`enabled`、`preset`（当前内置 `pixel-macintosh`）、`palette`、
+`defaultOn` 以及固定位置的趣味开关按钮 `toggle.variant`（`keycap`/`terminal`/
+`minimal`）与 `toggle.label`。公开站仅在 `>=1024px` 宽屏桌面挂载懒加载引擎，
+访客选择保存在 `localStorage`（`nf-dynamic-bg`）；背景场景底色始终读取页面
+`--page` 并在浅/暗主题切换时自动换色，reduced-motion 下只渲染静态帧。详见
+`docs/DYNAMIC_BACKGROUND.md`。后台 **设置 → 动态背景** 提供同一接口的表单与
+变更预览；移动端动态背景验证仍留待后续。
+
 SEO 元数据由 `apps/web/lib/site-metadata.ts` 统一生成：所有静态页面都输出
 canonical、Open Graph 和 Twitter Card；默认分享图是 `public/og-default.png`
 （1200×630 PNG），当 `seo.image` 或文章 `cover` 是 SVG 时自动回退到下一张栅格图
@@ -284,6 +293,10 @@ Secure、24 小时），密码轮换立即吊销；授权页共享公开渲染�
   隐藏时焦点不会进入顶栏，`focus-within` 会强制显示
 - 右下角回到顶部按钮在滚动 480px 后出现；隐藏时移出 tab 顺序，回顶后焦点移到
   `#main-content`
+- 可选动态背景（`dynamicBackground`，默认内置 Pixel Macintosh 像素图标墙）：
+  宽屏桌面右下角固定趣味按键开关，访客偏好本地记忆；场景底色与页面 `--page`
+  一致并随浅/暗主题自动切换，移动端与 reduced-motion 有明确降级，详见
+  `docs/DYNAMIC_BACKGROUND.md`
 
 ### 版式实验室
 
