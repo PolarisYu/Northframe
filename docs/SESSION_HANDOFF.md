@@ -4,7 +4,7 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 `docs/DEVELOPMENT.md`, `docs/IR_EDITOR.md`, `docs/DRAFTS.md`, `docs/MEDIA.md`,
 `docs/DEPLOYMENT.md`, `docs/PUBLISH.md` and `docs/DESIGN_SYSTEM.md`.
 
-## Current status — 2026-12-17 (authoritative)
+## Current status — 2026-12-18 (authoritative)
 
 The sections below this block are a chronological work log; some early entries
 describe intermediate states that are no longer current. Current facts:
@@ -50,12 +50,17 @@ describe intermediate states that are no longer current. Current facts:
   No-JS/static output keeps complete code
   and hides dead controls until hydration; `apps/web/test/code-block.test.tsx`
   covers parsing, sanitization, icon definitions, static output, thresholds and
-  wheel pass-through CSS; test counts are now root 2, admin 56, service 129,
-  web 81, content 13 (281 total). Test station release `7ef03e5ac2f7` passed
-  the baseline 20/20 browser checks, release `2dbe4f27777d` passed 14/14
-  refinement checks, and release `64a776bdb38c` (736 files) passed 4/4 wheel
-  checks (collapsed/expanded/short public blocks + admin preview pane); the only
-  console error was the pre-existing admin `/favicon.ico` 404. Admin layout now follows the
+  wheel pass-through CSS. Mobile cover/TOC fix (2026-12-18): the mobile
+  `.article-toc-mobile` disclosure now renders outside the cover-backed
+  `<header>` for Metro Technical, Swiss Research and Project Log, so expanding
+  the TOC no longer stretches or re-crops the cover backdrop; desktop sidebar
+  TOC is unchanged. Test counts are now root 2, admin 56, service 129, web 82,
+  content 13 (282 total). Test station release `7ef03e5ac2f7` passed the
+  baseline 20/20 browser checks, `2dbe4f27777d` passed 14/14 refinement checks,
+  `64a776bdb38c` passed 4/4 wheel checks, and `1992e7b4d843` (736 files) passed
+  4/4 mobile cover/TOC checks (390px header 524→524px, TOC 31→308px, desktop
+  sidebar retained); the only console error was the pre-existing admin
+  `/favicon.ico` 404. Admin layout now follows the
   full-width VanBlog-style app shell: left sticky sidebar at the viewport edge,
   full-width header, 1360px adaptive views and a compact centred login card.
   Editor previews use the shared public `@northframe/ui` Markdown renderer
@@ -70,7 +75,7 @@ describe intermediate states that are no longer current. Current facts:
 - Local repo: `D:\Code\OpenSource\Northframe`
 - Branch: `dev`, tracking `origin/dev`. `main`, `feature/mcp` and tag
   `v0.1.0-beta.2` are fast-forwarded with `dev` for the second public beta
-  (updated 2026-12-17 with the code-block experience); the GitHub Release
+  (updated 2026-12-18 with the code-block and mobile cover/TOC fixes); the GitHub Release
   remains a Draft pending owner publication approval. The previous
   `v0.1.0-beta.1` tag remains on `b98bca7` and `v0.1.0-alpha.3` on its original
   release commit.
