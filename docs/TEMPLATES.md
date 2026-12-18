@@ -99,7 +99,9 @@ visibility: public
   full-width cover figure below the header. The scrim fades from 58% opaque at
   the top to fully opaque at the bottom, using white in the light theme and the
   dark scrim colour in the dark theme. Home/archive cards show SVG wordmarks with
-  `object-fit: contain`; the title backdrop uses `object-fit: cover`.
+  `object-fit: contain`; the title backdrop uses `object-fit: cover`. On narrow
+  screens the collapsible chapter TOC renders as a sibling below the header, not
+  inside it, so opening the TOC never stretches or re-crops the cover backdrop.
 - `coverPosition` records a manual crop offset relative to the image centre as
   `x`/`y` in the range `-50..50` (percentage points of CSS `object-position`);
   it maps to `object-position: calc(50% + x%) calc(50% + y%)` so the chosen
