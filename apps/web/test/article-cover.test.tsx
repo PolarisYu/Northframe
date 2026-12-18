@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import test from 'node:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { PublicMetadata } from '@northframe/content'
@@ -79,4 +81,10 @@ test('the mobile chapter disclosure sits outside the cover-backed title header',
     assert.match(html, /<\/header><details class="article-toc-mobile">/)
     assert.match(html, /class="article-toc"/)
   }
+})
+
+test('the mobile chapter disclosure reserves vertical space before article content', () => {
+  const css = readFileSync(path.resolve('app', 'globals.css'), 'utf8')
+  const rule = /\.article-toc-mobile\s*\{([^}]*)\}/.exec(css)?.[1] ?? ''
+  assert.match(rule, /margin-bottom:\s*var\(--space-6\)/)
 })
