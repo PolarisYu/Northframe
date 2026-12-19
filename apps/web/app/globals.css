@@ -303,23 +303,6 @@ html.is-theme-switching::view-transition-new(root) {
   animation: page-enter var(--motion-page) ease-out both;
 }
 
-.hero-copy .eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-/* A short diagonal accent beside the hero overline hints at the tilted
-   background without tilting any text. */
-.hero-copy .eyebrow::before {
-  width: 24px;
-  height: 2px;
-  background: var(--accent);
-  content: '';
-  flex: 0 0 auto;
-  transform: rotate(-45deg);
-}
-
 .hero-copy h1 {
   max-width: 720px;
   margin: 0;
