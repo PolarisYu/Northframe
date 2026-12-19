@@ -4,16 +4,18 @@ Canonical resume point. Do not rely on old chat history; use this file, `AGENTS.
 `docs/DEVELOPMENT.md`, `docs/IR_EDITOR.md`, `docs/DRAFTS.md`, `docs/MEDIA.md`,
 `docs/DEPLOYMENT.md`, `docs/PUBLISH.md` and `docs/DESIGN_SYSTEM.md`.
 
-## Current status — 2026-12-18 (authoritative)
+## Current status — 2026-12-19 (authoritative)
 
 The sections below this block are a chronological work log; some early entries
 describe intermediate states that are no longer current. Current facts:
 
-- Public baseline is `dev`; MCP was merged into `dev` and `main` for
-  `v0.1.0-beta.2` (2026-12-16) and `feature/mcp` is kept as a synced internal
-  branch. MCP remains default-off (`NORTHFRAME_MCP_ENABLED=false`), uses
-  independent Bearer tokens, strict scopes and human approval for
-  publish/rollback; it never reuses admin sessions.
+- Public baseline is `dev`; `v0.1.0-beta.3` (2026-12-19) is the third public
+  beta, with `main`, `feature/mcp`, tag and GitHub Release synced for the
+  release. MCP was merged into `dev` and `main` for `v0.1.0-beta.2`
+  (2026-12-16) and `feature/mcp` is kept as a synced internal branch. MCP
+  remains default-off (`NORTHFRAME_MCP_ENABLED=false`), uses independent Bearer
+  tokens, strict scopes and human approval for publish/rollback; it never
+  reuses admin sessions.
 - Core blog is complete on the test station: static public site, admin console,
   drafts, in-place article editing with revisions, media/private media,
   comments, site settings, backups/restore, aggregate stats and atomic publish
@@ -91,6 +93,24 @@ describe intermediate states that are no longer current. Current facts:
   a manual toggle click can reopen it on inner pages. Narrow/mobile
   backgrounds remain disabled pending later verification; reduced-motion
   renders a static frame. Details: `docs/DYNAMIC_BACKGROUND.md`.
+- Homepage accent & routing polish (2026-12-19): decorative diagonal corner
+  hatches on metric cells, slanted accent caps on the hero grid / home section
+  rules / footer, diagonal arrow nudges for links and post cards, and a
+  diagonal sheen on primary-button hover/focus (disabled under reduced
+  motion); body text and layout stay orthographic. The root layout now emits
+  `<html data-scroll-behavior="smooth">` so Next.js disables CSS smooth scroll
+  while resetting scroll on route changes; previously navigating from the top
+  of home to an article could animate to the bottom. Regression test:
+  `apps/web/test/scroll-state.test.tsx`.
+- **v0.1.0-beta.3 release (2026-12-19)**: all workspace/package-lock versions,
+  `/api/v1/health` and MCP `SERVER_INFO` are `0.1.0-beta.3`; README badges/status,
+  `docs/BETA_RELEASE.md` and tests were updated. Local gates passed:
+  `npm run typecheck`, `npm test` **295/295** (root 2, admin 57, service 129,
+  web 92, content 15) and `npm run test:production-build`. Test station source
+  was rebuilt and public site republished via the admin publish API to release
+  `7fbf43057b34` (739 files, previous `a72b3f918121`); `/api/v1/health` returns
+  `0.1.0-beta.3`; public home/admin return 200; VanBlog remains HTTP 200 and
+  untouched.
 - VanBlog remains the only production blog; final DNS/Caddy cutover requires a
   separate owner-approved rehearsal and window.
 
@@ -98,11 +118,11 @@ describe intermediate states that are no longer current. Current facts:
 
 - Local repo: `D:\Code\OpenSource\Northframe`
 - Branch: `dev`, tracking `origin/dev`. `main`, `feature/mcp` and tag
-  `v0.1.0-beta.2` are fast-forwarded with `dev` for the second public beta
-  (updated 2026-12-18 with the code-block and mobile cover/TOC fixes); the GitHub Release
-  remains a Draft pending owner publication approval. The previous
-  `v0.1.0-beta.1` tag remains on `b98bca7` and `v0.1.0-alpha.3` on its original
-  release commit.
+  `v0.1.0-beta.3` are fast-forwarded with `dev` for the third public beta
+  (2026-12-19); GitHub Release `Northframe v0.1.0-beta.3` is published as a
+  prerelease. The earlier `v0.1.0-beta.2` tag remains on `23d9a46`,
+  `v0.1.0-beta.1` on `b98bca7` and `v0.1.0-alpha.3` on its original release
+  commit; older beta.1/beta.2 GitHub drafts remain unpublished.
 - Latest code commit: run `git log -1 --oneline`.
 - Next work starts from `dev`, not `main`; staging deploys and verification
   commits remain on `dev` until the next owner-approved release.

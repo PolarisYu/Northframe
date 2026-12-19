@@ -69,10 +69,11 @@ GitHub prerelease.
   light/dark scrims, 1023px hidden / 1024px enabled behavior, reduced-motion
   static frame, route navigation scroll staying at `y=0`, homepage diagonal
   accents and hover/focus feedback, plus 390×844 / 768×1024 responsive checks.
-- Test station: `https://northframe.polaristation.fun` /
-  `https://northframe-admin.polaristation.fun`; release and health details are
-  recorded in `docs/SESSION_HANDOFF.md` after the beta.3 rebuild.
-- VanBlog (`https://blog.polaristation.fun`) remains independent and untouched.
+- Test station rebuilt with beta.3 source and republished through the admin
+  publish API: release `7fbf43057b34` (739 files, previous `a72b3f918121`);
+  `https://northframe.polaristation.fun/api/v1/health` returns
+  `0.1.0-beta.3`; public home and admin hosts return 200; VanBlog
+  (`https://blog.polaristation.fun`) remains HTTP 200 and untouched.
 
 ## Not included / known limitations
 
