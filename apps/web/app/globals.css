@@ -303,6 +303,23 @@ html.is-theme-switching::view-transition-new(root) {
   animation: page-enter var(--motion-page) ease-out both;
 }
 
+.hero-copy .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* A short diagonal accent beside the hero overline hints at the tilted
+   background without tilting any text. */
+.hero-copy .eyebrow::before {
+  width: 24px;
+  height: 2px;
+  background: var(--accent);
+  content: '';
+  flex: 0 0 auto;
+  transform: rotate(-45deg);
+}
+
 .hero-copy h1 {
   max-width: 720px;
   margin: 0;
@@ -330,6 +347,20 @@ html.is-theme-switching::view-transition-new(root) {
   background-size: 32px 32px;
 }
 
+/* Slanted accent cap along the grid's top rule. */
+.hero-grid::before {
+  position: absolute;
+  z-index: 3;
+  top: -1px;
+  left: 0;
+  width: 76px;
+  height: 3px;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  content: '';
+  pointer-events: none;
+}
+
 .grid-coordinate {
   position: absolute;
   top: var(--space-4);
@@ -341,14 +372,47 @@ html.is-theme-switching::view-transition-new(root) {
 }
 
 .metric {
+  position: relative;
   display: flex;
   min-height: 156px;
   padding: var(--space-5);
+  overflow: hidden;
   border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   background: var(--surface);
   flex-direction: column;
   justify-content: space-between;
+}
+
+/* Corner hatch slices bring diagonal lines into the otherwise orthographic
+   metric grid; kept in the corners so numbers and labels stay untouched. */
+.metric-accent::after,
+.metric-hatched::after {
+  position: absolute;
+  right: -10px;
+  bottom: -10px;
+  width: 106px;
+  height: 106px;
+  content: '';
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(circle at 100% 100%, #000 0 48%, transparent 78%);
+  mask-image: radial-gradient(circle at 100% 100%, #000 0 48%, transparent 78%);
+}
+
+.metric-accent::after {
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--accent-ink) 24%, transparent) 0 2px,
+    transparent 2px 10px
+  );
+}
+
+.metric-hatched::after {
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--accent) 34%, transparent) 0 1px,
+    transparent 1px 8px
+  );
 }
 
 .metric strong {
@@ -391,6 +455,7 @@ html.is-theme-switching::view-transition-new(root) {
 }
 
 .section-heading {
+  position: relative;
   display: flex;
   align-items: end;
   justify-content: space-between;
@@ -407,9 +472,45 @@ html.is-theme-switching::view-transition-new(root) {
   letter-spacing: -0.035em;
 }
 
+/* Slanted accent cap echoes the hero grid on the home section rules. */
+.featured .section-heading::after,
+.latest .section-heading::after {
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 64px;
+  height: 3px;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  content: '';
+  pointer-events: none;
+}
+
 .section-heading > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: var(--muted);
   font-size: 13px;
+  transition: color var(--motion-fast) ease;
+}
+
+.section-heading > a > span {
+  display: inline-block;
+  transition:
+    color var(--motion-fast) ease,
+    transform 180ms cubic-bezier(0.22, 0.75, 0.3, 1);
+}
+
+.section-heading > a:hover,
+.section-heading > a:focus-visible {
+  color: var(--ink);
+}
+
+.section-heading > a:hover > span,
+.section-heading > a:focus-visible > span {
+  color: var(--accent);
+  transform: translate(3px, -3px);
 }
 
 .featured-story {
@@ -665,6 +766,19 @@ html.is-theme-switching::view-transition-new(root) {
   margin-top: auto;
   padding-top: var(--space-4);
   border-top: 1px solid var(--line);
+}
+
+.post-card-footer > span {
+  display: inline-block;
+  transition:
+    color var(--motion-fast) ease,
+    transform 180ms cubic-bezier(0.22, 0.75, 0.3, 1);
+}
+
+.post-card:hover .post-card-footer > span,
+.post-card:focus-within .post-card-footer > span {
+  color: var(--accent);
+  transform: translate(3px, -3px);
 }
 
 .page-section {
@@ -1138,8 +1252,21 @@ html.is-theme-switching::view-transition-new(root) {
 }
 
 .site-footer {
+  position: relative;
   border-top: 1px solid var(--line);
   background: var(--surface);
+}
+
+.site-footer::before {
+  position: absolute;
+  top: -1px;
+  right: 0;
+  width: 96px;
+  height: 3px;
+  background: var(--accent);
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%);
+  content: '';
+  pointer-events: none;
 }
 
 .footer-inner {
@@ -2561,6 +2688,19 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .button-primary::before {
+    display: none;
+  }
+
+  .button-primary:hover > span,
+  .button-primary:focus-visible > span,
+  .section-heading > a:hover > span,
+  .section-heading > a:focus-visible > span,
+  .post-card:hover .post-card-footer > span,
+  .post-card:focus-within .post-card-footer > span {
+    transform: none;
+  }
+
   body.has-image-loading .prose img.is-loading:not(.photo-gallery img),
   body.has-image-loading .photo-gallery .photo-card:has(img.is-loading) .photo-zoom-trigger {
     animation: none;
