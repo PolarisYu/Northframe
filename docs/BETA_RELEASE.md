@@ -1,113 +1,92 @@
-# Northframe beta release — v0.1.0-beta.2
+# Northframe beta release — v0.1.0-beta.3
 
-Status: **prepared for the second public beta release (2026-12-17).**
-Version `0.1.0-beta.2`; release notes below are ready to publish once the
-maintainer confirms the tag and GitHub release.
+Status: **prepared for the third public beta release (2026-12-19).**
+Version `0.1.0-beta.3`; the release notes below are the source for the tag and
+GitHub prerelease.
 
-## Highlights since v0.1.0-beta.1
+## Highlights since v0.1.0-beta.2
 
-## Northframe
+### Optional Pixel Macintosh dynamic background
 
-- **MCP interface (default off)**: optional Model Context Protocol endpoint at
-  `POST /mcp` using the official `@modelcontextprotocol/sdk@1.32.2` stateless
-  Streamable HTTP transport. Independent Bearer credentials
-  (`nfmcp_<lookup>_<secret>`, HMAC-SHA-256 with deployment pepper), explicit
-  scopes, bounded output/body limits and per-token/per-IP rate limits. Tools:
-  public search/list/get/taxonomy/site info, draft read/write/preview, public
-  media metadata, and publish/rollback **request** tools that only create a
-  short-lived pending approval; execution requires human approval in the
-  console, is single-use, and release/rollback state is settled only after the
-  real build finishes. Revoking a token cancels its pending approvals. MCP stays
-  disabled unless `NORTHFRAME_MCP_ENABLED=true` with a token pepper; never reuses
-  admin sessions/cookies.
-- **Vditor is the sole editor**: removed the early Cherry Markdown and CodeMirror
-  prototypes, dead Editor Lab files, CSS and npm dependencies. The shared
-  workbench shell is now `apps/admin/src/editor/workbench.css`; the admin bundle
-  and lockfile are lighter and there is one editor save/sanitization path.
-- **Code block experience**: shared public/admin Markdown rendering now wraps
-  fenced code in an OpenCode-style header with borderless 16px SVG language
-  logos (38 MIT-licensed OpenCode file-type icons, self-hosted with a monochrome
-  fallback) and language name, optional filename annotations (`title="..."`,
-  `filename=...`, bare path or `lang:path`), a one-click copy button with
-  clipboard fallback, and automatic client-side collapse for long blocks.
-  Expansion matches the body `:::details` disclosure motion: 200ms
-  `max-height` easing, 160ms gradient fade and rotating chevron. Horizontal code
-  scrolling no longer traps vertical wheel events: wheel input over collapsed,
-  expanded or short blocks continues scrolling the page/preview pane. Static/no-JS
-  output retains the complete code and interactive controls appear only after
-  hydration; logo SVG attribution is recorded in `THIRD_PARTY_NOTICES.md`.
-- **Review hardening**:
-  - fixed Editor Lab private-upload stale ref so private images cannot be
-    uploaded to the public media store;
-  - published-article editor now uses `serializeVditorIr()` (preserves `<br>`
-    hard breaks) and `safePreviewHtml()` preview sanitization;
-  - removed the unauthenticated global login lock bucket in favour of per-IP,
-    per-IP/account and IPv4 `/24` / IPv6 `/64` subnet limits so remote
-    wrong-password traffic cannot lock the administrator out;
-  - unified draft/article mutation locks; promoting over an existing public
-    post requires its current `If-Match` digest and snapshots the previous
-    bytes into revisions;
-  - media reference scanning/deletion now includes `content/site.yaml` assets,
-    and large underived migrated media is listed instead of hidden;
-  - new article views and stats work without a service restart;
-  - backup restore refuses during active publish/rollback and reports that a
-    fresh publish is required afterwards;
-  - build canary scanning combines built-in sentinels with dynamic
-    titles/summaries/password hashes/private-media URLs/long body lines from the
-    configured drafts and private roots;
-  - public HTML 404 uses the static `404.html`, non-raster `/media/` files send
-    `Content-Disposition: attachment`, sitemap URLs use trailing slashes and
-    include `/about/` and `/c/tools/`;
-  - Linux build timeouts kill the whole detached process group;
-  - retired third-party illustration/real-photo demo assets were removed and
-    replaced with tiny local synthetic SVG placeholders;
-  - mobile article chapter TOC disclosure now renders below the cover-backed
-    title header, so expanding it cannot stretch/re-crop the cover backdrop;
-    it reserves a 32px bottom gap before the first body element, and desktop
-    sidebar TOC behavior is unchanged.
-- **Engineering**: added GitHub Actions CI (`typecheck`, `test`,
-  `test:production-build` for `main`/`dev`) and reconciled stale docs with the
-  current implementation.
+- **Public dynamic-background interface** in `packages/content/src/site.ts`
+  (`dynamicBackground` in `content/site.yaml`): `enabled`, built-in preset
+  `pixel-macintosh`, `palette` (`grey` / `blue` / `mint` / `rose`), `defaultOn`,
+  and `toggle.variant` (`macintosh` / `keycap` / `terminal` / `minimal`) plus
+  `toggle.label`. Missing sections default to the built-in preset for legacy
+  files; the strict schema rejects unknown fields and values. Admin
+  **设置 → 动态背景** edits the same interface with a change preview and diff
+  labels; the toggle position stays fixed.
+- **Built-in Pixel Macintosh preset**: lazy-loaded, self-contained engine in
+  `apps/web/components/dynamic-background/` with 54 MIT-licensed Pixelarticons
+  (attribution in `THIRD_PARTY_NOTICES.md`). Tilted icon wall plus four animated
+  simulated windows (FILES, EDITOR + TERMINAL, POST.MD, PUBLISH), slow camera
+  pan, mouse parallax, live theme observer and a self-hosted lazy chunk with no
+  external requests and unchanged public CSP.
+- **44×44 pixel Macintosh toggle** (default `macintosh` variant, same footprint
+  as the back-to-top button): powered-on CRT shows `^_^` with a green LED,
+  power-off plays a CRT collapse to a dark screen, power-on replays a short
+  warm-up, and `label` is used as tooltip/accessible name; optional captioned
+  `keycap` / `terminal` / `minimal` variants remain available.
+- **Home-only, opt-in behavior**: automatic opening is limited to `/`; leaving
+  home (or moving between non-home pages) closes the layer with the same
+  left-to-right pixel dissolve used for scene switches (`pixelFadeOut()`), while
+  returning home restores the remembered preference. A manual toggle click on
+  an inner page can reopen it. Visitor preference lives in `localStorage`
+  (`nf-dynamic-bg`).
+- **Theme-aware and readable**: scene background always matches the current
+  `--page` colour in light and dark themes and switches automatically with the
+  theme/system setting. Both themes use a content-weighted radial page-colour
+  scrim (stronger over the reading area, livelier corners/edges; gentler wash
+  in dark mode) so thin and small type stays legible. `prefers-reduced-motion`
+  renders a static frame; wide desktop only (`>=1024px`), narrow/mobile stays
+  off pending later verification. Details: `docs/DYNAMIC_BACKGROUND.md`.
+- **Homepage diagonal accents and directional motion**: slanted accent caps on
+  the hero grid, home section rules and footer; corner hatch slices in the
+  metric cells; diagonal arrow nudges for “阅读全文” links and post-card footer
+  arrows; diagonal sheen and arrow nudge on primary-button hover/focus. Body
+  text, cards and navigation stay orthographic; reduced motion hides the sheen
+  and disables arrow nudges. Documented in `docs/DESIGN_SYSTEM.md`.
 
-## Verification
+### Routing scroll fix
+
+- `<html data-scroll-behavior="smooth">` is now emitted by the root layout so
+  Next.js temporarily disables CSS smooth scrolling while resetting scroll on
+  route transitions. Previously, navigating from the top of a long home page
+  into an article could animate the viewport all the way to the bottom.
+  Regression test added in `apps/web/test/scroll-state.test.tsx`.
+
+### Verification
 
 - `npm run typecheck` — pass
-- `npm test` — **283/283** pass (root 2, admin 56, service 129, web 83,
-  content 13; includes MCP protocol/approval/revocation, admin layout,
-  split-preview scroll-sync, code-block metadata/icon/copy/collapse/wheel and
-  mobile article cover/TOC layout tests)
-- `npm run test:production-build` — pass (artifact isolation and design-preview
-  exclusion scans)
-- Test-station browser verification (2026-12-17/18; releases `7ef03e5ac2f7`,
-  `2dbe4f27777d`, `64a776bdb38c` and `1992e7b4d843`, 736 files) — baseline
-  **20/20** on public `/post/13/` + admin Editor Lab preview (filenames,
-  Clipboard API + `execCommand` fallback, mobile targets/no overflow);
-  refinement **14/14**: borderless 16px SVG logos with brand colours +
-  monochrome fallback, details-matched 200ms max-height transition with
-  intermediate animation samples, 160ms gradient fade, 180° chevron rotation,
-  copy and admin preview parity; wheel pass-through **4/4**
-  (collapsed/expanded/short public blocks + admin preview pane); mobile cover
-  TOC **4/4** (390px: header stays 524px when TOC expands 31→308px, cover
-  background stays matched, desktop sidebar TOC retained) on release
-  `1992e7b4d843`; spacing follow-up **2/2** on release `79dd44356819` (closed
-  and open TOC both leave 32px before the article body, first H2 clears the TOC
-  bottom); no runtime exceptions
-  (excluding the pre-existing admin `/favicon.ico` 404)
-- Production-test host: `https://northframe.polaristation.fun`; admin:
-  `https://northframe-admin.polaristation.fun`
-- VanBlog production remains separate and untouched.
+- `npm test` — **295/295** pass (root 2, admin 57, service 129, web 92,
+  content 15), including dynamic-background preference/eligibility/home-path
+  tests, Macintosh toggle power-effect styles, both-theme scrim coverage and
+  the smooth-scroll route attribute guard.
+- `npm run test:production-build` — pass (production static build, public
+  artifact isolation scan and design-preview exclusion).
+- Browser checks on the local build and staging: home-only dynamic background,
+  manual reopen on an article, pixel-dissolve close on navigation, live
+  light/dark scrims, 1023px hidden / 1024px enabled behavior, reduced-motion
+  static frame, route navigation scroll staying at `y=0`, homepage diagonal
+  accents and hover/focus feedback, plus 390×844 / 768×1024 responsive checks.
+- Test station: `https://northframe.polaristation.fun` /
+  `https://northframe-admin.polaristation.fun`; release and health details are
+  recorded in `docs/SESSION_HANDOFF.md` after the beta.3 rebuild.
+- VanBlog (`https://blog.polaristation.fun`) remains independent and untouched.
 
 ## Not included / known limitations
 
-- **MCP is default-off**: this beta ships the code and console management UI,
-  but `NORTHFRAME_MCP_ENABLED=false` unless explicitly configured with
+- **MCP is default-off**: it ships the code and console management UI, but
+  `NORTHFRAME_MCP_ENABLED=false` unless explicitly configured with
   `NORTHFRAME_MCP_TOKEN_PEPPER` and an allowed MCP/admin hostname. Comment
   moderation and stats MCP tools remain optional follow-ups.
-- The existing VanBlog blog remains the production blog; final DNS/Caddy cutover
-  requires separate owner approval and a restore/cutover rehearsal.
+- The existing VanBlog instance remains the production blog; final DNS/Caddy
+  cutover requires separate owner approval and a rehearsal window.
 - No zero-downtime deployment or multi-host orchestration yet.
 - Scheduled backups, retention/offsite automation and a disposable-host restore
   drill remain follow-up work.
+- The dynamic background's narrow/mobile experience remains disabled pending
+  separate verification; reduced motion intentionally renders a static frame.
 - Private runtime pages use a dedicated lightweight shell rather than full
   template parity.
 - Single-administrator authentication only; multi-user RBAC, MFA and recovery
@@ -130,4 +109,4 @@ npm run dev
 
 See `README.md` / `README_EN.md` for screenshots and the feature tour, and
 `docs/DEPLOYMENT.md`, `docs/ADMIN.md`, `docs/MEDIA.md`, `docs/TEMPLATES.md`,
-`docs/MCP.md` and `docs/ROADMAP.md` for details.
+`docs/MCP.md`, `docs/DYNAMIC_BACKGROUND.md` and `docs/ROADMAP.md` for details.

@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://northframe.polaristation.fun"><img alt="Beta test" src="https://img.shields.io/badge/beta-northframe.polaristation.fun-1683c5"></a>
-  <img alt="Version" src="https://img.shields.io/badge/version-v0.1.0--beta.2-151515">
+  <img alt="Version" src="https://img.shields.io/badge/version-v0.1.0--beta.3-151515">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-2ea44f">
   <img alt="Node" src="https://img.shields.io/badge/node-%3E%3D24-339933">
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16.5-151515">
@@ -27,11 +27,13 @@ SQLite service** for authoring, media, comments, publishing, backups and operati
 Its visual language combines NextMe-inspired whitespace and typography with Metro
 square corners, grids, rules and restrained motion.
 
-> **Beta status: `v0.1.0-beta.2`.** Northframe is in public beta testing at
+> **Beta status: `v0.1.0-beta.3`.** Northframe is in public beta testing at
 > `northframe.polaristation.fun` / `northframe-admin.polaristation.fun`. This
-> release includes an optional, default-off MCP interface and makes Vditor the
-> sole editor. The existing VanBlog production blog remains separate and
-> untouched; final domain cutover has not been performed.
+> release includes an optional, default-off MCP interface, makes Vditor the
+> sole editor, and adds the optional Pixel Macintosh dynamic background,
+> homepage diagonal accents and safer route-transition scroll reset. The
+> existing VanBlog production blog remains separate and untouched; final domain
+> cutover has not been performed.
 
 ## Highlights
 

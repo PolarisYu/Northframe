@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://northframe.polaristation.fun"><img alt="Beta test" src="https://img.shields.io/badge/beta-northframe.polaristation.fun-1683c5"></a>
-  <img alt="Version" src="https://img.shields.io/badge/version-v0.1.0--beta.2-151515">
+  <img alt="Version" src="https://img.shields.io/badge/version-v0.1.0--beta.3-151515">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-2ea44f">
   <img alt="Node" src="https://img.shields.io/badge/node-%3E%3D24-339933">
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16.5-151515">
@@ -25,9 +25,10 @@ Northframe 是 Polari_S_tation 背后的新一代博客发布系统：**Next.js 
 Vditor 写作台 + 自建 SQLite 后台服务**。视觉语言结合 NextMe 的留白和文字层级，
 以及 Metro 的直角、网格、细线与克制动效。
 
-> **Beta 公测状态：`v0.1.0-beta.2`。** Northframe 正在公开测试站持续公测
+> **Beta 公测状态：`v0.1.0-beta.3`。** Northframe 正在公开测试站持续公测
 > （`northframe.polaristation.fun` / `northframe-admin.polaristation.fun`），
-> 该版本包含可选且默认关闭的 MCP 接口，并明确以 Vditor 作为唯一编辑器。
+> 该版本包含可选且默认关闭的 MCP 接口、以 Vditor 作为唯一编辑器，以及可选的
+> 像素 Macintosh 动态背景、首页斜线装饰与更顺滑安全的路由滚动复位。
 > 原有 VanBlog 生产站保持独立运行，最终域名切换尚未进行。
 
 ## 为什么是 Northframe
@@ -238,9 +239,10 @@ npm test
 npm run test:production-build
 ```
 
-当前测试覆盖（2026-12-17，`v0.1.0-beta.2`）：Service **129**、Admin **56**、Web **72**、
-Content **13**、根脚本 **2**（共 **272** 项）。生产构建会检查私有/草稿金丝雀、sourcemap 和
-版式预览路由/素材是否被正确排除；CI 会对 `dev`/`main` 执行同样的门禁。
+当前测试覆盖（2026-12-19，`v0.1.0-beta.3`）：Service **129**、Admin **57**、Web **92**、
+Content **15**、根脚本 **2**（共 **295** 项）。覆盖动态背景设置/引擎与滚动复位、代码块与
+移动目录等回归；生产构建会检查私有/草稿金丝雀、sourcemap 和版式预览路由/素材是否被
+正确排除；CI 会对 `dev`/`main` 执行同样的门禁。
 
 ## 文档
 
