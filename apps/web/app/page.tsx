@@ -42,7 +42,7 @@ export default async function HomePage() {
             <strong>{String(posts.length).padStart(2, '0')}</strong>
             <span>公开文章</span>
           </div>
-          <div className="metric">
+          <div className="metric metric-hatched">
             <strong>{String(categories.size).padStart(2, '0')}</strong>
             <span>内容分类</span>
           </div>

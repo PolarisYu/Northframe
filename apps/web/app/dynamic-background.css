@@ -25,7 +25,7 @@
       ellipse 86% 78% at 50% 42%,
       color-mix(in srgb, var(--page) 72%, transparent) 0%,
       color-mix(in srgb, var(--page) 62%, transparent) 55%,
-      color-mix(in srgb, var(--page) 0%, transparent) 100%
+      color-mix(in srgb, var(--page) 0%, transparent) 84%
     ),
     color-mix(in srgb, var(--page) 46%, transparent);
   content: '';
@@ -39,7 +39,7 @@
       ellipse 86% 78% at 50% 42%,
       color-mix(in srgb, var(--page) 50%, transparent) 0%,
       color-mix(in srgb, var(--page) 40%, transparent) 55%,
-      color-mix(in srgb, var(--page) 0%, transparent) 100%
+      color-mix(in srgb, var(--page) 0%, transparent) 84%
     ),
     color-mix(in srgb, var(--page) 32%, transparent);
 }
@@ -51,7 +51,7 @@
         ellipse 86% 78% at 50% 42%,
         color-mix(in srgb, var(--page) 50%, transparent) 0%,
         color-mix(in srgb, var(--page) 40%, transparent) 55%,
-        color-mix(in srgb, var(--page) 0%, transparent) 100%
+        color-mix(in srgb, var(--page) 0%, transparent) 84%
       ),
       color-mix(in srgb, var(--page) 32%, transparent);
   }

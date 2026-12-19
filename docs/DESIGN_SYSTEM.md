@@ -50,6 +50,12 @@ a documented accessibility or rendering reason, not personal preference.
 - Spacing uses the 4/8px grid and existing `--space-*` tokens.
 - SVG icons use one consistent outline/fill family. No emoji as toolbar icons.
 - Motion is short and functional: translate, wipe, or fade; no spring/bounce.
+- Diagonal accents are decorative only: corner hatch slices in metric cells,
+  slanted accent caps on the hero grid / home section rules / footer, a short
+  diagonal hero overline mark, diagonal arrow nudges and the primary-button
+  hover sheen. Body text, cards, inputs and navigation stay orthographic and
+  square-cornered; under `prefers-reduced-motion` the sheen is hidden and arrow
+  nudges are disabled.
 - Theme changes use a 300ms root crossfade with named gallery snapshots disabled;
   disclosure content and long code blocks animate height/opacity over about
   200ms with a rotating chevron; lazy photos fade in after load with a small

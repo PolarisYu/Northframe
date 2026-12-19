@@ -98,4 +98,7 @@ test('both themes use a content-weighted page-colour scrim for small type', () =
   assert.match(css, /:root\[data-theme='dark'\] \.nf-dynbg::after\s*\{[^}]*radial-gradient\([^}]*ellipse 86% 78% at 50% 42%/s)
   assert.match(css, /:root\[data-theme='dark'\] \.nf-dynbg::after\s*\{[^}]*color-mix\(in srgb, var\(--page\) 32%, transparent\)/s)
   assert.match(css, /:root\[data-theme='dark'\] \.nf-dynbg::after\s*\{[^}]*color-mix\(in srgb, var\(--page\) 50%, transparent\)/s)
+  // The radial wash reaches zero by 84% of the ellipse so corners and edges
+  // stay livelier than the reading centre in both themes.
+  assert.match(css, /color-mix\(in srgb, var\(--page\) 0%, transparent\) 84%/s)
 })
