@@ -44,6 +44,37 @@ test('keeps site settings out of the static release root', () => {
   }))
 })
 
+test('backup schedule defaults off outside production and daily with retention 7 in production', () => {
+  const dev = loadConfig({})
+  assert.deepEqual(dev.backupSchedule, { enabled: false, intervalHours: 0, retention: 7 })
+  const prod = loadConfig({
+    NODE_ENV: 'production',
+    NORTHFRAME_PUBLIC_ORIGIN: 'https://blog.example.com',
+    NORTHFRAME_ADMIN_ORIGIN: 'https://admin.example.com',
+  })
+  assert.deepEqual(prod.backupSchedule, { enabled: true, intervalHours: 24, retention: 7 })
+})
+
+test('backup schedule accepts env overrides and rejects invalid values', () => {
+  const custom = loadConfig({
+    NORTHFRAME_BACKUP_SCHEDULE_HOURS: '6',
+    NORTHFRAME_BACKUP_RETENTION: '3',
+  })
+  assert.deepEqual(custom.backupSchedule, { enabled: true, intervalHours: 6, retention: 3 })
+  const disabled = loadConfig({
+    NODE_ENV: 'production',
+    NORTHFRAME_PUBLIC_ORIGIN: 'https://blog.example.com',
+    NORTHFRAME_ADMIN_ORIGIN: 'https://admin.example.com',
+    NORTHFRAME_BACKUP_SCHEDULE_HOURS: '0',
+  })
+  assert.deepEqual(disabled.backupSchedule, { enabled: false, intervalHours: 0, retention: 7 })
+  assert.throws(() => loadConfig({ NORTHFRAME_BACKUP_SCHEDULE_HOURS: '-1' }))
+  assert.throws(() => loadConfig({ NORTHFRAME_BACKUP_SCHEDULE_HOURS: '169' }))
+  assert.throws(() => loadConfig({ NORTHFRAME_BACKUP_SCHEDULE_HOURS: '1.5' }))
+  assert.throws(() => loadConfig({ NORTHFRAME_BACKUP_RETENTION: '0' }))
+  assert.throws(() => loadConfig({ NORTHFRAME_BACKUP_RETENTION: '101' }))
+})
+
 test('site settings cannot point into public, draft or private content', () => {
   for (const [root, settings] of [
     ['/tmp/content/public', '/tmp/content/public/site.yaml'],

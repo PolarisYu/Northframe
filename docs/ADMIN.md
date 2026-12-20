@@ -22,7 +22,8 @@ is admin-host only, rate limited, and audited by the existing auth layer.
 - Self-hosted comments and guestbook with pending-first moderation, replies,
   blocklist, honeypot/minimum-time and rate limiting
 - Operations: streamed tar.gz backups with SHA-256 verification and safe
-  restore, archived release history with direct rollback, mutation audit log
+  restore, scheduled automatic backups with retention, archived release history
+  with direct rollback, mutation audit log
 - Publish build, status polling and rollback
 - Article inventory with search, category filter, sorting and live links
 - **In-place article editing (phase B)**: Vditor body editor, metadata form, ETag
@@ -222,7 +223,17 @@ Runtime writes use the service and SQLite; static pages fetch the same-origin AP
   `POST …/:id/verify` and `DELETE …/:id` are admin-only (`POST/DELETE` require
   CSRF). The console **备份** view lists, creates, downloads, verifies, restores
   and deletes archives. Limits: 20,000 files / 1 GiB extracted restore, 256 MiB
-  database snapshot.
+  database snapshot. `GET /api/v1/admin/backups` also returns the schedule
+  (`enabled`, `intervalHours`, `retention`, `lastBackupAt`, `nextRunAt`).
+- **Scheduled backups and retention (2026-12-20)**: production defaults to an
+  automatic backup every 24 hours (`NORTHFRAME_BACKUP_SCHEDULE_HOURS`, `0`
+  disables) keeping the newest 7 archives (`NORTHFRAME_BACKUP_RETENTION`);
+  development/test default off. Each manifest records its `trigger`
+  (`manual`, `scheduled`, `safety`). Scheduled runs skip while a restore,
+  pending restart or manual backup is active, record audit `backup.create` with
+  actor `scheduler`, and prune older archives plus sidecars beyond the retention
+  window (newest archive is never deleted). Offsite copy guidance and the
+  restore maintenance-window procedure are in `docs/DEPLOYMENT.md`.
 - **Restore**: archive checksum is verified first, then a safety backup is
   created. Path traversal, symlinks, non-file tar entries and unknown archive
   prefixes are rejected before extraction. `content/` and media directories are

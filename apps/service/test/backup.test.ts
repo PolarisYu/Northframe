@@ -7,7 +7,8 @@ import path from 'node:path'
 import test from 'node:test'
 import type { FastifyInstance } from 'fastify'
 import { buildApp } from '../src/app'
-import { createBackup, restoreBackup, type BackupOptions } from '../src/backup'
+import { createBackup, listBackups, pruneBackups, restoreBackup, type BackupOptions } from '../src/backup'
+import { BackupScheduler } from '../src/backup-schedule'
 import { openDatabase } from '../src/database'
 import { hashPassword } from '../src/password'
 
@@ -187,6 +188,7 @@ test('backup, verify, download, restore and pending database swap', async (t) =>
   assert.ok(manifest.contentFiles >= 1)
   assert.ok(manifest.mediaFiles >= 1)
   assert.ok(manifest.databaseBytes > 0)
+  assert.equal(manifest.trigger, 'manual')
 
   const listed = await app.inject({
     method: 'GET',
@@ -194,6 +196,13 @@ test('backup, verify, download, restore and pending database swap', async (t) =>
     headers: { ...originHeaders(ADMIN_ORIGIN), cookie: auth.cookie },
   })
   assert.equal(listed.json().backups.length, 1)
+  assert.deepEqual(listed.json().schedule, {
+    enabled: false,
+    intervalHours: 0,
+    retention: 7,
+    lastBackupAt: manifest.createdAt,
+    nextRunAt: null,
+  })
 
   const downloaded = await app.inject({
     method: 'GET',
@@ -245,6 +254,7 @@ test('backup, verify, download, restore and pending database swap', async (t) =>
   assert.equal(restored.json().contentRestored, true)
   assert.equal(restored.json().mediaRestored, true)
   assert.notEqual(restored.json().safetyBackup.id, manifest.id)
+  assert.equal(restored.json().safetyBackup.trigger, 'safety')
   assert.match(await readFile(targetPost, 'utf8'), /版本一正文/)
   assert.equal(await readFile(path.join(storageRoot, 'media', 'ab', 'cd', 'photo.webp'), 'utf8'), 'media-one')
   assert.ok(await stat(path.join(storageRoot, 'northframe.db.restore-pending')))
@@ -335,6 +345,107 @@ test('malicious archives with bad tar checksums or traversal are rejected atomic
   assert.equal(traversal.statusCode, 400, traversal.body)
   await assert.rejects(() => stat(path.join(root, 'escape.txt')))
   assert.equal(await readFile(targetPost, 'utf8'), before)
+})
+
+async function retentionFixture(t: test.TestContext) {
+  const root = await mkdtemp(path.join(tmpdir(), 'northframe-retention-'))
+  const storageRoot = path.join(root, 'storage')
+  const contentRoot = path.join(root, 'content')
+  await mkdir(path.join(contentRoot, 'public', 'posts'), { recursive: true })
+  await mkdir(storageRoot, { recursive: true })
+  await writeFile(path.join(contentRoot, 'public', 'posts', 'retention-target.md'), 'retention-content')
+  const database = openDatabase(storageRoot)
+  t.after(async () => {
+    try { database.close() } catch { /* already closed */ }
+    await rm(root, { recursive: true, force: true })
+  })
+  let now = Date.parse('2026-12-20T00:00:00Z')
+  const options: BackupOptions = {
+    contentRoot,
+    storageRoot,
+    mediaRoot: path.join(storageRoot, 'media'),
+    privateMediaRoot: path.join(storageRoot, 'private-media'),
+    backupsDir: path.join(storageRoot, 'backups'),
+    database: { backupTo: (file: string) => database.backupTo(file) },
+    now: () => now,
+  }
+  return {
+    options,
+    advance(ms: number) { now += ms },
+  }
+}
+
+test('retention prunes oldest archives and sidecars while keeping the newest N', async (t) => {
+  const { options, advance } = await retentionFixture(t)
+  const created = []
+  for (let index = 0; index < 4; index += 1) {
+    created.push(await createBackup(options))
+    advance(60_000)
+  }
+  assert.equal(created[0]?.trigger, 'manual')
+  const removed = await pruneBackups(options.backupsDir, 2)
+  assert.deepEqual([...removed].sort(), [created[0]!.id, created[1]!.id].sort())
+  const left = await listBackups(options.backupsDir)
+  assert.deepEqual(left.map((item) => item.id), [created[3]!.id, created[2]!.id])
+  for (const id of removed) {
+    await assert.rejects(() => stat(path.join(options.backupsDir, `${id}.tar.gz`)))
+    await assert.rejects(() => stat(path.join(options.backupsDir, `${id}.json`)))
+  }
+  await assert.rejects(() => pruneBackups(options.backupsDir, 0))
+  await assert.rejects(() => pruneBackups(options.backupsDir, 1.5))
+})
+
+test('scheduled backups run when due, respect canRun and apply retention', async (t) => {
+  const { options, advance } = await retentionFixture(t)
+  let allowed = true
+  const events: Array<{ id: string; pruned: string[] }> = []
+  const scheduledDelays: number[] = []
+  const scheduler = new BackupScheduler({
+    options,
+    intervalHours: 24,
+    retention: 2,
+    now: () => options.now!(),
+    canRun: () => allowed,
+    onCreated: (manifest, pruned) => events.push({ id: manifest.id, pruned }),
+    setTimer: (_callback, delayMs) => {
+      scheduledDelays.push(delayMs)
+      return { unref() { /* no-op for fake timer */ } } as unknown as ReturnType<typeof setTimeout>
+    },
+    clearTimer: () => undefined,
+  })
+
+  const first = await scheduler.runCheck()
+  assert.ok(first)
+  assert.equal(first.trigger, 'scheduled')
+  assert.equal(events.length, 1)
+  assert.deepEqual(events[0]?.pruned, [])
+
+  // Not due yet: no new archive and a short check is scheduled.
+  assert.equal(await scheduler.runCheck(), null)
+  advance(23 * 60 * 60 * 1000)
+  assert.equal(await scheduler.runCheck(), null)
+  assert.equal((await listBackups(options.backupsDir)).length, 1)
+
+  advance(2 * 60 * 60 * 1000)
+  const second = await scheduler.runCheck()
+  assert.ok(second)
+  assert.equal((await listBackups(options.backupsDir)).length, 2)
+
+  // Restore/restart/publish guard skips due runs without creating an archive.
+  allowed = false
+  advance(25 * 60 * 60 * 1000)
+  assert.equal(await scheduler.runCheck(), null)
+  assert.equal((await listBackups(options.backupsDir)).length, 2)
+
+  allowed = true
+  const third = await scheduler.runCheck()
+  assert.ok(third)
+  assert.equal(events.length, 3)
+  assert.deepEqual(events[2]?.pruned, [first.id])
+  const left = await listBackups(options.backupsDir)
+  assert.deepEqual(left.map((item) => item.id).sort(), [second.id, third.id].sort())
+  assert.ok(scheduledDelays.every((delay) => delay >= 0 && delay <= 24 * 60 * 60 * 1000))
+  await scheduler.stop()
 })
 
 test('a failure during restore commit rolls back already-swapped targets', async (t) => {

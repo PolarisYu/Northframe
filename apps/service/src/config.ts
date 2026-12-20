@@ -31,6 +31,8 @@ const environmentSchema = z.object({
   NORTHFRAME_MCP_ENABLED: z.enum(['true', 'false']).default('false'),
   NORTHFRAME_MCP_TOKEN_PEPPER: z.string().max(512).optional(),
   NORTHFRAME_MCP_ORIGIN: z.url().optional(),
+  NORTHFRAME_BACKUP_SCHEDULE_HOURS: z.coerce.number().int().min(0).max(168).optional(),
+  NORTHFRAME_BACKUP_RETENTION: z.coerce.number().int().min(1).max(100).default(7),
   NORTHFRAME_ALLOWED_HOSTS: z.string().optional(),
   NORTHFRAME_TRUST_PROXY: trustProxy,
   NORTHFRAME_ADMIN_USERNAME: z.string().trim().max(64).default(''),
@@ -112,6 +114,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
 
   if (mcpEnabled && !adminOrigin && !mcpOrigin) {
     throw new Error('NORTHFRAME_ADMIN_ORIGIN or NORTHFRAME_MCP_ORIGIN is required when MCP is enabled')
+  }
+
+  // Production defaults to a daily automatic backup; development/test stay off
+  // unless explicitly enabled. Setting the hours variable to 0 disables it.
+  const backupScheduleHours = parsed.NORTHFRAME_BACKUP_SCHEDULE_HOURS ?? (production ? 24 : 0)
+  const backupSchedule = {
+    enabled: backupScheduleHours > 0,
+    intervalHours: backupScheduleHours,
+    retention: parsed.NORTHFRAME_BACKUP_RETENTION,
   }
 
   const publicContentRoot = absoluteFromWorkspace(
@@ -205,6 +216,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     mcpEnabled,
     mcpTokenPepper,
     mcpOrigin: mcpOrigin?.origin ?? null,
+    backupSchedule,
     secureCookies: production,
     admin: {
       configured: authConfigured,

@@ -82,6 +82,7 @@ import {
   verifyBackup,
   type BackupManifest,
 } from './backup'
+import { BackupScheduler } from './backup-schedule'
 import {
   adminComment,
   assertSubmitTiming,
@@ -164,6 +165,7 @@ export async function buildApp(
   let publicPageRefresh: Promise<void> | null = null
   let restorePending = false
   let restoreInProgress = false
+  let manualBackupInProgress = false
   const authLimiter = new BoundedRateLimiter(2_000)
   const viewLimiter = new BoundedRateLimiter(10_000)
   const mediaLimiter = new BoundedRateLimiter(500)
@@ -320,6 +322,27 @@ export async function buildApp(
     privateMediaRoot: config.privateMediaRoot,
     backupsDir,
     database,
+  }
+  const backupScheduler = new BackupScheduler({
+    options: backupOptions,
+    intervalHours: config.backupSchedule.intervalHours,
+    retention: config.backupSchedule.retention,
+    startupDelayMs: 60_000,
+    canRun: () => !restoreInProgress && !restorePending && !manualBackupInProgress,
+    onCreated: (manifest, pruned) => {
+      database.recordAudit({
+        actor: 'scheduler',
+        action: 'backup.create',
+        target: pruned.length > 0 ? `${manifest.id} pruned=${pruned.join(',')}` : manifest.id,
+      })
+      app.log.info({ backup: manifest.id, bytes: manifest.bytes, pruned }, 'scheduled backup created')
+    },
+    onError: (error) => app.log.error({ err: error }, 'scheduled backup failed'),
+  })
+  if (config.backupSchedule.enabled) {
+    app.addHook('onReady', async () => {
+      backupScheduler.start()
+    })
   }
 
   /** Audit metadata only: actor, action, target and timestamp; never request bodies. */
@@ -879,7 +902,23 @@ export async function buildApp(
     preHandler: requireAdmin,
   }, async (_request, reply) => {
     reply.header('cache-control', 'no-store')
-    return { backups: await listBackups(backupsDir) }
+    const backups = await listBackups(backupsDir)
+    const latestAt = backups[0]?.createdAt ?? null
+    const fallbackNext = latestAt
+      ? new Date(Date.parse(latestAt) + config.backupSchedule.intervalHours * 3_600_000).toISOString()
+      : null
+    return {
+      backups,
+      schedule: {
+        enabled: config.backupSchedule.enabled,
+        intervalHours: config.backupSchedule.intervalHours,
+        retention: config.backupSchedule.retention,
+        lastBackupAt: latestAt,
+        nextRunAt: config.backupSchedule.enabled
+          ? (backupScheduler.getNextRunAt() ?? fallbackNext)
+          : null,
+      },
+    }
   })
 
   app.post('/api/v1/admin/backups', {
@@ -892,9 +931,14 @@ export async function buildApp(
         error: '备份创建过于频繁，请稍后再试。',
       })
     }
-    const manifest = await createBackup(backupOptions)
-    recordAudit(request, 'backup.create', manifest.id)
-    return reply.code(201).send(manifest)
+    manualBackupInProgress = true
+    try {
+      const manifest = await createBackup(backupOptions)
+      recordAudit(request, 'backup.create', manifest.id)
+      return reply.code(201).send(manifest)
+    } finally {
+      manualBackupInProgress = false
+    }
   })
 
   app.get<{ Params: { id: string } }>('/api/v1/admin/backups/:id/download', {
@@ -1891,6 +1935,7 @@ export async function buildApp(
   }
 
   app.addHook('onClose', async () => {
+    await backupScheduler.stop()
     database.close()
   })
 

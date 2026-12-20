@@ -6,11 +6,19 @@ import {
   restoreBackup,
   verifyBackup,
   type BackupManifest,
+  type BackupScheduleInfo,
 } from './auth'
 import { formatBytes } from './media-format'
 
+const TRIGGER_LABELS: Record<NonNullable<BackupManifest['trigger']>, string> = {
+  manual: '手动',
+  scheduled: '自动',
+  safety: '恢复前安全备份',
+}
+
 export function BackupPanel({ csrfToken }: { csrfToken: string }) {
   const [backups, setBackups] = useState<BackupManifest[]>([])
+  const [schedule, setSchedule] = useState<BackupScheduleInfo | null>(null)
   const [loading, setLoading] = useState(true)
   const [creating, setCreating] = useState(false)
   const [busyId, setBusyId] = useState('')
@@ -23,7 +31,9 @@ export function BackupPanel({ csrfToken }: { csrfToken: string }) {
     setLoading(true)
     setError('')
     try {
-      setBackups(await fetchBackups())
+      const overview = await fetchBackups()
+      setBackups(overview.backups)
+      setSchedule(overview.schedule)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : '无法读取备份列表')
     } finally {
@@ -135,6 +145,17 @@ export function BackupPanel({ csrfToken }: { csrfToken: string }) {
           SQLite 数据库快照写入待恢复文件，在下次重启服务前不会覆盖当前正在使用的数据库。
           静态发布目录不在备份归档内，恢复后请重新启动并执行一次“发布站点”。
         </p>
+        {schedule ? (
+          <p>
+            自动备份：{schedule.enabled
+              ? `每 ${schedule.intervalHours} 小时一次，保留最近 ${schedule.retention} 份归档`
+              : '当前已关闭（设置 NORTHFRAME_BACKUP_SCHEDULE_HOURS 启用）'}
+            {schedule.nextRunAt
+              ? `；下次预计 ${new Date(schedule.nextRunAt).toLocaleString('zh-CN')}`
+              : ''}
+            。归档包含私有内容与数据库快照，请定期下载到独立存储并妥善保管。
+          </p>
+        ) : null}
       </div>
 
       {loading && backups.length === 0 ? <p className="panel-note">正在读取备份…</p> : null}
@@ -146,7 +167,10 @@ export function BackupPanel({ csrfToken }: { csrfToken: string }) {
             <header>
               <div>
                 <strong>{backup.id}</strong>
-                <span>{new Date(backup.createdAt).toLocaleString('zh-CN')}</span>
+                <span>
+                  {new Date(backup.createdAt).toLocaleString('zh-CN')}
+                  {backup.trigger ? ` · ${TRIGGER_LABELS[backup.trigger] ?? backup.trigger}` : ''}
+                </span>
               </div>
               <span className="backup-size">{formatBytes(backup.bytes)}</span>
             </header>

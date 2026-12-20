@@ -939,16 +939,33 @@ export interface BackupManifest {
   contentFiles: number
   mediaFiles: number
   databaseBytes: number
+  trigger?: 'manual' | 'scheduled' | 'safety'
 }
 
-export async function fetchBackups(): Promise<BackupManifest[]> {
+export interface BackupScheduleInfo {
+  enabled: boolean
+  intervalHours: number
+  retention: number
+  lastBackupAt: string | null
+  nextRunAt: string | null
+}
+
+export async function fetchBackups(): Promise<{
+  backups: BackupManifest[]
+  schedule: BackupScheduleInfo | null
+}> {
   const response = await fetch('/api/v1/admin/backups', {
     credentials: 'same-origin',
     headers: { accept: 'application/json' },
   })
   if (!response.ok) throw new ApiError(await errorMessage(response, '无法读取备份列表'), response.status)
   const value = await json(response)
-  return Array.isArray(value.backups) ? value.backups as BackupManifest[] : []
+  return {
+    backups: Array.isArray(value.backups) ? value.backups as BackupManifest[] : [],
+    schedule: value.schedule && typeof value.schedule === 'object'
+      ? value.schedule as BackupScheduleInfo
+      : null,
+  }
 }
 
 export async function createBackup(csrfToken: string): Promise<BackupManifest> {

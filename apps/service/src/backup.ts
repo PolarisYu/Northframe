@@ -13,6 +13,8 @@ export class BackupError extends Error {
   }
 }
 
+export type BackupTrigger = 'manual' | 'scheduled' | 'safety'
+
 export interface BackupManifest {
   id: string
   file: string
@@ -23,6 +25,8 @@ export interface BackupManifest {
   contentFiles: number
   mediaFiles: number
   databaseBytes: number
+  /** Optional for manifests written before scheduled backups existed. */
+  trigger?: BackupTrigger
 }
 
 export interface BackupOptions {
@@ -33,6 +37,7 @@ export interface BackupOptions {
   backupsDir: string
   database: { backupTo: (file: string) => void }
   now?: () => number
+  trigger?: BackupTrigger
   /** Test hook used to inject a failure between restore target swaps. */
   restoreHooks?: { beforeSwap?: (target: string, index: number) => void | Promise<void> }
 }
@@ -266,6 +271,7 @@ export async function createBackup(options: BackupOptions): Promise<BackupManife
       contentFiles,
       mediaFiles,
       databaseBytes,
+      trigger: options.trigger ?? 'manual',
     }
     const sidecar = path.join(options.backupsDir, `${id}.json`)
     await writeFile(`${sidecar}.tmp`, `${JSON.stringify(manifest, null, 2)}\n`, { mode: 0o600 })
@@ -304,6 +310,25 @@ export async function deleteBackup(backupsDir: string, id: string) {
   if (!(await exists(archive))) throw new BackupError('备份不存在。', 404)
   await rm(archive, { force: true })
   await rm(path.join(backupsDir, `${id}.json`), { force: true })
+}
+
+/**
+ * Retention for automatic backups: keep the newest `keep` archives (any
+ * trigger) and delete older archives with their sidecar manifests. Never
+ * deletes the newest archive, so at least one restore point always remains.
+ */
+export async function pruneBackups(backupsDir: string, keep: number): Promise<string[]> {
+  if (!Number.isInteger(keep) || keep < 1 || keep > 1_000) {
+    throw new BackupError('无效的备份保留数量。')
+  }
+  const backups = await listBackups(backupsDir)
+  const stale = backups.slice(keep)
+  const removed: string[] = []
+  for (const backup of stale) {
+    await deleteBackup(backupsDir, backup.id)
+    removed.push(backup.id)
+  }
+  return removed
 }
 
 function parseTarOctal(field: Buffer, label: string) {
@@ -490,7 +515,7 @@ export async function restoreBackup(options: BackupOptions, id: string) {
   validateId(id)
   const verification = await verifyBackup(options.backupsDir, id)
   if (!verification.ok) throw new BackupError('备份校验失败，未执行恢复。', 409)
-  const safety = await createBackup(options)
+  const safety = await createBackup({ ...options, trigger: 'safety' })
   const archive = path.join(options.backupsDir, `${id}.tar.gz`)
   const work = path.join(options.storageRoot, 'restores', `${id}-${randomUUID().replaceAll('-', '').slice(0, 8)}`)
   const token = randomUUID().replaceAll('-', '').slice(0, 8)
