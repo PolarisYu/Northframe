@@ -27,3 +27,6 @@ review-screenshots/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local-only operational docs and private environment scripts
+/local-ops/
