@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/readme/home.jpg" alt="Northframe public home page" width="100%">
+  <img src="docs/assets/readme/home.jpg" alt="Northframe demo site public home page" width="100%">
 </p>
 
 Northframe is the publishing system behind Polari_S_tation: a **statically generated
@@ -26,6 +26,8 @@ Next.js public site**, a **Vditor writing workbench**, and a **self-hosted Fasti
 SQLite service** for authoring, media, comments, publishing, backups and operations.
 Its visual language combines NextMe-inspired whitespace and typography with Metro
 square corners, grids, rules and restrained motion.
+
+> Note: all screenshots below are rendered from the repository's synthetic demo content to illustrate the UI and layouts; they contain no real articles or site data.
 
 > **Beta status: `v0.1.0-beta.4`.** Northframe is the owner-approved
 > production-cutover candidate at `blog.polaristation.fun` with the admin
@@ -42,12 +44,12 @@ square corners, grids, rules and restrained motion.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/readme/home.jpg" alt="Home"></td>
-    <td width="50%"><img src="docs/assets/readme/archive.jpg" alt="Archive"></td>
+    <td width="50%"><img src="docs/assets/readme/home.jpg" alt="Demo site home"></td>
+    <td width="50%"><img src="docs/assets/readme/archive.jpg" alt="Demo site archive"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Metro × NextMe home page</sub></td>
-    <td align="center"><sub>Archive with cover thumbnails</sub></td>
+    <td align="center"><sub>Demo site home with pinned entry card</sub></td>
+    <td align="center"><sub>Chronological archive cards with entry counts</sub></td>
   </tr>
 </table>
 
@@ -64,7 +66,7 @@ square corners, grids, rules and restrained motion.
 ### 2. Editor Lab
 
 <p align="center">
-  <img src="docs/assets/readme/admin-editor.jpg" alt="Editor Lab" width="100%">
+  <img src="docs/assets/readme/admin-editor.jpg" alt="Editor Lab workbench (demo draft)" width="100%">
 </p>
 
 - Vditor 4.0.1 Instant Rendering with self-hosted assets and no external CDN
@@ -76,7 +78,7 @@ square corners, grids, rules and restrained motion.
 ### 3. Complete admin console
 
 <p align="center">
-  <img src="docs/assets/readme/admin-overview.jpg" alt="Admin overview" width="100%">
+  <img src="docs/assets/readme/admin-overview.jpg" alt="Admin overview (demo site)" width="100%">
 </p>
 
 <table>
@@ -127,24 +129,24 @@ Article pages and `/guestbook/` share one SQLite comment store:
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/readme/template-metro.jpg" alt="Metro Technical layout"></td>
-    <td width="50%"><img src="docs/assets/readme/template-editorial.jpg" alt="Editorial Serif layout"></td>
+    <td width="50%"><img src="docs/assets/readme/template-metro.jpg" alt="Metro Technical layout example"></td>
+    <td width="50%"><img src="docs/assets/readme/template-editorial.jpg" alt="Editorial Serif layout example"></td>
   </tr>
   <tr>
     <td align="center"><sub><strong>Metro Technical</strong> · long-form technical article, TOC rail, code and figures</sub></td>
     <td align="center"><sub><strong>Editorial Serif</strong> · centred serif column and slow reading rhythm</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/assets/readme/template-swiss.jpg" alt="Swiss Research layout"></td>
-    <td width="50%"><img src="docs/assets/readme/template-photo.jpg" alt="Photo Journal layout"></td>
+    <td width="50%"><img src="docs/assets/readme/template-swiss.jpg" alt="Swiss Research layout example"></td>
+    <td width="50%"><img src="docs/assets/readme/template-photo.jpg" alt="Photo Journal layout example"></td>
   </tr>
   <tr>
     <td align="center"><sub><strong>Swiss Research</strong> · numbered sections, research tables, math and collapsible TOC</sub></td>
-    <td align="center"><sub><strong>Photo Journal</strong> · large cover, wide photos and gallery</sub></td>
+    <td align="center"><sub><strong>Photo Journal</strong> · large title header, polaroid stack and gallery</sub></td>
   </tr>
   <tr>
     <td colspan="2" align="center">
-      <img src="docs/assets/readme/template-log.jpg" alt="Project Log layout" width="72%">
+      <img src="docs/assets/readme/template-log.jpg" alt="Project Log layout example" width="72%">
       <br><sub><strong>Project Log</strong> · progress nodes, checklists and engineering logs</sub>
     </td>
   </tr>
@@ -154,7 +156,7 @@ Article pages and `/guestbook/` share one SQLite comment store:
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/readme/feature-gallery.jpg" alt="Photo Journal gallery"></td>
+    <td width="50%"><img src="docs/assets/readme/feature-gallery.jpg" alt="Photo Journal gallery (flat mode)"></td>
     <td width="50%"><img src="docs/assets/readme/feature-structured.jpg" alt="Tables, code and math"></td>
   </tr>
   <tr>
@@ -162,7 +164,7 @@ Article pages and `/guestbook/` share one SQLite comment store:
     <td align="center"><sub><strong>Research typography</strong> · wide tables, code, math and multilingual paragraphs</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/assets/readme/feature-guestbook.jpg" alt="Guestbook"></td>
+    <td width="50%"><img src="docs/assets/readme/feature-guestbook.jpg" alt="Guestbook (demo comments)"></td>
     <td width="50%"><img src="docs/assets/readme/feature-comments-admin.jpg" alt="Comment moderation"></td>
   </tr>
   <tr>

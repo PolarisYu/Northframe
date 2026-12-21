@@ -18,12 +18,14 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/readme/home.jpg" alt="Northframe public home page" width="100%">
+  <img src="docs/assets/readme/home.jpg" alt="Northframe 示例站点公开首页" width="100%">
 </p>
 
 Northframe 是 Polari_S_tation 背后的新一代博客发布系统：**Next.js 静态公开前台 +
 Vditor 写作台 + 自建 SQLite 后台服务**。视觉语言结合 NextMe 的留白和文字层级，
 以及 Metro 的直角、网格、细线与克制动效。
+
+> 说明：下文截图均由仓库内置的合成示例内容渲染，用于展示界面与版式，不包含真实文章或站点数据。
 
 > **Beta 公测状态：`v0.1.0-beta.4`。** Northframe 当前版本为生产切换候选版本
 > （公开入口 `blog.polaristation.fun`，管理后台 `blog-admin.polaristation.fun`），
@@ -50,12 +52,12 @@ WebP 派生图，避免在列表页解码大图。
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/readme/home.jpg" alt="首页"></td>
-    <td width="50%"><img src="docs/assets/readme/archive.jpg" alt="文章归档"></td>
+    <td width="50%"><img src="docs/assets/readme/home.jpg" alt="示例站点首页"></td>
+    <td width="50%"><img src="docs/assets/readme/archive.jpg" alt="示例站点文章归档"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Metro × NextMe 首页与实时摘要</sub></td>
-    <td align="center"><sub>按时间排列的归档与封面缩略图</sub></td>
+    <td align="center"><sub>示例站点首页与置顶推荐卡片</sub></td>
+    <td align="center"><sub>按时间排列的归档卡片与条目统计</sub></td>
   </tr>
 </table>
 
@@ -75,7 +77,7 @@ WebP 派生图，避免在列表页解码大图。
 信息/结构化预览，布局切换放在状态栏。移动端保持底部工具栏与抽屉式面板。
 
 <p align="center">
-  <img src="docs/assets/readme/admin-editor.jpg" alt="Editor Lab 写作台" width="100%">
+  <img src="docs/assets/readme/admin-editor.jpg" alt="Editor Lab 写作台（示例草稿）" width="100%">
 </p>
 
 - Vditor 4.0.1 IR，自托管资源，不使用外部 CDN
@@ -87,7 +89,7 @@ WebP 派生图，避免在列表页解码大图。
 ### 3. 完整后台控制台
 
 <p align="center">
-  <img src="docs/assets/readme/admin-overview.jpg" alt="后台概览" width="100%">
+  <img src="docs/assets/readme/admin-overview.jpg" alt="后台概览（示例站点）" width="100%">
 </p>
 
 <table>
@@ -146,24 +148,24 @@ WebP 派生图，避免在列表页解码大图。
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/readme/template-metro.jpg" alt="Metro Technical 版式"></td>
-    <td width="50%"><img src="docs/assets/readme/template-editorial.jpg" alt="Editorial Serif 版式"></td>
+    <td width="50%"><img src="docs/assets/readme/template-metro.jpg" alt="Metro Technical 版式示例"></td>
+    <td width="50%"><img src="docs/assets/readme/template-editorial.jpg" alt="Editorial Serif 版式示例"></td>
   </tr>
   <tr>
     <td align="center"><sub><strong>Metro Technical</strong> · 技术长文、左侧章节目录、代码与图块</sub></td>
     <td align="center"><sub><strong>Editorial Serif</strong> · 居中单栏、衬线与慢阅读节奏</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/assets/readme/template-swiss.jpg" alt="Swiss Research 版式"></td>
-    <td width="50%"><img src="docs/assets/readme/template-photo.jpg" alt="Photo Journal 版式"></td>
+    <td width="50%"><img src="docs/assets/readme/template-swiss.jpg" alt="Swiss Research 版式示例"></td>
+    <td width="50%"><img src="docs/assets/readme/template-photo.jpg" alt="Photo Journal 版式示例"></td>
   </tr>
   <tr>
     <td align="center"><sub><strong>Swiss Research</strong> · 编号章节、研究表格、公式与折叠目录</sub></td>
-    <td align="center"><sub><strong>Photo Journal</strong> · 大图引导、宽幅照片与画廊</sub></td>
+    <td align="center"><sub><strong>Photo Journal</strong> · 大标题引导、拍立得堆叠与画廊</sub></td>
   </tr>
   <tr>
     <td colspan="2" align="center">
-      <img src="docs/assets/readme/template-log.jpg" alt="Project Log 版式" width="72%">
+      <img src="docs/assets/readme/template-log.jpg" alt="Project Log 版式示例" width="72%">
       <br><sub><strong>Project Log</strong> · 进度节点、状态清单与工程开发日志</sub>
     </td>
   </tr>
@@ -173,7 +175,7 @@ WebP 派生图，避免在列表页解码大图。
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/readme/feature-gallery.jpg" alt="Photo Journal 摄影画廊"></td>
+    <td width="50%"><img src="docs/assets/readme/feature-gallery.jpg" alt="Photo Journal 摄影画廊（平铺模式）"></td>
     <td width="50%"><img src="docs/assets/readme/feature-structured.jpg" alt="宽表格、代码与公式渲染"></td>
   </tr>
   <tr>
@@ -181,7 +183,7 @@ WebP 派生图，避免在列表页解码大图。
     <td align="center"><sub><strong>研究型排版</strong> · 宽表格、代码、公式与多语言段落</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/assets/readme/feature-guestbook.jpg" alt="留言板"></td>
+    <td width="50%"><img src="docs/assets/readme/feature-guestbook.jpg" alt="留言板（示例留言）"></td>
     <td width="50%"><img src="docs/assets/readme/feature-comments-admin.jpg" alt="评论审核后台"></td>
   </tr>
   <tr>
