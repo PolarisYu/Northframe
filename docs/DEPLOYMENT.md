@@ -161,12 +161,22 @@ and SHA-256. Archives and sidecars are written with mode `0600` under
   `GET /api/v1/admin/backups/:id/download`) to a separate encrypted volume or
   object store under a different account. Copy the matching `<id>.json`
   sidecar too if you may restore from that copy, since restore requires both
-  files in `storage/backups/`. Archives contain private content, private media
-  and the database snapshot, so store them encrypted at rest (encrypted disk or
-  `age`/`gpg`), restrict access, and do not publish them. Verify a copy with
-  `POST /api/v1/admin/backups/:id/verify` or `sha256sum` against the manifest,
-  rotate offsite copies on a schedule, and run a restore drill on a disposable
-  host periodically.
+  files in `storage/backups/`. A repository helper verifies the newest archive
+  SHA-256, copies both `.tar.gz` and `.json` atomically to a mounted encrypted
+  offsite directory, re-verifies the destination hash, and optionally prunes
+  older remote copies with `--keep`:
+  ```sh
+  npm run backup:offsite -- --backups storage/backups \
+    --dest /mnt/offsite/northframe --latest 1 --keep 7
+  ```
+  Mount an encrypted remote (for example via rclone/S3/FUSE) or schedule this
+  after the service backup window (for example a systemd user timer). Keep
+  remote credentials in the host secret store and never in Git. Archives contain
+  private content, private media and the database snapshot, so store them
+  encrypted at rest (encrypted disk or `age`/`gpg`), restrict access, and do not
+  publish them. Verify a copy with `POST /api/v1/admin/backups/:id/verify` or
+  `sha256sum` against the manifest, rotate offsite copies on a schedule, and run
+  a restore drill on a disposable host periodically.
 - **Maintenance window**: restore is not zero-downtime. Mutations are rejected
   with `503` while a restore runs and remain rejected after the swap until the
   service restarts and applies `storage/northframe.db.restore-pending`

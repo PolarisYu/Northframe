@@ -206,8 +206,8 @@ npm run test:production-build
 ```
 
 Current coverage (2026-12-22, `dev` / `main`): service **133**, admin **58**, web **97**,
-content **17**, root scripts **2** (307 total), including about page/social logos,
-optional pages, dynamic background, code-block/TOC regressions and scheduled backups/retention.
+content **17**, root scripts **3** (308 total), including about page/social logos,
+optional pages, checksum-verified offsite backup sync, dynamic background, code-block/TOC regressions and scheduled backups/retention.
 
 ## Documentation
 

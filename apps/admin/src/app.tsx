@@ -12,18 +12,18 @@ import { notifyAuthenticationChanged, onAuthenticationChanged } from './auth-eve
 import { LoginForm } from './login-form'
 import { AccountMenu } from './account-menu'
 import { ConsoleThemeToggle } from './console-theme-toggle'
-import { AccountPanel } from './account-panel'
 import { OverviewPanel } from './overview-panel'
-import { PostsPanel } from './posts-panel'
-import { ArticleEditor } from './article-editor'
-import { MediaPanel } from './media-panel'
-import { CommentsPanel } from './comments-panel'
-import { AuditPanel } from './audit-panel'
-import { BackupPanel } from './backup-panel'
-import { SettingsPanel } from './settings-panel'
-import { PublishPanel } from './publish-panel'
-import { StatsPanel } from './stats-panel'
 
+const AccountPanel = lazy(() => import('./account-panel').then((module) => ({ default: module.AccountPanel })))
+const PostsPanel = lazy(() => import('./posts-panel').then((module) => ({ default: module.PostsPanel })))
+const ArticleEditor = lazy(() => import('./article-editor').then((module) => ({ default: module.ArticleEditor })))
+const MediaPanel = lazy(() => import('./media-panel').then((module) => ({ default: module.MediaPanel })))
+const CommentsPanel = lazy(() => import('./comments-panel').then((module) => ({ default: module.CommentsPanel })))
+const AuditPanel = lazy(() => import('./audit-panel').then((module) => ({ default: module.AuditPanel })))
+const BackupPanel = lazy(() => import('./backup-panel').then((module) => ({ default: module.BackupPanel })))
+const SettingsPanel = lazy(() => import('./settings-panel').then((module) => ({ default: module.SettingsPanel })))
+const PublishPanel = lazy(() => import('./publish-panel').then((module) => ({ default: module.PublishPanel })))
+const StatsPanel = lazy(() => import('./stats-panel').then((module) => ({ default: module.StatsPanel })))
 const EditorLab = lazy(() => import('./editor').then((module) => ({ default: module.EditorLab })))
 
 const VIEWS = [
@@ -253,6 +253,7 @@ export function App() {
             id="console-view"
             tabIndex={-1}
           >
+            <Suspense fallback={<div className="editor-loading" role="status">正在按需加载工作区…</div>}>
             {view === 'posts' ? (
               articleSlug ? (
                 <ArticleEditor
@@ -316,10 +317,9 @@ export function App() {
               </section>
             ) : null}
             {view === 'editor' ? (
-              <Suspense fallback={<div className="editor-loading" role="status">正在按需加载编辑器…</div>}>
-                <EditorLab csrfToken={authentication.csrfToken} />
-              </Suspense>
+              <EditorLab csrfToken={authentication.csrfToken} />
             ) : null}
+            </Suspense>
           </div>
         </div>
       ) : null}

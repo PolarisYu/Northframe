@@ -298,15 +298,17 @@ Forced-colors rules exist but still need real-device/assistive-technology checks
   current `frame-src 'none'` policy intentionally blocks embedding the admin, so
   mobile layout must now be checked with device emulation or a real device.
 - No external CDN requests; runtime assets are self-hosted
-- Production admin build: ~229 KB initial JS, ~304 KB lazy editor JS, ~64 KB
-  editor CSS; formula/Mermaid assets remain self-hosted/lazily loaded
+- Production admin build after lazy panel/editor splitting: ~261 KB initial JS
+  (~80 KB gzip); the editor chunk (~854 KB raw / ~251 KB gzip, plus a shared
+  Vditor chunk) and settings/management panels load on demand; formula/Mermaid
+  assets remain self-hosted/lazily loaded
 - `npm audit --omit=dev` (2026-12-20, `v0.1.0-beta.4`): 3 low entries from one
   KaTeX advisory (`GHSA-238p-pmpm-9mq7`), reached only through the nested
   `remark-math → micromark-extension-math → katex@0.16.47` parser dependency;
   rendering uses direct `katex@0.19.1` with `trust:false`
-- 307 total project tests pass at `v0.1.0-beta.4` (root 2, admin 58, service
+- 308 total project tests pass at `v0.1.0-beta.4` (root 3, admin 58, service
   133, web 97, content 17), including layout, caret, media upload,
-  host-isolation, scheduled-backup and optional-page tests
+  host-isolation, scheduled-backup, offsite-sync and optional-page tests
 
 An automated contenteditable fill/key sequence cannot faithfully exercise
 Vditor's keyboard pipeline. It is not treated as proof of cursor-level IR behavior

@@ -26,9 +26,10 @@ approval for publish/rollback. Phase 4.6 P0 scheduled backups/retention and the
 disposable-host restore drill are done; the owner-approved production cutover
 was executed on 2026-12-20, and Northframe `v0.1.0-beta.4` serves production
 while the legacy VanBlog instance and data remain intact as a rollback target
-during the observation period. Offsite backup location remains pending owner
-decision. Real-device IME/keyboard checks and any legacy-blog decommissioning
-still require separate owner approval. See
+during the observation period. The offsite copy helper (`npm run backup:offsite`)
+is implemented; the offsite location/credentials remain pending owner decision.
+Real-device IME/keyboard checks and any legacy-blog decommissioning still
+require separate owner approval. See
 `docs/IR_EDITOR.md`, `docs/PUBLISH.md`, `docs/DEPLOYMENT.md` and
 `docs/BETA_RELEASE.md` for current details.
 
@@ -146,8 +147,10 @@ and production-readiness gates done before enabling it.
    full restore drill passed on a disposable local copy (content + public/
    private media + pending SQLite snapshot + service restart), and scheduled
    backup creation/checksum verification passed in a staging deployment.
-   Ongoing operational follow-ups: observe retention pruning in production and
-   decide the offsite backup location.
+   Ongoing operational follow-ups: observe retention pruning in production,
+   configure a scheduled encrypted offsite destination, and decide the offsite
+   backup location; the `npm run backup:offsite` helper verifies and copies the
+   latest archive and sidecar to a mounted offsite directory.
 2. **Production cutover** *(executed 2026-12-20)*: cutover checklist, final
    backup, smoke checks and rollback-to-legacy-blog procedure were completed
    in an owner-approved maintenance window; the public site and admin now
