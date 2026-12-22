@@ -1,4 +1,9 @@
-<h1 align="center">Northframe</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/northframe-logo-dark.svg">
+    <img src="docs/assets/brand/northframe-logo-light.svg" alt="Northframe" width="360">
+  </picture>
+</h1>
 
 <p align="center"><strong>A sharp, content-first publishing system.</strong></p>
 
@@ -18,7 +23,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/readme/home.jpg" alt="Northframe demo site public home page" width="100%">
+  <img src="docs/assets/readme/hero-mockup.webp" alt="Northframe interface preview: the demo public home page on a ThinkPad-style laptop and its mobile layout on a Sony XZP-style phone" width="100%">
 </p>
 
 Northframe is the publishing system behind Polari_S_tation: a **statically generated

@@ -1,4 +1,9 @@
-<h1 align="center">Northframe</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/northframe-logo-dark.svg">
+    <img src="docs/assets/brand/northframe-logo-light.svg" alt="Northframe" width="360">
+  </picture>
+</h1>
 
 <p align="center"><strong>A sharp, content-first publishing system.</strong></p>
 
@@ -18,7 +23,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/readme/home.jpg" alt="Northframe 示例站点公开首页" width="100%">
+  <img src="docs/assets/readme/hero-mockup.webp" alt="Northframe 界面预览：ThinkPad 风格桌面端显示示例站点公开首页，索尼 XZP 风格手机显示移动端首页" width="100%">
 </p>
 
 Northframe 是 Polari_S_tation 背后的新一代博客发布系统：**Next.js 静态公开前台 +
