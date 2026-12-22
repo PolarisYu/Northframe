@@ -1,7 +1,9 @@
-# Northframe alpha roadmap
+# Northframe roadmap
 
 These phases were developed while the legacy VanBlog instance remained the
-production baseline; production cutover is a separate owner-approved operation.
+production baseline. The owner-approved production cutover was executed on
+2026-12-20; the legacy VanBlog instance and data are retained as a rollback
+target during the observation period.
 
 ## Status snapshot — 2026-12-20
 
@@ -17,15 +19,16 @@ password-protected articles, comments, site settings, backups/restore,
 aggregate stats, audit log, and the scanned atomic publish/rollback pipeline.
 The security hardening pass (route-scoped Origin isolation, bounded limiters,
 transactional backups, CSP hashes and output isolation) is complete on `dev`.
-`v0.1.0-beta.4` (2026-12-20) is the current public beta on `dev`, `main` and the
-GitHub prerelease; MCP M0–M3 plus `media:read` are merged into the public
+`v0.1.0-beta.4` (2026-12-20) is the current public beta on `dev`, `main`, the
+GitHub prerelease and production; MCP M0–M3 plus `media:read` are merged into the public
 baseline, remain default-off (`NORTHFRAME_MCP_ENABLED=false`) and require human
 approval for publish/rollback. Phase 4.6 P0 scheduled backups/retention and the
-disposable-host restore drill are done; production cutover was executed in an
-owner-approved maintenance window, with the legacy blog retained untouched for
-rollback during the observation period. Offsite backup location remains
-pending owner decision. Real-device IME/keyboard checks and any legacy-blog
-decommissioning still require separate owner approval. See
+disposable-host restore drill are done; the owner-approved production cutover
+was executed on 2026-12-20, and Northframe `v0.1.0-beta.4` serves production
+while the legacy VanBlog instance and data remain intact as a rollback target
+during the observation period. Offsite backup location remains pending owner
+decision. Real-device IME/keyboard checks and any legacy-blog decommissioning
+still require separate owner approval. See
 `docs/IR_EDITOR.md`, `docs/PUBLISH.md`, `docs/DEPLOYMENT.md` and
 `docs/BETA_RELEASE.md` for current details.
 
@@ -51,7 +54,7 @@ decommissioning still require separate owner approval. See
   (after the staging checkpoint); see `docs/DRAFTS.md`
 - Authenticated WebP media uploads are implemented, including listing and
   referenced-safe deletion (409 with reference locations); private media
-  separation is still pending
+  separation and article-scoped delivery are implemented (see Phase 3)
 - Fixed-argument, serialized builds with input/output limits are implemented (`docs/PUBLISH.md`)
 - Fresh public-only staging, empty release output, atomic promotion, rollback are implemented; publication only ever targets Northframe's own release directory
 - Authenticated dashboard for aggregate statistics is implemented (counters only, no per-visitor data)
@@ -59,8 +62,9 @@ decommissioning still require separate owner approval. See
 ## Phase 3 — protected articles and legacy content
 
 - Per-article `template` selection (Metro Technical, Editorial Serif, Swiss
-  Research, Photo Journal, Project Log) is implemented on `dev`; nested
-  directives, GitHub-alert syntax and EXIF/lightbox galleries are still open
+  Research, Photo Journal, Project Log) is implemented on `dev`; lightbox
+  galleries and 960/1600 px display derivatives are implemented. Nested
+  directives, GitHub-alert syntax and EXIF extraction are still open
   (`docs/TEMPLATES.md`, `docs/DIRECTIVES.md`)
 - Separate private rendered output with article-scoped opaque grants
   (implemented on `dev` as authorized runtime rendering with no-store/noindex;
@@ -136,23 +140,25 @@ and production-readiness gates done before enabling it.
 
 ### P0 — safety and production readiness
 
-1. **Restore drill + backup policy** *(in progress, 2026-12-20)*: scheduled
-   backups, newest-7 retention, offsite copy guidance and maintenance-window
-   messaging are implemented on `dev`; a full restore drill passed on a
-   disposable local copy (content + public/private media + pending SQLite
-   snapshot + service restart), and scheduled backup creation/checksum
-   verification passed in a staging deployment. Remaining before closing:
-   observe a retention prune on a later run and optionally repeat the drill on
-   a staging copy.
-2. **Production cutover preparation** *(executed 2026-12-20; observation and
-   owner sign-off ongoing)*: cutover checklist, final backup, smoke checks and
-   rollback-to-legacy-blog procedure were completed in an owner-approved
-   maintenance window; the public site and admin now serve Northframe beta.4,
-   with the legacy blog untouched for rollback. Offsite backup remains an open
-   owner item; private operational details are kept outside this repository.
-3. **MCP M0 → M1 → M2 → M3** per `docs/MCP.md`; do not enable MCP beyond
-   loopback staging until token lifecycle, scopes, rate limits, audit and
-   prompt-injection tests pass.
+1. **Restore drill + backup policy** *(implemented; restore drill passed
+   2026-12-20)*: scheduled backups, newest-7 retention, offsite copy guidance
+   and maintenance-window messaging are implemented and covered by tests; the
+   full restore drill passed on a disposable local copy (content + public/
+   private media + pending SQLite snapshot + service restart), and scheduled
+   backup creation/checksum verification passed in a staging deployment.
+   Ongoing operational follow-ups: observe retention pruning in production and
+   decide the offsite backup location.
+2. **Production cutover** *(executed 2026-12-20)*: cutover checklist, final
+   backup, smoke checks and rollback-to-legacy-blog procedure were completed
+   in an owner-approved maintenance window; the public site and admin now
+   serve Northframe `v0.1.0-beta.4`, with the legacy VanBlog instance and data
+   retained intact for rollback during the observation period. Offsite backup
+   remains an open owner item; private operational details are kept outside
+   this repository.
+3. **MCP M0 → M1 → M2 → M3** per `docs/MCP.md`: completed and merged into the
+   public baseline since `v0.1.0-beta.2`, including public media metadata read;
+   MCP remains disabled by default (`NORTHFRAME_MCP_ENABLED=false`) pending an
+   explicit production enablement decision.
 
 ### P1 — authoring and admin experience
 
@@ -179,7 +185,9 @@ and production-readiness gates done before enabling it.
 
 11. Audit log pagination/export and failed-login events without credentials;
     document that rate limiters are process-local and reset on restart.
-12. Dependency audit review and add `npm run verify:alpha` as a CI/release gate.
+12. Decide dependency-audit gate handling and wire `npm run verify:alpha` (or
+    its equivalent steps) into CI/release checks; `npm audit --omit=dev`
+    currently exits non-zero on the documented low-severity KaTeX advisory.
 13. Real restore drill result and MCP gates recorded in private operational notes
     outside this repository.
 
@@ -237,7 +245,40 @@ articles may be published on the owner's blog; it is not a second admin role.
   MCP tools, other authors' work, settings, comments moderation or backups.
 - Prompt/XSS/size/conflict tests pass for submission content and review actions.
 
-## Phase 5 — alpha acceptance
+## Phase 4.8 — 可选常见页面与关于页资料区
+
+本次更新作为首个正式版前公开站的最后一步功能更新，优先补齐常见个人博客页面；全部保留为可选能力，默认不改变现有站点。
+
+- **已实现的可选页面（`site.yaml` → `pages.*`，后台 设置 → 可选页面）**：
+  - `/links` 友链：分组、头像、简介、标签、RSS；外部链接限制为 HTTPS 或站内绝对路径
+  - `/projects` 项目 / 作品集：名称、描述、项目/源码链接、标签、状态、时间
+  - `/now` 近况 / Now：更新日期与若干“标题 + 正文”小节
+  - `/library` 书影音 / 阅读清单：书/影/音/其他、状态、评分、短评、封面与链接
+  - `/resources` 资源导航：分组资源链接、简介与标签
+  - `/changelog` 更新日志：日期、版本、标题、正文与标签
+  - 页面在后台设置中启用后生成静态路由，并自动加入顶部导航与 Sitemap；关闭时不生成对应公开页面，也不影响手动导航配置
+- **关于页资料区**：`site.yaml` → `about.*` 支持头像、显示名称、标语与 Markdown 个人介绍；`social` 链接支持平台类型（GitHub、X、哔哩哔哩、知乎、微博、YouTube、RSS、邮箱、Telegram、Discord、Mastodon、LinkedIn、抖音、小红书等），关于页以平台 logo + 文字展示，未指定时按域名/mailto/RSS 自动识别
+- **后台配置**：站点设置新增“关于页面”和“可选页面”分组，社交链接增加平台下拉选择；所有配置沿用原有校验、差异预览、YAML 预览、保存/发布与审计流程
+- **后续改进目标**：
+  - 为可选页面条目补充构建期链接检查、批量导入导出和更细的排序操作
+  - 为嵌套条目提供与头像/封面一致的媒体库选择器
+  - 在保持静态构建与现有安全边界的前提下，继续评估以下候选页面（后续再做敲定）：
+    - 说说 / 碎碎念 / Moments（需要新的短内容类型与后台编辑入口）
+    - 相册聚合 / Photography（聚合文章中的 Photo Journal 相册）
+    - 标签 / 分类索引页
+    - 订阅列表 / OPML 导出页
+    - 联系 / 合作 / 赞助说明页
+    - 站点状态 / 站点信息页
+    - 隐私说明 / 站点说明页
+
+## Phase 5 — release acceptance gates
+
+Originally written for alpha acceptance; these gates remain the release quality
+bar. The owner-approved production cutover to `v0.1.0-beta.4` was executed on
+2026-12-20 after these gates were reviewed. Remaining follow-ups (real-device
+editing checks, offsite backup location) are tracked above and do not
+retroactively change that decision. Shutting down or deleting the legacy
+VanBlog data is never automatic and requires separate explicit approval.
 
 - Unit, integration, artifact isolation, and browser XSS tests pass
 - Build timeout/failure preserves the previous good release
@@ -247,6 +288,3 @@ articles may be published on the owner's blog; it is not a second admin role.
 - Long-form editing passes real iOS/Android, Chinese IME, offline recovery, and conflict tests
 - Multiple complete typography templates are reviewed on the same representative content
 - Dependency lockfile and production configuration are reviewed
-
-Only after all acceptance criteria are met may a separate, explicitly approved
-production migration plan be prepared. Shutting down VanBlog is never automatic.

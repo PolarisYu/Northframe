@@ -1,7 +1,8 @@
 # Dynamic backgrounds
 
-Status: built-in public-site feature implemented on `dev`; wide desktop only
-(`>= 1024px`). Narrow/mobile verification is intentionally deferred.
+Status: built-in public-site feature implemented on `dev` / `main` and shipped
+in `v0.1.0-beta.4`; wide desktop only (`>= 1024px`). Narrow/mobile verification
+is intentionally deferred.
 
 ## What ships
 

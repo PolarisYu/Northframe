@@ -1,14 +1,14 @@
 # Northframe MCP interface
 
-Status: **M1–M3 (and the optional M4 public-media metadata read) are implemented
-on the private `feature/mcp` branch; MCP remains disabled by default via
-`NORTHFRAME_MCP_ENABLED=false`.** The console Account → MCP view manages
-least-privilege bearer tokens, copy-once secrets, revocation, last-used metadata
-and the human approval queue. When enabled, a stateless Streamable HTTP endpoint
-is exposed only on `NORTHFRAME_MCP_ORIGIN` (or the admin origin when no dedicated
-MCP origin is configured), never on the public static host. Comment moderation
-and stats tools (M4 optional remainder) are intentionally not included. This
-branch is internal-only and has not been pushed to the public GitHub repo.
+Status: **M0–M3 (and the optional M4 public-media metadata read) are implemented
+in the public baseline since `v0.1.0-beta.2` and shipped in `v0.1.0-beta.4`;
+MCP remains disabled by default via `NORTHFRAME_MCP_ENABLED=false`.** The
+console Account → MCP view manages least-privilege bearer tokens, copy-once
+secrets, revocation, last-used metadata and the human approval queue. When
+enabled, a stateless Streamable HTTP endpoint is exposed only on
+`NORTHFRAME_MCP_ORIGIN` (or the admin origin when no dedicated MCP origin is
+configured), never on the public static host. Comment moderation and stats
+tools (M4 optional remainder) are intentionally not included.
 
 Northframe will expose an optional Model Context Protocol (MCP) interface using
 Streamable HTTP. It is disabled by default and binds to loopback during local
@@ -66,7 +66,7 @@ separate human approval step in the console (see M3).
 - Prefer a bounded stateless Streamable HTTP deployment for the first read-only slice.
 - Keep Host/Origin/Fetch-Metadata validation. Non-browser clients authenticate with
   Authorization and protocol headers rather than browser cookies.
-- Do not enable permissive CORS. Browser access is not an alpha requirement.
+- Do not enable permissive CORS. Browser access is not a requirement.
 - Return protocol errors without stack traces, filesystem paths, SQL, or secrets.
 - Expose MCP on a dedicated configured hostname (or the admin hostname), never on
   the public static content hostname, and keep it behind HTTPS in production.
@@ -125,9 +125,9 @@ Hard rules:
 10. Kill switch: `NORTHFRAME_MCP_ENABLED=false` by default; when disabled every
     MCP route returns 404 and token management endpoints remain admin-only.
 
-## Implementation plan
+## Implemented slices
 
-### M0 — foundations and token lifecycle (implemented on `feature/mcp`)
+### M0 — foundations and token lifecycle (public since `v0.1.0-beta.2`)
 
 - `mcp_tokens` and `mcp_approvals` tables created (no plaintext token storage;
   token material is `nfmcp_<lookup-id>_<256-bit secret>` and only HMAC-SHA-256
@@ -152,7 +152,7 @@ Hard rules:
 - Tests: config/kill switch, entropy/format, HMAC hash storage, expiry, revocation,
   scope validation, admin-host/CSRF boundaries, audit redaction.
 
-### M1 — public read-only MCP (implemented on `feature/mcp`)
+### M1 — public read-only MCP (public since `v0.1.0-beta.2`)
 
 - Official `@modelcontextprotocol/sdk` pinned to `1.32.2`. Stateless Streamable
   HTTP endpoint is `POST /mcp` (JSON responses, GET/DELETE return 405, no session
@@ -177,7 +177,7 @@ Hard rules:
   isolation, prompt-injection canaries, pagination/cursors, UTF-8 chunking,
   malformed offsets, media metadata, output/body limits and rate limits.
 
-### M2 — draft authoring (implemented on `feature/mcp`)
+### M2 — draft authoring (public since `v0.1.0-beta.2`)
 
 - Tools: `list_drafts`, `get_draft`, `preview_draft` (`drafts:read`) and
   `create_draft`, `update_draft` (`drafts:write`) backed by the existing
@@ -188,7 +188,7 @@ Hard rules:
   unpublish, promote, settings or arbitrary path operations are exposed.
 - Draft chunks use the same UTF-8-safe chunker; audit targets contain only slugs.
 
-### M3 — human-approved publishing (implemented on `feature/mcp`)
+### M3 — human-approved publishing (public since `v0.1.0-beta.2`)
 
 - Tools: `request_publish` (`publish:run`) and `request_rollback`
   (`release:rollback`, optional 12-hex releaseId or previous). They create pending
@@ -210,13 +210,13 @@ Hard rules:
 
 ### M4 — optional media/comments operations (partial)
 
-Implemented on `feature/mcp`: `list_public_media` with explicit `media:read`
+Implemented in the public baseline: `list_public_media` with explicit `media:read`
 returns public media URL/size/modified metadata only (no private media, file
 contents, references or filesystem paths). Comment moderation tools and a
 read-only stats tool remain optional future additions. Never add raw file access,
 backup restore, account/settings mutation, or token management to MCP.
 
-## Alpha gates
+## Release gates
 
 1. Public tools cannot access private/draft canaries, even by guessing their slugs.
 2. `author` cannot invoke `publish`; revoked/expired tokens fail immediately.

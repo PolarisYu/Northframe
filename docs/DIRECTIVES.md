@@ -116,5 +116,5 @@ loader.
 - Nested directives (a directive inside another); only one level is parsed.
 - GitHub alert syntax (`> [!NOTE]`) in the shared renderer (Vditor supports it
   in the editor only).
-- EXIF extraction, lightbox/fullscreen galleries, responsive image variants.
+- EXIF metadata extraction.
 - Structured `project-log` milestone blocks (use headings/lists for now).

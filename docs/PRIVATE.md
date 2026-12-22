@@ -1,11 +1,12 @@
 # Password-protected private articles
 
-Status: implemented on `dev` and verified with service tests, a real browser
-reader flow, and a real-HTTPS staging run in a private environment.
-Private articles never enter the public build; VanBlog is untouched.
+Status: implemented on `dev` / `main` and shipped in `v0.1.0-beta.4`, verified
+with service tests, a real browser reader flow, and a real-HTTPS staging run in
+a private environment. Private articles never enter the public build.
 
-Publishing this build does not require touching VanBlog: it only promotes
-Northframe's own release directory.
+Publishing this build never touches the legacy VanBlog instance/data: it only
+promotes Northframe's own release directory. Production serves Northframe
+`v0.1.0-beta.4`, with the legacy VanBlog retained as a rollback target.
 
 ## Model
 

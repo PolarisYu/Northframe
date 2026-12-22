@@ -1,8 +1,7 @@
 # Northframe beta release — v0.1.0-beta.4
 
-Status: **prepared for the fourth public beta release (2026-12-20).**
-Version `0.1.0-beta.4`; the release notes below are the source for the tag and
-GitHub prerelease.
+Status: **released as `v0.1.0-beta.4` on 2026-12-20.** Version
+`0.1.0-beta.4`; these release notes describe the tag and GitHub prerelease.
 
 ## Highlights since v0.1.0-beta.3
 
@@ -42,17 +41,19 @@ GitHub prerelease.
   tests.
 - `npm run test:production-build` — pass (597 public artifact files, no leaks
   or sourcemaps, design-preview routes excluded).
-- Production deployment verified: public site and admin return HTTP 200 over
-  HTTPS and `/api/v1/health` reports `0.1.0-beta.4`; the legacy blog remains
-  untouched for rollback during the observation period.
+- Production cutover executed and verified (2026-12-20): the public site and
+  admin serve Northframe over HTTPS and `/api/v1/health` reports
+  `0.1.0-beta.4`; the legacy VanBlog instance and data remain intact as a
+  rollback target during the observation period.
 
 ## Not included / known limitations
 
 - **MCP is default-off**: `NORTHFRAME_MCP_ENABLED=false` unless explicitly
   configured with `NORTHFRAME_MCP_TOKEN_PEPPER` and an allowed MCP/admin
   hostname. Comment moderation and stats MCP tools remain optional follow-ups.
-- The legacy blog remains untouched and available for rollback during the
-  observation period; decommissioning it requires separate owner approval.
+- The legacy VanBlog instance and data remain untouched and available for
+  rollback during the observation period; decommissioning it requires separate
+  owner approval.
 - Offsite backup automation/location remains pending owner decision; manual
   download plus encryption guidance is documented in `docs/DEPLOYMENT.md`.
 - No zero-downtime deployment or multi-host orchestration yet.

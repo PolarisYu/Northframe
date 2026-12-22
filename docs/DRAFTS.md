@@ -1,8 +1,11 @@
 # Versioned server drafts
 
-Status: implemented on `dev`. The admin API and the workbench integration have
-been verified end-to-end in a real browser. Publishing drafts to the public
-site is still not implemented, and VanBlog remains the only production blog.
+Status: implemented on `dev` / `main` and shipped in `v0.1.0-beta.4`. The
+admin API and workbench integration have been verified end-to-end in a real
+browser. Publishing a draft through the scanned build/promote/rollback pipeline
+is documented in `docs/PUBLISH.md`; promotion to a password-protected private
+article is documented in `docs/PRIVATE.md`. Production serves Northframe
+`v0.1.0-beta.4`, with the legacy VanBlog instance/data retained for rollback.
 
 ## Storage
 
@@ -66,7 +69,7 @@ Revision model (no last-write-wins):
 
 ## Verification
 
-- Five service tests cover the full lifecycle, create/update/delete conflicts,
+- Service tests cover the full lifecycle, create/update/delete conflicts,
   CSRF and admin-host isolation, slug/payload bounds, concurrent-save winners,
   foreign-file exclusion and the custom not-found/error handler contract.
 - Real browser (Chromium, loopback test service): login, capability overview,
@@ -82,9 +85,8 @@ Revision model (no last-write-wins):
 
 ## Not implemented yet
 
-- Publishing drafts (staging build, canary scan, atomic promote, rollback)
 - Draft deletion in the workbench UI (the API already exists)
-- Revision history, diffs and restore
-- Private/password-protected drafts and private media
-- Media deletion and reference checking are implemented (`docs/MEDIA.md`); what
-  remains is private media, variants, quotas and publish-time media copying
+- Draft revision history, diffs and restore (published-article revisions are
+  implemented separately in `docs/ADMIN.md`)
+- Quotas, per-article attachment lists and publish-time copying of `/media`
+  into the static release output (`docs/MEDIA.md`, `docs/PUBLISH.md`)

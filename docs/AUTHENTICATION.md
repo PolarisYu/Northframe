@@ -1,8 +1,10 @@
 # Northframe administrator authentication
 
 Status: implemented for authenticated admin access. Authenticated WebP media
-upload is enabled (see `docs/MEDIA.md`); article writes, publishing, and MCP
-mutation remain disabled.
+upload (see `docs/MEDIA.md`), versioned drafts, published-article editing,
+publish/rollback and MCP token management are enabled behind the same session,
+CSRF and hostname boundaries. MCP protocol access remains disabled by default
+(`NORTHFRAME_MCP_ENABLED=false`).
 
 ## Local setup
 
@@ -120,11 +122,11 @@ opened to compensate.
 Auth/admin responses use `Cache-Control: no-store` and
 `X-Robots-Tag: noindex, nofollow, noarchive`.
 
-The overview explicitly reports `editorWrite: true` (versioned drafts),
-`mediaUpload: true`, `publish: true` (Northframe's own release directory only),
-and `mcp` reflecting `NORTHFRAME_MCP_ENABLED` (`false` by default; the MCP code
-exists only on the private `feature/mcp` branch). It is a test of the
-authentication boundary, not a hidden production cutover.
+The overview explicitly reports `editorWrite: true` (versioned drafts and
+article editors), `mediaUpload: true`, `publish: true` (Northframe's own release
+directory only), and `mcp` reflecting `NORTHFRAME_MCP_ENABLED` (`false` by
+default). These checks exercise the authentication boundary; production
+deployment itself follows `docs/DEPLOYMENT.md`.
 
 ## Rate limits
 
@@ -182,4 +184,4 @@ containment, and hashed token storage. Real local browser
 login/logout and two-tab session synchronization have also been exercised.
 
 These checks do not constitute a third-party security audit or authorize exposing
-the alpha admin service to the Internet.
+the admin service directly to the Internet.

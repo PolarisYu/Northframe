@@ -1,8 +1,9 @@
-# Production deployment (initial Alpha)
+# Production deployment
 
-Status: the service can host the public export and the admin SPA on two separate
-hostnames. Caddy terminates TLS and forwards requests to the loopback service.
-This is an initial single-host deployment, not a zero-downtime release system.
+Status: single-host production deployment for Northframe beta
+(`v0.1.0-beta.4`). The service hosts the public export and the admin SPA on two
+separate hostnames. Caddy terminates TLS and forwards requests to the loopback
+service. This is a single-host deployment, not a zero-downtime release system.
 
 ## Topology
 
@@ -83,7 +84,7 @@ that contains the repository, `apps`, or `apps/web` source tree; point it at a
 dedicated release directory as above. Before the first publish, seed `current/`
 with the existing public export
 (`cp -a apps/web/out/. storage/releases/current/`) so the site stays up between
-the initial deployment and the first pipeline build.
+the first service start and the first pipeline build.
 
 ## 3. Directories and permissions
 
@@ -205,7 +206,7 @@ journalctl -u northframe -n 100
 
 ## Update and rollback
 
-Initial Alpha uses a single checkout:
+This single-host deployment uses a single checkout:
 
 ```sh
 cd /srv/northframe
@@ -258,5 +259,5 @@ rsync -a --delete \
   restoring a backup and restarting, run a fresh publish build to sync static HTML
 - Multi-hop proxy headers must be checked on the actual deployment; do not
   override application CSP/X-Frame-Options/Permissions-Policy in Caddy
-- Do not modify, migrate, or decommission existing legacy services without explicit
-  owner approval and a rollback rehearsal
+- Do not modify, migrate, or decommission existing legacy services or their data
+  without explicit owner approval and a rollback plan

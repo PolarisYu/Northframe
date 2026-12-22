@@ -1,8 +1,8 @@
 # Per-article layout templates
 
-Status: implemented on `dev` and verified end-to-end (including a real publish
-build on staging). Templates change **layout only**; writing stays ordinary
-Markdown.
+Status: implemented on `dev` / `main` and shipped in `v0.1.0-beta.4`, verified
+end-to-end (including a real publish build on staging). Templates change
+**layout only**; writing stays ordinary Markdown.
 
 ## Selecting a template
 
@@ -138,7 +138,7 @@ width, typeface and metadata presentation.
 - Local review build with five synthetic posts (one per template): each
   `/post/<slug>/` rendered its own `template-*` layout and screenshot review
   confirmed distinct typography/structure.
-- Production-build artifact scan still passes (142 files, no previews/canaries).
+- Production-build artifact scan still passes (634 public artifact files, no previews/canaries).
 - Staging round-trip: a draft with `template: photo-journal`, promoted and built
   through the publish pipeline, served the photo-journal layout over HTTPS; an
   unknown template was rejected at promotion with the schema error.

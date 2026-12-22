@@ -1,8 +1,9 @@
 # Authoring console
 
-Status: phases A–F are implemented on `dev` (shell, inventory, in-place article
-editing with revisions, media library, build-time site settings, comments and
-guestbook, backups/release history/audit log).
+Status: phases A–F are implemented on `dev` / `main` and shipped in
+`v0.1.0-beta.4` (shell, inventory, in-place article editing with revisions,
+media library, build-time site settings, comments and guestbook,
+backups/release history/audit log).
 
 The console is a Vite SPA served only on `NORTHFRAME_ADMIN_ORIGIN`. It talks to the
 Fastify service with a session cookie and a per-session CSRF token; every mutation
@@ -17,13 +18,17 @@ is admin-host only, rate limited, and audited by the existing auth layer.
   verification; environment credentials remain the recovery source
 - Capability overview, aggregate reading statistics
 - Vditor IR editor with browser recovery and Markdown source/preview split
-- Versioned server drafts: create, open, save, conflict detection, delete
+- Versioned server drafts: create, open, save and conflict detection (delete
+  API exists; workbench deletion UI remains pending)
 - Public and private media upload; referenced-safe deletion
 - Self-hosted comments and guestbook with pending-first moderation, replies,
   blocklist, honeypot/minimum-time and rate limiting
 - Operations: streamed tar.gz backups with SHA-256 verification and safe
   restore, scheduled automatic backups with retention, archived release history
   with direct rollback, mutation audit log
+- About profile (avatar, display name, tagline, Markdown bio, social platform
+  logos) and optional public pages (friend links, projects, now, books & media,
+  resource directory, changelog) configured in site settings
 - Publish build, status polling and rollback
 - Article inventory with search, category filter, sorting and live links
 - **In-place article editing (phase B)**: Vditor body editor, metadata form, ETag
@@ -34,7 +39,7 @@ is admin-host only, rate limited, and audited by the existing auth layer.
 
 ## Phase A — shell and inventory (done)
 
-- Persistent left navigation: 概览 / 文章 / 媒体 / 设置 / Editor Lab / 发布 / 统计,
+- Persistent left navigation: 概览 / 文章 / 媒体 / 评论 / 设置 / Editor Lab / 发布 / 备份 / 审计 / 统计,
   with hash routes (`#/posts`) so a refresh keeps the view
 - `GET /api/v1/admin/posts`: admin-only, `no-store`, reads the public content root
   on every request so a finished publish is visible without a restart
@@ -149,7 +154,7 @@ remain build-time input, not runtime database state.
 - Private-article runtime pages (`apps/service/src/private.ts`) are not
   connected to these settings in this phase; they keep their existing shell.
 
-## Admin account, overview and MCP preparation
+## Admin account, overview and MCP
 
 Implemented on `dev` (2026-12-14):
 
@@ -166,12 +171,20 @@ Implemented on `dev` (2026-12-14):
   current password, CSRF, the admin hostname and an account-specific rate limit.
   A single form can change the username, the password, or both. Saving revokes
   every session and clears the cookies, so the user must log in again.
-- **Credential precedence**: environment credentials are the bootstrap and
+- Credential precedence: environment credentials are the bootstrap and
   recovery source. The first console change writes a single row to
   `admin_account` in SQLite; this row then takes precedence. Changing either the
   environment username or password hash clears the row on the next service start,
   restoring environment access. The account page states this explicitly.
-- **MCP (M0–M3 + public media read, `feature/mcp`)**: the account page shows
+- **关于页面与社交平台**：`about` 配置包含作者头像（公开 `/media/...` 或 HTTPS URL，
+  可在媒体库选择）、显示名称（留空使用 SEO 作者名称）、标语和 Markdown 个人介绍；
+  `social` 链接支持平台类型选择与自动识别，关于页以平台 logo + 文字展示。
+- **可选页面**：`pages` 配置控制友链、项目、近况、书影音、资源导航、更新日志六个静态
+  页面（默认全部关闭）。启用后自动加入顶部导航（已有同路径导航时不重复）和 Sitemap，
+  关闭时不生成公开页面；页面标题、简介、分组与条目均在设置页编辑，沿用站点设置的
+  `If-Match` 冲突检测、差异预览、YAML 预览和保存/发布流程。详见 `docs/ROADMAP.md`
+  Phase 4.8。
+- **MCP (M0–M3 + public media read, public since `v0.1.0-beta.2`)**: the account page shows
   enabled/pepper status, creates least-privilege bearer tokens (public/drafts/
   media/publish/rollback scopes, 1–90 day expiry), reveals the secret once, lists
   metadata/last-used/expiry and revokes with inline confirmation. Tokens are
@@ -336,4 +349,4 @@ only ever targets Northframe's own release directory.
 - Multi-user roles and collaborative editing
 - A plugin system or arbitrary admin JavaScript
 - Comment email notifications and spam scoring beyond the rules above
-- Any change to the VanBlog deployment
+- Any change to the legacy VanBlog deployment or data

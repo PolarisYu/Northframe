@@ -2,7 +2,7 @@
 
 本文是后续开发者、coding agent 和新会话的主要接手文档。
 
-- 最后核实日期：2026-12-04
+- 最后核实日期：2026-12-22
 - 文档语言：简体中文为事实基准；中英文 README 提供项目摘要
 - 当前阶段：公开 beta（`v0.1.0-beta.4`）
 - 最高优先级约束：**未经项目所有者明确确认，不修改、重启、替换或关停现有服务**
@@ -26,8 +26,8 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 2. Markdown 是可独立迁移的唯一内容事实源，不把文章锁进数据库。
 3. 私有后台提供桌面和移动端都可长期创作的编辑体验。
 4. 正文准确支持技术文章、公式、Mermaid、摄影集和项目日志。
-5. 不复制 VanBlog 二开版的全家桶；第一版不引入 Redis、PostgreSQL、Waline、
-   Kroki、评论或在线状态组件。
+5. 不复制 VanBlog 二开版的全家桶；不引入 Redis、PostgreSQL、Waline、Kroki
+   或在线状态组件；评论使用内置 SQLite 服务。
 6. 私有内容、管理员能力和发布权限从架构开始隔离，而不是上线前补救。
 7. 提供受限 MCP 接口，但默认关闭、默认只读，发布权限单独授予。
 
@@ -71,7 +71,7 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 - 共享工作台壳样式位于 `apps/admin/src/editor/workbench.css`
 - 认证媒体上传已接入：sharp 转 WebP、长边 2560、内容寻址、`/media` immutable
   缓存；详见 `docs/MEDIA.md`
-- `rehype-mermaid` / Playwright：候选方案，尚未接入
+- `rehype-mermaid` / Playwright：构建期候选方案，未接入；当前公开端使用按需客户端 Mermaid SVG
 - MCP TypeScript SDK：已接入（`@modelcontextprotocol/sdk@1.32.2`，默认关闭）
 - Docker：本地当前直接运行 Node 进程；生产镜像尚未实现
 
@@ -120,18 +120,18 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 Northframe/
 ├─ apps/
 │  ├─ web/                 Next.js 静态公开前台与版式实验室
-│  ├─ admin/               Vite 管理后台，当前不可写入
-│  └─ service/             Fastify 静态托管、统计和未来写作 API
+│  ├─ admin/               Vite 管理后台、Vditor 写作台与认证控制台
+│  └─ service/             Fastify 静态托管、认证/写作/媒体/评论/发布/备份/审计 API
 ├─ packages/
 │  ├─ content/             YAML/Zod schema、Markdown 文件加载与路径限制
 │  └─ ui/                  共享颜色、字体、间距、动效与基础 CSS
 ├─ examples/content/
-│  ├─ public/posts/        3 篇合成公开文章
+│  ├─ public/posts/        8 篇合成公开文章
 │  ├─ private/posts/       私有泄漏检测金丝雀，不提供公开访问
 │  └─ drafts/              草稿泄漏检测金丝雀
 ├─ scripts/                构建规范化、产物隔离检查及测试
 ├─ docs/                   本手册及专题文档
-├─ content/                未来真实内容；Git 忽略
+├─ content/                真实内容与运行时数据；Git 忽略
 ├─ storage/                本地数据库与运行状态；Git 忽略
 └─ storage-production-preview/  静态评审数据库；Git 忽略
 ```
@@ -182,9 +182,19 @@ TS 包在 Node ESM 下并不适合未经打包的直接生产运行。
 站点展示设置由 `NORTHFRAME_SITE_SETTINGS_PATH` 指向的 YAML 提供，默认是公开
 内容根的 sibling `site.yaml`（真实内容 `content/site.yaml`，示例
 `examples/content/site.yaml`）。共享 `@northframe/content/site` Zod schema
-覆盖身份、导航、页脚、SEO、社交链接和浅/暗强调色；缺文件使用与现有站点一致的
-默认值，非法文件直接使构建失败。服务配置拒绝把设置路径放进公开内容、草稿、
-私有内容或静态 release 根。发布子进程只收到固定路径，不接收任意 shell 字符串。
+覆盖身份、导航、页脚、SEO、社交链接（含平台类型）、关于页资料、可选页面、浅/暗
+强调色与动态背景；缺文件使用与现有站点一致的默认值，非法文件直接使构建失败。
+缺少 `about` / `pages` / `dynamicBackground` 的旧配置文件也会补默认值。服务配置
+拒绝把设置路径放进公开内容、草稿、私有内容或静态 release 根。发布子进程只收到
+固定路径，不接收任意 shell 字符串。
+
+可选页面配置位于 `site.yaml` 的 `pages.links`、`pages.projects`、`pages.now`、
+`pages.library`、`pages.resources`、`pages.changelog`，默认全部关闭。每个页面包含
+`enabled`、`title`、`intro` 和各自的分组/条目；后台 **设置 → 可选页面** 提供完整
+编辑表单。启用后动态路由 `[page]` 在构建期生成对应静态页面，自动加入顶部导航
+（不重复已有路径）与 Sitemap；关闭时不生成公开页面。关于页由 `about.avatar`、
+`about.name`、`about.tagline` 和 Markdown `about.bio` 组成，社交链接来自
+`social`，关于页按 `platform` 显示对应平台 logo（`auto` 时按域名/mailto/RSS 推断）。
 
 控制台 **设置** 页通过 `GET/PUT /api/v1/admin/site-settings` 读写；PUT 需要
 CSRF 与 SHA-256 `If-Match`，冲突返回 409，文件串行原子替换。保存只改源设置，
@@ -269,11 +279,16 @@ Secure、24 小时），密码轮换立即吊销；授权页共享公开渲染�
 
 - `article_views`：文章 slug、非负累计 views、updated_at
 - `admin_sessions`：Session/CSRF 哈希、用户名、创建/活动/过期与撤销时间
-- `admin_metadata`：管理员凭据版本等小型内部状态
+- `admin_metadata`：管理员凭据版本、评论限流盐等小型内部状态
+- `admin_account`：控制台保存的管理员凭据 scrypt 哈希
+- `article_grants`：私有文章 grant 的 SHA-256 哈希、密码版本摘要与过期时间
+- `comments` / `comment_blocklist`：自建评论、回复关系、审核状态与屏蔽词
+- `audit_log`：仅 actor/action/target/时间（最新 5000 条）
+- `mcp_tokens` / `mcp_approvals`：MCP 令牌哈希、作用域、过期与人工审批
 
 使用参数化语句、`BEGIN IMMEDIATE` 事务、WAL、外键和 busy timeout。
 统计限流键中的 IP 只存在于有界内存表，不写 SQLite；进程重启后限流状态会重置。
-历史浏览量迁移、后台统计明细和防刷策略增强尚未完成。
+历史浏览量迁移、统计明细报表增强和防刷策略增强尚未完成。
 
 ---
 
@@ -300,6 +315,10 @@ Secure、24 小时），密码轮换立即吊销；授权页共享公开渲染�
   宽屏桌面右下角固定趣味按键开关，访客偏好本地记忆；场景底色与页面 `--page`
   一致并随浅/暗主题自动切换，移动端与 reduced-motion 有明确降级，详见
   `docs/DYNAMIC_BACKGROUND.md`
+- 关于页资料区与社交平台链接：头像、显示名称、标语、Markdown 简介，平台 logo
+  图标支持常见社交平台与自动识别
+- 可选常见页面（默认关闭）：友链、项目 / 作品集、近况、书影音、资源导航、更新日志；
+  启用后自动加入导航与 Sitemap，详见 `docs/ROADMAP.md` Phase 4.8
 
 ### 版式实验室
 
@@ -338,7 +357,8 @@ iOS 设备验证。
 - 管理端通过焦点/可见性事件及无 Token 的 BroadcastChannel 同步多标签页会话
 
 管理员认证细节见 `docs/AUTHENTICATION.md`。当前认证开放文章读写与修订、媒体上传与
-独立媒体库、版本化草稿、发布与回滚以及聚合统计；MCP 仍只保留设计文档。
+独立媒体库、版本化草稿、草稿转公开/私密、发布与回滚、评论审核、备份/审计以及
+MCP（已合入公开基线，默认关闭，`NORTHFRAME_MCP_ENABLED=false`）。
 
 - 版本化草稿读写：`content/drafts/`、原子写入、SHA-256 ETag/`If-Match`、
   409 冲突（含 `currentDigest`）、per-slug 串行化 check-then-write、
@@ -387,13 +407,12 @@ iOS 设备验证。
 
 ### 当前明确未完成
 
-1. 私有阅读页完整模板对齐与 grants 管理 UI
-2. 草稿修订历史/diff/恢复；嵌套指令、GitHub alert 语法、EXIF 元数据提取
-3. 自定义 `:::` 指令、公式/Mermaid 的全量视觉回归快照
-4. 构建期响应式图片和真实摄影作品处理
-5. VanBlog 数据迁移器
-6. MCP 服务实现
-7. 完整浏览器 XSS、真机、备份恢复与上线验收
+1. 真机 iOS/Android 中文 IME、移动键盘与持续输入体验的最终验收
+2. 私有阅读页与五套公开版式及站点设置的完全对齐
+3. 嵌套指令、GitHub alert 语法、EXIF 元数据提取与公式/Mermaid 全量视觉回归快照
+4. 草稿修订历史/diff/恢复与工作台草稿删除 UI（发布文章的修订与恢复已实现）
+5. 异地备份位置/自动化（当前默认保留最新 7 份；异地副本需所有者决策）
+6. 多用户/访客作者协作（Phase 4.7 规划，不属于当前 beta）
 
 后台 Vite 应用当前提供管理员登录、注销、文章列表与原位编辑、独立媒体库、
 权限状态页、Vditor 工作台、认证媒体上传和版本化草稿读写。
@@ -481,11 +500,11 @@ npm run test:artifacts
 npm run test:production-build
 ```
 
-当前基线（2026-12-20，`dev`）：
+当前基线（2026-12-22，`dev`/`main`）：
 
-- 299 个测试通过（root 2、admin 57、service 133、web 92、content 15）
+- 307 个测试通过（root 2、admin 58、service 133、web 97、content 17）
 - 类型检查通过
-- `npm run test:production-build` 通过（597 个公共产物文件，无泄漏/sourcemap）
+- `npm run test:production-build` 通过（634 个公共产物文件，无泄漏/sourcemap）
 - 公开产物金丝雀和 sourcemap 检查通过
 - `npm audit --omit=dev` 为 3 条 low 记录，均来自同一条 KaTeX 公告
   `GHSA-238p-pmpm-9mq7`（嵌套 `remark-math → micromark-extension-math →
@@ -559,6 +578,7 @@ npm run start --workspace @northframe/service
 - 私有媒体纯文本提及不授权、实际资源 URL 授权；公共媒体扫描私有文章与编码 URL
 - 发布 rollback/build 并发互斥与 rollback 限流；AVIF/heif 策略、严格 YAML、CSP 实体绕过与保留路径校验
 - 真实浏览器登录/注销，以及双标签页会话同步
+- 关于页资料区、社交平台 logo/自动识别、可选页面导航与内容校验、省略字段兼容默认值
 - 缺失/跨 Origin 的统计请求拒绝
 - 浏览计数去重、私有 slug 和路径字符串拒绝
 - 恶意 HTML、事件属性、javascript URL、iframe/object 清理
@@ -574,7 +594,7 @@ npm run start --workspace @northframe/service
 - 暗色模式、键盘和 reduced-motion 不被破坏
 - 画廊改动需重测打开、切换、关闭、滚动恢复
 
-设备模拟不替代真机；alpha 验收仍要求 iOS Safari 与 Android Chrome 中文 IME
+设备模拟不替代真机；发布验收仍要求 iOS Safari 与 Android Chrome 中文 IME
 长文编辑测试。
 
 ### 后续功能的安全门槛
@@ -654,25 +674,26 @@ MCP 非浏览器请求需要独立 Bearer 与协议头验证，**不得为了兼
 
 专题文档：`docs/MCP.md`。
 
-候选公开只读工具：`search_posts`、`list_posts`、`get_post`、`list_taxonomy`、
+已实现公开只读工具：`search_posts`、`list_posts`、`get_post`、`list_taxonomy`、
 `get_site_info`。文章正文必须分块，列表必须分页，不能把长文和数据库整个塞给模型。
 
 作者和发布权限分开：
 
-- `author` 才能处理草稿
-- `publish` 单独授予且默认关闭
+- `drafts:read` / `drafts:write` 处理草稿
+- `publish:run` / `release:rollback` 单独授予且默认关闭，并需控制台人工审批
 - MCP token 不复用后台密码、后台 Session 或文章密码
 - 只保存 token hash，支持过期和吊销
 - 文章中的指令文本永远只是数据，不能触发工具副作用
 
-MCP 已实现到 M1–M3（并包含 M4 的公开媒体元数据只读工具），并随
-`v0.1.0-beta.2` / `v0.1.0-beta.3` 合并进 `dev`、`main` 与公开 GitHub 仓库：
+MCP 已实现到 M1–M3（并包含 M4 的公开媒体元数据只读工具），M0–M3 自
+`v0.1.0-beta.2` 起进入公开基线，并随 `v0.1.0-beta.4` 发布到 `dev`、`main`
+与公开 GitHub 仓库：
 官方 `@modelcontextprotocol/sdk@1.32.2` 的无状态 Streamable HTTP `POST /mcp`
 （仅 MCP/admin host、独立 Bearer、`public:read` 公开内容、`drafts:read/write`
 草稿服务、`publish:run`/`release:rollback` 人工审批队列、`media:read` 公开媒体
 元数据）、HMAC-SHA-256 令牌、`mcp_tokens`/`mcp_approvals` 表、管理 API 与
 Account → MCP UI。默认 `NORTHFRAME_MCP_ENABLED=false`；评论审核/统计工具仍为可选
-后续项。`feature/mcp` 保留为与 `dev` 同步的内部镜像分支。
+后续项。
 
 ---
 
@@ -727,7 +748,7 @@ Account → MCP UI。默认 `NORTHFRAME_MCP_ENABLED=false`；评论审核/统计
 4. 运行 `npm run typecheck` 和 `npm test` 建立基线。
 5. 需要构建时运行 `npm run test:production-build`；需要模板预览时恢复 review build。
 6. 不假设旧会话中的 3000/4100/5173/4200 进程仍在运行，也不要结束不属于自己的进程。
-7. 不接触旧 VanBlog 生产服务，除非项目所有者另行明确授权具体操作。
+7. 不接触旧 VanBlog 数据或服务，除非项目所有者另行明确授权具体操作。
 8. 先完成当前阶段的最小可验证切片，不同时重写编辑器、MCP、迁移和渲染器。
 9. 修改后执行相应测试和浏览器验证，更新文档，再提交和推送。
 10. 向项目所有者报告时，明确“已验证”“仅实现”“仅设计”“尚未验证”四类状态。

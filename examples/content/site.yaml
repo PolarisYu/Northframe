@@ -1,29 +1,29 @@
 identity:
-  name: "Polari_S_tation"
-  description: "记录硬件、软件、摄影，以及把想法变成现实的过程。"
+  name: Polari_S_tation
+  description: 记录硬件、软件、摄影，以及把想法变成现实的过程。
   logo: ""
   favicon: ""
 navigation:
-  - label: "首页"
-    href: "/"
-  - label: "归档"
-    href: "/archive"
-  - label: "工具"
-    href: "/c/tools"
-  - label: "关于"
-    href: "/about"
-  - label: "留言板"
-    href: "/guestbook"
+  - label: 首页
+    href: /
+  - label: 归档
+    href: /archive
+  - label: 工具
+    href: /c/tools
+  - label: 关于
+    href: /about
+  - label: 留言板
+    href: /guestbook
 footer:
-  text: "把复杂留给构建，把简单留给阅读。"
-  credit: "Powered by Northframe"
-  copyright: "© 2025–2026 Polaris"
+  text: 把复杂留给构建，把简单留给阅读。
+  credit: Powered by Northframe
+  copyright: © 2025–2026 Polaris
   links: []
   icp: ""
 seo:
   titleTemplate: "%s | Polari_S_tation"
-  description: "记录硬件、软件、摄影，以及把想法变成现实的过程。"
-  author: "Polaris"
+  description: 记录硬件、软件、摄影，以及把想法变成现实的过程。
+  author: Polaris
   image: ""
 social: []
 appearance:
@@ -31,11 +31,55 @@ appearance:
   accentColorDark: "#4cb5f5"
 analytics:
   snippetId: ""
+about:
+  avatar: ""
+  name: ""
+  tagline: 记录硬件、软件、摄影，以及把想法变成现实的过程。
+  bio: |-
+    这里是 Polari_S_tation，一个用于长期保存项目、技术与生活记录的个人站点。
+
+    ## 为什么重新构建博客
+
+    Northframe 把注意力放在三件事上：清晰的内容边界、可以迁移的数据，以及适合长期阅读的界面。功能数量排在它们后面。
+
+    公开页面尽可能静态化；管理功能位于独立边界内；文章最终仍然是普通的 Markdown 文件。
+pages:
+  links:
+    enabled: false
+    title: 友链
+    intro: ""
+    groups: []
+  projects:
+    enabled: false
+    title: 项目
+    intro: ""
+    items: []
+  now:
+    enabled: false
+    title: 近况
+    intro: ""
+    updatedAt: ""
+    sections: []
+  library:
+    enabled: false
+    title: 书影音
+    intro: ""
+    items: []
+  resources:
+    enabled: false
+    title: 资源导航
+    intro: ""
+    groups: []
+  changelog:
+    enabled: false
+    title: 更新日志
+    intro: ""
+    entries: []
 dynamicBackground:
   enabled: true
-  preset: "pixel-macintosh"
-  palette: "grey"
+  preset: pixel-macintosh
+  palette: grey
   defaultOn: false
   toggle:
-    variant: "macintosh"
-    label: "PIXEL BG"
+    variant: macintosh
+    label: PIXEL BG

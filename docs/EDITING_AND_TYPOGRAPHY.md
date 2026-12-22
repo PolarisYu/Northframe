@@ -67,7 +67,7 @@ must survive editing, formatting, and save unchanged except for intended edits.
 - Large document responsiveness and memory usage
 - Keyboard-only and screen-reader operation on desktop
 
-Device emulation alone is not sufficient for alpha acceptance.
+Device emulation alone is not sufficient for release acceptance.
 
 ## Correct technical rendering
 
@@ -113,7 +113,7 @@ desktop/mobile/dark/print behavior for body text, headings, metadata, links,
 lists, blockquotes, code, tables, images/galleries, captions, callouts, math,
 Mermaid, footnotes, and TOC.
 
-Initial template candidates:
+Current template set:
 
 1. **Metro Technical** — crisp sans typography, strong grid, square code and
    diagram frames, compact specifications, engineering/project documentation.

@@ -29,14 +29,14 @@ square corners, grids, rules and restrained motion.
 
 > Note: all screenshots below are rendered from the repository's synthetic demo content to illustrate the UI and layouts; they contain no real articles or site data.
 
-> **Beta status: `v0.1.0-beta.4`.** Northframe is the owner-approved
-> production-cutover candidate at `blog.polaristation.fun` with the admin
-> console at `blog-admin.polaristation.fun`. This release includes an optional,
+> **Beta status: `v0.1.0-beta.4`.** Production now serves Northframe at
+> `blog.polaristation.fun` with the admin console at
+> `blog-admin.polaristation.fun`. This release includes an optional,
 > default-off MCP interface, Vditor as the sole editor, the optional Pixel
 > Macintosh dynamic background, homepage diagonal accents and safer
 > route-transition scroll reset, plus scheduled backups, retention and restore
-> drills. The existing VanBlog instance stays intact for rollback during the
-> cutover and observation window.
+> drills. The existing VanBlog instance and data remain intact as a rollback
+> target during the observation period.
 
 ## Highlights
 
@@ -61,6 +61,8 @@ square corners, grids, rules and restrained motion.
 - OpenCode-style code blocks: borderless SVG language logo, language name or optional filename (```` ```ts title="src/app.ts" ````), one-click copy and automatic collapse for long snippets with details-matched 200ms expansion motion while vertical wheel scrolling passes through to the page
 - Static SEO: site-wide canonicals, Open Graph/Twitter cards with a default 1200×630 share image (SVG fallback), JSON-LD (WebSite / Person / BlogPosting / BreadcrumbList), favicon and noindex on the search page
 - Covers become the article title backdrop under a theme-aware translucent gradient scrim; the console provides a draggable crop preview and X/Y sliders that save a centre-relative cover offset and adapt to responsive title boxes
+- About page profile with author avatar, display name, tagline, Markdown bio and social links with platform logos (auto-detection supported)
+- Optional common pages (off by default; enabling one adds it to navigation and Sitemap): friend links, projects/portfolio, now, books & media, resource directory and changelog
 - 960/1600 px WebP derivatives for list cards and galleries; originals remain in the lightbox
 
 ### 2. Editor Lab
@@ -92,7 +94,7 @@ square corners, grids, rules and restrained motion.
 - **Articles**: in-place editing, revision snapshots/restore, duplicate to draft, unpublish and trash
 - **Media**: public/private stores, paged thumbnails, multi-upload, copy URL/Markdown/HTML, alt/caption metadata, references and orphan cleanup
 - **Comments**: pending/approved/rejected queue, bulk actions, replies and blocklist
-- **Settings**: identity, navigation, footer, SEO, social links, light/dark accents, dynamic background (enable switch, preset, palette, default-on, toggle style and caption), diff preview and save-and-publish
+- **Settings**: identity, navigation, footer, SEO, social links (with platform logo selection), about page (avatar/name/tagline/bio), optional pages (friend links/projects/now/books & media/resources/changelog), light/dark accents, dynamic background (enable switch, preset, palette, default-on, toggle style and caption), diff preview and save-and-publish
 - **Account**: Windows-8-style user tile, username/password changes, session revocation
 - **Publish**: build log, release history and direct rollback
 - **Backups**: streamed tar.gz of content, media and a SQLite `VACUUM INTO` snapshot with SHA-256 verification
@@ -203,9 +205,9 @@ npm test
 npm run test:production-build
 ```
 
-Current coverage (2026-12-20, `dev`): service **133**, admin **57**, web **92**,
-content **15**, root scripts **2** (299 total), including dynamic background,
-code-block/TOC regressions and scheduled backups/retention.
+Current coverage (2026-12-22, `dev` / `main`): service **133**, admin **58**, web **97**,
+content **17**, root scripts **2** (307 total), including about page/social logos,
+optional pages, dynamic background, code-block/TOC regressions and scheduled backups/retention.
 
 ## Documentation
 
@@ -221,7 +223,7 @@ code-block/TOC regressions and scheduled backups/retention.
 
 ## Known boundaries
 
-- The legacy blog is retained as a rollback target during the observation period; decommissioning it needs separate approval
+- The legacy blog data is retained as a rollback target during the observation period; decommissioning it needs separate approval
 - MCP provides independent Bearer tokens, public read-only tools, draft read/write, human-approved publish/rollback and public media metadata; disabled by default, comment moderation/stats remain optional
 - The full restore replacement flow passed a disposable local copy drill (2026-12-20); scheduled backups and retention are implemented
 - Real 360 px device review and Editor Lab motion/IME observations continue

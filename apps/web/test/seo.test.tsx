@@ -112,8 +112,8 @@ test('site JSON-LD describes WebSite and Person with a safe author fallback', ()
   const settings = structuredClone(DEFAULT_SITE_SETTINGS)
   settings.seo.author = 'Test Author'
   settings.social = [
-    { label: 'GitHub', href: 'https://github.com/example' },
-    { label: 'Email', href: 'mailto:hello@example.com' },
+    { label: 'GitHub', href: 'https://github.com/example', platform: 'github' },
+    { label: 'Email', href: 'mailto:hello@example.com', platform: 'email' },
   ]
   const data = buildSiteJsonLd(settings, 'https://blog.example.com')
   const graph = data['@graph'] as Array<Record<string, unknown>>

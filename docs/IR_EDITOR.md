@@ -1,10 +1,11 @@
 # Typora-style Instant Rendering editor evaluation
 
-Status: **Vditor 4.0.1 is the sole editor core** (approved for Beta 2). Source
-fidelity, sanitization and remote-image policy have explicit verification. Legacy
-Cherry Markdown and CodeMirror prototypes, dependencies and dead lab files were
-removed on 2026-12-16. Real-device Chinese IME/keyboard and sustained typing checks
-remain follow-up validation items.
+Status: **Vditor 4.0.1 is the sole editor core** (approved for Beta 2 and
+shipped in the `v0.1.0-beta.4` baseline). Source fidelity, sanitization and
+remote-image policy have explicit verification. Legacy Cherry Markdown and
+CodeMirror prototypes, dependencies and dead lab files were removed on
+2026-12-16. Real-device Chinese IME/keyboard and sustained typing checks remain
+follow-up validation items.
 
 ## Why the editor direction changed
 
@@ -135,8 +136,11 @@ Runtime configuration:
 - IndexedDB local recovery and the deterministic 96-section synthetic fixture
 - Authenticated image upload is enabled: the server compresses to WebP, caps the
   long edge at 2560, strips metadata and stores content-addressed files under
-  `storage/media`; article writes remain disabled. See `docs/MEDIA.md`. Versioned
-  server drafts are enabled separately (`docs/DRAFTS.md`).
+  `storage/media`; article writes are enabled through the validated article API.
+  See `docs/MEDIA.md`. Versioned server drafts (`docs/DRAFTS.md`),
+  published-article editing with revisions (`docs/ADMIN.md`) and private
+  article promotion (`docs/PRIVATE.md`) share the same admin authentication
+  boundary.
 - Existing admin authentication and public/admin hostname boundary unchanged
 
 ## Serialization and source fidelity
@@ -251,7 +255,10 @@ remote stylesheet, meta refresh, SVG and HTML-in-MathML.
   starter document shows a visible safe `<div>` note next to the inert script;
   "重置样例" restores it.
 
-Full production browser XSS testing and the HTTP response CSP remain release work.
+Production sends the admin CSP as an HTTP response header; automated hostile
+corpus and sanitizer tests cover the policy. Full independent browser XSS audit
+coverage and real-device Chinese IME/keyboard checks remain follow-up
+validation items.
 
 ## Accessibility
 
@@ -293,13 +300,13 @@ Forced-colors rules exist but still need real-device/assistive-technology checks
 - No external CDN requests; runtime assets are self-hosted
 - Production admin build: ~229 KB initial JS, ~304 KB lazy editor JS, ~64 KB
   editor CSS; formula/Mermaid assets remain self-hosted/lazily loaded
-- `npm audit --omit=dev` (2026-12-19, `v0.1.0-beta.3`): 3 low entries from one
+- `npm audit --omit=dev` (2026-12-20, `v0.1.0-beta.4`): 3 low entries from one
   KaTeX advisory (`GHSA-238p-pmpm-9mq7`), reached only through the nested
   `remark-math → micromark-extension-math → katex@0.16.47` parser dependency;
   rendering uses direct `katex@0.19.1` with `trust:false`
-- 295 total project tests pass at `v0.1.0-beta.3` (root 2, admin 57, service
-  129, web 92, content 15), including layout, caret, media upload and
-  host-isolation tests
+- 307 total project tests pass at `v0.1.0-beta.4` (root 2, admin 58, service
+  133, web 97, content 17), including layout, caret, media upload,
+  host-isolation, scheduled-backup and optional-page tests
 
 An automated contenteditable fill/key sequence cannot faithfully exercise
 Vditor's keyboard pipeline. It is not treated as proof of cursor-level IR behavior

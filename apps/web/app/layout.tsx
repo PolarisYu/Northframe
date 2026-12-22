@@ -6,12 +6,14 @@ import '@northframe/ui/components.css'
 import 'katex/dist/katex.min.css'
 import './globals.css'
 import './dynamic-background.css'
+import './info-pages.css'
 import { ThemeToggle } from './theme-toggle'
 import { DynamicBackground } from '../components/dynamic-background'
 import { ImageZoom } from '../components/image-lightbox'
 import { ScrollChrome } from '../components/scroll-chrome'
 import { ImageLoading } from '../components/image-loading'
 import { site, siteSettings } from '../lib/site'
+import { navigationWithOptionalPages } from '../lib/optional-pages'
 import { accentCssVariables } from '../lib/accent'
 import { buildSiteMetadata } from '../lib/site-metadata'
 import { buildSiteJsonLd } from '../lib/structured-data'
@@ -33,9 +35,10 @@ function SearchIcon() {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   const accentStyle = accentCssVariables(siteSettings.appearance) as CSSProperties
+  const baseNavigation = navigationWithOptionalPages(siteSettings)
   const navigation = designPreviewsEnabled
-    ? [...siteSettings.navigation, { label: '版式', href: '/design' }]
-    : siteSettings.navigation
+    ? [...baseNavigation, { label: '版式', href: '/design' }]
+    : baseNavigation
   return (
     <html lang="zh-CN" data-scroll-behavior="smooth" suppressHydrationWarning style={accentStyle}>
       <head>

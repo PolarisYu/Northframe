@@ -2,8 +2,9 @@
 
 Northframe beta requires HTTPS on separate public and admin hostnames; do not
 expose the admin service without authentication, TLS, and the documented
-reverse-proxy configuration. The existing VanBlog production deployment is
-outside this repository and remains independent during the beta.
+reverse-proxy configuration. Production serves Northframe `v0.1.0-beta.4`; the
+legacy VanBlog instance and data remain outside this repository as a rollback
+target during the observation period.
 
 ## Security boundaries
 

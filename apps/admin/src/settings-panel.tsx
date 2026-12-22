@@ -4,9 +4,13 @@ import {
   DYNAMIC_BACKGROUND_PALETTES,
   DYNAMIC_BACKGROUND_PRESETS,
   DYNAMIC_BACKGROUND_TOGGLE_VARIANTS,
+  SOCIAL_PLATFORM_LABELS,
+  SOCIAL_PLATFORMS,
   siteSettingsSchema,
   type SiteLink,
   type SiteSettings,
+  type SocialLink,
+  type SocialPlatform,
 } from '@northframe/content/site'
 import {
   getSiteSettings,
@@ -16,12 +20,17 @@ import {
 } from './auth'
 import { diffSiteSettings, formatSettingValue } from './settings-diff'
 import { MediaPicker } from './media-picker'
+import { OptionalPagesSettingsPanel } from './settings-pages'
 
-type AssetField = 'logo' | 'favicon' | 'seoImage'
+type AssetField = 'logo' | 'favicon' | 'seoImage' | 'aboutAvatar'
 type LinkSection = 'navigation' | 'social' | 'footer'
 
 function emptyLink(): SiteLink {
   return { label: '', href: '' }
+}
+
+function emptySocialLink(): SocialLink {
+  return { label: '', href: '', platform: 'auto' }
 }
 
 export function SettingsPanel({
@@ -87,31 +96,48 @@ export function SettingsPanel({
     setNotice('')
   }
 
-  function updateLink(section: LinkSection, index: number, field: keyof SiteLink, value: string) {
+  function updateLink(section: LinkSection, index: number, field: keyof SiteLink | 'platform', value: string) {
     update((draft) => {
-      const links = section === 'footer' ? draft.footer.links : draft[section]
+      if (section === 'social') {
+        const link = draft.social[index]
+        if (!link) return
+        if (field === 'platform') link.platform = value as SocialPlatform
+        else if (field === 'label' || field === 'href') link[field] = value
+        return
+      }
+      const links = section === 'footer' ? draft.footer.links : draft.navigation
       const link = links[index]
-      if (link) link[field] = value
+      if (link && (field === 'label' || field === 'href')) link[field] = value
     })
   }
 
   function addLink(section: LinkSection) {
     update((draft) => {
-      const links = section === 'footer' ? draft.footer.links : draft[section]
+      if (section === 'social') {
+        if (draft.social.length < 12) draft.social.push(emptySocialLink())
+        return
+      }
+      const links = section === 'footer' ? draft.footer.links : draft.navigation
       if (links.length < 12) links.push(emptyLink())
     })
   }
 
   function removeLink(section: LinkSection, index: number) {
     update((draft) => {
-      const links = section === 'footer' ? draft.footer.links : draft[section]
+      if (section === 'social') {
+        draft.social.splice(index, 1)
+        return
+      }
+      const links = section === 'footer' ? draft.footer.links : draft.navigation
       links.splice(index, 1)
     })
   }
 
   function moveLink(section: LinkSection, index: number, offset: -1 | 1) {
     update((draft) => {
-      const links = section === 'footer' ? draft.footer.links : draft[section]
+      const links = section === 'social'
+        ? draft.social
+        : section === 'footer' ? draft.footer.links : draft.navigation
       const target = index + offset
       if (target < 0 || target >= links.length) return
       const current = links[index]
@@ -170,6 +196,7 @@ export function SettingsPanel({
       if (picker === 'logo') draft.identity.logo = url
       if (picker === 'favicon') draft.identity.favicon = url
       if (picker === 'seoImage') draft.seo.image = url
+      if (picker === 'aboutAvatar') draft.about.avatar = url
     })
     setPicker(null)
   }
@@ -288,7 +315,7 @@ export function SettingsPanel({
       <LinkEditor
         title="社交链接"
         eyebrow="05"
-        description="支持 HTTPS 与 mailto，不接受 javascript: 或任意 HTML。"
+        description="用于页脚和关于页面；支持 HTTPS、站内路径与 mailto。关于页会按平台类型显示对应 logo，留空时使用“自动识别”。"
         section="social"
         links={settings.social}
         onChange={updateLink}
@@ -298,7 +325,23 @@ export function SettingsPanel({
       />
 
       <section className="settings-group">
-        <header><span>06</span><div><h2>外观与统计</h2><p>强调色在构建时写入 CSS；统计只保存受限标识符，不执行任意代码。</p></div></header>
+        <header><span>06</span><div><h2>关于页面</h2><p>关于页顶部展示头像、作者名称、标语与社交平台图标；个人介绍支持 Markdown。</p></div></header>
+        <div className="settings-fields">
+          <AssetInput
+            label="作者头像（公开 /media/... 或 HTTPS URL；留空显示名称首字母）"
+            value={settings.about.avatar}
+            onChange={(value) => update((draft) => { draft.about.avatar = value })}
+            onPick={() => setPicker('aboutAvatar')}
+          />
+          <label><span>作者显示名称（留空使用 SEO 作者名称）</span><input value={settings.about.name} maxLength={80} placeholder={settings.seo.author} onChange={(event) => update((draft) => { draft.about.name = event.target.value })} /></label>
+          <label className="is-wide"><span>标语 · {settings.about.tagline.length} / 160</span><input value={settings.about.tagline} maxLength={160} onChange={(event) => update((draft) => { draft.about.tagline = event.target.value })} /></label>
+          <label className="is-wide"><span>个人介绍（Markdown）· {settings.about.bio.length} / 2000</span><textarea rows={8} value={settings.about.bio} maxLength={2000} onChange={(event) => update((draft) => { draft.about.bio = event.target.value })} /></label>
+          <p className="settings-field-note is-wide">社交平台图标来自上方“社交链接”中的平台选择；头像可在媒体库上传图片后选择。关于页内容只写入静态构建产物，不依赖运行时接口。</p>
+        </div>
+      </section>
+
+      <section className="settings-group">
+        <header><span>07</span><div><h2>外观与统计</h2><p>强调色在构建时写入 CSS；统计只保存受限标识符，不执行任意代码。</p></div></header>
         <div className="settings-fields">
           <label><span>浅色强调色</span><div className="settings-colour"><input type="color" value={settings.appearance.accentColor} aria-label="选择浅色强调色" onChange={(event) => update((draft) => { draft.appearance.accentColor = event.target.value })} /><input value={settings.appearance.accentColor} maxLength={7} onChange={(event) => update((draft) => { draft.appearance.accentColor = event.target.value })} /></div></label>
           <label><span>暗色强调色</span><div className="settings-colour"><input type="color" value={settings.appearance.accentColorDark} aria-label="选择暗色强调色" onChange={(event) => update((draft) => { draft.appearance.accentColorDark = event.target.value })} /><input value={settings.appearance.accentColorDark} maxLength={7} onChange={(event) => update((draft) => { draft.appearance.accentColorDark = event.target.value })} /></div></label>
@@ -307,7 +350,7 @@ export function SettingsPanel({
       </section>
 
       <section className="settings-group">
-        <header><span>07</span><div><h2>动态背景</h2><p>公开站宽屏桌面（≥1024px）的趣味动态背景；移动端暂不启用。开关按钮位置固定于右下角，仅样式、配色与文案可自定义。</p></div></header>
+        <header><span>08</span><div><h2>动态背景</h2><p>公开站宽屏桌面（≥1024px）的趣味动态背景；移动端暂不启用。开关按钮位置固定于右下角，仅样式、配色与文案可自定义。</p></div></header>
         <div className="settings-fields">
           <label className="settings-check is-wide">
             <input type="checkbox" checked={settings.dynamicBackground.enabled} onChange={(event) => update((draft) => { draft.dynamicBackground.enabled = event.target.checked })} />
@@ -324,6 +367,8 @@ export function SettingsPanel({
           <p className="settings-field-note is-wide">内置用例通过 <code>@northframe/content/site</code> 的 <code>dynamicBackground</code> 接口配置；按钮位置固定。自动开启仅限主页，进入文章等内页时会以像素淡出特效关闭，手动点击开关仍可重新打开；浅/暗主题均带内容区加权遮罩。像素小电脑样式为 44×44 图标按钮，开机点亮屏幕显示 <code>^_^</code>、关机黑屏，文案作为悬停提示与无障碍名称；其余样式直接显示文案。</p>
         </div>
       </section>
+
+      <OptionalPagesSettingsPanel settings={settings} update={update} />
 
       <details className="settings-preview" open={dirty}>
         <summary>变更预览 · {changes.length} 项</summary>
@@ -372,8 +417,8 @@ function LinkEditor({ title, eyebrow, description, ...props }: {
   eyebrow: string
   description: string
   section: LinkSection
-  links: SiteLink[]
-  onChange: (section: LinkSection, index: number, field: keyof SiteLink, value: string) => void
+  links: Array<SiteLink & { platform?: SocialPlatform }>
+  onChange: (section: LinkSection, index: number, field: keyof SiteLink | 'platform', value: string) => void
   onAdd: (section: LinkSection) => void
   onRemove: (section: LinkSection, index: number) => void
   onMove: (section: LinkSection, index: number, offset: -1 | 1) => void
@@ -388,8 +433,8 @@ function LinkEditor({ title, eyebrow, description, ...props }: {
 
 function LinkList({ section, links, onChange, onAdd, onRemove, onMove }: {
   section: LinkSection
-  links: SiteLink[]
-  onChange: (section: LinkSection, index: number, field: keyof SiteLink, value: string) => void
+  links: Array<SiteLink & { platform?: SocialPlatform }>
+  onChange: (section: LinkSection, index: number, field: keyof SiteLink | 'platform', value: string) => void
   onAdd: (section: LinkSection) => void
   onRemove: (section: LinkSection, index: number) => void
   onMove: (section: LinkSection, index: number, offset: -1 | 1) => void
@@ -398,10 +443,21 @@ function LinkList({ section, links, onChange, onAdd, onRemove, onMove }: {
     <div className="settings-links">
       {links.length === 0 ? <p className="panel-note">暂无链接。</p> : null}
       {links.map((link, index) => (
-        <div className="settings-link" key={index}>
+        <div className={`settings-link${section === 'social' ? ' has-platform' : ''}`} key={index}>
           <span className="settings-link-index">{String(index + 1).padStart(2, '0')}</span>
           <input aria-label={`${section} ${index + 1} 名称`} value={link.label} maxLength={60} placeholder="名称" onChange={(event) => onChange(section, index, 'label', event.target.value)} />
           <input aria-label={`${section} ${index + 1} 地址`} value={link.href} maxLength={2048} placeholder="/posts/ 或 https://…" onChange={(event) => onChange(section, index, 'href', event.target.value)} />
+          {section === 'social' ? (
+            <select
+              aria-label={`${section} ${index + 1} 平台`}
+              value={link.platform ?? 'auto'}
+              onChange={(event) => onChange(section, index, 'platform', event.target.value)}
+            >
+              {SOCIAL_PLATFORMS.map((platform) => (
+                <option key={platform} value={platform}>{SOCIAL_PLATFORM_LABELS[platform]}</option>
+              ))}
+            </select>
+          ) : null}
           <div className="settings-link-actions">
             <button type="button" aria-label="上移" disabled={index === 0} onClick={() => onMove(section, index, -1)}>↑</button>
             <button type="button" aria-label="下移" disabled={index === links.length - 1} onClick={() => onMove(section, index, 1)}>↓</button>

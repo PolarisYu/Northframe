@@ -1,9 +1,10 @@
 # Publication pipeline
 
-Status: implemented on `dev` and verified end-to-end with real Next.js builds
-in a browser-driven environment. Publication only ever touches Northframe's own
-release directory; VanBlog remains the only production blog and no DNS/cutover
-step exists in this pipeline.
+Status: implemented on `dev` / `main` and shipped in `v0.1.0-beta.4`, verified
+end-to-end with real Next.js builds in a browser-driven environment. Publication
+only ever touches Northframe's own release directory; it never modifies DNS or
+the legacy VanBlog instance/data. Production serves Northframe
+`v0.1.0-beta.4`, with the legacy VanBlog retained for rollback.
 
 ## Flow
 
@@ -77,7 +78,8 @@ tree (config validation and promotion reject ancestors of the repository or
 
 Promotion is `rename(live → previous)` + `rename(staging → live)` on the same
 filesystem, with a best-effort restore if the second rename fails. There is a
-brief rename window, consistent with the alpha "no zero-downtime" limitation.
+brief rename window, consistent with the documented single-host "no zero-downtime"
+limitation.
 
 The public static host is now registered even when the release root is empty,
 so the **first** publish becomes reachable without a service restart.
@@ -92,11 +94,11 @@ so the **first** publish becomes reachable without a service restart.
 
 ## Verification
 
-- Six service tests cover promotion+scan+atomic promote, single-flight 409,
+- Service tests cover promotion+scan+atomic promote, single-flight 409,
   failure preserving the live release, canary/design rejection, rollback swaps,
-  auth/CSRF/hostname boundaries and the source-output refusal. One drafts test
-  covers promote schema validation and byte-identical copies into a temporary
-  public store.
+  release-history rollback, auth/CSRF/hostname boundaries and the source-output
+  refusal. Drafts tests cover promote schema validation, byte-identical copies
+  into a temporary public store, and private promotion boundaries.
 - Real end-to-end run (Chromium + loopback service): a genuine `next build`
   promoted 142 files; a new draft was promoted and republished (152 files) and
   `/post/<slug>/` returned 200; rollback restored the previous release and the
@@ -107,8 +109,10 @@ so the **first** publish becomes reachable without a service restart.
 
 ## Not implemented yet
 
-- Human review step between staging and promote (currently automatic after scans)
-- Build history beyond one previous release; per-release deletion
-- Scheduled/automatic builds, remote build workers
-- Private article/media output and delivery
-- Copying `/media` into release output (media stays on the service origin)
+- A separate console review/approval step between staging and promotion
+  (automatic after scans in the admin flow; MCP publish/rollback requests do
+  require explicit human approval before execution)
+- Per-release deletion/pruning controls (manifest keeps up to four history
+  entries; automatic retention is not exposed as a console action)
+- Scheduled/automatic builds and remote build workers
+- Copying `/media` into the static release output (media stays on the service origin)
