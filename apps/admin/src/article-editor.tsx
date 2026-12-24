@@ -22,9 +22,9 @@ import {
   uploadMedia,
   type ArticleRevision,
 } from './auth'
-import { ArticlePreview } from './article-preview'
 import { ARTICLE_TEMPLATES as ARTICLE_TEMPLATE_OPTIONS, TEMPLATE_LABELS } from './article-templates'
-import { MarkdownEditor } from './markdown-editor'
+import { Editor as NorthframeEditor } from '@northframe/editor'
+import { createNorthframeEditorAdapter } from './northframe-editor-adapter'
 import { MediaPicker } from './media-picker'
 import { EditorLayoutControl } from './editor/layout-controls'
 import {
@@ -78,7 +78,6 @@ export function ArticleEditor({
   const [digest, setDigest] = useState('')
   const [fields, setFields] = useState<ArticleFields | null>(null)
   const [body, setBody] = useState('')
-  const [previewBody, setPreviewBody] = useState('')
   const [original, setOriginal] = useState('')
   const [layoutPreference, setLayoutPreference] = useState<LayoutPreference>(() => readStoredLayoutPreference())
   const [initialLayout] = useState(() => resolveEditorLayout(readLayoutEnvironment(readStoredLayoutPreference())))
@@ -134,7 +133,6 @@ export function ArticleEditor({
       const nextBody = parts.body.replace(/^\n+/, '')
       setFields(next)
       setBody(nextBody)
-      setPreviewBody(nextBody)
       setDigest(article.digest)
       setSingleView('edit')
       setOriginal(composeDocument(next, parts.body))
@@ -176,10 +174,11 @@ export function ArticleEditor({
     if (layout === 'split') setSingleView('edit')
   }, [layout])
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => setPreviewBody(body), 180)
-    return () => window.clearTimeout(timer)
-  }, [body])
+  const previewMetadata = useMemo(() => previewMetadataFromFields(fields), [fields])
+  const editorAdapter = useMemo(
+    () => createNorthframeEditorAdapter({ metadata: previewMetadata, csrfToken }),
+    [previewMetadata, csrfToken],
+  )
 
   useEffect(() => {
     if (!fullscreen) return
@@ -603,10 +602,8 @@ export function ArticleEditor({
         </div>
         {layout === 'single' && singleView === 'edit' ? (
           <p className="article-body-hint">
-            即时渲染使用 Vditor 编辑管线；提示块与完整公开版式请切换到「公开预览」或双栏。
-            {/^\s*:::\s*(?:tip|note|info|warning|danger|success|details|gallery)\b/m.test(body)
-              ? ' 当前正文包含 ::: 自定义块（提示块 / Gallery 图注等），即时渲染会保留 Markdown 源文，公开预览会按公开站渲染管线显示。'
-              : ''}
+            即时渲染使用公开站渲染管线逐块呈现：点击任意内容块即可原位编辑 Markdown 并查看实时渲染，支持 ::: 自定义块与图片图注。
+            双栏模式左侧为源码，右侧为完整公开版式预览，两侧按内容块锚点同步滚动。
           </p>
         ) : null}
         <div
@@ -614,25 +611,16 @@ export function ArticleEditor({
           data-editor-layout={layout}
           data-single-view={layout === 'single' ? singleView : 'split'}
         >
-          <MarkdownEditor
+          <NorthframeEditor
+            className="article-northframe-editor"
             value={body}
-            csrfToken={csrfToken}
-            mode={layout === 'split' ? 'sv' : 'ir'}
-            layout={layout}
-            template={previewMetadataFromFields(fields).template}
-            fullscreen={fullscreen}
-            onToggleFullscreen={() => setFullscreen((value) => !value)}
+            adapter={editorAdapter}
+            mode={layout === 'split' ? 'split' : singleView === 'preview' ? 'preview' : 'instant'}
             onChange={setBody}
             onNotice={setNotice}
+            fullscreen={fullscreen}
+            onToggleFullscreen={() => setFullscreen((value) => !value)}
           />
-          {layout === 'split' || singleView === 'preview' ? (
-            <section
-              className="article-body-preview nf-prose-preview"
-              aria-label={`公开站版式预览：${TEMPLATE_LABELS[previewMetadataFromFields(fields).template]}`}
-            >
-              <ArticlePreview metadata={previewMetadataFromFields(fields)} content={previewBody} />
-            </section>
-          ) : null}
         </div>
       </div>
 

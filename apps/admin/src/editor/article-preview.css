@@ -7,9 +7,12 @@
 
 .nf-article-preview {
   min-width: 0;
-  container-type: inline-size;
   color: var(--ink);
   font-family: var(--font-sans);
+  background: var(--page);
+}
+
+.nf-article-preview.nf-prose-preview {
   background: var(--page);
 }
 
@@ -37,8 +40,8 @@
 }
 
 .nf-article-preview .article-header h1 {
-  margin: var(--space-3) 0 var(--space-4);
-  font-size: clamp(30px, 4.6cqw, 56px);
+  margin: var(--space-4) 0 var(--space-5);
+  font-size: clamp(36px, 5vw, 60px);
   font-weight: 350;
   letter-spacing: -0.05em;
   line-height: 1.22;
@@ -54,7 +57,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding: clamp(24px, 4.6cqw, 56px) clamp(20px, 4cqw, 48px);
+  padding: clamp(28px, 4.6vw, 56px) clamp(22px, 4vw, 48px);
   border: 1px solid var(--cover-border);
   background: var(--surface);
   color: var(--cover-fg);
@@ -277,7 +280,7 @@
 
 .nf-article-preview .photo-header h1 {
   margin: var(--space-3) 0 var(--space-4);
-  font-size: clamp(30px, 5cqw, 62px);
+  font-size: clamp(38px, 5.5vw, 68px);
   font-weight: 300;
   letter-spacing: -0.055em;
   line-height: 1.08;
@@ -362,7 +365,26 @@
   margin-top: var(--space-3);
 }
 
-@container (max-width: 700px) {
+/* The public site switches these templates at a 960px viewport breakpoint.
+   Using the same media query (instead of a pane-width container query) makes
+   the split preview match the published desktop/mobile layout. */
+.nf-article-preview .prose > .nfe-anchor:first-child > :first-child {
+  margin-top: 0;
+}
+
+.nf-article-preview .template-log .prose > .nfe-anchor:has(h2) + .nfe-anchor > :is(p, table, ol, ul) {
+  margin-top: 0;
+}
+
+.nf-article-preview .template-log .prose > .nfe-anchor > h2 {
+  margin-top: var(--space-6);
+}
+
+.nf-article-preview .template-log .prose > .nfe-anchor:first-child > h2 {
+  margin-top: 0;
+}
+
+@media (max-width: 960px) {
   .nf-article-preview .article-layout,
   .nf-article-preview .research-layout,
   .nf-article-preview .log-layout {

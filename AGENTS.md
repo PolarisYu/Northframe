@@ -31,10 +31,11 @@ outside this repository.
 ## Current architecture
 
 - `apps/web`: Next.js 16.5 static public site and design previews
-- `apps/admin`: authenticated console with the Vditor workbench (versioned drafts), published-article editor and revisions, media library, settings, comments, backups and MCP panels. Vditor is the sole editor core; legacy Cherry/CodeMirror prototypes and dependencies were removed on 2026-12-16.
+- `apps/admin`: authenticated console with the Vditor draft workbench (versioned drafts), published-article editor and revisions, media library, settings, comments, backups and MCP panels. On `feature/northframe-editor` the published-article editor uses `@northframe/editor` (block-aware editor package); Vditor 4.0.1 remains only for the Editor Lab draft workbench until that migration completes. Legacy Cherry/CodeMirror prototypes and dependencies were removed on 2026-12-16.
 - `apps/service`: Fastify static hosting for public/admin hosts, privacy-friendly view counts and comments, admin authentication/CSRF, WebP media + article-scoped private media, drafts/articles, backup/restore and the scanned atomic publish/rollback pipeline
 - `packages/content`: YAML/Zod content loading
-- `packages/ui`: shared Metro design tokens/CSS
+- `packages/editor`: standalone `@northframe/editor` block-aware Markdown editor package (instant/source/split/preview modes, adapter-driven preview, anchor scroll sync)
+- `packages/ui`: shared Metro design tokens/CSS, shared Markdown pipeline and rich directive renderer
 - `examples/content`: synthetic public/private/draft canaries
 - `scripts`: build normalization and artifact/security checks
 
@@ -76,22 +77,25 @@ Do not assume old-session processes are running or stop processes you did not st
 - Development and verification commits stay on `dev`; merge to `main` only after owner confirmation.
 - Read `apps/web/AGENTS.md` and installed Next.js docs before web changes.
 - Use `page.preview.tsx` / `layout.preview.tsx` for design-only routes.
-- Keep Vditor as the only editor; do not reintroduce Cherry Markdown or CodeMirror.
+- Keep `@northframe/editor` as the target editor core for the published-article editor; migrate the remaining Editor Lab draft workbench off Vditor before merging to `main`, then remove the legacy wrapper. Do not reintroduce Cherry Markdown or CodeMirror.
 - Keep the Windows RSC normalization step until the upstream fix is verified.
 - Use `-LiteralPath` for PowerShell paths containing `[template]`.
 - Keep `apps/web/lib/routes.ts` client-safe; `lib/content.ts` is Node-only.
 - Strict Mode effects must survive setup/cleanup/re-setup.
 - Production requires HTTPS; test-only static preview is loopback-only.
 - The service uses an esbuild `createRequire` banner for YAML CommonJS interop.
-- Never save/export Vditor IR with `getValue()` alone: Lute drops `<br>` hard breaks
+- Never save/export Editor Lab's legacy Vditor IR with `getValue()` alone: Lute drops `<br>` hard breaks
   and grows task-list spacing. Use `serializeVditorIr()` and rerun
   `npm run check:editor-fidelity -- --dir "<vanblog-backup-dir>"` after serializer changes.
+  The new `@northframe/editor` package bypasses this by preserving exact source block offsets;
+  do not add new features to the legacy Vditor wrapper.
 - Keep the admin CSP (`img-src`/`media-src` self/data/blob, frame/object-src none,
   inline styles only) and `safePreviewHtml()` element removal; production must send
   the same policy as an HTTP header, not only the meta tag.
 - Editor layout decisions belong in `editor-layout.ts`; extend its unit tests
-  instead of adding new ad-hoc media queries. Desktop split uses Vditor SV source +
-  preview; single-column mobile uses IR. Do not let both SV and IR panes render at
+  instead of adding new ad-hoc media queries. Desktop split shows anchored source + public
+  template preview using `@northframe/editor` (published-article editor) or Vditor SV source +
+  preview (legacy Editor Lab until migrated). Do not let both SV and IR panes render at
   once, and switch modes by reinitializing with the current Markdown.
 - `sharp` is the only native dependency. Keep the 12 MiB upload, 40 MP input and
   2560 px long-edge limits unless a tested product decision changes them.

@@ -7,6 +7,14 @@ CodeMirror prototypes, dependencies and dead lab files were removed on
 2026-12-16. Real-device Chinese IME/keyboard and sustained typing checks remain
 follow-up validation items.
 
+> Branch `feature/northframe-editor` update (2026-12-24): the published-article
+> editor now uses `@northframe/editor`, a block-aware lossless Markdown editor
+> with adapter-driven public template preview and anchor-based scroll sync.
+> This document records the historical Vditor evaluation; see
+> `docs/NORTHFRAME_EDITOR.md` and `packages/editor/README.md` for the new editor
+> architecture. Editor Lab draft workbench migration is the remaining step
+> before removing the Vditor wrapper.
+
 ## Why the editor direction changed
 
 Cherry Markdown 0.11.14 was integrated early for its mature workbench, Northframe
