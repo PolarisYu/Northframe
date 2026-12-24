@@ -1,0 +1,433 @@
+/*
+ * @northframe/editor base styles.
+ *
+ * Every visual token is namespaced under --nfe-* with neutral fallbacks. A host
+ * application can adopt its own design system either by setting these custom
+ * properties on the editor root (adapter.style) or through its own stylesheet.
+ */
+
+.nfe {
+  --nfe-surface: var(--surface, #ffffff);
+  --nfe-page: var(--page, #f6f6f6);
+  --nfe-subtle: var(--surface-subtle, #f1f1f1);
+  --nfe-ink: var(--ink, #161616);
+  --nfe-muted: var(--muted, #666666);
+  --nfe-faint: var(--faint, #8c8c8c);
+  --nfe-line: var(--line, #d9d9d9);
+  --nfe-line-strong: var(--line-strong, #b3b3b3);
+  --nfe-accent: var(--accent, #0078d4);
+  --nfe-danger: var(--danger, #b42318);
+  --nfe-mono: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace);
+  --nfe-sans: var(--font-sans, system-ui, -apple-system, 'Segoe UI', sans-serif);
+
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 420px;
+  overflow: hidden;
+  border: 1px solid var(--nfe-line);
+  background: var(--nfe-surface);
+  color: var(--nfe-ink);
+  font-family: var(--nfe-sans);
+  box-sizing: border-box;
+}
+
+.nfe *,
+.nfe *::before,
+.nfe *::after {
+  box-sizing: border-box;
+}
+
+/* Toolbar */
+.nfe-toolbar {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-bottom: 1px solid var(--nfe-line);
+  background: var(--nfe-surface);
+  scrollbar-width: thin;
+  gap: 2px;
+}
+
+.nfe-toolbar-group {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 2px;
+}
+
+.nfe-toolbar-sep {
+  flex: 0 0 auto;
+  width: 1px;
+  height: 18px;
+  margin: 0 5px;
+  background: var(--nfe-line);
+}
+
+.nfe-toolbar-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--nfe-ink);
+  font-family: var(--nfe-mono);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.nfe-toolbar-button:hover:not(:disabled) {
+  border-color: var(--nfe-line);
+  background: var(--nfe-page);
+}
+
+.nfe-toolbar-button:focus-visible,
+.nfe-add-block:focus-visible,
+.nfe-block-editor-actions button:focus-visible {
+  outline: 2px solid var(--nfe-accent);
+  outline-offset: 1px;
+}
+
+.nfe-toolbar-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.38;
+}
+
+.nfe-toolbar-button.is-active {
+  border-color: var(--nfe-accent);
+  background: color-mix(in srgb, var(--nfe-accent) 10%, transparent);
+  color: var(--nfe-accent);
+}
+
+.nfe-toolbar-status {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding-left: 12px;
+  color: var(--nfe-faint);
+  font-family: var(--nfe-mono);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+/* Body + modes */
+.nfe-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.nfe-mode-source .nfe-body {
+  overflow: hidden;
+}
+
+/* Source editor */
+.nfe-source {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--nfe-page);
+}
+
+.nfe-source-gutter {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  width: 48px;
+  padding-top: 12px;
+  overflow: hidden;
+  border-right: 1px solid var(--nfe-line);
+  background: var(--nfe-subtle);
+  color: var(--nfe-faint);
+  font-family: var(--nfe-mono);
+  font-size: 11px;
+  line-height: 22px;
+  text-align: right;
+  user-select: none;
+  pointer-events: none;
+}
+
+.nfe-source-gutter span {
+  display: block;
+  flex: 0 0 22px;
+  height: 22px;
+  padding-right: 8px;
+  line-height: 22px;
+}
+
+.nfe-source-input {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 12px 14px;
+  overflow: auto;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  color: var(--nfe-ink);
+  font-family: var(--nfe-mono);
+  font-size: 13px;
+  line-height: 22px;
+  tab-size: 2;
+  white-space: pre;
+  resize: none;
+  caret-color: var(--nfe-accent);
+}
+
+.nfe-source-input::placeholder,
+.nfe-block-input::placeholder {
+  color: var(--nfe-faint);
+}
+
+/* Preview */
+.nfe-preview {
+  flex: 1 1 auto;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 24px clamp(16px, 2vw, 32px) 48px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--nfe-page);
+  scrollbar-width: thin;
+}
+
+.nfe-preview-document {
+  max-width: 820px;
+  margin-inline: auto;
+}
+
+/* A low-specificity image guard: host template rules always win, while plain
+   adapter previews never stretch or overflow images out of their column. */
+:where(.nfe-preview) :where(img) {
+  max-width: 100%;
+  height: auto;
+}
+
+.nfe-anchor {
+  position: relative;
+  min-width: 0;
+}
+
+.nfe-mode-instant .nfe-anchor {
+  cursor: text;
+}
+
+.nfe-mode-instant .nfe-anchor:hover:not(.is-editing) {
+  outline: 1px dashed color-mix(in srgb, var(--nfe-accent) 45%, transparent);
+  outline-offset: 3px;
+}
+
+.nfe-anchor.is-editing {
+  z-index: 2;
+  outline: 2px solid var(--nfe-accent);
+  outline-offset: 4px;
+  background: color-mix(in srgb, var(--nfe-accent) 4%, var(--nfe-surface));
+}
+
+.nfe-anchor.is-editing:hover {
+  outline-color: var(--nfe-accent);
+}
+
+.nfe-preview-fallback {
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  background: var(--nfe-surface);
+  color: var(--nfe-ink);
+  font-family: var(--nfe-mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+
+/* Split view */
+.nfe-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+}
+
+.nfe-split-source {
+  height: 100%;
+  min-height: 0;
+  border-right: 1px solid var(--nfe-line);
+}
+
+.nfe-split-preview {
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+}
+
+/* Instant rendering + single-column preview */
+.nfe-instant {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.nfe-instant-preview {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+
+.nfe-mode-preview .nfe-instant-preview {
+  height: 100%;
+}
+
+.nfe-instant-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  padding: 10px 14px;
+  border-top: 1px solid var(--nfe-line);
+  background: var(--nfe-surface);
+}
+
+.nfe-add-block {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px dashed var(--nfe-line-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--nfe-muted);
+  font-family: var(--nfe-sans);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.nfe-add-block:hover {
+  border-color: var(--nfe-accent);
+  color: var(--nfe-accent);
+}
+
+/* Active block editor */
+.nfe-block-editor {
+  display: grid;
+  padding: 10px;
+  border: 1px solid var(--nfe-accent);
+  background: var(--nfe-surface);
+  gap: 8px;
+}
+
+.nfe-block-editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.nfe-block-editor-label {
+  color: var(--nfe-faint);
+  font-family: var(--nfe-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.nfe-block-editor-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.nfe-block-editor-actions button {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--nfe-line);
+  border-radius: 0;
+  background: var(--nfe-surface);
+  color: var(--nfe-ink);
+  font-family: var(--nfe-sans);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.nfe-block-editor-actions .nfe-block-done {
+  border-color: var(--nfe-ink);
+  background: var(--nfe-ink);
+  color: var(--nfe-page);
+}
+
+.nfe-block-input {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--nfe-line);
+  border-radius: 0;
+  outline: none;
+  background: var(--nfe-page);
+  color: var(--nfe-ink);
+  font-family: var(--nfe-mono);
+  font-size: 12.5px;
+  line-height: 1.75;
+  tab-size: 2;
+  resize: vertical;
+}
+
+.nfe-block-input:focus {
+  border-color: var(--nfe-accent);
+}
+
+.nfe-block-live {
+  padding-top: 8px;
+  border-top: 1px dashed var(--nfe-line);
+}
+
+.nfe-block-live-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--nfe-accent);
+  font-family: var(--nfe-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.nfe-block-live-content {
+  min-width: 0;
+  pointer-events: none;
+}
+
+.nfe-file-input {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .nfe-split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(240px, 45%) minmax(0, 1fr);
+  }
+
+  .nfe-split-source {
+    border-right: 0;
+    border-bottom: 1px solid var(--nfe-line);
+  }
+
+  .nfe-preview {
+    padding: 16px 14px 36px;
+  }
+}

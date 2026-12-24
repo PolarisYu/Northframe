@@ -332,57 +332,61 @@ function Gallery({ title, items, fallback, headings, languages }: {
   )
 }
 
-/** The single public/private Markdown rendering pipeline. */
-export function Markdown({ children, galleryComponent: GalleryComponent = Gallery, highlightLanguages = defaultHighlightLanguages }: {
+/**
+ * The single public/private Markdown rendering pipeline.
+ *
+ * Set `bare` when a parent already provides the `.prose` container (for
+ * example an editor preview that wraps individually anchored blocks inside a
+ * template shell) so styled template selectors keep working without nested
+ * `.prose` wrappers.
+ */
+export function Markdown({ children, galleryComponent: GalleryComponent = Gallery, highlightLanguages = defaultHighlightLanguages, bare = false }: {
   children: string
   galleryComponent?: typeof Gallery
   highlightLanguages?: HighlightLanguages | undefined
+  bare?: boolean
 }) {
   const { segments, headings } = prepareMarkdown(children)
   const hasDirectives = segments.some((segment) => segment.kind === 'directive')
+  let content: React.ReactNode
   if (!hasDirectives) {
-    return (
-      <div className="prose">
-        <MarkdownBody content={children} headings={headings[0]} languages={highlightLanguages} />
-      </div>
-    )
-  }
-  return (
-    <div className="prose">
-      {segments.map((segment, index) => {
-        if (segment.kind === 'markdown') {
-          return <MarkdownBody key={index} content={segment.content} headings={headings[index]} languages={highlightLanguages} />
-        }
-        if (segment.name === 'gallery') {
-          const items = parseGallery(segment.content)
-          // Grammar functions are build-time only and must never cross the
-          // client-component boundary used by the interactive photo gallery.
-          if (items.length === 0) {
-            return (
-              <Gallery
-                key={index}
-                title={segment.title}
-                items={items}
-                fallback={segment.content}
-                headings={headings[index]}
-                languages={highlightLanguages}
-              />
-            )
-          }
+    content = <MarkdownBody content={children} headings={headings[0]} languages={highlightLanguages} />
+  } else {
+    content = segments.map((segment, index) => {
+      if (segment.kind === 'markdown') {
+        return <MarkdownBody key={index} content={segment.content} headings={headings[index]} languages={highlightLanguages} />
+      }
+      if (segment.name === 'gallery') {
+        const items = parseGallery(segment.content)
+        // Grammar functions are build-time only and must never cross the
+        // client-component boundary used by the interactive photo gallery.
+        if (items.length === 0) {
           return (
-            <GalleryComponent
+            <Gallery
               key={index}
               title={segment.title}
               items={items}
               fallback={segment.content}
+              headings={headings[index]}
+              languages={highlightLanguages}
             />
           )
         }
-        if (segment.name === 'details') {
-          return <DetailsBlock key={index} title={segment.title} content={segment.content} headings={headings[index]} languages={highlightLanguages} />
-        }
-        return <Callout key={index} name={segment.name} title={segment.title} content={segment.content} headings={headings[index]} languages={highlightLanguages} />
-      })}
-    </div>
-  )
+        return (
+          <GalleryComponent
+            key={index}
+            title={segment.title}
+            items={items}
+            fallback={segment.content}
+          />
+        )
+      }
+      if (segment.name === 'details') {
+        return <DetailsBlock key={index} title={segment.title} content={segment.content} headings={headings[index]} languages={highlightLanguages} />
+      }
+      return <Callout key={index} name={segment.name} title={segment.title} content={segment.content} headings={headings[index]} languages={highlightLanguages} />
+    })
+  }
+  if (bare) return <>{content}</>
+  return <div className="prose">{content}</div>
 }
