@@ -8,8 +8,17 @@
   min-height: calc(100dvh - 220px);
 }
 
+/* Desktop split fills a viewport-sized workspace; source and preview scroll
+   independently inside the editor panes via anchor scroll sync. */
+.editor-workbench[data-editor-chrome='desktop'][data-editor-layout='split'] .workbench-editor {
+  height: clamp(620px, calc(100dvh - 250px), 1600px);
+  min-height: 620px;
+  overflow: hidden;
+}
+
 .editor-workbench .workbench-main-editor {
   flex: 1 1 auto;
+  width: 100%;
   height: auto;
   min-height: 620px;
   border: 0;
@@ -40,6 +49,24 @@
 
 .editor-workbench .workbench-preview-editor .nfe-instant-preview {
   padding: 0 0 24px;
+}
+
+/* Touch/compact single-column mode is a document, not a nested scroller:
+   the editor grows with its content and a vertical swipe anywhere inside it
+   scrolls the page normally. */
+.editor-workbench[data-editor-chrome='compact'] .workbench-editor,
+.editor-workbench[data-editor-chrome='compact'] .workbench-main-editor {
+  min-height: 0;
+  overflow: visible;
+}
+
+.editor-workbench[data-editor-chrome='compact'] .workbench-main-editor .nfe-instant {
+  overflow: visible;
+}
+
+.editor-workbench[data-editor-chrome='compact'] .workbench-main-editor .nfe-preview {
+  overflow: visible;
+  overscroll-behavior: auto;
 }
 
 .editor-workbench.is-fullscreen .workbench-layout {
