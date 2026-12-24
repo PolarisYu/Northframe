@@ -79,25 +79,26 @@ workspace must occupy most of the viewport. Public content templates may change
 information density and editorial rhythm but must retain the same app shell,
 navigation, tokens, focus, motion, and image interactions.
 
-## 4. Vditor integration rules
+## 4. Editor integration rules
 
-Vditor supplies editing behavior, not an independent visual identity.
+Northframe Editor supplies editing behavior, not an independent visual identity.
+The standalone `@northframe/editor` package exposes host-injectable adapters and
+`--nfe-*` tokens; the admin adapter maps those onto Northframe design tokens.
 
 Required mappings:
 
-- Toolbars, editor, preview, sidebars, dialogs, menus, popovers, form controls,
-  tables, code blocks, and mobile accessory controls use Northframe tokens.
-- Vditor SVG icons keep their geometry but use currentColor/Northframe icon color.
-- Vditor controls use the shared radius and interactive sizing. Touch targets are
-  at least 44 CSS pixels on mobile; safe-area insets are preserved.
-- Internal Vditor themes are not mixed arbitrarily. Northframe owns the theme.
-- Plugin-specific logos, promotional panels, unrelated links, and decorative color
-  schemes are removed unless explicitly approved as product content.
+- Toolbars, editor surfaces, previews, sidebars, dialogs, menus, popovers, form
+  controls, tables, code blocks, and mobile controls use Northframe tokens.
+- Editor controls use the shared radius and interactive sizing. Touch targets
+  are at least 44 CSS pixels on mobile; safe-area insets are preserved.
+- The preview uses the public article template shell (`@northframe/article-view`)
+  and public `nf-prose-preview` styles, with no container-query breakpoints that
+  diverge from the published page.
 - External CDN JavaScript, fonts, icons, themes, and tracking are forbidden.
   Required assets are self-hosted or imported through the build.
-- Keep Vditor as the only editor core. Legacy Cherry Markdown and CodeMirror
-  prototypes and dependencies were removed on 2026-12-16; do not reintroduce a
-  second editor surface or fallback bundle.
+- Keep `@northframe/editor` as the only editor core. Legacy Vditor, Cherry
+  Markdown and CodeMirror wrappers and dependencies have been removed; do not
+  reintroduce a second editor surface or fallback bundle.
 
 ## 5. Typography and content templates
 
@@ -132,14 +133,15 @@ If any panel looks like it belongs to another product, the feature is not comple
 
 ## 7. Current editor decision
 
-**Vditor 4.0.1 is the sole editor core** in the admin console: single-column
-Instant Rendering on mobile and source + preview split on wide screens, with
-Northframe tokens, self-hosted assets, KaTeX/Mermaid preview, sanitization and
-IndexedDB recovery.
+**`@northframe/editor` is the sole editor core** in the admin console for both
+the published-article editor and Editor Lab: single-column instant block editing
+on mobile, source + public-template preview split on wide screens, with
+Northframe tokens, the shared `@northframe/article-view` template shell,
+sanitized Markdown rendering, anchor-based scroll sync and IndexedDB recovery.
 
-The earlier Cherry Markdown and CodeMirror prototypes were evaluation history.
-On 2026-12-16 the owner approved removing them; their source, CSS, dependencies
-and dead lab files are gone. Future editor work stays on the Vditor path and must
-not bypass sanitization, revision safety, offline recovery, or Markdown
+Earlier Vditor, Cherry Markdown and CodeMirror wrappers were evaluation history
+and have been removed along with their runtime assets and dependencies. Future
+editor work stays in `packages/editor` with adapter boundaries and must not
+bypass sanitization, revision safety, offline recovery, or Markdown
 source-of-truth requirements. Real-device Chinese IME/keyboard and sustained
 typing checks remain follow-up validation items.

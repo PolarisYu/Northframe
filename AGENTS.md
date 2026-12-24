@@ -31,10 +31,12 @@ outside this repository.
 ## Current architecture
 
 - `apps/web`: Next.js 16.5 static public site and design previews
-- `apps/admin`: authenticated console with the Vditor workbench (versioned drafts), published-article editor and revisions, media library, settings, comments, backups and MCP panels. Vditor is the sole editor core; legacy Cherry/CodeMirror prototypes and dependencies were removed on 2026-12-16.
+- `apps/admin`: authenticated console with the `@northframe/editor` draft workbench (versioned drafts), published-article editor and revisions, media library, settings, comments, backups and MCP panels. Legacy Vditor/Cherry/CodeMirror editor wrappers and dependencies were removed; do not reintroduce them.
 - `apps/service`: Fastify static hosting for public/admin hosts, privacy-friendly view counts and comments, admin authentication/CSRF, WebP media + article-scoped private media, drafts/articles, backup/restore and the scanned atomic publish/rollback pipeline
 - `packages/content`: YAML/Zod content loading
-- `packages/ui`: shared Metro design tokens/CSS
+- `packages/editor`: standalone `@northframe/editor` block-aware Markdown editor package (instant/source/split/preview modes, adapter-driven preview, anchor scroll sync)
+- `packages/article-view`: shared article template shell components used by the public site and editor preview
+- `packages/ui`: shared Metro design tokens/CSS, shared Markdown pipeline and rich directive renderer
 - `examples/content`: synthetic public/private/draft canaries
 - `scripts`: build normalization and artifact/security checks
 
@@ -76,23 +78,22 @@ Do not assume old-session processes are running or stop processes you did not st
 - Development and verification commits stay on `dev`; merge to `main` only after owner confirmation.
 - Read `apps/web/AGENTS.md` and installed Next.js docs before web changes.
 - Use `page.preview.tsx` / `layout.preview.tsx` for design-only routes.
-- Keep Vditor as the only editor; do not reintroduce Cherry Markdown or CodeMirror.
+- Keep `@northframe/editor` as the only editor core for both the published-article editor and Editor Lab; do not reintroduce Vditor, Cherry Markdown or CodeMirror. Host-specific rendering/upload/theme must go through `EditorAdapter`; the editor package must stay free of Northframe business imports.
 - Keep the Windows RSC normalization step until the upstream fix is verified.
 - Use `-LiteralPath` for PowerShell paths containing `[template]`.
 - Keep `apps/web/lib/routes.ts` client-safe; `lib/content.ts` is Node-only.
 - Strict Mode effects must survive setup/cleanup/re-setup.
 - Production requires HTTPS; test-only static preview is loopback-only.
 - The service uses an esbuild `createRequire` banner for YAML CommonJS interop.
-- Never save/export Vditor IR with `getValue()` alone: Lute drops `<br>` hard breaks
-  and grows task-list spacing. Use `serializeVditorIr()` and rerun
-  `npm run check:editor-fidelity -- --dir "<vanblog-backup-dir>"` after serializer changes.
+- Never save/export Markdown from intermediate HTML/DOM: `@northframe/editor` edits source-preserving block offsets so hard breaks, task-list spacing, CRLF/LF and untouched blocks stay byte-exact. Keep block scanner/offset tests green and keep front matter outside the editor body.
 - Keep the admin CSP (`img-src`/`media-src` self/data/blob, frame/object-src none,
   inline styles only) and `safePreviewHtml()` element removal; production must send
   the same policy as an HTTP header, not only the meta tag.
 - Editor layout decisions belong in `editor-layout.ts`; extend its unit tests
-  instead of adding new ad-hoc media queries. Desktop split uses Vditor SV source +
-  preview; single-column mobile uses IR. Do not let both SV and IR panes render at
-  once, and switch modes by reinitializing with the current Markdown.
+  instead of adding new ad-hoc media queries. Desktop split shows anchored source + public
+  template preview using `@northframe/editor`; single-column mobile uses the instant block
+  editor. Preview template markup comes from `@northframe/article-view`; keep public
+  viewport breakpoints (not pane container queries) in preview CSS.
 - `sharp` is the only native dependency. Keep the 12 MiB upload, 40 MP input and
   2560 px long-edge limits unless a tested product decision changes them.
 - Web and admin builds generate `.br`/`.gz` siblings and the service serves them

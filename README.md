@@ -27,14 +27,14 @@
 </p>
 
 Northframe 是 Polari_S_tation 背后的新一代博客发布系统：**Next.js 静态公开前台 +
-Vditor 写作台 + 自建 SQLite 后台服务**。视觉语言结合 NextMe 的留白和文字层级，
+Northframe Editor 写作台 + 自建 SQLite 后台服务**。视觉语言结合 NextMe 的留白和文字层级，
 以及 Metro 的直角、网格、细线与克制动效。
 
 > 说明：下文截图均由仓库内置的合成示例内容渲染，用于展示界面与版式，不包含真实文章或站点数据。
 
 > **Beta 公测状态：`v0.1.0-beta.4`。** 当前生产入口由 Northframe 提供服务
 > （公开站 `blog.polaristation.fun`，管理后台 `blog-admin.polaristation.fun`），
-> 包含可选且默认关闭的 MCP 接口、以 Vditor 作为唯一编辑器、可选的像素
+> 包含可选且默认关闭的 MCP 接口、以 Northframe Editor 作为唯一编辑器、可选的像素
 > Macintosh 动态背景、首页斜线装饰与路由滚动复位，以及定时自动备份、保留策略
 > 和恢复演练手册。原有 VanBlog 实例与数据保留为观察期回滚目标。
 
@@ -42,7 +42,7 @@ Vditor 写作台 + 自建 SQLite 后台服务**。视觉语言结合 NextMe 的�
 
 - **Markdown 是唯一事实源**：文章、草稿和站点设置都是普通文件，可迁移、可审查。
 - **公开阅读完全静态**：文章页面不查询数据库，评论和阅读统计是独立的同源 API。
-- **写作体验接近 Typora**：Vditor IR 即时渲染、双栏源码预览、本地 IndexedDB 恢复。
+- **写作体验面向长文与技术博客**：Northframe Editor 块感知无损 Markdown、即时块编辑与实时渲染、双栏源码+公开版式预览与锚点同步滚动、本地 IndexedDB 恢复。
 - **后台覆盖完整生命周期**：文章、媒体、评论、设置、发布、备份、审计都在控制台完成。
 - **默认安全边界**：公开/私有/草稿目录隔离，Host/路由级 Origin/Fetch-Metadata/CSRF/CSP/限流/权限分离。
 - **单机可运行**：Node.js 24 + 内置 `node:sqlite`，不需要 Redis、PostgreSQL 或外部服务。
@@ -87,11 +87,12 @@ WebP 派生图，避免在列表页解码大图。
   <img src="docs/assets/readme/admin-editor.jpg" alt="Editor Lab 写作台（示例草稿）" width="100%">
 </p>
 
-- Vditor 4.0.1 IR，自托管资源，不使用外部 CDN
-- 移动端单栏即时渲染；宽屏自动源码 + 预览双栏
-- 保存路径使用 `serializeVditorIr()`，修复硬换行丢失与任务列表空格增长
+- Northframe Editor（`@northframe/editor` 独立包）：块感知无损 Markdown，即时块编辑 + 实时公开渲染，双栏源码与公开模板预览同步滚动，支持 `:::` 指令与 Gallery 斜体图注
+- 公开站与后台预览共用 `@northframe/article-view` 模板壳与 `nf-prose-preview` 渲染管线
+- 移动端单栏即时渲染与「编辑 / 公开预览」切换；宽屏自动源码 + 预览双栏；全屏保留分栏
+- 源文保存保持硬换行、任务列表、换行符风格与未修改块；front matter 独立于编辑器正文
 - IndexedDB 本地恢复、草稿 SHA-256 ETag、冲突重载
-- 编辑器内图片自动上传并转换 WebP，支持拖拽与粘贴上传
+- 编辑器内图片自动上传并转换 WebP，支持选择、拖拽与粘贴上传
 
 ### 3. 完整后台控制台
 
@@ -204,10 +205,12 @@ WebP 派生图，避免在列表页解码大图。
 ```text
 apps/
   web/        Next.js 16 静态公开站、版式预览、评论组件
-  admin/      Vite + React 管理后台、Vditor 写作台
+  admin/      Vite + React 管理后台、Northframe Editor 写作台
   service/    Fastify 5、SQLite、媒体/草稿/评论/发布/备份 API
 packages/
+  article-view/ 公开站与后台预览共享的 5 套文章模板壳
   content/    Zod 内容与站点设置 schema、Markdown 加载
+  editor/     独立块感知 Markdown 编辑器（适配器、锚点同步滚动、即时预览）
   ui/         共享设计 token、组件与 Markdown 渲染
 docs/          架构、部署、后台、媒体、编辑器、交接文档
 examples/      合成公开/私有/草稿测试内容
@@ -258,7 +261,8 @@ gzip 请求与解压上限、编辑器自动/手动布局与公开站版式预�
 
 - [`docs/ADMIN.md`](docs/ADMIN.md) — 后台 A–F 阶段、决策与验收
 - [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) — 技术栈、架构与命令手册
-- [`docs/IR_EDITOR.md`](docs/IR_EDITOR.md) — Vditor 编辑器与保真规则
+- [`docs/IR_EDITOR.md`](docs/IR_EDITOR.md) / [`docs/NORTHFRAME_EDITOR.md`](docs/NORTHFRAME_EDITOR.md) — Northframe Editor 行为与架构迁移
+- [`packages/editor/README.md`](packages/editor/README.md) — 独立编辑器适配器 API 与其他博客接入指南
 - [`docs/MEDIA.md`](docs/MEDIA.md) — 上传、WebP、派生图、媒体库与恢复
 - [`docs/DRAFTS.md`](docs/DRAFTS.md) / [`docs/PUBLISH.md`](docs/PUBLISH.md) — 草稿与发布管线
 - [`docs/TEMPLATES.md`](docs/TEMPLATES.md) / [`docs/DIRECTIVES.md`](docs/DIRECTIVES.md) — 版式与指令
@@ -281,13 +285,14 @@ gzip 请求与解压上限、编辑器自动/手动布局与公开站版式预�
 
 - 个人博客和自托管发布工具更适合低摩擦、可学习的开源协议
 - 允许他人参考、修改和二次分发，同时保留版权与免责声明
-- 与 Next.js、Vditor、React 等依赖的 MIT 生态兼容
+- 与 Next.js、React 等依赖的 MIT 生态兼容
+- 独立编辑器包 `@northframe/editor` 与共享模板壳 `@northframe/article-view` 同样使用 MIT 便于其他博客适配
 - 如果你未来希望禁止闭源商用/托管服务，可以再改为 AGPL-3.0；当前阶段 MIT 更合适
 
 ## 参考与致谢
 
 - [NextMe](https://github.com/hamster1963/NextMe) — 前台视觉与内容组织参考
-- [Vditor](https://github.com/Vanessa219/vditor) — 写作台 Markdown 编辑器
+- Northframe Editor 的设计参考了 Vditor 的 IR/SV 交互模式，但采用独立块感知内核并已移除 Vditor 依赖
 - [Next.js](https://nextjs.org/) · [Fastify](https://fastify.dev/) · [sharp](https://sharp.pixelplumbing.com/)
 - 参考站点：<https://buycoffee.top/>
 

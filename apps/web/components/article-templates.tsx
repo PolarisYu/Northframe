@@ -1,5 +1,5 @@
-import type { CSSProperties } from 'react'
 import Link from 'next/link'
+import { ArticleView, type ArticleViewProps, type ArticleViewTocEntry } from '@northframe/article-view'
 import type { PublicMetadata } from '@northframe/content'
 import { formatDate } from '../lib/content'
 import { Markdown } from './markdown'
@@ -8,19 +8,11 @@ import { ArticleToc, CollapsibleToc } from './article-toc'
 import { PhotoJournalGallery } from './photo-gallery'
 import { ProjectLogNodes } from './project-log-nodes'
 import { galleryImageSrcSet } from './gallery-media'
-import { extractToc, type TocEntry } from '../lib/toc'
+import { extractToc } from '../lib/toc'
 
 export interface TemplateProps {
   metadata: PublicMetadata
   content: string
-}
-
-function coverStyle(metadata: PublicMetadata): CSSProperties | undefined {
-  if (!metadata.cover) return undefined
-  return {
-    '--cover-x': `${metadata.coverPosition?.x ?? 0}%`,
-    '--cover-y': `${metadata.coverPosition?.y ?? 0}%`,
-  } as CSSProperties
 }
 
 function ArticleCover({ metadata }: { metadata: PublicMetadata }) {
@@ -50,128 +42,83 @@ function BackLink() {
 
 function Meta({ metadata, compact = false }: { metadata: PublicMetadata; compact?: boolean }) {
   return (
-    <div className="article-meta">
+    <>
       <time dateTime={metadata.publishedAt}>{compact ? formatDate(metadata.publishedAt) : `发布于 ${formatDate(metadata.publishedAt)}`}</time>
       <span>{metadata.category}</span>
       <ViewCounter slug={metadata.slug} />
       {metadata.tags.length > 0 ? (
         <span className="article-tags">{metadata.tags.map((tag) => `#${tag}`).join(' / ')}</span>
       ) : null}
-    </div>
-  )
-}
-
-/** Shared Photo Journal-style opening: back link, eyebrow, large title, summary, meta. */
-function PhotoStyleHeader({ metadata, label, toc }: {
-  metadata: PublicMetadata
-  label: string
-  toc?: TocEntry[]
-}) {
-  return (
-    <>
-      <header className={metadata.cover ? 'photo-header has-cover' : 'photo-header'} style={coverStyle(metadata)}>
-        <ArticleCover metadata={metadata} />
-        <div className="article-header-inner">
-          <BackLink />
-          <p className="eyebrow">{label} / {metadata.category}</p>
-          <h1>{metadata.title}</h1>
-          <p className="photo-summary">{metadata.summary}</p>
-          <Meta metadata={metadata} compact />
-        </div>
-      </header>
-      {toc && toc.length > 0 ? <CollapsibleToc entries={toc} /> : null}
     </>
   )
 }
 
-/** Metro 技术长文：左侧章节目录 + 窄阅读列的网格排版（默认模板）。 */
+function sharedProps(
+  metadata: PublicMetadata,
+  content: string,
+  options: {
+    template: string
+    toc?: ArticleViewTocEntry[]
+    mobileToc?: boolean
+    body?: ArticleViewProps['body']
+    afterBody?: ArticleViewProps['afterBody']
+  },
+): ArticleViewProps {
+  return {
+    metadata,
+    template: options.template,
+    toc: options.toc ?? [],
+    renderBackLink: () => <BackLink />,
+    renderCover: () => <ArticleCover metadata={metadata} />,
+    renderMeta: ({ compact }) => <Meta metadata={metadata} compact={compact} />,
+    renderToc: (entries) => <ArticleToc entries={entries} />,
+    ...(options.mobileToc ? { renderAfterHeader: (entries: ArticleViewTocEntry[]) => <CollapsibleToc entries={entries} /> } : {}),
+    body: options.body ?? <Markdown>{content}</Markdown>,
+    ...(options.afterBody ? { afterBody: options.afterBody } : {}),
+  }
+}
+
+/** Metro 技术长文：左侧章节目录 + 窄栏阅读列（默认模板）。 */
 export function MetroTechnical({ metadata, content }: TemplateProps) {
   const toc = extractToc(content)
-  return (
-    <article className="shell page-section template-metro">
-      <PhotoStyleHeader metadata={metadata} label="METRO TECHNICAL" toc={toc} />
-      <div className="article-layout">
-        <aside className="article-aside" aria-label="章节目录">
-          <div className="article-aside-inner">
-            <ArticleToc entries={toc} />
-          </div>
-        </aside>
-        <Markdown>{content}</Markdown>
-      </div>
-    </article>
-  )
+  return <ArticleView {...sharedProps(metadata, content, { template: 'metro-technical', toc, mobileToc: true })} />
 }
 
-/** Editorial Serif：居中单栏、衬线正文、慢阅读节奏。 */
+/** Editorial Serif：衬线字体、宽松行高、阅读优先。 */
 export function EditorialSerif({ metadata, content }: TemplateProps) {
-  return (
-    <div className="shell page-section template-serif">
-      <header className={metadata.cover ? 'article-header has-cover' : 'article-header'} style={coverStyle(metadata)}>
-        <ArticleCover metadata={metadata} />
-        <div className="article-header-inner">
-          <BackLink />
-          <p className="eyebrow">EDITORIAL / {metadata.category}</p>
-          <h1>{metadata.title}</h1>
-          <p>{metadata.summary}</p>
-          <Meta metadata={metadata} />
-        </div>
-      </header>
-      <article className="serif-column">
-        <Markdown>{content}</Markdown>
-        <footer className="serif-footer">
-          <span>{metadata.tags.length > 0 ? metadata.tags.map((tag) => `#${tag}`).join(' · ') : '—'}</span>
-        </footer>
-      </article>
-    </div>
-  )
+  return <ArticleView {...sharedProps(metadata, content, { template: 'editorial-serif' })} />
 }
 
-/** Swiss Research：编号章节、研究式网格，元数据与索引并列。 */
+/** Swiss Research：编号章节、研究式网格与单元类型。 */
 export function SwissResearch({ metadata, content }: TemplateProps) {
   const toc = extractToc(content)
-  return (
-    <div className="shell page-section template-research">
-      <PhotoStyleHeader metadata={metadata} label="SWISS RESEARCH" toc={toc} />
-      <div className="research-layout">
-        <aside className="article-aside research-aside" aria-label="章节目录">
-          <div className="article-aside-inner">
-            <ArticleToc entries={toc} />
-          </div>
-        </aside>
-        <article className="research-body">
-          <Markdown>{content}</Markdown>
-        </article>
-      </div>
-    </div>
-  )
+  return <ArticleView {...sharedProps(metadata, content, { template: 'swiss-research', toc, mobileToc: true })} />
 }
 
-/** Photo Journal：大图引导、图注式排版、宽幅正文。 */
+/** Photo Journal：摄影集画册式排版，支持画廊与图注。 */
 export function PhotoJournal({ metadata, content }: TemplateProps) {
   return (
-    <div className="shell page-section template-photo">
-      <PhotoStyleHeader metadata={metadata} label="PHOTO JOURNAL" />
-      <article className="photo-body">
-        <Markdown galleryComponent={PhotoJournalGallery}>{content}</Markdown>
-      </article>
-    </div>
+    <ArticleView
+      {...sharedProps(metadata, content, {
+        template: 'photo-journal',
+        body: <Markdown galleryComponent={PhotoJournalGallery}>{content}</Markdown>,
+      })}
+    />
   )
 }
 
-/** Project Log：状态化头部 + 左侧章节目录轨道。 */
+/** Project Log：状态抬头 + 章节目录 + 时间线。 */
 export function ProjectLog({ metadata, content }: TemplateProps) {
   const toc = extractToc(content)
   return (
-    <article className="shell page-section template-log">
-      <PhotoStyleHeader metadata={metadata} label="PROJECT LOG" toc={toc} />
-      <div className="log-layout">
-        <aside className="log-rail" aria-label="章节目录">
-          <ArticleToc entries={toc} />
-        </aside>
-        <Markdown>{content}</Markdown>
-      </div>
-      <ProjectLogNodes />
-    </article>
+    <ArticleView
+      {...sharedProps(metadata, content, {
+        template: 'project-log',
+        toc,
+        mobileToc: true,
+        afterBody: <ProjectLogNodes />,
+      })}
+    />
   )
 }
 
@@ -184,6 +131,9 @@ export const articleTemplates = {
 } as const
 
 export function ArticleTemplate({ metadata, content }: TemplateProps) {
-  const Component = articleTemplates[metadata.template] ?? MetroTechnical
-  return <Component metadata={metadata} content={content} />
+  if (metadata.template === 'editorial-serif') return <EditorialSerif metadata={metadata} content={content} />
+  if (metadata.template === 'swiss-research') return <SwissResearch metadata={metadata} content={content} />
+  if (metadata.template === 'photo-journal') return <PhotoJournal metadata={metadata} content={content} />
+  if (metadata.template === 'project-log') return <ProjectLog metadata={metadata} content={content} />
+  return <MetroTechnical metadata={metadata} content={content} />
 }

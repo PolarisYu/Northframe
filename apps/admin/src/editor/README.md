@@ -1,30 +1,37 @@
-# Northframe Vditor workbench
+# Northframe Editor workbench
 
-`Vditor 4.0.1` is the sole editor core for Northframe. Older CodeMirror and
-Cherry Markdown prototypes were removed on 2026-12-16 so there is one editor
-surface, one save path and one security model.
+Both the published-article editor and Editor Lab use the standalone
+`@northframe/editor` package (`packages/editor`). Vditor, Cherry Markdown,
+CodeMirror wrappers, their serialization/security layers and self-hosted vendor
+assets were removed; do not add a second editor core.
 
 ## Files
 
-- `vditor-workbench.tsx` — Vditor integration, draft/recovery panels, local
-  IndexedDB recovery, template selection and publishing transitions.
-- `vditor-workbench.css` — Vditor IR/SV token and typography adaptation.
-- `workbench.css` — shared workbench shell layout.
-- `vditor-serialization.ts` — canonical Markdown save/export, including `<br>`
-  hard-break preservation and idempotent task-list/table normalization.
-- `vditor-security.ts` — preview HTML sanitization and local-image policy.
-- `editor-layout.ts` — responsive single-column IR / split SV+preview selection.
-- `recovery.ts`, `caret-scroll.ts`, `synthetic-document.ts` — local recovery,
-  caret visibility and deterministic long-document fixtures.
+- `northframe-workbench.tsx` — Editor Lab shell: drafts/media panels, local
+  IndexedDB recovery, front-matter template switching, public/private promotion,
+  upload mode toggle, layout/fullscreen, and new editor integration.
+- `northframe-workbench.css` — layout bridge between the workbench shell and
+  `@northframe/editor`.
+- `editor-workbench.css` / `workbench.css` — workbench and responsive drawer
+  styling using Northframe tokens.
+- `article-preview.css` / `preview-prose.css` — public template/prose style
+  mirrors imported by `../northframe-editor-preview.tsx` (the preview component
+  renders the shared `@northframe/article-view` template shells).
+- `editor-layout.ts` — shared auto/manual layout decision + `nf-editor-layout`
+  persistence (unit-tested).
+- `recovery.ts` — IndexedDB local draft recovery with draft slug/base digest.
+- `synthetic-document.ts` — deterministic 96-section synthetic long document.
+- `layout-controls.tsx` — shared Auto/Manual + style selector.
 
 ## Rules
 
-- Vditor runtime assets are staged from the pinned dependency and self-hosted;
-  no CDN is permitted.
-- Never save/export Vditor IR with `getValue()` alone. Use
-  `serializeVditorIr()` so hard line breaks survive and task-list spacing stays
-  stable.
-- Keep preview sanitization (`safePreviewHtml()`), admin CSP and authenticated
-  WebP upload paths intact.
-- Admin tests cover serialization, sanitization, hostile Markdown, recovery
-  records, layout decisions, caret scrolling and synthetic fixtures.
+- Keep `@northframe/editor` free of Northframe business imports; host rendering,
+  upload and labels go through `EditorAdapter`.
+- Front matter stays outside the editor body and is recombined on change/save so
+  metadata never appears in instant preview blocks.
+- Keep the shared public renderer and template CSS mirrors aligned; preview uses
+  public viewport breakpoints rather than pane container queries.
+- Saving uses source-preserving Markdown directly; never serialize from
+  intermediate HTML/DOM or strip hard breaks/task-list spacing.
+- Editor Lab documents never write to a real article unless explicitly promoted;
+  synthetic resets detach the server draft association.

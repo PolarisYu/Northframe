@@ -4,19 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex,nofollow,noarchive" />
-    <!-- Keep the meta policy aligned with the admin HTTP header. The editor must
-         never load arbitrary remote images, frames, media or CSS from article
-         source. Vditor injects inline styles, so style-src keeps 'unsafe-inline';
-         scripts stay same-origin. -->
+    <!-- The editor uses inline React style attributes for dynamic layout measurements,
+         so style-src keeps 'unsafe-inline'; scripts stay same-origin. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'none'; child-src 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <title>Northframe Console</title>
   </head>
   <body>
     <div id="root"></div>
-    <!-- Vditor otherwise injects this icon sprite as an inline script. Loading it
-         externally keeps script-src 'self' without adding hashes for every CDN
-         connection type. -->
-    <script id="vditorIconScript" src="/vendor/vditor/dist/js/icons/ant.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

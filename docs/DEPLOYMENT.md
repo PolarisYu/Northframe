@@ -45,7 +45,7 @@ npm run build
 `npm run build` produces:
 
 - `apps/web/out` — public static export with `.br`/`.gz` siblings
-- `apps/admin/dist` — admin SPA and self-hosted Vditor assets with `.br`/`.gz`
+- `apps/admin/dist` — admin SPA with `.br`/`.gz` siblings
 - `apps/service/dist` — bundled Fastify service
 
 Do not set `NORTHFRAME_INCLUDE_DESIGN_PREVIEWS` in production.

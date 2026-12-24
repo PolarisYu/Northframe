@@ -27,7 +27,7 @@
 </p>
 
 Northframe is the publishing system behind Polari_S_tation: a **statically generated
-Next.js public site**, a **Vditor writing workbench**, and a **self-hosted Fastify +
+Next.js public site**, the **Northframe Editor writing workbench**, and a **self-hosted Fastify +
 SQLite service** for authoring, media, comments, publishing, backups and operations.
 Its visual language combines NextMe-inspired whitespace and typography with Metro
 square corners, grids, rules and restrained motion.
@@ -37,7 +37,7 @@ square corners, grids, rules and restrained motion.
 > **Beta status: `v0.1.0-beta.4`.** Production now serves Northframe at
 > `blog.polaristation.fun` with the admin console at
 > `blog-admin.polaristation.fun`. This release includes an optional,
-> default-off MCP interface, Vditor as the sole editor, the optional Pixel
+> default-off MCP interface, Northframe Editor as the sole editor, the optional Pixel
 > Macintosh dynamic background, homepage diagonal accents and safer
 > route-transition scroll reset, plus scheduled backups, retention and restore
 > drills. The existing VanBlog instance and data remain intact as a rollback
@@ -76,11 +76,12 @@ square corners, grids, rules and restrained motion.
   <img src="docs/assets/readme/admin-editor.jpg" alt="Editor Lab workbench (demo draft)" width="100%">
 </p>
 
-- Vditor 4.0.1 Instant Rendering with self-hosted assets and no external CDN
-- Single-column IR on mobile, automatic source + preview split on wide screens
-- `serializeVditorIr()` save path preserves hard breaks and task-list spacing
+- Northframe Editor (`@northframe/editor`, standalone package): block-aware lossless Markdown with click-to-edit instant blocks, live public rendering, source + anchored template-preview split with synchronized scrolling, custom `:::` directives and gallery italic captions
+- Shared `@northframe/article-view` template shells and `nf-prose-preview` pipeline for both public pages and admin previews
+- Single-column instant editing with an explicit `编辑 / 公开预览` tab on mobile; automatic source + preview split on wide screens; shell fullscreen keeps both panes
+- Source saving preserves hard breaks, task lists, EOL style and untouched blocks; front matter stays outside the editor body
 - IndexedDB local recovery, SHA-256 draft ETags and conflict reload
-- Drag/drop and paste upload through the authenticated WebP pipeline
+- Drag/drop, paste and picker upload through the authenticated WebP pipeline
 
 ### 3. Complete admin console
 
@@ -218,7 +219,8 @@ optional pages, checksum-verified offsite backup sync, dynamic background, code-
 
 - [`docs/ADMIN.md`](docs/ADMIN.md) — console phases A–F, decisions and acceptance
 - [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) — stack, architecture and commands
-- [`docs/IR_EDITOR.md`](docs/IR_EDITOR.md) / [`docs/MEDIA.md`](docs/MEDIA.md)
+- [`docs/IR_EDITOR.md`](docs/IR_EDITOR.md) / [`docs/NORTHFRAME_EDITOR.md`](docs/NORTHFRAME_EDITOR.md) and [`packages/editor/README.md`](packages/editor/README.md) — editor behavior, architecture and adapter guide
+- [`docs/MEDIA.md`](docs/MEDIA.md) — uploads, WebP, derivatives and media library
 - [`docs/DRAFTS.md`](docs/DRAFTS.md) / [`docs/PUBLISH.md`](docs/PUBLISH.md)
 - [`docs/TEMPLATES.md`](docs/TEMPLATES.md) / [`docs/DIRECTIVES.md`](docs/DIRECTIVES.md)
 - [`docs/PRIVATE.md`](docs/PRIVATE.md) / [`docs/AUTHENTICATION.md`](docs/AUTHENTICATION.md)
@@ -245,7 +247,7 @@ forks, AGPL-3.0 is the alternative to consider.
 ## References
 
 - [NextMe](https://github.com/hamster1963/NextMe)
-- [Vditor](https://github.com/Vanessa219/vditor)
+- Northframe Editor's interaction model was informed by Vditor's IR/SV modes; it now uses an independent block-aware core and the Vditor dependency was removed
 - [Next.js](https://nextjs.org/) · [Fastify](https://fastify.dev/) · [sharp](https://sharp.pixelplumbing.com/)
 - Original site reference: <https://buycoffee.top/>
 

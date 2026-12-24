@@ -17,7 +17,7 @@ export function generateSyntheticLongDocument(sectionCount = SYNTHETIC_SECTION_C
     blocks.push(
       `## ${number} · 合成编辑章节 / Synthetic section`,
       '',
-      `这是第 ${section} 段用于长文编辑测试的合成中文内容。它模拟持续输入、选区变化、中文 IME 组合以及预览延迟更新，不包含任何真实文章、草稿或用户信息。Vditor 编辑器实例应在 React 重渲染时保持稳定。`,
+      `这是第 ${section} 段用于长文编辑测试的合成中文内容。它模拟持续输入、选区变化、中文 IME 组合以及预览延迟更新，不包含任何真实文章、草稿或用户信息。Northframe Editor 实例应在 React 重渲染时保持稳定。`,
       '',
       `The synthetic paragraph for section ${section} mixes **strong text**, *emphasis*, \`inlineCode(${section})\`, and a [safe example link](https://example.com/synthetic/${section}). Repeated prose makes viewport rendering and incremental parsing easier to exercise without copying production content.`,
       '',

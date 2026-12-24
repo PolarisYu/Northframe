@@ -1,0 +1,22 @@
+{
+  "name": "@northframe/article-view",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared article template shell components used by the public site and the admin editor preview.",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": ">=19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "react": "19.3.1",
+    "typescript": "5.9.3"
+  }
+}

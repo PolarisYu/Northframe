@@ -1,0 +1,56 @@
+/*
+ * Layout bridge for `@northframe/editor` inside the Editor Lab workbench shell.
+ */
+
+.editor-workbench .workbench-editor {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 220px);
+}
+
+.editor-workbench .workbench-main-editor {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 620px;
+  border: 0;
+}
+
+.editor-workbench .workbench-context-preview {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 12px 14px 24px;
+  overflow: auto;
+}
+
+.editor-workbench .workbench-preview-editor {
+  height: auto;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+}
+
+.editor-workbench .workbench-preview-editor .nfe-instant,
+.editor-workbench .workbench-preview-editor .nfe-preview,
+.editor-workbench .workbench-preview-editor .nfe-instant-preview {
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+  background: transparent;
+}
+
+.editor-workbench .workbench-preview-editor .nfe-instant-preview {
+  padding: 0 0 24px;
+}
+
+.editor-workbench.is-fullscreen .workbench-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.editor-workbench.is-fullscreen .workbench-editor {
+  min-height: 0;
+}
+
+.editor-workbench.is-fullscreen .workbench-main-editor {
+  min-height: 0;
+}

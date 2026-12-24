@@ -70,7 +70,7 @@ Status: **released as `v0.1.0-beta.4` on 2026-12-20.** Version
   are rejected with 503 until then; static output must be republished after a
   restore.
 - Real-device Chinese IME/keyboard and sustained typing checks on iOS/Android
-  remain follow-up validation for the Vditor editor.
+  remain follow-up validation for the Northframe Editor on real devices.
 - One upstream low-severity advisory remains tracked: KaTeX
   `GHSA-238p-pmpm-9mq7` / `CVE-2026-103923` (prototype-pollution trust bypass,
   fixed in KaTeX 0.18.2). `npm audit --omit=dev` reports it as 3 low entries via

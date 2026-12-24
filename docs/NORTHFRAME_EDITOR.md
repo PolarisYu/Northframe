@@ -1,0 +1,81 @@
+# Northframe Editor（独立编辑器项目）
+
+分支：`feature/northframe-editor`（收尾完成，准备合入 `dev`；`main` 仍待所有者确认）。
+
+目标：在发布前最后一个优化节点，完成编辑器重构，解决旧 Vditor 包装层遗留的预览版式
+不一致、双栏无法同步滚动、图片被拉伸/比例异常与即时渲染体验问题，并把编辑器做成通用、
+可独立演进的包，方便其他博客系统通过适配器复用。
+
+## 结论与架构
+
+- 研究了 Vditor 4.0.1 源码（IR/SV 模式、工具栏、上传、序列化保真），将其作为交互蓝本，
+  但放弃 contenteditable + Lute 作为内容事实模型：Lute 无法内联表示 Northframe `:::`，
+  HTML→Markdown 往返会丢硬换行/放大任务列表空格，且是预览漂移与同步滚动缺失的根源。
+- 新内核为**源码偏移无损的块模型**（`packages/editor`）：块扫描标题、段落、fence、
+  `:::` 指令、列表、引用、表格、公式、分隔线、Setext 标题；块编辑只替换该段源码，
+  不经过 HTML→Markdown 往返。旧 Vditor/Cherry/CodeMirror 包装、Lute 序列化/安全层、
+  自托管 vendor 资源与专属测试依赖已全部移除。
+- **共享文章模板壳** `@northframe/article-view`：5 套模板 DOM 结构同时供公开站与后台
+  预览使用；公开站注入 Next Link/ViewCounter/公开 TOC/Photo Journal 画廊/Project Log
+  节点，后台预览注入惰性预览元素与 `@northframe/editor` 的锚点正文块。模板/prose CSS
+  仍分别由公开站 `globals.css` 与后台 `nf-prose-preview` / `article-preview.css` 镜像承载，
+  已统一为公开站 960px 视口断点并修正图片、指令、公式与代码样式；后续可继续把 CSS 也
+  抽进共享包。
+- **预览管线**：后台编辑页始终加载 `preview-prose.css` 与 `article-preview.css`（不再
+  依赖懒加载工作台 chunk）；Markdown 使用公开站同一 `@northframe/ui/markdown` 清洗/
+  KaTeX/Mermaid/ directives 管线。图片带低优先级 `max-width:100%; height:auto` 保护，
+  实测宽图 2:1、竖图 1:2、方图 1:1 均保持原始宽高比。
+- **即时渲染**：`instant` 模式渲染真实公开模板结构与块锚点；点击任意块原位显示 Markdown
+  编辑框与实时公开渲染预览，Done/`Mod+Enter`/失焦提交、Escape/取消回退、点击另一块切换；
+  增加块；工具栏（H1–H3/强调/链接/图片/表格/引用/列表/代码/撤销重做/全屏/同步开关）与
+  快捷键；`:::tip`、`:::gallery`、斜体图注、代码、表格、公式均按完整块编辑并在预览中正确渲染。
+- **双栏同步滚动**：左侧源码（固定行高无折行 + 行号栏）与右侧公开模板预览按内容块锚点
+  双向映射，处理模板头部基线、块内插值、块间空白、首尾钳制与程序化滚动防反馈。
+- **Editor Lab 迁移**：`apps/admin/src/editor/northframe-workbench.tsx` 使用新编辑器，
+  保留草稿新建/打开/保存、`If-Match` 冲突状态、公开/私密发布、媒体列表/删除引用保护、
+  front matter 模板切换（front matter 保持在编辑器正文之外并重新拼接）、公开/私密上传、
+  IndexedDB 本地恢复与关联、自动/手动布局、全屏与信息/预览面板。
+- **通用适配器**：`EditorAdapter` 注入 Markdown 渲染、预览模板、图片上传与本地化文案；
+  `--nfe-*` 主题变量带中性 fallback；`packages/editor/README.md` 给出其他博客接入示例。
+
+## 新增/修改位置
+
+- `packages/editor`（`@northframe/editor`）：核心纯函数、React 组件、样式、测试与
+  README。
+- `packages/article-view`（`@northframe/article-view`）：共享模板壳组件与 README。
+- `packages/ui/src/markdown.tsx`：新增 `bare` 选项供宿主 `.prose` 容器复用。
+- `apps/web/components/article-templates.tsx`：改用共享模板壳，公开站测试保持通过。
+- `apps/admin/src/article-editor.tsx`、`northframe-editor-adapter.tsx`、
+  `northframe-editor-preview.tsx`：已发布文章编辑页迁移。
+- `apps/admin/src/editor/northframe-workbench.tsx`、`index.ts`、
+  `northframe-workbench.css`、`editor-workbench.css`：Editor Lab 迁移。
+- `apps/admin/src/editor/article-preview.css`、`styles.css`、`apps/admin/index.html`、
+  `apps/service/src/app.ts`：共享预览样式/断点/图片修复、移除 Vditor 图标脚本与
+  内联脚本哈希逻辑、清理旧 `.article-vditor` 样式。
+- 删除：`markdown-editor.tsx`、`article-preview.tsx`、`vditor-workbench.*`、
+  `vditor-serialization.ts`、`vditor-security.ts`、`article-ir-templates.css`、
+  `caret-scroll.ts`、旧百分比 `scroll-sync.ts`、对应旧测试、`scripts/check-vditor-fidelity.mjs`、
+  `scripts/stage-vditor-assets.mjs`、`apps/admin/public/vendor/vditor`、admin `vditor`
+  依赖与 stage-assets 脚本、根 `check:editor-fidelity` 脚本。
+
+## 已验证
+
+- `npm run typecheck` 全工作区通过。
+- `npm test`：**312/312**（root 3、admin 37、service 144、web 97、content 17、editor 14）。
+- `npm run test:production-build` 通过（634 个公共产物文件，无泄漏/sourcemap；admin
+  chunk 显著减小）。
+- `npm audit --omit=dev`：仍为既有 KaTeX 嵌套依赖 3 条 low（文档已记录，不处理）。
+- Chrome CDP 浏览器实测（1280×1100、390×844）：
+  - 已发布文章：共享 `template-metro`/Photo Journal 模板校验、`:::tip`/Gallery 斜体图注、
+    即时块编辑/实时渲染/加粗工具/点击切换块/新增取消、上传 PNG 自动转 WebP 并插入源码、
+    保存后服务器文章包含上传图片 Markdown、全屏进入/退出、双栏双向同步滚动、图片比例
+    保持 2:1/1:2/1:1、手机公开预览标签页无工具栏且无横向溢出。
+  - Editor Lab：新编辑器加载、即时编辑、服务器草稿新建与保存、front matter 不进入正文
+    预览、双栏、右侧完整模板预览、全屏、手机无横向溢出、无运行时错误。
+
+## 后续可选项（不影响合入 dev）
+
+1. 将 `globals.css` 中的文章模板/prose 规则也抽入共享 CSS，彻底消除后台样式镜像。
+2. 源码模式语法高亮、块拖拽排序、多块选择、独立仓库/npm 发布流水线。
+3. 真机 iOS/Android 中文 IME、键盘/安全区与持续输入验收。
+4. 合并 `main` 需所有者明确确认；生产/演示站部署按既有流程另行确认。
