@@ -306,9 +306,10 @@ Forced-colors rules exist but still need real-device/assistive-technology checks
   KaTeX advisory (`GHSA-238p-pmpm-9mq7`), reached only through the nested
   `remark-math → micromark-extension-math → katex@0.16.47` parser dependency;
   rendering uses direct `katex@0.19.1` with `trust:false`
-- 308 total project tests pass at `v0.1.0-beta.4` (root 3, admin 58, service
-  133, web 97, content 17), including layout, caret, media upload,
-  host-isolation, scheduled-backup, offsite-sync and optional-page tests
+- 312 total project tests pass at `v0.1.0-beta.4` (root 3, admin 60, service
+  135, web 97, content 17), including layout, caret, media upload,
+  host-isolation, scheduled-backup, offsite-sync, compressed article-save and
+  optional-page tests
 
 An automated contenteditable fill/key sequence cannot faithfully exercise
 Vditor's keyboard pipeline. It is not treated as proof of cursor-level IR behavior

@@ -210,9 +210,9 @@ npm test
 npm run test:production-build
 ```
 
-Current coverage (2026-12-22, `dev` / `main`): service **133**, admin **58**, web **97**,
-content **17**, root scripts **3** (308 total), including about page/social logos,
-optional pages, checksum-verified offsite backup sync, dynamic background, code-block/TOC regressions and scheduled backups/retention.
+Current coverage (2026-12-24, `dev` / `main`): service **135**, admin **60**, web **97**,
+content **17**, root scripts **3** (312 total), including about page/social logos,
+optional pages, checksum-verified offsite backup sync, dynamic background, code-block/TOC regressions, scheduled backups/retention and gzip-compressed large article saves with a decompressed size limit.
 
 ## Documentation
 

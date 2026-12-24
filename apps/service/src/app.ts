@@ -1,6 +1,8 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { createReadStream, existsSync, readFileSync } from 'node:fs'
 import { mkdir, stat } from 'node:fs/promises'
+import type { Readable } from 'node:stream'
+import { createGunzip } from 'node:zlib'
 import path from 'node:path'
 import Fastify, { LogController, type FastifyError, type FastifyReply, type FastifyRequest } from 'fastify'
 import fastifyCookie from '@fastify/cookie'
@@ -304,6 +306,26 @@ export async function buildApp(
     const digest = /^(?:W\/)?"?([a-f0-9]{64})"?$/.exec(value.trim())?.[1]
     if (!digest) throw new ArticleError('If-Match must contain the article SHA-256 ETag')
     return digest
+  }
+
+  const ARTICLE_SAVE_BODY_LIMIT = 2.5 * 1024 * 1024
+  // Large Markdown saves travel through FRP and edge proxies that can stall on
+  // ~100 KiB request bodies. Accept gzip-encoded JSON for this route and let
+  // Fastify count decompressed bytes against the same bodyLimit (zip-bomb safe).
+  async function decompressArticleSaveBody(request: FastifyRequest, _reply: FastifyReply, payload: Readable) {
+    const rawEncoding = request.headers['content-encoding']
+    if (rawEncoding === undefined || rawEncoding === '') return
+    const encoding = Array.isArray(rawEncoding) ? rawEncoding.join(',') : rawEncoding
+    if (encoding.trim().toLowerCase() !== 'gzip') {
+      throw new ArticleError('Unsupported Content-Encoding; only gzip is accepted', 415)
+    }
+    const contentLength = request.headers['content-length']
+    const stream = createGunzip() as ReturnType<typeof createGunzip> & { receivedEncodedLength?: number }
+    if (contentLength && /^\d+$/.test(contentLength)) {
+      stream.receivedEncodedLength = Number(contentLength)
+    }
+    payload.once('error', (error) => stream.destroy(error))
+    return payload.pipe(stream)
   }
 
   function parseSettingsIfMatch(value: string | undefined) {
@@ -1122,8 +1144,9 @@ export async function buildApp(
   })
 
   app.put<{ Params: { slug: string }; Body: { content: string } }>('/api/v1/admin/posts/:slug', {
+    preParsing: decompressArticleSaveBody,
     preHandler: [requireAdmin, requireCsrf],
-    bodyLimit: 2.5 * 1024 * 1024,
+    bodyLimit: ARTICLE_SAVE_BODY_LIMIT,
     schema: {
       body: {
         type: 'object',

@@ -51,7 +51,10 @@ is admin-host only, rate limited, and audited by the existing auth layer.
 - `PUT` requires `If-Match`; the server validates the exact bytes with the public
   schema under the real `<slug>.md` name before touching anything, snapshots the
   previous file to `content/revisions/<slug>/<ISO>.md` (newest 20 kept), then
-  atomically replaces the file
+  atomically replaces the file. The console compresses large save bodies
+  (`Content-Encoding: gzip`, 16 KiB threshold); only this route accepts gzip,
+  counts decompressed bytes against its body limit and rejects other encodings
+  with 415, while plain JSON saves remain supported.
 - `POST …/unpublish` moves the article into the drafts root (create-only, never
   overwriting an existing draft) and removes the public source
 - `DELETE` moves the file to `content/trash/<ISO>-<slug>.md` and requires

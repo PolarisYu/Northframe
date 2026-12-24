@@ -4,6 +4,7 @@ import { lstat, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
+import { gzipSync } from 'node:zlib'
 import type { FastifyInstance } from 'fastify'
 import { buildApp } from '../src/app'
 import { hashPassword } from '../src/password'
@@ -270,6 +271,70 @@ test('PUT validates the complete public schema, filename parity and UTF-8', asyn
 
   assert.equal(await readFile(path.join(postsRoot, `${slug}.md`), 'utf8'), source)
   await assertMissing(path.join(root, 'content', 'revisions', slug))
+})
+
+test('PUT accepts gzip-encoded JSON and falls back cleanly for bad encodings', async (t) => {
+  const { app, slug, source, digest, postsRoot } = await service(t)
+  const auth = await login(app)
+  const updated = articleSource(slug, 'Compressed body update.\n\n' + '长文内容'.repeat(1500))
+
+  const compressed = gzipSync(JSON.stringify({ content: updated }))
+  const response = await app.inject({
+    method: 'PUT',
+    url: `/api/v1/admin/posts/${slug}`,
+    headers: {
+      ...writeHeaders(auth, digest),
+      'content-type': 'application/json',
+      'content-encoding': 'gzip',
+    },
+    payload: compressed,
+  })
+  assert.equal(response.statusCode, 200, response.body)
+  assert.equal(response.json().digest, digestOf(updated))
+  assert.equal(await readFile(path.join(postsRoot, `${slug}.md`), 'utf8'), updated)
+
+  const unsupported = await app.inject({
+    method: 'PUT',
+    url: `/api/v1/admin/posts/${slug}`,
+    headers: {
+      ...writeHeaders(auth, digestOf(updated)),
+      'content-type': 'application/json',
+      'content-encoding': 'br',
+    },
+    payload: compressed,
+  })
+  assert.equal(unsupported.statusCode, 415)
+
+  const malformed = await app.inject({
+    method: 'PUT',
+    url: `/api/v1/admin/posts/${slug}`,
+    headers: {
+      ...writeHeaders(auth, digestOf(updated)),
+      'content-type': 'application/json',
+      'content-encoding': 'gzip',
+    },
+    payload: Buffer.from('not gzip bytes'),
+  })
+  assert.equal(malformed.statusCode, 400)
+  assert.equal(await readFile(path.join(postsRoot, `${slug}.md`), 'utf8'), updated)
+})
+
+test('gzip article saves still enforce the decompressed body limit', async (t) => {
+  const { app, slug, source, digest, postsRoot } = await service(t)
+  const auth = await login(app)
+  const bomb = gzipSync(JSON.stringify({ content: 'a'.repeat(3 * 1024 * 1024) }))
+  const response = await app.inject({
+    method: 'PUT',
+    url: `/api/v1/admin/posts/${slug}`,
+    headers: {
+      ...writeHeaders(auth, digest),
+      'content-type': 'application/json',
+      'content-encoding': 'gzip',
+    },
+    payload: bomb,
+  })
+  assert.equal(response.statusCode, 413)
+  assert.equal(await readFile(path.join(postsRoot, `${slug}.md`), 'utf8'), source)
 })
 
 test('concurrent article saves with one base digest have exactly one winner', async (t) => {

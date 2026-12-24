@@ -1,4 +1,5 @@
 import type { SiteSettings } from '@northframe/content/site'
+import { encodeArticleSaveBody } from './article-save-body'
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
@@ -591,16 +592,18 @@ export async function putAdminArticle(
   digest: string,
   csrfToken: string,
 ): Promise<{ digest: string }> {
+  const encoded = await encodeArticleSaveBody(content)
   const response = await fetch(`/api/v1/admin/posts/${encodeURIComponent(slug)}`, {
     method: 'PUT',
     credentials: 'same-origin',
     headers: {
       'content-type': 'application/json',
+      ...(encoded.contentEncoding ? { 'content-encoding': encoded.contentEncoding } : {}),
       accept: 'application/json',
       'x-csrf-token': csrfToken,
       'if-match': `"${digest}"`,
     },
-    body: JSON.stringify({ content }),
+    body: encoded.body,
   })
   if (response.status === 409) {
     const value = await json(response)
