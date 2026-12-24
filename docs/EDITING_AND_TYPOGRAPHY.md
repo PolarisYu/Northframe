@@ -22,8 +22,8 @@ intended edits.
 - Mobile: instant block editing with explicit `编辑 / 公开预览` tab; no forced
   split view; the toolbar scrolls horizontally. Compact single-column editing
   grows with the document so vertical swipes inside the editor scroll the page
-  (no nested preview scroll trap or `overscroll-behavior: contain`). Editor Lab
-  desktop split fills the available width; only its two desktop panes scroll
+  (no nested preview scroll trap or `overscroll-behavior: contain`). Desktop
+  split fills the available width; only its two desktop panes scroll
   independently.
 - Preferred interaction: click any rendered block to edit its Markdown inline in
   place (no confirm step): typing updates source immediately, Enter splits into

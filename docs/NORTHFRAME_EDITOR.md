@@ -34,10 +34,11 @@
 - **双栏同步滚动**：左侧源码软换行（`pre-wrap`、无横向滚动）+ 行号栏，按隐藏镜像测量
   折行后的视觉行高；右侧公开模板预览隐藏文章侧边目录栏，源码与预览按内容块锚点双向
   映射，处理模板头部基线、块内插值、块间空白、首尾钳制与程序化滚动防反馈。
-- **Editor Lab 迁移**：`apps/admin/src/editor/northframe-workbench.tsx` 使用新编辑器，
-  保留草稿新建/打开/保存、`If-Match` 冲突状态、公开/私密发布、媒体列表/删除引用保护、
-  front matter 模板切换（front matter 保持在编辑器正文之外并重新拼接）、公开/私密上传、
-  IndexedDB 本地恢复与关联、自动/手动布局、全屏与信息/预览面板。
+- **统一文章编辑器（草稿并入「文章」）**：原独立的 Editor Lab 工作台已于 2026-12-24
+  合并到 `apps/admin/src/article-editor.tsx` 并移除；同一编辑器壳同时服务已发布文章与
+  服务器草稿，保留草稿新建/打开/保存、`If-Match` 冲突状态、公开/私密发布校验、
+  草稿删除、front matter 模板切换（front matter 保持在编辑器正文之外并重新拼接）、
+  IndexedDB 本地恢复（按 `post:<slug>` / `draft:<slug>`）与自动/手动布局。
 - **通用适配器**：`EditorAdapter` 注入 Markdown 渲染、预览模板、图片上传与本地化文案；
   `--nfe-*` 主题变量带中性 fallback；`packages/editor/README.md` 给出其他博客接入示例。
 
@@ -48,10 +49,13 @@
 - `packages/article-view`（`@northframe/article-view`）：共享模板壳组件与 README。
 - `packages/ui/src/markdown.tsx`：新增 `bare` 选项供宿主 `.prose` 容器复用。
 - `apps/web/components/article-templates.tsx`：改用共享模板壳，公开站测试保持通过。
-- `apps/admin/src/article-editor.tsx`、`northframe-editor-adapter.tsx`、
-  `northframe-editor-preview.tsx`：已发布文章编辑页迁移。
-- `apps/admin/src/editor/northframe-workbench.tsx`、`index.ts`、
-  `northframe-workbench.css`、`editor-workbench.css`：Editor Lab 迁移。
+- `apps/admin/src/article-editor.tsx`、`posts-panel.tsx`、`admin-routes.ts`、
+  `northframe-editor-adapter.tsx`、`northframe-editor-preview.tsx`：文章与草稿
+  统一编辑、已发布/草稿/全部列表、新建文章与路由。
+- `apps/admin/src/editor/`（Editor Lab 工作台文件 `northframe-workbench.*`、
+  `index.ts`、`workbench.css`、`editor-workbench.css`、合成长文档已于 2026-12-24
+  删除）：保留 `editor-layout.ts`、`layout-controls.*`、`recovery.ts`（schema 2，
+  按文档键控）与预览 CSS。
 - `apps/admin/src/editor/article-preview.css`、`styles.css`、`apps/admin/index.html`、
   `apps/service/src/app.ts`：共享预览样式/断点/图片修复、移除 Vditor 图标脚本与
   内联脚本哈希逻辑、清理旧 `.article-vditor` 样式。
@@ -68,7 +72,7 @@
 - `npm run test:production-build` 通过（634 个公共产物文件，无泄漏/sourcemap；admin
   chunk 显著减小）。
 - `npm audit --omit=dev`：仍为既有 KaTeX 嵌套依赖 3 条 low（文档已记录，不处理）。
-- Chrome CDP 浏览器实测（1440×1100 Editor Lab + 此前 1280×1100、390×844 回归）：
+- Chrome CDP 浏览器实测（2026-12-24：1440×1100 Editor Lab + 此前 1280×1100、390×844 回归；Editor Lab 界面随后于当日合并到「文章」视图并移除，以下保留为历史验收记录）：
   - 2026-12-24 反馈修订：工具栏图标/字形 14–18px、按钮 38×36px 可读；即时模式点击块
     直接内联编辑（37px 行高无卡片/确认按钮），输入中文/ASCII 即时更新，Enter 拆分新段落
     并聚焦，段落开头 Backspace 合并上一段，Escape 回退，点击另一块提交并切换；双栏源码

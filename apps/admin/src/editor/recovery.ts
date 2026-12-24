@@ -1,31 +1,47 @@
-const DATABASE_NAME = 'northframe-editor-lab'
+const DATABASE_NAME = 'northframe-editor-recovery'
 const DATABASE_VERSION = 1
 const STORE_NAME = 'recovery'
-const RECOVERY_ID = 'markdown'
+const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,79}$/
+
+export type RecoveryKind = 'post' | 'draft'
+
+/** The article editor document a local recovery record belongs to. */
+export interface RecoveryTarget {
+  kind: RecoveryKind
+  slug: string
+}
 
 export interface RecoveryRecord {
-  id: typeof RECOVERY_ID
-  schemaVersion: 1
+  /** `${kind}:${slug}` */
+  id: string
+  schemaVersion: 2
   content: string
   updatedAt: number
-  /** Server draft association, when the local document came from a draft. */
-  slug?: string | null
-  baseDigest?: string | null
+  kind: RecoveryKind
+  slug: string
+  baseDigest: string | null
 }
 
 let databasePromise: Promise<IDBDatabase> | null = null
 let writeQueue: Promise<void> = Promise.resolve()
 
+export function recoveryId(target: RecoveryTarget) {
+  return `${target.kind}:${target.slug}`
+}
+
 export function isRecoveryRecord(value: unknown): value is RecoveryRecord {
   if (!value || typeof value !== 'object') return false
   const record = value as Record<string, unknown>
+  if (record.kind !== 'post' && record.kind !== 'draft') return false
+  if (typeof record.slug !== 'string' || !SLUG_PATTERN.test(record.slug)) return false
   return (
-    record.id === RECOVERY_ID &&
-    record.schemaVersion === 1 &&
+    record.id === recoveryId({ kind: record.kind, slug: record.slug }) &&
+    record.schemaVersion === 2 &&
     typeof record.content === 'string' &&
     typeof record.updatedAt === 'number' &&
     Number.isFinite(record.updatedAt) &&
-    record.updatedAt > 0
+    record.updatedAt > 0 &&
+    (record.baseDigest === null || typeof record.baseDigest === 'string')
   )
 }
 
@@ -98,17 +114,19 @@ function enqueueWrite(operation: () => Promise<void>): Promise<void> {
 }
 
 export function saveRecovery(
+  target: RecoveryTarget,
   content: string,
   updatedAt = Date.now(),
-  association?: { slug: string | null; baseDigest: string | null },
+  baseDigest: string | null = null,
 ): Promise<void> {
   const record: RecoveryRecord = {
-    id: RECOVERY_ID,
-    schemaVersion: 1,
+    id: recoveryId(target),
+    schemaVersion: 2,
     content,
     updatedAt,
-    slug: association?.slug ?? null,
-    baseDigest: association?.baseDigest ?? null,
+    kind: target.kind,
+    slug: target.slug,
+    baseDigest,
   }
 
   return enqueueWrite(async () => {
@@ -119,13 +137,13 @@ export function saveRecovery(
   })
 }
 
-export async function loadRecovery(): Promise<RecoveryRecord | null> {
+export async function loadRecovery(target: RecoveryTarget): Promise<RecoveryRecord | null> {
   await writeQueue
   const database = await openDatabase()
 
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(STORE_NAME, 'readonly')
-    const request = transaction.objectStore(STORE_NAME).get(RECOVERY_ID)
+    const request = transaction.objectStore(STORE_NAME).get(recoveryId(target))
 
     request.onsuccess = () => {
       const value: unknown = request.result
@@ -140,5 +158,14 @@ export async function loadRecovery(): Promise<RecoveryRecord | null> {
       resolve(value)
     }
     request.onerror = () => reject(request.error ?? new Error('Could not read local recovery'))
+  })
+}
+
+export function clearRecovery(target: RecoveryTarget): Promise<void> {
+  return enqueueWrite(async () => {
+    const database = await openDatabase()
+    await runTransaction(database, 'readwrite', (store) => {
+      store.delete(recoveryId(target))
+    })
   })
 }

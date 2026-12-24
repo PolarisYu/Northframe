@@ -1,5 +1,6 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react'
 import type { EditorLabels } from '../types'
+import { imageFilesFromTransfer } from '../clipboard'
 
 export interface SourceScrollInfo {
   scrollTop: number
@@ -202,7 +203,7 @@ export const SourceEditor = forwardRef<SourceEditorHandle, SourceEditorProps>(fu
   }
 
   function handlePaste(event: ClipboardEvent<HTMLTextAreaElement>) {
-    const files = Array.from(event.clipboardData?.files ?? []).filter((file) => file.type.startsWith('image/'))
+    const files = imageFilesFromTransfer(event.clipboardData)
     if (files.length > 0 && onPasteFiles) {
       event.preventDefault()
       onPasteFiles(files)
@@ -210,7 +211,7 @@ export const SourceEditor = forwardRef<SourceEditorHandle, SourceEditorProps>(fu
   }
 
   function handleDrop(event: DragEvent<HTMLTextAreaElement>) {
-    const files = Array.from(event.dataTransfer?.files ?? []).filter((file) => file.type.startsWith('image/'))
+    const files = imageFilesFromTransfer(event.dataTransfer)
     if (files.length > 0 && onDropFiles) {
       event.preventDefault()
       onDropFiles(files)

@@ -44,7 +44,7 @@ closing line is `:::` alone:
 - Unknown names, stray or unclosed markers are kept as literal Markdown text —
   nothing is silently reinterpreted or swallowed.
 - Fenced code blocks are highlighted with 192 registered lowlight grammars on
-  public/private pages (37 common grammars in the workbench preview); explicit
+  public/private pages (37 common grammars in the admin editor preview); explicit
   `language-*` tags are preferred, unlabelled blocks use auto-detection, and
   `text`/`txt`/`plaintext` stay unhighlighted. Highlighted spans are sanitized.
 - Markers inside fenced code blocks (``` or ~~~) are **not** parsed, so examples

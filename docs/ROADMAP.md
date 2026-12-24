@@ -13,8 +13,9 @@ Private operational handoffs and local-environment runbooks are kept outside
 this repository.
 
 Implemented and verified: Markdown-only static public site, authenticated admin
-console (Vditor workbench + published-article editor with revisions), versioned
-drafts, media library with private media and reference scanning,
+console (unified `@northframe/editor` article/draft editor with 已发布/草稿/全部
+tabs and published-article revisions; the former Editor Lab page was removed),
+versioned drafts, media library with private media and reference scanning,
 password-protected articles, comments, site settings, backups/restore,
 aggregate stats, audit log, scanned atomic publish/rollback, plus optional TOTP
 MFA with recovery codes, WebAuthn passkeys, generic OIDC SSO, configurable idle
@@ -53,7 +54,7 @@ require separate owner approval. See
 - Vditor IR editor with mobile-first long-form, IME, offline recovery, and conflict controls
 - Sanitized preview using the public rendering pipeline and revision/diff/restore support
 - Versioned draft read/write with SHA-256 ETag/`If-Match`, atomic writes, 409
-  conflicts, and a connected workbench documents panel is implemented on `dev`
+  conflicts, and a connected draft panel in the 文章 view is implemented on `dev`
   (after the staging checkpoint); see `docs/DRAFTS.md`
 - Authenticated WebP media uploads are implemented, including listing and
   referenced-safe deletion (409 with reference locations); private media
@@ -167,13 +168,14 @@ and production-readiness gates done before enabling it.
 
 ### P1 — authoring and admin experience
 
-4. **Mobile/accessibility acceptance**: real 360/390 px iOS/Android/Via review,
-   Editor Lab drawer focus trap/Escape/scroll lock, tab arrow keys, label
-   semantics, remaining spacing-token/dead-CSS cleanup and forced-colors.
-5. **Editor Lab maintainability**: split the ~49 KB `vditor-workbench.tsx` into
-   editor lifecycle, draft/recovery hooks, header/panels/status components;
-   legacy Cherry/CodeMirror files, CSS and dependencies were removed on
-   2026-12-16; remaining work is generic class-name cleanup.
+4. **Mobile/accessibility acceptance**: real 360/390 px iOS/Android review of the
+   unified article editor, drawered panels focus trap/Escape/scroll lock, tab
+   arrow keys, label semantics, remaining spacing-token/dead-CSS cleanup and
+   forced-colors.
+5. ~~**Editor Lab maintainability**: split the `vditor-workbench.tsx` shell and
+   keep a separate lab page~~ — resolved 2026-12-24: Editor Lab was removed and
+   draft/new-article editing merged into the articles view; the obsolete
+   workbench shell, CSS and synthetic long-document generator were deleted.
 6. **Trash management**: list `content/trash`, restore trashed articles, and
    permanent cleanup with explicit confirmation.
 7. **Revision diff**: show line-level differences between revisions/current

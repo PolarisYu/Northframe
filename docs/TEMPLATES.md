@@ -49,19 +49,19 @@ only visual subject.
   web app maps it to a component in
   `apps/web/components/article-templates.tsx`.
 
-## Authoring in the workbench
+## Authoring in the unified article editor
 
-The editor toolbar has a **版式** selector:
+The metadata form has a **版式** selector (for published articles and drafts alike):
 
 - new drafts are created with complete metadata including
   `template: metro-technical`;
 - choosing another template rewrites the `template:` line in the front matter
-  (or appends it), marks the document dirty, and updates the editor content;
-- **导出 MD / 保存草稿** then persist it like any other edit; publishing uses
-  the value from front matter.
+  (or appends it), marks the document dirty, and updates the preview;
+- **保存草稿** (draft) or **保存** / **保存并发布** (published article) then
+  persists it like any other edit; publishing uses the value from front matter.
 
-If a document has no front matter, the selector reports that it cannot apply a
-template — add metadata first (or start from a new server draft).
+If a document has no front matter, the form cannot be filled until metadata is
+added (start from a new server draft).
 
 ## Article front-matter standard
 
@@ -202,7 +202,7 @@ width, typeface and metadata presentation.
   plain. Inline code is untouched. Highlight spans pass the existing sanitizer
   and use shared `--syntax-*` tokens rather than a third-party theme or CDN.
   Public/private rendering imports the full registry through
-  `@northframe/ui/markdown-full`; the workbench uses the base renderer's common
+  `@northframe/ui/markdown-full`; the admin editor preview uses the base renderer's common
   subset so the editor bundle does not ship every grammar.
 
 ## Not implemented

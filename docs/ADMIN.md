@@ -17,15 +17,22 @@ is admin-host only, rate limited, and audited by the existing auth layer.
 - Account settings: change the console username/password with current-password
   verification; environment credentials remain the recovery source
 - Capability overview, aggregate reading statistics
-- Northframe Editor (`@northframe/editor`) for both the published-article editor
-  and Editor Lab: block-aware inline instant editing without a confirm step,
+- Northframe Editor (`@northframe/editor`) in the unified article editor for
+  both published articles and server drafts (the former standalone Editor Lab
+  page was removed): block-aware inline instant editing without a confirm step,
   shared public-template preview, soft-wrapped Markdown source/preview split
   without the preview TOC rail, anchor-based scroll sync, browser recovery,
-  auto/manual layout switching in a top editor bar, shared public-template
-  previews (`@northframe/article-view`) for all five templates, shell-level
-  fullscreen, and a single-column `编辑 / 公开预览` switch on narrow/mobile screens
-- Versioned server drafts: create, open, save and conflict detection (delete
-  API exists; workbench deletion UI remains pending)
+  auto/manual layout switching, shared public-template previews
+  (`@northframe/article-view`) for all five templates, shell-level fullscreen,
+  and a single-column `编辑 / 公开预览` switch on narrow/mobile screens
+- Versioned server drafts in the 文章 view: list/create/open/save/delete with
+  `If-Match` conflict detection, public/private promotion with conflict handling,
+  and draft rides the same metadata/template/cover form as published articles
+  (draft saves tolerate incomplete metadata; strict validation runs on promote)
+- Article inventory with 已发布 / 草稿 / 全部 tabs (all mixes drafts with a
+  「草稿」 badge), search, category filter and sorting, 「新建文章」 (creates a
+  server draft and opens the editor), duplicate to draft, unpublish to draft and
+  draft deletion
 - Public and private media upload; referenced-safe deletion
 - Self-hosted comments and guestbook with pending-first moderation, replies,
   blocklist, honeypot/minimum-time and rate limiting
@@ -45,8 +52,9 @@ is admin-host only, rate limited, and audited by the existing auth layer.
 
 ## Phase A — shell and inventory (done)
 
-- Persistent left navigation: 概览 / 文章 / 媒体 / 评论 / 设置 / Editor Lab / 发布 / 备份 / 审计 / 统计,
-  with hash routes (`#/posts`) so a refresh keeps the view
+- Persistent left navigation: 概览 / 文章 / 媒体 / 评论 / 设置 / 发布 / 备份 / 审计 / 统计,
+  with hash routes (`#/posts`, `#/drafts/<slug>`, `#/posts/<slug>`) so a refresh
+  keeps the view; the former `#/editor` Editor Lab hash redirects to `#/posts`
 - `GET /api/v1/admin/posts`: admin-only, `no-store`, reads the public content root
   on every request so a finished publish is visible without a restart
 - Read-only list by design: no editing yet, and the UI says so
@@ -280,7 +288,8 @@ Runtime writes use the service and SQLite; static pages fetch the same-origin AP
 ## UI consistency review — 2026-12-14
 
 A full console review covered the article inventory/editor, media library/picker,
-settings, overview, publish, statistics and Editor Lab, in light and dark themes.
+settings, overview, publish, statistics and the then-separate Editor Lab (removed
+2026-12-24, now the unified articles editor), in light and dark themes.
 Static review was performed by DeepSeek V4.1 Flash (`opencode-go`; the Volcano
 provider quota was exhausted), with browser verification on staging.
 
@@ -314,7 +323,8 @@ Follow-up pass (2026-12-15):
 - Forced-colors rules cover navigation, selected media, status badges and danger
   actions.
 
-Editor Lab shell refresh (2026-12-15, `6da755c` / `2319cab`):
+Editor Lab shell refresh (2026-12-15, `6da755c` / `2319cab`, historical — Editor
+Lab was removed on 2026-12-24 in favor of the unified article editor):
 
 - Top bar now has only 保存草稿, 发布 ▾ and 更多 ▾; long-document generation,
   reset, export and publish transitions moved into disclosure menus.
@@ -330,11 +340,46 @@ Deliberately left as follow-up design debt, **not** represented as fixed:
 - Tab arrow-key behavior, remaining label semantics and complete `--space-*`
   token adoption need a separate pass. Legacy Cherry/CodeMirror files and CSS
   (`cherry-workbench.css`, `editor-lab.css`, `codemirror-editor.tsx`,
-  `cherry-workbench.tsx`, etc.) were removed on 2026-12-16; the shared shell is
-  now `workbench.css`. Browser screenshots were captured at 1000 px, so real
-  360 px device review is still required even though mobile CSS rules exist.
+  `cherry-workbench.tsx`, etc.) were removed on 2026-12-16; the Editor Lab
+  workbench shell (`northframe-workbench.*`, `workbench.css`,
+  `editor-workbench.css`) was removed on 2026-12-24 when draft/new-article
+  editing moved into the 文章 view. Browser screenshots were captured at 1000 px,
+  so real 360 px device review is still required even though mobile CSS rules
+  exist.
 - Image ownership and template controls are only in the right 信息 panel; a
   subsequent pass can surface draft/author metadata there too.
+
+## Unified article editor — Editor Lab removed (2026-12-24)
+
+The standalone Editor Lab experiment page was removed. Both editing modes now
+live under the 文章 view and share `apps/admin/src/article-editor.tsx`:
+
+- `#/posts` lists published articles and drafts with 已发布 / 草稿 / 全部 tabs;
+  全部 merges both lists by updated time and marks drafts with a 「草稿」 badge.
+  「新建文章」 asks for a slug, creates the initial server draft
+  (`starterDraftDocument`) and opens `#/drafts/<slug>`; duplicating a published
+  article opens the new draft editor directly.
+- `#/posts/<slug>` edits a published article (unchanged revisions, save &
+  publish, unpublish, trash). Unpublish moves the article to drafts and opens
+  the draft editor for the same slug when available.
+- `#/drafts/<slug>` edits a server draft: save uses `putDraft` with
+  `If-Match`/`DraftSaveConflict` reload state, save tolerates incomplete front
+  matter, while 转为公开 (two-step confirm + `PromoteConflict` overwrite) and
+  转为私密 (12–256 char reader password) validate the full public fields first;
+  draft deletion uses `DELETE /api/v1/admin/drafts/:slug` with `If-Match`.
+- IndexedDB local recovery moved from Editor Lab into the unified editor:
+  `apps/admin/src/editor/recovery.ts` schema 2 is keyed `post:<slug>` /
+  `draft:<slug>`, stores content, timestamp and base digest, restores unsaved
+  changes on reload, and is cleared on clean load/save; legacy
+  `northframe-editor-lab` records are ignored. Conflict reload explicitly
+  discards local recovery.
+- Removed with Editor Lab: `editor/northframe-workbench.tsx`, its three CSS
+  files, `editor/index.ts`, the synthetic long-document generator/test, and
+  the duplicate workbench media/documents drawer (the console 媒体 view and
+  `MediaPicker` cover media management and uploads).
+- Routing is unit-tested in `apps/admin/src/admin-routes.test.mjs`; recovery
+  schema in `editor/recovery.test.mjs`; starter draft Markdown in
+  `article-document.test.mjs`.
 
 ## Decisions
 

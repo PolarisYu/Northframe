@@ -203,7 +203,7 @@ Expected:
   `cache-control: public, max-age=31536000, immutable`
 - HTML returns `max-age=0, must-revalidate`
 - admin assets requested on the public hostname return 404
-- admin login works, then Editor Lab opens and media upload succeeds
+- admin login works, then the 文章 view opens, a draft/article editor opens and media upload succeeds
 - the public hostname rejects `/api/v1/admin/overview` with 404
 
 Useful checks:

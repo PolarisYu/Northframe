@@ -84,6 +84,13 @@ export function fieldsFromMetadata(metadata: Record<string, unknown>, fallbackSl
   }
 }
 
+/** Initial Markdown for a newly created server draft ("新建文章"). */
+export function starterDraftDocument(slug: string, now = new Date()) {
+  const fields = fieldsFromMetadata({ title: slug, summary: '待填写摘要', category: '随笔' }, slug)
+  fields.publishedAt = now.toISOString()
+  return composeDocument(fields, `# ${slug}\n\n`)
+}
+
 export function textToTags(text: string) {
   const seen = new Set<string>()
   return text

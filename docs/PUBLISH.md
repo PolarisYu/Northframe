@@ -88,9 +88,10 @@ so the **first** publish becomes reachable without a service restart.
 
 - The overview page contains a 站点发布 panel: current/previous releases, build
   state polling, log tail, two-step rollback confirmation.
-- The workbench has 转为公开 for the current saved draft (two-step confirmation);
-  new drafts are created with complete public front matter so promotion never
-  needs implicit dates.
+- The unified article editor's draft mode has 转为公开 for the current saved
+  draft (two-step confirmation, conflict digest overwrite); new articles are
+  created as server drafts and promotion validates the complete public schema
+  before copying to the public content root.
 
 ## Verification
 

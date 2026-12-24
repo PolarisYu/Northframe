@@ -14,6 +14,7 @@ import { LoginForm } from './login-form'
 import { AccountMenu } from './account-menu'
 import { ConsoleThemeToggle } from './console-theme-toggle'
 import { OverviewPanel } from './overview-panel'
+import { editingHash, isLegacyEditorHash, parseAdminHash, type EditingTarget } from './admin-routes'
 
 const AccountPanel = lazy(() => import('./account-panel').then((module) => ({ default: module.AccountPanel })))
 const PostsPanel = lazy(() => import('./posts-panel').then((module) => ({ default: module.PostsPanel })))
@@ -25,7 +26,6 @@ const BackupPanel = lazy(() => import('./backup-panel').then((module) => ({ defa
 const SettingsPanel = lazy(() => import('./settings-panel').then((module) => ({ default: module.SettingsPanel })))
 const PublishPanel = lazy(() => import('./publish-panel').then((module) => ({ default: module.PublishPanel })))
 const StatsPanel = lazy(() => import('./stats-panel').then((module) => ({ default: module.StatsPanel })))
-const EditorLab = lazy(() => import('./editor').then((module) => ({ default: module.EditorLab })))
 
 const VIEWS = [
   { id: 'overview', label: '概览' },
@@ -33,7 +33,6 @@ const VIEWS = [
   { id: 'media', label: '媒体' },
   { id: 'comments', label: '评论' },
   { id: 'settings', label: '设置' },
-  { id: 'editor', label: 'Editor Lab' },
   { id: 'publish', label: '发布' },
   { id: 'backups', label: '备份' },
   { id: 'audit', label: '审计' },
@@ -42,19 +41,10 @@ const VIEWS = [
 
 type View = (typeof VIEWS)[number]['id'] | 'account'
 
-function readView(): View {
-  if (typeof window === 'undefined') return 'overview'
-  const hash = window.location.hash.replace(/^#\/?/, '')
-  if (hash.startsWith('posts/')) return 'posts'
-  if (hash === 'account') return 'account'
-  return VIEWS.some((item) => item.id === hash) ? (hash as View) : 'overview'
-}
-
-function readArticleSlug(): string | null {
-  if (typeof window === 'undefined') return null
-  const hash = window.location.hash.replace(/^#\/?/, '')
-  const match = /^posts\/([a-z0-9][a-z0-9-]{0,79})$/.exec(hash)
-  return match?.[1] ?? null
+function readRoute(): { view: View; target: EditingTarget | null } {
+  if (typeof window === 'undefined') return { view: 'overview', target: null }
+  const parsed = parseAdminHash(window.location.hash)
+  return { view: parsed.view as View, target: parsed.target }
 }
 
 type Authentication =
@@ -79,25 +69,45 @@ export function App() {
   const [overview, setOverview] = useState<AdminOverview | null>(null)
   const [overviewError, setOverviewError] = useState('')
   const [logoutError, setLogoutError] = useState('')
-  const [view, setView] = useState<View>(() => readView())
-  const [articleSlug, setArticleSlug] = useState<string | null>(() => readArticleSlug())
+  const [view, setView] = useState<View>(() => readRoute().view)
+  const [editing, setEditing] = useState<EditingTarget | null>(() => readRoute().target)
 
   function go(next: View) {
     setView(next)
-    setArticleSlug(null)
+    setEditing(null)
     if (typeof window !== 'undefined') window.location.hash = `/${next}`
   }
 
-  function openArticle(slug: string) {
+  function openEditing(target: EditingTarget) {
     setView('posts')
-    setArticleSlug(slug)
-    if (typeof window !== 'undefined') window.location.hash = `/posts/${slug}`
+    setEditing(target)
+    if (typeof window !== 'undefined') window.location.hash = editingHash(target)
+  }
+
+  function openArticle(slug: string) {
+    openEditing({ kind: 'post', slug })
+  }
+
+  function openDraft(slug: string) {
+    openEditing({ kind: 'draft', slug })
   }
 
   useEffect(() => {
+    const normalizeLegacyHash = () => {
+      if (typeof window === 'undefined') return false
+      if (!isLegacyEditorHash(window.location.hash)) return false
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#/posts`)
+      return true
+    }
+    if (normalizeLegacyHash()) {
+      setView('posts')
+      setEditing(null)
+    }
     const onHashChange = () => {
-      setView(readView())
-      setArticleSlug(readArticleSlug())
+      normalizeLegacyHash()
+      const route = readRoute()
+      setView(route.view)
+      setEditing(route.target)
     }
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
@@ -318,23 +328,26 @@ export function App() {
             ))}
           </nav>
           <div
-            className={view === 'editor' ? 'console-view is-full-bleed' : 'console-view'}
+            className="console-view"
             id="console-view"
             tabIndex={-1}
           >
             <Suspense fallback={<div className="editor-loading" role="status">正在按需加载工作区…</div>}>
             {view === 'posts' ? (
-              articleSlug ? (
+              editing ? (
                 <ArticleEditor
-                  slug={articleSlug}
+                  target={editing}
                   csrfToken={authentication.csrfToken}
                   onNavigate={(target) => go(target)}
+                  onOpenDraft={openDraft}
+                  onOpenPost={openArticle}
                 />
               ) : (
                 <PostsPanel
                   csrfToken={authentication.csrfToken}
                   publicOrigin={overview?.site.publicOrigin ?? null}
                   onOpen={openArticle}
+                  onOpenDraft={openDraft}
                 />
               )
             ) : null}
@@ -395,9 +408,6 @@ export function App() {
                 <h1>统计</h1>
                 <StatsPanel />
               </section>
-            ) : null}
-            {view === 'editor' ? (
-              <EditorLab csrfToken={authentication.csrfToken} />
             ) : null}
             </Suspense>
           </div>

@@ -31,7 +31,7 @@ outside this repository.
 ## Current architecture
 
 - `apps/web`: Next.js 16.5 static public site and design previews
-- `apps/admin`: authenticated console with the `@northframe/editor` draft workbench (versioned drafts), published-article editor and revisions, media library, settings, comments, backups and MCP panels. Legacy Vditor/Cherry/CodeMirror editor wrappers and dependencies were removed; do not reintroduce them.
+- `apps/admin`: authenticated console with unified article editing (the `@northframe/editor` core for both published articles and versioned server drafts, new-article-as-draft creation, public/private promotion, draft deletion, IndexedDB local recovery, published revisions), media library, settings, comments, backups and MCP panels. The legacy standalone Editor Lab page and Vditor/Cherry/CodeMirror editor wrappers and dependencies were removed; do not reintroduce them.
 - `apps/service`: Fastify static hosting for public/admin hosts, privacy-friendly view counts and comments, admin authentication/CSRF, WebP media + article-scoped private media, drafts/articles, backup/restore and the scanned atomic publish/rollback pipeline
 - `packages/content`: YAML/Zod content loading
 - `packages/editor`: standalone `@northframe/editor` block-aware Markdown editor package (instant/source/split/preview modes, adapter-driven preview, anchor scroll sync)
@@ -78,7 +78,8 @@ Do not assume old-session processes are running or stop processes you did not st
 - Development and verification commits stay on `dev`; merge to `main` only after owner confirmation.
 - Read `apps/web/AGENTS.md` and installed Next.js docs before web changes.
 - Use `page.preview.tsx` / `layout.preview.tsx` for design-only routes.
-- Keep `@northframe/editor` as the only editor core for both the published-article editor and Editor Lab; do not reintroduce Vditor, Cherry Markdown or CodeMirror. Host-specific rendering/upload/theme must go through `EditorAdapter`; the editor package must stay free of Northframe business imports.
+- Keep `@northframe/editor` as the only editor core for unified article editing (published articles + server drafts); do not reintroduce Vditor, Cherry Markdown, CodeMirror or a separate Editor Lab page. Host-specific rendering/upload/theme must go through `EditorAdapter`; the editor package must stay free of Northframe business imports.
+- Articles route owns both editing modes: `#/posts/<slug>` edits a published article, `#/drafts/<slug>` edits a server draft; legacy `#/editor` redirects to `#/posts`. Draft saves must tolerate incomplete front matter; strict public-schema validation runs only on promotion and published-article saves. IndexedDB recovery lives in `apps/admin/src/editor/recovery.ts`, keyed `post:<slug>` / `draft:<slug>` (schema 2; legacy Editor Lab records are ignored).
 - Keep the Windows RSC normalization step until the upstream fix is verified.
 - Use `-LiteralPath` for PowerShell paths containing `[template]`.
 - Keep `apps/web/lib/routes.ts` client-safe; `lib/content.ts` is Node-only.

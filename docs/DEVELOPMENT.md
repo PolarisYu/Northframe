@@ -51,8 +51,8 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 | 包管理 | npm 11、npm workspaces、精确依赖版本与 lockfile |
 | 公开前台 | Next.js 16.5.0、React 19.3.1、React DOM 19.3.1 |
 | 静态导出 | Next.js `output: 'export'`，正式与评审构建分离 |
-| 管理后台 | Vite 8.4.1 + React；认证控制台、Northframe Editor 工作台与新文章编辑器 |
-| 编辑器 | `@northframe/editor` 为唯一编辑器内核（块感知无损 Markdown + 适配器驱动公开模板预览 + 锚点同步滚动，已用于已发布文章与 Editor Lab）；旧 Vditor / Cherry Markdown / CodeMirror 包装与依赖已移除 |
+| 管理后台 | Vite 8.4.1 + React；认证控制台、文章与草稿统一编辑器 |
+| 编辑器 | `@northframe/editor` 为唯一编辑器内核（块感知无损 Markdown + 适配器驱动公开模板预览 + 锚点同步滚动，用于「文章」视图里的已发布文章与服务器草稿编辑）；旧 Vditor / Cherry Markdown / CodeMirror 包装与依赖已移除 |
 | 文章版式壳 | `@northframe/article-view` 共享 5 套模板壳组件，供公开站与后台预览共同使用 |
 | 服务端 | Fastify 5.12.8、`@fastify/static`、`@fastify/cookie`、`@fastify/multipart` |
 | 媒体处理 | sharp 0.35.6：解码、自动旋转、尺寸限制、WebP 编码 |
@@ -67,11 +67,11 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 
 ### 编辑器相关当前状态
 
-- 已发布文章编辑页与 Editor Lab 均已迁移到 `@northframe/editor`（块感知、源码偏移无损、即时块编辑与实时渲染、公开模板预览、双栏锚点同步滚动）
+- 已发布文章与服务器草稿都在「文章」视图的统一编辑器中使用 `@northframe/editor`（块感知、源码偏移无损、即时块编辑与实时渲染、公开模板预览、双栏锚点同步滚动）；原独立 Editor Lab 实验页已移除，新建文章即创建服务器草稿
 - 新编辑器架构、适配器指南与验收记录见 `packages/editor/README.md` 与 `docs/NORTHFRAME_EDITOR.md`
 - 公开站与后台预览共用 `@northframe/article-view` 模板壳；后台预览导入 `nf-prose-preview` / `article-preview.css` 并使用与公开站一致的 960px 视口断点
-- 旧 Vditor、Cherry Markdown、CodeMirror 包装、序列化兼容层、自托管 Vditor 运行时资源与旧专属测试已移除
-- 共享工作台壳样式位于 `apps/admin/src/editor/workbench.css` 与 `editor-workbench.css`
+- 旧 Vditor、Cherry Markdown、CodeMirror 包装、序列化兼容层、自托管 Vditor 运行时资源、旧专属测试与 Editor Lab 工作台壳（`northframe-workbench.*`、`workbench.css`、`editor-workbench.css`、合成长文档）已移除
+- 统一编辑器本地恢复位于 `apps/admin/src/editor/recovery.ts`，按 `post:<slug>` / `draft:<slug>` 记录（schema 2，忽略旧的 `northframe-editor-lab` 记录）；共享布局控制位于 `editor/editor-layout.ts`、`editor/layout-controls.*` 与预览 CSS
 - 认证媒体上传已接入：sharp 转 WebP、长边 2560、内容寻址、`/media` immutable
   缓存；详见 `docs/MEDIA.md`
 - `rehype-mermaid` / Playwright：构建期候选方案，未接入；当前公开端使用按需客户端 Mermaid SVG
@@ -147,7 +147,7 @@ Northframe/
 浏览器
 ├─ localhost:3000  Next.js dev（公开前台）
 │  └─ /api/* rewrite → localhost:4100
-├─ 127.0.0.1:5173 Vite admin（认证控制台与隔离 Editor Lab）
+├─ 127.0.0.1:5173 Vite admin（认证控制台，含文章/草稿统一编辑器）
 └─ localhost:4100  Fastify（统计与健康检查）
 ```
 
@@ -373,7 +373,7 @@ MCP（已合入公开基线，默认关闭，`NORTHFRAME_MCP_ENABLED=false`）�
   409 冲突（含 `currentDigest`）、per-slug 串行化 check-then-write、
   admin-only no-store API 与写入限流；详见 `docs/DRAFTS.md`
 - 媒体列表与引用安全删除：扫描公开文章与草稿引用，被引用返回 409 与引用
-  位置，未引用才删除并清理空目录；工作台媒体面板两步确认，见 `docs/MEDIA.md`
+  位置，未引用才删除并清理空目录；引用检查见 `docs/MEDIA.md`
 - 独立媒体库页面：公开/私有双存储、960 派生图分批网格、多文件拖拽上传、
   URL/Markdown/HTML 复制、alt/说明 sidecar（`storage/media-library.json`）、
   引用位置与孤儿扫描；批量清理在服务端再次校验引用，见 `docs/MEDIA.md`
@@ -393,9 +393,9 @@ MCP（已合入公开基线，默认关闭，`NORTHFRAME_MCP_ENABLED=false`）�
 - 私有文章授权：scrypt 文章密码、article-scoped grant（窄 Path/HttpOnly/Secure）、
   密码轮换吊销、解锁限流、共享渲染管线 no-store 输出；公开转私密移除公开源文件
 - 私有媒体：独立私有媒体根、`/private/<slug>/media/...` 按 grant + 正文引用
-  双重校验交付（no-store），公开路由不可达；工作台可切换图片归属
+  双重校验交付（no-store），公开路由不可达；媒体视图可切换公开/私有存储上传
 - 按文章版式模板：front matter `template` 选择 5 套排版（默认 metro-technical），
-  经发布 schema、Web 渲染与工作台选择器贯通；详见 `docs/TEMPLATES.md`
+  经发布 schema、Web 渲染与统一编辑器版式选择器贯通；详见 `docs/TEMPLATES.md`
 - 标题锚点与目录共用 CommonMark/GFM AST 和全文唯一 ID 分配；Photo Journal
   支持平铺/拍立得堆叠、逐字图注、灯箱、实例隔离的键盘操作与焦点恢复。
   大画廊模式切换使用最多四张克隆卡片的直接几何 FLIP，分别过渡外框、图片边框
@@ -411,7 +411,7 @@ MCP（已合入公开基线，默认关闭，`NORTHFRAME_MCP_ENABLED=false`）�
   最大值并固定，翻页时不再随当前可见照片变矮；退出照片堆的卡片在滑回底部时
   以 380ms 淡出，而不是瞬间消失
 - 结构化写作：白名单 `:::tip/note/info/warning/danger/success/details/gallery`
-  由共享消毒管线渲染，工作台提供结构化预览；详见 `docs/DIRECTIVES.md`
+  由共享消毒管线渲染，后台预览提供结构化预览；详见 `docs/DIRECTIVES.md`
 - 详见 `docs/PRIVATE.md`
 
 ### 当前明确未完成
@@ -419,15 +419,14 @@ MCP（已合入公开基线，默认关闭，`NORTHFRAME_MCP_ENABLED=false`）�
 1. 真机 iOS/Android 中文 IME、移动键盘与持续输入体验的最终验收
 2. 私有阅读页与五套公开版式及站点设置的完全对齐
 3. 嵌套指令、GitHub alert 语法、EXIF 元数据提取与公式/Mermaid 全量视觉回归快照
-4. 草稿修订历史/diff/恢复与工作台草稿删除 UI（发布文章的修订与恢复已实现）
+4. 草稿修订历史/diff/恢复（发布文章的修订与恢复已实现；草稿删除已在文章视图实现）
 5. 异地备份位置/自动化（当前默认保留最新 7 份；异地副本需所有者决策）
 6. 多用户/访客作者协作（Phase 4.7 规划，不属于当前 beta）
 
-后台 Vite 应用当前提供管理员登录、注销、文章列表与原位编辑、独立媒体库、
-权限状态页、Northframe Editor 工作台、认证媒体上传和版本化草稿读写。
-工作台与已发布文章编辑页统一使用 `@northframe/editor`：块感知无损 Markdown、
+后台 Vite 应用当前提供管理员登录、注销、文章与草稿列表（已发布 / 草稿 / 全部标签，全部视图混排并带草稿徽标）、新建文章（创建服务器草稿）、统一文章编辑器、独立媒体库、权限状态页、认证媒体上传和版本化草稿读写。
+统一编辑器与已发布文章编辑页使用 `@northframe/editor`：块感知无损 Markdown、
 即时块编辑与实时渲染、公开模板预览（`@northframe/article-view`）、桌面源码+预览双栏
-与锚点同步滚动；保留 IndexedDB 本地恢复和 96 节合成长文测试。草稿 API 契约与冲突模型
+与锚点同步滚动；"文章"视图拥有两种编辑路由（`#/posts/<slug>` 已发布文章、`#/drafts/<slug>` 草稿，旧 `#/editor` 重定向），草稿保存使用 If-Match 并在转为公开/私密时才做完整公开字段校验。IndexedDB 本地恢复按 `post:<slug>` / `draft:<slug>` 记录未保存修改；草稿 API 契约与冲突模型
 见 `docs/DRAFTS.md`。`editor-layout.ts` 根据 UA、指针类型、窗口尺寸与长宽比选择单栏或
 桌面双栏，可在界面切换自动/单栏/双栏。管理页通过 `img-src 'self' data: blob:` CSP
 阻止编辑器加载任意远程图片。图片上传经 sharp 转为 WebP 并按内容哈希存储，静态服务使用
@@ -627,12 +626,11 @@ CSRF、原子写入、路径与上传检查，再开放 UI。构建必须串行�
 恢复码、WebAuthn 通行密钥、通用 OIDC SSO、账号页空闲过期设置与活动会话管理
 （本地 Chrome CDP 虚拟认证器验证通过；详细边界见 `docs/AUTHENTICATION.md`）。
 
-1. 已发布文章编辑页与 Editor Lab 均已迁移到 `@northframe/editor`，旧 Vditor 包装与
-   依赖已移除；完成旧文章 Markdown 往返保真验收与真机中文输入体验确认。
+1. 已发布文章与服务器草稿编辑均已统一到 `@northframe/editor`，旧 Vditor 包装与依赖已移除；完成旧文章 Markdown 往返保真验收与真机中文输入体验确认。
 2. 实测真机中文 IME、持续输入性能、移动端键盘/安全区、原文保真和资源自托管。
 3. ~~在现有认证边界内开放草稿读写，加入 ETag/base revision，禁止 last-write-wins~~
-   **已完成**：版本化草稿 API、原子写入与冲突模型见 `docs/DRAFTS.md`，工作台已接入。
-4. IndexedDB 本地恢复已接入（含草稿 slug/base digest）；真机测试仍待完成。
+   **已完成**：版本化草稿 API、原子写入与冲突模型见 `docs/DRAFTS.md`，文章视图已接入。
+4. IndexedDB 本地恢复已搬入统一文章编辑器（按 `post:<slug>` / `draft:<slug>`，保存内容/base digest）；真机测试仍待完成。
 
 ### 下一阶段 B：发布与私有内容
 

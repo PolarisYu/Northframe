@@ -3,8 +3,8 @@ import './layout-controls.css'
 
 /**
  * Explicit Auto/Manual switch with a manual editor-style selector. Shared by
- * Editor Lab (drafts) and the published-article editor so both persist the
- * same `nf-editor-layout` preference.
+ * the published-article editor and server-draft editing in the unified
+ * article editor, so both persist the same `nf-editor-layout` preference.
  */
 export function EditorLayoutControl({
   preference,

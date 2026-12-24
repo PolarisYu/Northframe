@@ -84,10 +84,15 @@ storage/private-media/<ab>/<cd>/<sha256>.webp      ← never under the public ro
 /private/<slug>/media/<ab>/<cd>/<digest>.webp      ← actual scoped delivery URL
 ```
 
-- Authoring: the workbench **图片归属：私密** toggle uploads through
-  `POST /api/v1/admin/private-media` (authenticated + CSRF, same sharp/WebP
-  limits) and inserts the `/private-media/...` URL. List and referenced-safe
-  deletion are `GET /api/v1/admin/private-media` and
+- Authoring: private media is uploaded in the console **媒体** view's 私有媒体
+  store via `uploadPrivateMedia` / `POST /api/v1/admin/private-media`
+  (authenticated + CSRF, same sharp/WebP limits), or directly inside the unified
+  article editor: the **图片上传：公开 / 私密** toggle switches the editor
+  adapter's upload endpoint, so toolbar picker, drag-and-drop and Ctrl+V pasted
+  images (all routed through `EditorAdapter.uploadImage`) write
+  `/private-media/...` when 私密 is selected and `/media/...` when 公开. The
+  cover upload stays public (covers only accept `/media/...` or HTTPS URLs).
+  List and referenced-safe deletion are `GET /api/v1/admin/private-media` and
   `DELETE /api/v1/admin/private-media/:digest` (409 with `private` reference
   locations when a private article still uses the file).
 - Delivery: `GET /private/<slug>/media/...` requires **all** of:
@@ -117,8 +122,8 @@ storage/private-media/<ab>/<cd>/<sha256>.webp      ← never under the public ro
 - Grant administration UI (list/revoke active grants), and grant expiry other
   than 24 hours.
 - Private comments/RSS and any form of private feed.
-- The workbench has no separate gallery view for private media; files are
-  listed/deleted through the API and panel.
+- The console **媒体** view's 私有媒体 store is the only private media UI; there is
+  no separate gallery inside the article editor.
 
 ## Verification
 

@@ -1,9 +1,10 @@
 # Northframe Editor and instant rendering
 
-Status: implemented on `feature/northframe-editor` for both the published-article
-editor and the Editor Lab draft workbench. The legacy Vditor 4.0.1 wrapper,
-Lute serialization layer, self-hosted vendor assets and Cherry/CodeMirror
-evaluations have been removed.
+Status: implemented for the unified article editor (published articles and
+server drafts) in `apps/admin/src/article-editor.tsx`. The legacy Vditor 4.0.1
+wrapper, Lute serialization layer, self-hosted vendor assets, Cherry/CodeMirror
+evaluations and the former standalone Editor Lab shell have been removed; draft
+editing and new-article creation now live under the 文章 view.
 
 See `docs/NORTHFRAME_EDITOR.md` and `packages/editor/README.md` for the full
 architecture, adapter API and migration notes. This document summarizes current
@@ -66,19 +67,19 @@ editor behavior and verification expectations.
 
 ## Workspaces
 
-- **Published articles**: `apps/admin/src/article-editor.tsx` keeps metadata
+- **Published articles and drafts**: `apps/admin/src/article-editor.tsx` is the
+  single editor shell for both modes. Published articles keep the metadata
   form, gzip save path, ETag conflict detection, revision snapshots/restore,
-  unpublish and trash. The editor adapter/preview live in
-  `apps/admin/src/northframe-editor-adapter.tsx` and
-  `northframe-editor-preview.tsx`.
-- **Editor Lab**: `apps/admin/src/editor/northframe-workbench.tsx` uses the same
-  editor for local synthetic documents and server drafts. It keeps draft
-  create/open/save with `If-Match` conflict state, public/private promotion,
-  media list/delete with reference errors, template front-matter switching,
-  public/private upload routing, IndexedDB recovery with draft association,
-  auto/manual layout and shell fullscreen. Front matter stays outside the editor
-  body and is recombined on change/save, so metadata never appears in instant
-  preview blocks.
+  unpublish and trash. Drafts keep save via `putDraft`/`If-Match` conflict
+  state, public/private promotion (with full-field validation), draft deletion,
+  template front-matter switching and IndexedDB recovery keyed per document
+  (`post:<slug>` / `draft:<slug>`). Draft saves skip the strict public-field
+  validation so incomplete metadata can be saved before promotion. The editor
+  adapter/preview live in `apps/admin/src/northframe-editor-adapter.tsx` and
+  `northframe-editor-preview.tsx`; the 文章 list/new-article/duplicate/unpublish
+  entry points live in `apps/admin/src/posts-panel.tsx`. Front matter stays
+  outside the editor body and is recombined on change/save, so metadata never
+  appears in instant preview blocks.
 
 ## Safety and fidelity
 
@@ -100,5 +101,5 @@ editor behavior and verification expectations.
 - `npm test` (root, admin, service, web, content, editor)
 - `npm run test:production-build`
 - `node packages/editor` tests cover block scanning/offsets, commands, scroll
-  mapping and SSR modes; browser checks exercise published-article editing and
-  Editor Lab at desktop and 390×844 mobile sizes.
+  mapping and SSR modes; browser checks exercise published-article and draft
+  editing in the unified article editor at desktop and 390×844 mobile sizes.

@@ -756,6 +756,19 @@ export async function putDraft(
   return { digest: value.digest }
 }
 
+export async function deleteDraft(slug: string, digest: string, csrfToken: string): Promise<void> {
+  const response = await fetch(`/api/v1/admin/drafts/${encodeURIComponent(slug)}`, {
+    method: 'DELETE',
+    credentials: 'same-origin',
+    headers: {
+      accept: 'application/json',
+      'x-csrf-token': csrfToken,
+      'if-match': `"${digest}"`,
+    },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, 'Unable to delete the draft'), response.status)
+}
+
 export interface MediaEntry {
   digest: string
   url: string

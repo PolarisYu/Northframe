@@ -29,6 +29,7 @@ import {
   type PreviewAnchor,
 } from '../scroll-sync'
 import type { EditorAdapter, EditorBlock, EditorMode } from '../types'
+import { imageFilesFromTransfer } from '../clipboard'
 import { PreviewPane } from './PreviewPane'
 import { SourceEditor, type SourceEditorHandle, type SourceScrollInfo } from './SourceEditor'
 import { Toolbar } from './Toolbar'
@@ -138,6 +139,7 @@ export function Editor({
   const [uploading, setUploading] = useState(false)
   const activeInputRef = useRef<HTMLTextAreaElement>(null)
   const activeEditorRef = useRef<HTMLDivElement>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
   const sourceEditorRef = useRef<SourceEditorHandle>(null)
   const previewRef = useRef<HTMLDivElement>(null)
   const previewWrapRef = useRef<HTMLDivElement>(null)
@@ -734,11 +736,33 @@ export function Editor({
 
   function handleRootDrop(event: ReactDragEvent<HTMLDivElement>) {
     if (event.defaultPrevented) return
-    const files = Array.from(event.dataTransfer?.files ?? []).filter((file) => file.type.startsWith('image/'))
+    const files = imageFilesFromTransfer(event.dataTransfer)
     if (files.length === 0) return
     event.preventDefault()
     void uploadFiles(files)
   }
+
+  // Ctrl+V / paste with an image anywhere inside the editor (or while no input
+  // is focused, e.g. right after clicking a preview block in instant mode).
+  // Local textarea/source handlers that already consumed the event call
+  // preventDefault(), so this bubble listener skips them.
+  useEffect(() => {
+    if (readOnly) return
+    const onWindowPaste = (event: ClipboardEvent) => {
+      if (event.defaultPrevented) return
+      const files = imageFilesFromTransfer(event.clipboardData)
+      if (files.length === 0) return
+      const target = event.target as Node | null
+      const root = rootRef.current
+      const insideEditor = Boolean(root && target && root.contains(target))
+      const nothingFocused = !target || target === document.body || target === document.documentElement
+      if (!insideEditor && !nothingFocused) return
+      event.preventDefault()
+      void uploadFiles(files)
+    }
+    window.addEventListener('paste', onWindowPaste)
+    return () => window.removeEventListener('paste', onWindowPaste)
+  })
 
   // Re-measure preview anchors after content or adapter changes.
   useEffect(() => {
@@ -854,14 +878,14 @@ export function Editor({
           onBlur={handleActiveBlur}
           onKeyDown={handleActiveKeyDown}
           onPaste={(event) => {
-            const files = Array.from(event.clipboardData?.files ?? []).filter((file) => file.type.startsWith('image/'))
+            const files = imageFilesFromTransfer(event.clipboardData)
             if (files.length > 0) {
               event.preventDefault()
               void uploadFiles(files)
             }
           }}
           onDrop={(event) => {
-            const files = Array.from(event.dataTransfer?.files ?? []).filter((file) => file.type.startsWith('image/'))
+            const files = imageFilesFromTransfer(event.dataTransfer)
             if (files.length > 0) {
               event.preventDefault()
               void uploadFiles(files)
@@ -888,6 +912,7 @@ export function Editor({
 
   return (
     <div
+      ref={rootRef}
       className={`nfe nfe-mode-${mode} ${adapter.className ?? ''} ${className}`.trim()}
       style={rootStyle}
       data-editor-adapter={adapter.id}

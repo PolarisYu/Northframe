@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { parse } from 'yaml'
-import { KEY_ORDER, composeDocument, fieldsFromMetadata, previewFromMarkdown, splitDocument, tagsToText, textToTags } from './article-document.ts'
+import { KEY_ORDER, composeDocument, fieldsFromMetadata, previewFromMarkdown, splitDocument, starterDraftDocument, tagsToText, textToTags } from './article-document.ts'
 
 const fields = {
   title: '测试标题',
@@ -70,6 +70,22 @@ test('CRLF front matter is accepted and normalized on write', () => {
   assert.equal(parts?.front, 'title: A\nslug: a')
   const output = composeDocument({ ...fields, title: 'A', slug: 'a' }, '正文')
   assert.ok(!output.includes('\r'))
+})
+
+test('new article drafts start as a minimal, valid server draft', () => {
+  const markdown = starterDraftDocument('new-post', new Date('2026-12-24T08:00:00.000Z'))
+  const parts = splitDocument(markdown)
+  assert.ok(parts)
+  const metadata = parse(parts.front)
+  assert.equal(metadata.title, 'new-post')
+  assert.equal(metadata.slug, 'new-post')
+  assert.equal(metadata.publishedAt, '2026-12-24T08:00:00.000Z')
+  assert.equal(metadata.category, '随笔')
+  assert.equal(metadata.template, 'metro-technical')
+  assert.equal(metadata.visibility, 'public')
+  assert.equal(parts.body, '# new-post\n\n')
+  const roundTrip = fieldsFromMetadata(metadata, 'new-post')
+  assert.equal(composeDocument(roundTrip, parts.body), markdown)
 })
 
 test('tag helpers trim, dedupe and accept both comma styles', () => {

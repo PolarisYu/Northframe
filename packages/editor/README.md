@@ -6,9 +6,11 @@ editor pain points, then rebuilt around a **block-aware, lossless Markdown
 model** so that other blogs can reuse it with their own Markdown renderer,
 templates, upload endpoint and design tokens.
 
-Status: implemented and verified. Northframe's published-article editor and
-Editor Lab both use this package; the legacy Vditor wrapper and dependency were
-removed. Extraction into a standalone repository is an optional follow-up.
+Status: implemented and verified. Northframe's unified article editor (published
+articles and server drafts in the 文章 view; the former Editor Lab page was
+removed on 2026-12-24) uses this package; the legacy Vditor wrapper and
+dependency were removed. Extraction into a standalone repository is an optional
+follow-up.
 
 ## Why this design
 

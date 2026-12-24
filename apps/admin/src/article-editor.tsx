@@ -12,21 +12,36 @@ import {
 import {
   ArticleSaveConflict,
   ApiError,
+  DraftSaveConflict,
+  deleteDraft,
   getAdminArticle,
+  getDraft,
   listAdminRevisions,
+  promoteDraft,
+  promoteDraftPrivate,
+  PromoteConflict,
   putAdminArticle,
+  putDraft,
   readAdminRevision,
   restoreAdminRevision,
   trashAdminArticle,
   unpublishAdminArticle,
   uploadMedia,
+  uploadPrivateMedia,
   type ArticleRevision,
 } from './auth'
+import type { EditingTarget } from './admin-routes'
 import { ARTICLE_TEMPLATES as ARTICLE_TEMPLATE_OPTIONS, TEMPLATE_LABELS } from './article-templates'
 import { Editor as NorthframeEditor } from '@northframe/editor'
 import { createNorthframeEditorAdapter } from './northframe-editor-adapter'
 import { MediaPicker } from './media-picker'
 import { EditorLayoutControl } from './editor/layout-controls'
+import {
+  clearRecovery,
+  loadRecovery,
+  saveRecovery,
+  type RecoveryTarget,
+} from './editor/recovery'
 import {
   readLayoutEnvironment,
   readStoredLayoutPreference,
@@ -45,7 +60,7 @@ const VISIBILITIES = [
 
 function validate(fields: ArticleFields) {
   if (!fields.title.trim()) return '标题不能为空。'
-  if (fields.summary.trim().length < 20) return '导语（summary）至少 20 个字符，会显示在主页卡片与搜索结果里。'
+  if (fields.summary.trim().length < 20) return '导语（summary）不能少于 20 个字符，它显示在首页卡片和列表摘要里。'
   if (fields.summary.length > 500) return '导语不能超过 500 个字符。'
   if (!fields.category.trim()) return '分类不能为空。'
   if (fields.tags.length > 16) return '标签最多 16 个。'
@@ -67,14 +82,22 @@ function validate(fields: ArticleFields) {
 }
 
 export function ArticleEditor({
-  slug,
+  target,
   csrfToken,
   onNavigate,
+  onOpenDraft,
+  onOpenPost,
 }: {
-  slug: string
+  target: EditingTarget
   csrfToken: string
   onNavigate: (target: 'posts' | 'publish') => void
+  onOpenDraft?: (slug: string) => void
+  onOpenPost?: (slug: string) => void
 }) {
+  const { kind, slug } = target
+  const isDraft = kind === 'draft'
+  const recoveryTarget = useMemo<RecoveryTarget>(() => ({ kind, slug }), [kind, slug])
+
   const [digest, setDigest] = useState('')
   const [fields, setFields] = useState<ArticleFields | null>(null)
   const [body, setBody] = useState('')
@@ -86,14 +109,22 @@ export function ArticleEditor({
   const layoutRef = useRef<ResolvedLayout>(initialLayout.layout)
   const [fullscreen, setFullscreen] = useState(false)
   const [singleView, setSingleView] = useState<'edit' | 'preview'>('edit')
-  const [status, setStatus] = useState('正在读取文章…')
+  const [status, setStatus] = useState(isDraft ? '正在读取草稿…' : '正在读取文章…')
   const [error, setError] = useState('')
   const [conflict, setConflict] = useState(false)
   const [busy, setBusy] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [confirmUnpublish, setConfirmUnpublish] = useState(false)
   const [savedAt, setSavedAt] = useState<number | null>(null)
+  const [localBackupAt, setLocalBackupAt] = useState<number | null>(null)
   const [notice, setNotice] = useState('')
+  const [privateUpload, setPrivateUpload] = useState(false)
+  const [localRestored, setLocalRestored] = useState(false)
+  const [promoted, setPromoted] = useState(false)
+  const [confirmPromote, setConfirmPromote] = useState(false)
+  const [promoteConflictDigest, setPromoteConflictDigest] = useState<string | null>(null)
+  const [showPrivateForm, setShowPrivateForm] = useState(false)
+  const [privatePassword, setPrivatePassword] = useState('')
   const [pickerOpen, setPickerOpen] = useState(false)
   const [coverDragging, setCoverDragging] = useState(false)
   const [coverUploading, setCoverUploading] = useState(false)
@@ -112,46 +143,117 @@ export function ArticleEditor({
   const [restoreConfirm, setRestoreConfirm] = useState<string | null>(null)
 
   const refreshRevisions = useCallback(async () => {
+    if (isDraft) {
+      setRevisions([])
+      return
+    }
     try {
       setRevisions(await listAdminRevisions(slug))
     } catch {
       // The article itself still works; a failed history read is not fatal.
       setRevisions([])
     }
-  }, [slug])
+  }, [isDraft, slug])
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (options?: { ignoreRecovery?: boolean }) => {
     setError('')
     setConflict(false)
-    setStatus('正在读取文章…')
+    setConfirmPromote(false)
+    setPromoteConflictDigest(null)
+    setShowPrivateForm(false)
+    setPrivatePassword('')
+    setPromoted(false)
+    setRevisionView(null)
+    setStatus(isDraft ? '正在读取草稿…' : '正在读取文章…')
+    setFields(null)
+    setBody('')
     try {
-      const article = await getAdminArticle(slug)
-      const parts = splitDocument(article.content)
-      if (!parts) throw new Error('文章缺少 front matter')
+      const document = isDraft ? await getDraft(slug) : await getAdminArticle(slug)
+      const parts = splitDocument(document.content)
+      if (!parts) throw new Error(isDraft ? '草稿缺少 front matter' : '文章缺少 front matter')
       const metadata = parse(parts.front) as Record<string, unknown>
-      const next = fieldsFromMetadata(metadata, slug)
-      const nextBody = parts.body.replace(/^\n+/, '')
-      setFields(next)
+      const serverFields = fieldsFromMetadata(metadata, slug)
+      const serverDocument = composeDocument(serverFields, parts.body)
+
+      let nextFields = serverFields
+      let nextBody = parts.body.replace(/^\n+/, '')
+      let restored = false
+      let staleBase = false
+
+      if (!options?.ignoreRecovery) {
+        const recovery = await loadRecovery(recoveryTarget).catch(() => null)
+        if (recovery && recovery.content !== serverDocument) {
+          const recoveredParts = splitDocument(recovery.content)
+          if (recoveredParts) {
+            try {
+              const recoveredMetadata = parse(recoveredParts.front) as Record<string, unknown>
+              nextFields = fieldsFromMetadata(recoveredMetadata, slug)
+              nextBody = recoveredParts.body.replace(/^\n+/, '')
+              restored = true
+              staleBase = Boolean(recovery.baseDigest && recovery.baseDigest !== document.digest)
+            } catch {
+              // Ignore malformed local recovery and use the server revision.
+            }
+          }
+        }
+      }
+
+      setFields(nextFields)
       setBody(nextBody)
-      setDigest(article.digest)
+      setDigest(document.digest)
       setSingleView('edit')
-      setOriginal(composeDocument(next, parts.body))
+      setOriginal(serverDocument)
       setStatus('')
       setSavedAt(null)
-      setRevisionView(null)
+      setLocalBackupAt(null)
+      setLocalRestored(restored)
       await refreshRevisions()
+      if (options?.ignoreRecovery) {
+        void clearRecovery(recoveryTarget).catch(() => undefined)
+      }
+      if (restored) {
+        setNotice(staleBase
+          ? '已恢复本地自动保存的修改；服务器版本在本地备份后已变化，保存会被拒绝并提示冲突，请重新加载。'
+          : '已恢复本地自动保存的未保存修改；可继续编辑，或放弃本地修改并重新加载。')
+      } else {
+        setNotice('')
+      }
     } catch (reason) {
       setStatus('')
-      setError(reason instanceof ApiError && reason.status === 404 ? '这篇文章不存在，可能已经被删除或下线。' : reason instanceof Error ? reason.message : '读取失败')
+      setLocalRestored(false)
+      setError(
+        reason instanceof ApiError && reason.status === 404
+          ? isDraft ? '这篇草稿不存在，可能已经被删除。' : '这篇文章不存在，可能已经被删除或下线。'
+          : reason instanceof Error ? reason.message : '读取失败',
+      )
     }
-  }, [slug, refreshRevisions])
+  }, [isDraft, slug, recoveryTarget, refreshRevisions])
 
   useEffect(() => {
     void load()
   }, [load])
 
-  const draft = useMemo(() => (fields ? composeDocument(fields, body) : ''), [fields, body])
-  const dirty = Boolean(fields) && draft !== original
+  const currentDocument = useMemo(() => (fields ? composeDocument(fields, body) : ''), [fields, body])
+  const dirty = Boolean(fields) && currentDocument !== original
+
+  useEffect(() => {
+    if (!fields) return
+    if (!dirty) {
+      void clearRecovery(recoveryTarget).catch(() => undefined)
+      return
+    }
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      const updatedAt = Date.now()
+      saveRecovery(recoveryTarget, currentDocument, updatedAt, digest || null)
+        .then(() => { if (!cancelled) setLocalBackupAt(updatedAt) })
+        .catch(() => undefined)
+    }, 650)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [fields, currentDocument, dirty, digest, recoveryTarget])
 
   useEffect(() => {
     function applyLayout() {
@@ -176,9 +278,26 @@ export function ArticleEditor({
 
   const previewMetadata = useMemo(() => previewMetadataFromFields(fields), [fields])
   const editorAdapter = useMemo(
-    () => createNorthframeEditorAdapter({ metadata: previewMetadata, csrfToken }),
-    [previewMetadata, csrfToken],
+    () => createNorthframeEditorAdapter({
+      metadata: previewMetadata,
+      csrfToken,
+      uploadImage: async (file) => {
+        const uploaded = privateUpload
+          ? await uploadPrivateMedia(file, csrfToken)
+          : await uploadMedia(file, csrfToken)
+        return { url: uploaded.url, alt: file.name.replace(/[[\]]/g, ' ').trim() }
+      },
+    }),
+    [previewMetadata, csrfToken, privateUpload],
   )
+
+  function togglePrivateUpload() {
+    const next = !privateUpload
+    setPrivateUpload(next)
+    setNotice(next
+      ? '编辑器内图片（选择、拖拽或 Ctrl+V 粘贴）将上传到私有媒体 /private-media/…；仅私密文章授权后可见，公开文章请切回公开。'
+      : '编辑器内图片（选择、拖拽或 Ctrl+V 粘贴）将上传到公开媒体 /media/…，可被公开访问。')
+  }
 
   useEffect(() => {
     if (!fullscreen) return
@@ -224,32 +343,123 @@ export function ArticleEditor({
 
   async function save(): Promise<boolean> {
     if (!fields || busy) return false
-    const problem = validate(fields)
-    if (problem) {
-      setError(problem)
-      return false
+    if (!isDraft) {
+      const problem = validate(fields)
+      if (problem) {
+        setError(problem)
+        return false
+      }
     }
     setBusy(true)
     setError('')
-    const nextFields = { ...fields, updatedAt: new Date().toISOString() }
-    const content = composeDocument(nextFields, body)
     try {
+      if (isDraft) {
+        const content = composeDocument(fields, body)
+        const result = await putDraft(slug, content, digest || null, csrfToken)
+        setDigest(result.digest)
+        setOriginal(content)
+        setConflict(false)
+        setSavedAt(Date.now())
+        setStatus('')
+        setNotice(`草稿 ${slug} 已保存到服务器。`)
+        return true
+      }
+      const nextFields = { ...fields, updatedAt: new Date().toISOString() }
+      const content = composeDocument(nextFields, body)
       const result = await putAdminArticle(slug, content, digest, csrfToken)
       setDigest(result.digest)
       setFields(nextFields)
       setOriginal(content)
+      setConflict(false)
       setSavedAt(Date.now())
       setStatus('')
       await refreshRevisions()
+      setNotice('文章已保存。')
       return true
     } catch (reason) {
-      if (reason instanceof ArticleSaveConflict) {
+      if (reason instanceof ArticleSaveConflict || reason instanceof DraftSaveConflict) {
         setConflict(true)
-        setError('保存被拒绝：服务器上的版本已变化（可能是另一个标签页保存过）。')
+        setError(isDraft
+          ? '保存被拒绝：服务器上的草稿已变化（可能是另一个标签页保存过）。'
+          : '保存被拒绝：服务器上的版本已变化（可能是另一个标签页保存过）。')
       } else {
         setError(reason instanceof Error ? reason.message : '保存失败')
       }
       return false
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function promotePublic() {
+    if (!fields || busy) return
+    if (dirty) {
+      setError('请先保存草稿，再转为公开。')
+      return
+    }
+    const problem = validate(fields)
+    if (problem) {
+      setError(problem)
+      return
+    }
+    if (!confirmPromote && !promoteConflictDigest) {
+      setConfirmPromote(true)
+      setError('')
+      return
+    }
+    setConfirmPromote(false)
+    setBusy(true)
+    setError('')
+    try {
+      await promoteDraft(slug, csrfToken, promoteConflictDigest ?? undefined)
+      setPromoteConflictDigest(null)
+      setPromoted(true)
+      setNotice(`草稿 ${slug} 已复制到公开内容目录；请到「发布」执行构建。`)
+    } catch (reason) {
+      if (reason instanceof PromoteConflict) {
+        if (reason.currentDigest) {
+          setPromoteConflictDigest(reason.currentDigest)
+          setNotice('公开文章已被修改。再次点击确认覆盖公开文章。')
+        } else {
+          setNotice('公开文章状态已变化，请重试。')
+        }
+      } else {
+        setError(reason instanceof Error ? reason.message : '转为公开失败')
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function promotePrivate() {
+    if (!fields || busy) return
+    if (dirty) {
+      setError('请先保存草稿，再转为私密。')
+      return
+    }
+    const problem = validate(fields)
+    if (problem) {
+      setError(problem)
+      return
+    }
+    if (!showPrivateForm) {
+      setShowPrivateForm(true)
+      setError('')
+      return
+    }
+    if (privatePassword.length < 12 || privatePassword.length > 256) {
+      setError('私密文章密码需要 12–256 个字符。')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      await promoteDraftPrivate(slug, privatePassword, csrfToken)
+      setShowPrivateForm(false)
+      setPrivatePassword('')
+      setNotice(`已生成私密文章，访问授权已绑定文章密码；读者通过 /private/${slug}/ 输入密码阅读。`)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '转为私密失败')
     } finally {
       setBusy(false)
     }
@@ -261,7 +471,8 @@ export function ArticleEditor({
     setError('')
     try {
       await unpublishAdminArticle(slug, csrfToken)
-      onNavigate('posts')
+      if (onOpenDraft) onOpenDraft(slug)
+      else onNavigate('posts')
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : '下线失败')
     } finally {
@@ -274,11 +485,17 @@ export function ArticleEditor({
     setBusy(true)
     setError('')
     try {
-      await trashAdminArticle(slug, digest, csrfToken)
+      if (isDraft) {
+        await deleteDraft(slug, digest, csrfToken)
+      } else {
+        await trashAdminArticle(slug, digest, csrfToken)
+      }
       onNavigate('posts')
     } catch (reason) {
       setError(reason instanceof ApiError && reason.status === 409
-        ? '删除被拒绝：服务器上的版本已变化，请重新加载。'
+        ? isDraft
+          ? '删除被拒绝：服务器上的草稿已变化，请重新加载。'
+          : '删除被拒绝：服务器上的版本已变化，请重新加载。'
         : reason instanceof Error ? reason.message : '删除失败')
     } finally {
       setBusy(false)
@@ -338,7 +555,8 @@ export function ArticleEditor({
     }
   }
 
-  async function uploadCover(file: File) {    setCoverUploading(true)
+  async function uploadCover(file: File) {
+    setCoverUploading(true)
     setNotice(`正在上传 ${file.name}…`)
     try {
       const uploaded = await uploadMedia(file, csrfToken)
@@ -367,7 +585,7 @@ export function ArticleEditor({
     setError('')
     try {
       await restoreAdminRevision(slug, name, digest, csrfToken)
-      await load()
+      await load({ ignoreRecovery: true })
       const revision = revisions.find((item) => item.name === name)
       setNotice(`已恢复到 ${revision ? new Date(revision.modifiedAt).toLocaleString('zh-CN') : name}`)
     } catch (reason) {
@@ -385,44 +603,89 @@ export function ArticleEditor({
   if (!fields) {
     return (
       <section className="console-main article-editor">
-        <p className="eyebrow">ARTICLE / LOADING</p>
+        <p className="eyebrow">{isDraft ? 'ARTICLE / DRAFT' : 'ARTICLE / LOADING'}</p>
         <h1>{slug}</h1>
         {status ? <p className="panel-note">{status}</p> : null}
         {error ? <p className="form-error" role="alert">{error}</p> : null}
         {error ? <button type="button" onClick={() => void load()}>重试</button> : null}
+        {error ? <button type="button" onClick={() => onNavigate('posts')}>返回列表</button> : null}
       </section>
     )
   }
+
+  const timeLabel = (value: number) => new Date(value).toLocaleTimeString('zh-CN')
 
   return (
     <section className="console-main article-editor">
       <header className="article-editor-head">
         <div>
-          <p className="eyebrow">ARTICLE / EDIT IN PLACE</p>
+          <p className="eyebrow">{isDraft ? 'ARTICLE / DRAFT' : 'ARTICLE / EDIT IN PLACE'}</p>
           <h1>{fields.title || slug}</h1>
         </div>
         <div className="article-editor-actions">
+          {isDraft ? <span className="post-badge is-draft">草稿</span> : null}
           {dirty ? <span className="article-state is-dirty" aria-live="polite">未保存</span> : <span className="article-state" aria-live="polite">已同步</span>}
-          {savedAt ? <span className="article-state">保存于 {new Date(savedAt).toLocaleTimeString('zh-CN')}</span> : null}
-          <button type="button" onClick={() => void save()} disabled={busy || !dirty}>保存</button>
-          <button
-            type="button"
-            className="is-primary"
-            onClick={() => { void save().then((ok) => { if (ok) onNavigate('publish') }) }}
-            disabled={busy}
-          >
-            保存并发布
-          </button>
-          <button type="button" onClick={() => onNavigate('posts')}>返回列表</button>
+          {savedAt ? <span className="article-state">保存于 {timeLabel(savedAt)}</span> : null}
+          {dirty && localBackupAt ? <span className="article-state">本地备份 {timeLabel(localBackupAt)}</span> : null}
+          {isDraft ? (
+            <>
+              <button type="button" className="is-primary" onClick={() => void save()} disabled={busy || !dirty}>
+                {busy ? '处理中…' : '保存草稿'}
+              </button>
+              <button type="button" onClick={() => void promotePublic()} disabled={busy}>
+                {promoteConflictDigest
+                  ? '确认覆盖公开文章'
+                  : confirmPromote
+                    ? '确认转为公开'
+                    : '转为公开'}
+              </button>
+              <button type="button" onClick={() => void promotePrivate()} disabled={busy}>
+                {showPrivateForm ? '确认转为私密' : '转为私密'}
+              </button>
+              <button type="button" onClick={() => onNavigate('posts')}>返回列表</button>
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={() => void save()} disabled={busy || !dirty}>保存</button>
+              <button
+                type="button"
+                className="is-primary"
+                onClick={() => { void save().then((ok) => { if (ok) onNavigate('publish') }) }}
+                disabled={busy}
+              >
+                保存并发布
+              </button>
+              <button type="button" onClick={() => onNavigate('posts')}>返回列表</button>
+            </>
+          )}
         </div>
       </header>
 
       {error && !conflict ? <p className="form-error" role="alert">{error}</p> : null}
       {conflict ? (
         <div className="article-conflict" role="alert">
-          <span>本地修改与服务器版本冲突。</span>
-          <button type="button" onClick={() => void load()}>放弃本地修改并重新加载</button>
+          <span>{isDraft ? '本地修改与服务器草稿版本冲突。' : '本地修改与服务器版本冲突。'}</span>
+          <button type="button" onClick={() => void load({ ignoreRecovery: true })}>放弃本地修改并重新加载</button>
         </div>
+      ) : null}
+      {isDraft && showPrivateForm ? (
+        <div className="article-private-form">
+          <label htmlFor="private-reader-password">读者密码（12–256 字符）</label>
+          <input
+            id="private-reader-password"
+            type="password"
+            value={privatePassword}
+            onChange={(event) => setPrivatePassword(event.target.value)}
+            autoComplete="off"
+            maxLength={256}
+          />
+          <span>写入 content/private，并按文章密码生成独立授权；读者通过 /private/{slug}/ 输入密码阅读。</span>
+        </div>
+      ) : null}
+      {isDraft ? (
+        <p className="panel-note">
+          草稿可以先保存不完整的元数据；转为公开或私密前会校验标题、导语（≥ 20 字）等公开字段。保存使用 If-Match 版本校验，未保存的修改会自动备份到本机 IndexedDB。
+        </p>
       ) : null}
 
       <div className="article-meta">
@@ -569,8 +832,22 @@ export function ArticleEditor({
 
       <div className="article-body">
         <div className="article-body-head">
-          <span className="article-body-label">正文 Markdown</span>
+          <div className="article-body-label-group">
+            <span className="article-body-label">正文 Markdown</span>
+            <span className="article-upload-hint">
+              {privateUpload ? '图片上传：私有媒体 /private-media/…' : '图片上传：公开媒体 /media/…'} · 支持 Ctrl+V 粘贴、拖拽或选择图片自动上传
+            </span>
+          </div>
           <div className="article-body-tools">
+            <button
+              type="button"
+              className="article-upload-owner"
+              aria-pressed={privateUpload}
+              onClick={togglePrivateUpload}
+              title="切换编辑器内图片上传的归属：公开 /media/ 或私有 /private-media/（Ctrl+V 粘贴图片也遵循此设置）"
+            >
+              图片上传：{privateUpload ? '私密' : '公开'}
+            </button>
             {layout === 'single' ? (
               <div className="layout-mode-switch article-view-tabs" role="tablist" aria-label="单栏显示模式">
                 <button
@@ -603,7 +880,7 @@ export function ArticleEditor({
         {layout === 'single' && singleView === 'edit' ? (
           <p className="article-body-hint">
             即时渲染使用公开站渲染管线逐块呈现：点击任意内容块即可原位编辑 Markdown 并查看实时渲染，支持 ::: 自定义块与图片图注。
-            双栏模式左侧为源码，右侧为完整公开版式预览，两侧按内容块锚点同步滚动。
+            双栏模式左侧为源码，右侧为完整公开版式预览，两侧按内容块锚点同步滚动。在编辑器内任意处 Ctrl+V 粘贴截图/图片（或拖入）会自动上传并插入 Markdown。
           </p>
         ) : null}
         <div
@@ -624,56 +901,78 @@ export function ArticleEditor({
         </div>
       </div>
 
-      {notice ? <p className="panel-note" role="status">{notice}</p> : null}
-
-      <details className="article-revisions">
-        <summary>修订历史 · {revisions.length}</summary>
-        {revisions.length === 0 ? (
-          <p className="panel-note">保存文章时会自动生成快照，最多保留 20 份。</p>
-        ) : (
-          <ol className="article-revision-list">
-            {revisions.map((revision) => (
-              <li key={revision.name}>
-                <span>{new Date(revision.modifiedAt).toLocaleString('zh-CN')}</span>
-                <span>{(revision.bytes / 1024).toFixed(0)} KB</span>
-                <button type="button" onClick={() => void viewRevision(revision.name)}>查看</button>
-                {restoreConfirm === revision.name ? (
-                  <>
-                    <span className="article-restore-hint">当前版本会先快照</span>
-                    <button
-                      type="button"
-                      className="is-danger"
-                      onClick={() => void restoreRevision(revision.name)}
-                      disabled={restoring === revision.name}
-                    >
-                      {restoring === revision.name ? '恢复中…' : '确认恢复'}
-                    </button>
-                    <button type="button" onClick={() => setRestoreConfirm(null)}>取消</button>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setRestoreConfirm(revision.name)}
-                    disabled={restoring === revision.name}
-                  >
-                    恢复
-                  </button>
-                )}
-              </li>
-            ))}
-          </ol>
-        )}
-      </details>
-
-      {revisionView ? (
-        <div className="article-revision-preview">
-          <header>
-            <strong>修订 {revisionView.name}</strong>
-            <button type="button" onClick={() => setRevisionView(null)}>关闭</button>
-          </header>
-          <pre>{revisionView.content}</pre>
-        </div>
+      {notice ? (
+        <p className="panel-note" role="status">
+          {notice}
+          {localRestored ? (
+            <>
+              {' '}
+              <button type="button" onClick={() => void load({ ignoreRecovery: true })}>放弃本地修改并重新加载</button>
+            </>
+          ) : null}
+          {isDraft && promoted ? (
+            <>
+              {' '}
+              <button type="button" onClick={() => onNavigate('publish')}>前往发布</button>
+              {onOpenPost ? <button type="button" onClick={() => onOpenPost(slug)}>打开已发布文章</button> : null}
+            </>
+          ) : null}
+        </p>
       ) : null}
+
+      {!isDraft ? (
+        <>
+          <details className="article-revisions">
+            <summary>修订历史 · {revisions.length}</summary>
+            {revisions.length === 0 ? (
+              <p className="panel-note">保存文章时会自动生成快照，最多保留 20 份。</p>
+            ) : (
+              <ol className="article-revision-list">
+                {revisions.map((revision) => (
+                  <li key={revision.name}>
+                    <span>{new Date(revision.modifiedAt).toLocaleString('zh-CN')}</span>
+                    <span>{(revision.bytes / 1024).toFixed(0)} KB</span>
+                    <button type="button" onClick={() => void viewRevision(revision.name)}>查看</button>
+                    {restoreConfirm === revision.name ? (
+                      <>
+                        <span className="article-restore-hint">当前版本会先快照</span>
+                        <button
+                          type="button"
+                          className="is-danger"
+                          onClick={() => void restoreRevision(revision.name)}
+                          disabled={restoring === revision.name}
+                        >
+                          {restoring === revision.name ? '恢复中…' : '确认恢复'}
+                        </button>
+                        <button type="button" onClick={() => setRestoreConfirm(null)}>取消</button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setRestoreConfirm(revision.name)}
+                        disabled={restoring === revision.name}
+                      >
+                        恢复
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </details>
+
+          {revisionView ? (
+            <div className="article-revision-preview">
+              <header>
+                <strong>修订 {revisionView.name}</strong>
+                <button type="button" onClick={() => setRevisionView(null)}>关闭</button>
+              </header>
+              <pre>{revisionView.content}</pre>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+
       {pickerOpen ? (
         <MediaPicker
           onPick={(url) => {
@@ -684,33 +983,51 @@ export function ArticleEditor({
         />
       ) : null}
 
-      <footer className="article-danger">
-        <div>
-          <strong>下线</strong>
-          <p>把文章移到服务器草稿，公开站点在下次构建后移除。</p>
-          {confirmUnpublish ? (
-            <div className="article-danger-confirm">
-              <button type="button" onClick={() => void unpublish()} disabled={busy}>确认下线</button>
-              <button type="button" onClick={() => setConfirmUnpublish(false)}>取消</button>
-            </div>
-          ) : (
-            <button type="button" onClick={() => setConfirmUnpublish(true)}>下线文章</button>
-          )}
-        </div>
-        <div>
-          <strong>删除</strong>
-          <p>移入 content/trash，不会立即永久删除。</p>
-          {confirmDelete ? (
-            <div className="article-danger-confirm">
-              <button type="button" onClick={() => void remove()} disabled={busy}>确认删除</button>
-              <button type="button" onClick={() => setConfirmDelete(false)}>取消</button>
-            </div>
-          ) : (
-            <button type="button" onClick={() => setConfirmDelete(true)} disabled={dirty}>删除文章</button>
-          )}
-          {dirty ? <span className="panel-note">先保存或重新加载后再删除。</span> : null}
-        </div>
-      </footer>
+      {isDraft ? (
+        <footer className="article-danger">
+          <div>
+            <strong>删除草稿</strong>
+            <p>直接删除 content/drafts/{slug}.md；不会生成公开内容，删除后不可恢复。</p>
+            {confirmDelete ? (
+              <div className="article-danger-confirm">
+                <button type="button" onClick={() => void remove()} disabled={busy}>确认删除</button>
+                <button type="button" onClick={() => setConfirmDelete(false)}>取消</button>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setConfirmDelete(true)} disabled={dirty}>删除草稿</button>
+            )}
+            {dirty ? <span className="panel-note">先保存或重新加载后再删除。</span> : null}
+          </div>
+        </footer>
+      ) : (
+        <footer className="article-danger">
+          <div>
+            <strong>下线</strong>
+            <p>把文章移到服务器草稿，公开站点在下次构建后移除。</p>
+            {confirmUnpublish ? (
+              <div className="article-danger-confirm">
+                <button type="button" onClick={() => void unpublish()} disabled={busy}>确认下线</button>
+                <button type="button" onClick={() => setConfirmUnpublish(false)}>取消</button>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setConfirmUnpublish(true)}>下线文章</button>
+            )}
+          </div>
+          <div>
+            <strong>删除</strong>
+            <p>移入 content/trash，不会立即永久删除。</p>
+            {confirmDelete ? (
+              <div className="article-danger-confirm">
+                <button type="button" onClick={() => void remove()} disabled={busy}>确认删除</button>
+                <button type="button" onClick={() => setConfirmDelete(false)}>取消</button>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setConfirmDelete(true)} disabled={dirty}>删除文章</button>
+            )}
+            {dirty ? <span className="panel-note">先保存或重新加载后再删除。</span> : null}
+          </div>
+        </footer>
+      )}
     </section>
   )
 }

@@ -70,18 +70,21 @@ square corners, grids, rules and restrained motion.
 - Optional common pages (off by default; enabling one adds it to navigation and Sitemap): friend links, projects/portfolio, now, books & media, resource directory and changelog
 - 960/1600 px WebP derivatives for list cards and galleries; originals remain in the lightbox
 
-### 2. Editor Lab
+### 2. Articles & drafts workbench
+
+The admin **文章** view now owns the full content flow: **已发布 / 草稿 / 全部** tabs (the all tab mixes drafts with published articles and marks drafts with a 「草稿」 badge), and **新建文章** creates a server draft and opens the unified editor. Published articles and drafts share the same Northframe Editor shell; the former standalone Editor Lab experiment page was removed.
 
 <p align="center">
-  <img src="docs/assets/readme/admin-editor.jpg" alt="Editor Lab workbench (demo draft)" width="100%">
+  <img src="docs/assets/readme/admin-editor.jpg" alt="Article and draft editor (demo draft)" width="100%">
 </p>
 
 - Northframe Editor (`@northframe/editor`, standalone package): block-aware lossless Markdown with click-to-edit instant blocks, live public rendering, source + anchored template-preview split with synchronized scrolling, custom `:::` directives and gallery italic captions
 - Shared `@northframe/article-view` template shells and `nf-prose-preview` pipeline for both public pages and admin previews
 - Single-column instant editing with an explicit `编辑 / 公开预览` tab on mobile; automatic source + preview split on wide screens; shell fullscreen keeps both panes
 - Source saving preserves hard breaks, task lists, EOL style and untouched blocks; front matter stays outside the editor body
-- IndexedDB local recovery, SHA-256 draft ETags and conflict reload
-- Drag/drop, paste and picker upload through the authenticated WebP pipeline
+- IndexedDB local recovery keyed per document (`post:<slug>` / `draft:<slug>`), SHA-256 draft ETags with `If-Match` conflict reload, and published-article revision snapshots
+- Drafts can be saved with incomplete metadata; promote to public (two-step confirm with conflict handling), promote to private (reader password) and delete draft all live in the editor
+- Drag/drop, Ctrl+V paste and picker upload through the authenticated WebP pipeline; a 图片上传：公开/私密 toggle switches inline uploads between `/media/...` and private `/private-media/...` (cover upload remains public)
 
 ### 3. Complete admin console
 
@@ -233,7 +236,7 @@ optional pages, checksum-verified offsite backup sync, dynamic background, code-
 - The legacy blog data is retained as a rollback target during the observation period; decommissioning it needs separate approval
 - MCP provides independent Bearer tokens, public read-only tools, draft read/write, human-approved publish/rollback and public media metadata; disabled by default, comment moderation/stats remain optional
 - The full restore replacement flow passed a disposable local copy drill (2026-12-20); scheduled backups and retention are implemented
-- Real 360 px device review and Editor Lab motion/IME observations continue
+- Real 360 px device review and unified article-editor motion/IME observations continue
 - Private runtime pages are not yet connected to site settings
 
 ## License

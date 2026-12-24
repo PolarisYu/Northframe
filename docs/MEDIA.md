@@ -140,20 +140,23 @@ export last.
 
 ## Editor integration
 
-Vditor's custom upload handler in the workbench now:
+The unified article editor (`@northframe/editor` + `EditorAdapter` in
+`apps/admin/src/northframe-editor-adapter.tsx`) uses the authenticated pipeline:
 
 1. validates each type/size on the client as a fast fail
 2. uploads through the authenticated API with the session CSRF token
 3. restores the last editor selection and inserts
-   `![name](/media/...webp)`
+   `![name](/media/...webp)` (or `/private-media/...` when the editor's
+   图片上传 toggle is set to 私密)
 4. refuses to insert inside code, math or raw-HTML source blocks; in that case it
    appends at the end of the document
-5. reports the compressed size and saving percentage in the workbench notice
+5. reports the compressed size and saving percentage in the editor notice
 
-The article editor's focused Vditor uses the same authenticated pipeline, now with
-multiple files and paste-to-upload through the Vditor upload handler; it inserts
-each image at the current cursor with `insertMD`. The upload button remains the
-existing Vditor toolbar control, styled by Northframe tokens.
+Toolbar picker, drag-and-drop and Ctrl+V pasted images all go through
+`EditorAdapter.uploadImage`; `packages/editor/src/clipboard.ts` reads clipboard
+`items` first (screenshots) and falls back to `files` (drag/drop). The editor
+also accepts paste while no input inside it is focused (e.g. instant-mode
+preview), appending the uploaded image block.
 
 ## Listing and deletion
 
@@ -169,9 +172,11 @@ existing Vditor toolbar control, styled by Northframe tokens.
     removed (never recursively)
 - Deletion validates the digest format, rejects symlinks and non-regular files,
   and returns 404 for unknown files.
-- The workbench **媒体** panel lists stored files and deletes through a two-step
-  inline confirmation; a 409 shows the exact referencing drafts/articles. The
-  current unsaved editor buffer is not part of the reference scan.
+- The console **媒体** view owns the media library (public/private stores, upload,
+  metadata, orphan cleanup and two-step referenced-safe deletion); a 409 shows the
+  exact referencing drafts/articles. The current unsaved editor buffer is not
+  part of the reference scan. The former Editor Lab workbench media drawer was
+  removed with Editor Lab on 2026-12-24.
 
 ## Not implemented yet
 

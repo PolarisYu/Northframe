@@ -1,7 +1,8 @@
 # Versioned server drafts
 
 Status: implemented on `dev` / `main` and shipped in `v0.1.0-beta.4`. The
-admin API and workbench integration have been verified end-to-end in a real
+admin API and editor integration (now the 文章 view's unified article editor;
+Editor Lab was removed on 2026-12-24) have been verified end-to-end in a real
 browser. Publishing a draft through the scanned build/promote/rollback pipeline
 is documented in `docs/PUBLISH.md`; promotion to a password-protected private
 article is documented in `docs/PRIVATE.md`. Production serves Northframe
@@ -50,23 +51,31 @@ Revision model (no last-write-wins):
 - Check-then-write is serialized per slug inside the service process, so two
   concurrent saves with the same base revision produce exactly one winner.
 
-## Workbench integration
+## Editor integration (unified article editor)
 
-- The documents panel lists real server drafts (title, slug, modified date)
-  and creates new drafts from a validated slug.
-- Opening a draft loads its content and base revision; switching documents is
-  blocked while unsaved edits exist (export/save first), so edits are never
-  silently discarded. Reset/generate lab actions detach the server association
-  so synthetic content can never overwrite a real draft.
-- Saving sends `If-Match` with the base revision and updates the local revision
-  on success. Front matter is kept outside the editor body and recombined on
-  save so metadata never appears in instant preview blocks.
-- A 409 shows a persistent conflict state with a **重新加载** action; editor
-  change events cannot clear that state accidentally.
-- IndexedDB recovery stores the draft slug and base digest alongside the
-  content, so a page reload restores both the document and its association.
-  After a reload the status bar conservatively reports unsaved changes until
-  the next successful save.
+The standalone Editor Lab draft workbench was removed on 2026-12-24; drafts and
+new articles now live in the 文章 view (see `docs/ADMIN.md`).
+
+- 「新建文章」 asks for a validated slug, creates a starter server draft
+  (`putDraft` without `If-Match`) and opens `#/drafts/<slug>`.
+- 「草稿」/「全部」 tabs list real server drafts; 全部 mixes them with published
+  articles with a 「草稿」 badge. Unpublish moves an article to drafts and offers
+  to continue editing it; duplicating an article creates a draft and opens it.
+- Saving a draft sends `If-Match` with the base digest and updates the local
+  digest on success. Front matter is kept outside the editor body and
+  recombined on save so metadata never appears in instant preview blocks.
+  Draft saves do not enforce the strict public schema (incomplete metadata is
+  allowed); promotion to public/private validates the full public fields first.
+- A 409 from `putDraft` shows a persistent conflict state with a
+  **放弃本地修改并重新加载** action that clears local recovery and reloads the
+  server revision; editor change events cannot clear that state accidentally.
+- IndexedDB recovery (`apps/admin/src/editor/recovery.ts`, schema 2) is keyed
+  `draft:<slug>` / `post:<slug>` with content, timestamp and base digest, so a
+  reload restores the document and its association as unsaved local changes;
+  clean loads/saves clear the record. Legacy `northframe-editor-lab` records
+  (schema 1) are ignored.
+- Draft deletion uses `DELETE /api/v1/admin/drafts/:slug` with `If-Match`
+  in both the draft list and draft editor.
 
 ## Verification
 
@@ -86,7 +95,6 @@ Revision model (no last-write-wins):
 
 ## Not implemented yet
 
-- Draft deletion in the workbench UI (the API already exists)
 - Draft revision history, diffs and restore (published-article revisions are
   implemented separately in `docs/ADMIN.md`)
 - Quotas, per-article attachment lists and publish-time copying of `/media`
