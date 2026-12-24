@@ -69,6 +69,17 @@ test('aggregate stats combine view counters with public titles, with boundaries 
   assert.equal(stats.articles.length, publicPosts)
   assert.equal(stats.articles[0].slug, 'build-with-intent')
   assert.equal(stats.articles[0].views, 1)
+  assert.equal(typeof stats.articles[0].category, 'string')
+  assert.equal(typeof stats.articles[0].publishedAt, 'string')
+  assert.ok(Array.isArray(stats.categories) && stats.categories.length >= 1)
+  assert.equal(
+    stats.categories.reduce((sum: number, category: { articles: number }) => sum + category.articles, 0),
+    publicPosts,
+  )
+  assert.ok(Array.isArray(stats.tags) && stats.tags.length >= 1)
+  assert.ok(stats.tags.every((tag: { name: string; articles: number; views: number }) => (
+    typeof tag.name === 'string' && tag.articles >= 1 && tag.views >= 0
+  )))
   assert.equal(stats.articles[0].title, '把复杂留给构建，把简单留给阅读')
   const spectrum = stats.articles.find((article: { slug: string }) => article.slug === 'spectrum-notes')
   assert.equal(spectrum.views, 1)

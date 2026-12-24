@@ -906,7 +906,16 @@ export async function rollbackPublish(csrfToken: string, releaseId?: string): Pr
 export interface AdminStats {
   totalViews: number
   publicArticleCount: number
-  articles: Array<{ slug: string; title: string | null; views: number; updatedAt: string | null }>
+  categories: Array<{ name: string; articles: number; views: number }>
+  tags: Array<{ name: string; articles: number; views: number }>
+  articles: Array<{
+    slug: string
+    title: string | null
+    category: string | null
+    publishedAt: string | null
+    views: number
+    updatedAt: string | null
+  }>
 }
 
 export async function getStats(): Promise<AdminStats> {

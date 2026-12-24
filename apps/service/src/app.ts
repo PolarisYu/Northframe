@@ -2001,22 +2001,58 @@ export async function buildApp(
   }, async () => {
     // Aggregate counters only: no IPs, user agents or per-visitor records exist.
     const posts = await loadPublicPosts(config.publicContentRoot)
+    const postsBySlug = new Map(posts.map((post) => [post.metadata.slug, post]))
     const counts = new Map(database.listViews().map((row) => [row.slug, row]))
     for (const post of posts) {
       if (!counts.has(post.metadata.slug)) {
         counts.set(post.metadata.slug, { slug: post.metadata.slug, views: 0, updated_at: '' })
       }
     }
-    const articles = [...counts.values()].map((row) => ({
-      slug: row.slug,
-      title: posts.find((post) => post.metadata.slug === row.slug)?.metadata.title ?? null,
-      views: row.views,
-      updatedAt: row.updated_at || null,
-    }))
+    const articles = [...counts.values()].map((row) => {
+      const post = postsBySlug.get(row.slug)
+      return {
+        slug: row.slug,
+        title: post?.metadata.title ?? null,
+        category: post?.metadata.category ?? null,
+        publishedAt: post?.metadata.publishedAt ?? null,
+        views: row.views,
+        updatedAt: row.updated_at || null,
+      }
+    })
     articles.sort((a, b) => b.views - a.views || a.slug.localeCompare(b.slug))
+
+    const categoryMap = new Map<string, { name: string; articles: number; views: number }>()
+    const tagMap = new Map<string, { name: string; articles: number; views: number }>()
+    for (const post of posts) {
+      const views = counts.get(post.metadata.slug)?.views ?? 0
+      const categoryName = post.metadata.category
+      const category = categoryMap.get(categoryName) ?? { name: categoryName, articles: 0, views: 0 }
+      category.articles += 1
+      category.views += views
+      categoryMap.set(categoryName, category)
+      for (const tagName of post.metadata.tags) {
+        const tag = tagMap.get(tagName) ?? { name: tagName, articles: 0, views: 0 }
+        tag.articles += 1
+        tag.views += views
+        tagMap.set(tagName, tag)
+      }
+    }
+    const sortAggregate = (
+      left: { name: string; articles: number; views: number },
+      right: { name: string; articles: number; views: number },
+    ) => (
+      right.articles - left.articles
+      || right.views - left.views
+      || left.name.localeCompare(right.name)
+    )
+    const categories = [...categoryMap.values()].sort(sortAggregate)
+    const tags = [...tagMap.values()].sort(sortAggregate)
+
     return {
       totalViews: articles.reduce((sum, article) => sum + article.views, 0),
       publicArticleCount: posts.length,
+      categories,
+      tags,
       articles,
     }
   })

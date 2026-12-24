@@ -16,7 +16,13 @@ is admin-host only, rate limited, and audited by the existing auth layer.
   and settings status, account/MCP status
 - Account settings: change the console username/password with current-password
   verification; environment credentials remain the recovery source
-- Capability overview, aggregate reading statistics
+- Aggregate reading statistics dashboard: summary metrics (total/average/top views),
+  top-article horizontal bars, site content composition card with an article
+  visibility/drafts donut plus a tag-share donut (top 5 tags + 其他标签 by linked
+  article count) and taxonomy/media facts, category distribution bars, comment
+  moderation donut, and the full per-article detail table;
+  `/api/v1/admin/stats` also returns category/tag aggregates and publication
+  metadata for the charts
 - Northframe Editor (`@northframe/editor`) in the unified article editor for
   both published articles and server drafts (the former standalone Editor Lab
   page was removed): block-aware inline instant editing without a confirm step,

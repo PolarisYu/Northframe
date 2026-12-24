@@ -406,7 +406,7 @@ export function App() {
               <section className="console-main">
                 <p className="eyebrow">READING / AGGREGATE</p>
                 <h1>统计</h1>
-                <StatsPanel />
+                <StatsPanel overview={overview} />
               </section>
             ) : null}
             </Suspense>
