@@ -14,7 +14,8 @@ removed and its draft/new-article workflow now lives under the articles view.
   If-Match save/conflict handling, revisions (published), public/private
   promotion and draft deletion, the inline image upload owner toggle
   (公开 `/media/` vs 私密 `/private-media/`, used by picker, drag/drop and Ctrl+V
-  paste), and local IndexedDB recovery.
+  paste), Markdown source syntax highlighting through the shared
+  `packages/editor/src/highlight.ts` overlay, and local IndexedDB recovery.
 - `../posts-panel.tsx` — articles view with published/draft/all tabs,
   new-article draft creation, duplicate, unpublish, delete and draft delete.
 - `editor-layout.ts` — shared auto/manual layout decision + `nf-editor-layout`

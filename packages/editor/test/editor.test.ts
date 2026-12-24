@@ -23,6 +23,29 @@ test('source mode renders the line gutter, textarea and toolbar', () => {
   assert.equal((html.match(/<span>\d+<\/span>/g) ?? []).length, 3)
 })
 
+test('source mode renders a lossless Markdown syntax highlight layer', () => {
+  const markdown = '# Title\n\nUse `code`, **bold**, *em*, ~~gone~~ and [link](https://example.test).\n\n```js\nconst x = 1\n```\n\n> quote\n- item\n'
+  const html = renderToStaticMarkup(createElement(Editor, {
+    value: markdown,
+    onChange: () => undefined,
+    adapter,
+    mode: 'source',
+  }))
+  assert.match(html, /nfe-source-highlight/)
+  assert.match(html, /nfe-source-highlight-content/)
+  assert.match(html, /nfe-tok-heading/)
+  assert.match(html, /nfe-tok-code-inline/)
+  assert.match(html, /nfe-tok-strong/)
+  assert.match(html, /nfe-tok-emphasis/)
+  assert.match(html, /nfe-tok-strike/)
+  assert.match(html, /nfe-tok-link/)
+  assert.match(html, /nfe-tok-url/)
+  assert.match(html, /nfe-tok-fence/)
+  assert.match(html, /nfe-tok-code/)
+  assert.match(html, /nfe-tok-marker/)
+  assert.match(html, /class="nfe-source-input"/)
+})
+
 test('split mode renders source and anchored preview blocks', () => {
   const html = renderToStaticMarkup(createElement(Editor, {
     value: '# Title\n\nParagraph\n\n:::tip\nnote\n:::',

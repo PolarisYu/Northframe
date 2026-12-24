@@ -1,6 +1,7 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react'
 import type { EditorLabels } from '../types'
 import { imageFilesFromTransfer } from '../clipboard'
+import { highlightMarkdown } from '../highlight'
 
 export interface SourceScrollInfo {
   scrollTop: number
@@ -63,11 +64,21 @@ export const SourceEditor = forwardRef<SourceEditorHandle, SourceEditorProps>(fu
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const gutterRef = useRef<HTMLDivElement>(null)
   const mirrorRef = useRef<HTMLDivElement>(null)
+  const highlightLayerRef = useRef<HTMLDivElement>(null)
+  const highlightContentRef = useRef<HTMLPreElement>(null)
   const valueRef = useRef(value)
   valueRef.current = value
   const lineLayoutRef = useRef<SourceLineLayout | null>(null)
   const layoutKeyRef = useRef('')
   const lines = useMemo(() => value.split('\n').length, [value])
+  const highlightTokens = useMemo(() => highlightMarkdown(value), [value])
+
+  function syncHighlightViewport(element: HTMLTextAreaElement) {
+    const layer = highlightLayerRef.current
+    if (layer) layer.style.width = `${element.clientWidth}px`
+    const content = highlightContentRef.current
+    if (content) content.style.transform = `translateY(${-element.scrollTop}px)`
+  }
 
   function measureLines(force = false): SourceLineLayout {
     const element = textareaRef.current
@@ -118,6 +129,8 @@ export const SourceEditor = forwardRef<SourceEditorHandle, SourceEditorProps>(fu
 
   function syncGutterHeights() {
     const layout = measureLines()
+    const textarea = textareaRef.current
+    if (textarea) syncHighlightViewport(textarea)
     const gutter = gutterRef.current
     if (!gutter) return
     const children = Array.from(gutter.children) as HTMLElement[]
@@ -180,6 +193,7 @@ export const SourceEditor = forwardRef<SourceEditorHandle, SourceEditorProps>(fu
     if (!element) return
     const lineHeight = lineHeightOf(element)
     if (gutterRef.current) gutterRef.current.scrollTop = element.scrollTop
+    syncHighlightViewport(element)
     onScrollInfo?.({
       scrollTop: element.scrollTop,
       clientHeight: element.clientHeight,
@@ -226,6 +240,14 @@ export const SourceEditor = forwardRef<SourceEditorHandle, SourceEditorProps>(fu
         ))}
       </div>
       <div className="nfe-source-mirror" ref={mirrorRef} aria-hidden="true" />
+      <div className="nfe-source-highlight" ref={highlightLayerRef} aria-hidden="true">
+        <pre className="nfe-source-highlight-content" ref={highlightContentRef}>
+          {highlightTokens.map((token, index) => (
+            <span key={index} className={token.kind ? `nfe-tok-${token.kind}` : undefined}>{token.text}</span>
+          ))}
+          <span className="nfe-source-highlight-tail">{'\u200b'}</span>
+        </pre>
+      </div>
       <textarea
         ref={textareaRef}
         className="nfe-source-input"

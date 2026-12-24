@@ -56,7 +56,11 @@ editor behavior and verification expectations.
 
 - Source mode uses a soft-wrapping (`pre-wrap`) textarea with a synced line
   number gutter whose rows match measured wrapped visual lines, no horizontal
-  scrolling, and coalesced undo/redo history (100 snapshots).
+  scrolling, and coalesced undo/redo history (100 snapshots). A lossless
+  Markdown highlighter (`highlight.ts`) renders an aria-hidden `<pre>` overlay
+  beneath the transparent-text textarea (same font/padding/wrapping metrics,
+  width synced to the textarea client width and vertical scroll via transform);
+  tokenizing never changes a single source character (round-trip unit-tested).
 - Split mode shows source left and the anchored public-template preview right;
   the editor preview omits the article side TOC rail so content keeps full width.
   Scroll sync maps measured wrapped source line boxes to rendered block geometry

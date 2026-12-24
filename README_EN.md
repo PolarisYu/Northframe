@@ -82,6 +82,7 @@ The admin **文章** view now owns the full content flow: **已发布 / 草稿 /
 - Shared `@northframe/article-view` template shells and `nf-prose-preview` pipeline for both public pages and admin previews
 - Single-column instant editing with an explicit `编辑 / 公开预览` tab on mobile; automatic source + preview split on wide screens; shell fullscreen keeps both panes
 - Source saving preserves hard breaks, task lists, EOL style and untouched blocks; front matter stays outside the editor body
+- Markdown source views (source and split) include lossless syntax highlighting for headings, emphasis/strong/strike, inline and fenced code, links/URLs, quotes, lists/task lists, horizontal rules and `:::` directives; the overlay shares textarea metrics and scroll position without changing any source bytes
 - IndexedDB local recovery keyed per document (`post:<slug>` / `draft:<slug>`), SHA-256 draft ETags with `If-Match` conflict reload, and published-article revision snapshots
 - Drafts can be saved with incomplete metadata; promote to public (two-step confirm with conflict handling), promote to private (reader password) and delete draft all live in the editor
 - Drag/drop, Ctrl+V paste and picker upload through the authenticated WebP pipeline; a 图片上传：公开/私密 toggle switches inline uploads between `/media/...` and private `/private-media/...` (cover upload remains public)

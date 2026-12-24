@@ -56,6 +56,12 @@ blocks**:
 6. **Adapters keep it generic.** Nothing in the core imports Northframe's
    content schema, API, CSS or Next.js. A host provides Markdown rendering,
    optional template preview, image upload and localized labels.
+7. **Lossless source highlighting** (`highlight.ts`). Source and split views
+   render a tokenized overlay under the real textarea (transparent text, shared
+   metrics, synced width/scroll) covering headings, emphasis/strong/strike,
+   inline and fenced code, links/URLs, quotes, list/task markers, rules and
+   `:::` directives. Concatenating tokens returns the exact input, and fenced
+   code suppresses inline highlighting.
 
 ## Package layout
 
@@ -66,6 +72,8 @@ packages/editor/
 │  ├─ document.ts          lossless block scanner + source edit helpers
 │  ├─ commands.ts          pure selection-aware Markdown formatting commands
 │  ├─ scroll-sync.ts       pure anchor ↔ source line scroll mapping
+│  ├─ highlight.ts         lossless Markdown source tokenizer for the overlay
+│  ├─ clipboard.ts         clipboard/drag image extraction (items first, files fallback)
 │  ├─ labels.ts            default and Northframe-localized strings
 │  ├─ react/
 │  │  ├─ Editor.tsx        public component and mode/history/upload/sync logic
