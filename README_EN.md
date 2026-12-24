@@ -75,7 +75,7 @@ square corners, grids, rules and restrained motion.
 The admin **文章** view now owns the full content flow: **已发布 / 草稿 / 全部** tabs (the all tab mixes drafts with published articles and marks drafts with a 「草稿」 badge), and **新建文章** creates a server draft and opens the unified editor. Published articles and drafts share the same Northframe Editor shell; the former standalone Editor Lab experiment page was removed.
 
 <p align="center">
-  <img src="docs/assets/readme/admin-editor.jpg" alt="Article and draft editor (demo draft)" width="100%">
+  <img src="docs/assets/readme/admin-editor.jpg" alt="Unified article and draft editor (demo article, split view)" width="100%">
 </p>
 
 - Northframe Editor (`@northframe/editor`, standalone package): block-aware lossless Markdown with click-to-edit instant blocks, live public rendering, source + anchored template-preview split with synchronized scrolling, custom `:::` directives and gallery italic captions
@@ -93,15 +93,32 @@ The admin **文章** view now owns the full content flow: **已发布 / 草稿 /
   <img src="docs/assets/readme/admin-overview.jpg" alt="Admin overview (demo site)" width="100%">
 </p>
 
+<p align="center">
+  <img src="docs/assets/readme/admin-stats.jpg" alt="Statistics dashboard (demo site)" width="100%">
+</p>
+
 <table>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/admin-posts.jpg" alt="Article and draft inventory (demo site)"></td>
+    <td width="50%"><img src="docs/assets/readme/admin-account.jpg" alt="Account security, MFA and passkeys (demo site)"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Published / drafts / all views and article actions</sub></td>
+    <td align="center"><sub>TOTP QR, recovery codes, passkeys, OIDC, sessions and idle timeout</sub></td>
+  </tr>
   <tr>
     <td width="50%"><img src="docs/assets/readme/admin-media.jpg" alt="Media library"></td>
     <td width="50%"><img src="docs/assets/readme/admin-settings.jpg" alt="Site settings"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Public/private media, derivatives, references and orphan scan</sub></td>
+    <td align="center"><sub>Build-time site settings and change preview</sub></td>
   </tr>
 </table>
 
 - **Overview**: public/unlisted/draft counts, media storage, views, comments, release state and recent updates
 - **Articles**: in-place editing, revision snapshots/restore, duplicate to draft, unpublish and trash
+- **Statistics**: summary metric cards, top-article ranking bars, site content composition rings (article status plus top-5/other tag share), category distribution, comment moderation ring and the full article table; aggregate counters only, with no IP, User-Agent or per-visitor records
 - **Media**: public/private stores, paged thumbnails, multi-upload, copy URL/Markdown/HTML, alt/caption metadata, references and orphan cleanup
 - **Comments**: pending/approved/rejected queue, bulk actions, replies and blocklist
 - **Settings**: identity, navigation, footer, SEO, social links (with platform logo selection), about page (avatar/name/tagline/bio), optional pages (friend links/projects/now/books & media/resources/changelog), light/dark accents, dynamic background (enable switch, preset, palette, default-on, toggle style and caption), diff preview and save-and-publish
@@ -132,7 +149,7 @@ Article pages and `/guestbook/` share one SQLite comment store:
 
 ### 6. Safety and boundaries
 
-- scrypt admin hashes, session + CSRF, optional TOTP MFA/recovery codes, WebAuthn passkeys, OIDC SSO, configurable idle expiry, admin-host-only management APIs, admin origin strictly same-origin and public writes strictly public-origin
+- scrypt admin hashes, session + CSRF, optional TOTP MFA with scannable QR enrollment and recovery codes, WebAuthn passkeys, OIDC SSO, configurable idle expiry, admin-host-only management APIs, admin origin strictly same-origin and public writes strictly public-origin
 - Host/route-scoped Origin/Fetch-Metadata/rate limits with pinned global buckets/CSP/`nosniff`/frame denial
 - Isolated public, draft and private content roots; article-scoped private grants and rendered-resource-only private media access
 - Real content, media, `.env`, sessions and SQLite stay out of Git

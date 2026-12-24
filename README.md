@@ -83,7 +83,7 @@ WebP 派生图，避免在列表页解码大图。
 后台「文章」视图直接承载完整内容流程：**已发布 / 草稿 / 全部** 标签切换（全部视图把草稿与已发布文章混排并带「草稿」徽标），「新建文章」先创建服务器草稿并进入统一编辑器；已发布文章和草稿使用同一个 Northframe Editor 编辑器壳。原独立 Editor Lab 实验页已移除。
 
 <p align="center">
-  <img src="docs/assets/readme/admin-editor.jpg" alt="文章与草稿编辑器（示例草稿）" width="100%">
+  <img src="docs/assets/readme/admin-editor.jpg" alt="文章与草稿统一编辑器（示例文章，双栏源码与公开模板预览）" width="100%">
 </p>
 
 - Northframe Editor（`@northframe/editor` 独立包）：块感知无损 Markdown，即时块编辑 + 实时公开渲染，双栏源码与公开模板预览同步滚动，支持 `:::` 指令与 Gallery 斜体图注
@@ -101,7 +101,19 @@ WebP 派生图，避免在列表页解码大图。
   <img src="docs/assets/readme/admin-overview.jpg" alt="后台概览（示例站点）" width="100%">
 </p>
 
+<p align="center">
+  <img src="docs/assets/readme/admin-stats.jpg" alt="统计仪表板（示例站点）" width="100%">
+</p>
+
 <table>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/admin-posts.jpg" alt="文章与草稿统一视图（示例站点）"></td>
+    <td width="50%"><img src="docs/assets/readme/admin-account.jpg" alt="账号安全与 MFA / 通行密钥（示例站点）"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>已发布 / 草稿 / 全部视图与文章管理</sub></td>
+    <td align="center"><sub>TOTP 二维码、恢复码、Passkey、OIDC、会话与空闲超时</sub></td>
+  </tr>
   <tr>
     <td width="50%"><img src="docs/assets/readme/admin-media.jpg" alt="媒体库"></td>
     <td width="50%"><img src="docs/assets/readme/admin-settings.jpg" alt="站点设置"></td>
@@ -114,6 +126,7 @@ WebP 派生图，避免在列表页解码大图。
 
 - **概览**：文章/草稿/媒体/阅读/评论/线上版本，以及最近更新
 - **文章**：原地编辑、修订快照与回滚、复制为新草稿、下线、移入回收站
+- **统计**：累计/篇均/最高单篇指标卡、文章阅读排行、站点内容构成双环图（文章状态 + 排名前 5 标签与其他标签占比）、分类文章分布、评论审核状态与文章明细表；仅聚合计数，不记录 IP、User-Agent 或单访客
 - **媒体**：公开/私有双标签、60 张分批缩略图、多文件拖拽上传、复制 URL/Markdown/HTML、
   alt/说明元数据、引用位置、孤儿扫描与批量清理
 - **评论**：待审核/已通过/已拒绝队列、批量操作、回复关系、屏蔽词
@@ -146,7 +159,7 @@ WebP 派生图，避免在列表页解码大图。
 
 ### 6. 安全与数据边界
 
-- 管理员密码 scrypt 哈希；控制台修改凭据需要当前密码并注销所有会话；可选 TOTP 二次验证与恢复码、WebAuthn 通行密钥、OIDC SSO 与可配置空闲过期时间
+- 管理员密码 scrypt 哈希；控制台修改凭据需要当前密码并注销所有会话；可选 TOTP 二次验证（支持二维码扫描绑定）与恢复码、WebAuthn 通行密钥、OIDC SSO 与可配置空闲过期时间
 - Session + 每会话 CSRF；管理接口仅在 Admin hostname 可达，管理 Origin 仅接受同源 `same-origin`，公共写接口仅接受公共 Origin
 - Host / 路由级 Origin / Fetch-Metadata / 带固定全局桶的有界限流 / CSP / `nosniff` / frame deny
 - 公开、草稿、私有内容根目录隔离，私有文章使用 article-scoped 授权；私有媒体只在渲染后的实际资源 URL 引用时放行
