@@ -1,5 +1,5 @@
 import { Markdown } from '@northframe/ui/markdown'
-import { NORTHFRAME_LABELS, type EditorAdapter } from '@northframe/editor'
+import { NORTHFRAME_LABELS, type EditorAdapter, type EditorUploadResult } from '@northframe/editor'
 import '@northframe/editor/styles.css'
 import type { ArticlePreviewMetadata } from './article-document'
 import { NorthframeEditorPreview } from './northframe-editor-preview'
@@ -9,6 +9,7 @@ import { uploadMedia } from './auth'
 export function createNorthframeEditorAdapter(options: {
   metadata: ArticlePreviewMetadata
   csrfToken: string
+  uploadImage?: (file: File) => Promise<EditorUploadResult>
 }): EditorAdapter {
   const { metadata, csrfToken } = options
   return {
@@ -16,10 +17,10 @@ export function createNorthframeEditorAdapter(options: {
     labels: NORTHFRAME_LABELS,
     renderMarkdown: (markdown) => <Markdown bare>{markdown}</Markdown>,
     renderPreview: (context) => <NorthframeEditorPreview metadata={metadata} context={context} />,
-    uploadImage: async (file) => {
+    uploadImage: options.uploadImage ?? (async (file) => {
       const uploaded = await uploadMedia(file, csrfToken)
       return { url: uploaded.url, alt: file.name.replace(/[[\]]/g, ' ').trim() }
-    },
+    }),
     maxImageBytes: 12 * 1024 * 1024,
     acceptedImageTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'],
   }

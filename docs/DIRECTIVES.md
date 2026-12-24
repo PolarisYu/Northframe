@@ -75,11 +75,10 @@ closing line is `:::` alone:
 
 ## Editing
 
-- Type the blocks directly; they are plain Markdown text.
-- Vditor's IR/preview keeps `:::` as literal text (it supports GitHub-style
-  callouts instead), so the workbench has a **结构化预览** toggle that renders
-  the current document with the same shared pipeline as the site. Use it to
-  check callouts, `details` and galleries before saving/publishing.
+- In instant rendering, click any rendered block to edit its Markdown in place
+  with a live public-rendered preview; `:::` callouts, `details` and galleries
+  use the same shared renderer as the site. Use the read-only preview or split
+  mode to inspect the complete public template layout.
 - `:::gallery` does not upload images by itself; upload with the toolbar
   (公开/私密归属可选) and reference the returned URL.
 
@@ -114,7 +113,6 @@ loader.
 ## Not implemented
 
 - Nested directives (a directive inside another); only one level is parsed.
-- GitHub alert syntax (`> [!NOTE]`) in the shared renderer (Vditor supports it
-  in the editor only).
+- GitHub alert syntax (`> [!NOTE]`) in the shared renderer.
 - EXIF metadata extraction.
 - Structured `project-log` milestone blocks (use headings/lists for now).

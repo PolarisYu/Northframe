@@ -17,11 +17,12 @@ is admin-host only, rate limited, and audited by the existing auth layer.
 - Account settings: change the console username/password with current-password
   verification; environment credentials remain the recovery source
 - Capability overview, aggregate reading statistics
-- Vditor IR editor with browser recovery, Markdown source/preview split,
-  auto/manual layout switching in a top editor bar, public-template previews for
-  Editorial Serif, Swiss Research, Photo Journal and Project Log (shell-level
-  fullscreen keeps both split panes visible), template-aware IR typography and a
-  single-column `编辑 / 公开预览` switch on narrow/mobile screens
+- Northframe Editor (`@northframe/editor`) for both the published-article editor
+  and Editor Lab: block-aware instant rendering with live public preview,
+  Markdown source/preview split with anchor-based scroll sync, browser recovery,
+  auto/manual layout switching in a top editor bar, shared public-template
+  previews (`@northframe/article-view`) for all five templates, shell-level
+  fullscreen, and a single-column `编辑 / 公开预览` switch on narrow/mobile screens
 - Versioned server drafts: create, open, save and conflict detection (delete
   API exists; workbench deletion UI remains pending)
 - Public and private media upload; referenced-safe deletion
@@ -35,7 +36,7 @@ is admin-host only, rate limited, and audited by the existing auth layer.
   resource directory, changelog) configured in site settings
 - Publish build, status polling and rollback
 - Article inventory with search, category filter, sorting and live links
-- **In-place article editing (phase B)**: Vditor body editor, metadata form, ETag
+- **In-place article editing (phase B)**: Northframe Editor body editor, metadata form, ETag
   conflict detection, revision snapshots with view/restore, duplicate to draft,
   unpublish to drafts and delete to `content/trash`
 - **Cover field**: manual path, media-library picker (includes migrated media) and
@@ -64,8 +65,9 @@ is admin-host only, rate limited, and audited by the existing auth layer.
 - `DELETE` moves the file to `content/trash/<ISO>-<slug>.md` and requires
   `If-Match`, so a stale tab cannot delete newer content
 - Console: an article editor with the canonical front-matter form (title, summary,
-  category, tags, cover, cover crop position, template, visibility, top), a Vditor
-  IR body editor with the shared self-hosted assets, dirty tracking, `Ctrl/Cmd+S`,
+  category, tags, cover, cover crop position, template, visibility, top), a
+  block-aware Northframe Editor body editor with the shared public renderer,
+  dirty tracking, `Ctrl/Cmd+S`,
   a conflict banner with reload, inline unpublish/delete confirmations, and a
   revision list with view/restore
 - Revision endpoints: `GET …/revisions` (newest first, 100 max), `GET
@@ -114,7 +116,7 @@ sort, per-item and total storage, dimensions, copy URL/Markdown/HTML, editable
 alt/caption stored in `storage/media-library.json` (outside the served media root),
 reference locations, an orphan scan (including `content/site.yaml` assets), and
 confirmed deletion that re-checks references server-side. The article editor's
-Vditor upload handler accepts multiple files and paste-to-upload. Alt/caption
+Northframe Editor upload handler accepts multiple files and paste/drop upload. Alt/caption
 metadata and the reference scan cover both stores; private thumbnails are served
 only through an authenticated admin route. Bulk cleanup is limited to files
 reported as unreferenced and is confirmed in the UI.
@@ -299,15 +301,15 @@ Fixed in `7926ee5`, `45a9675` and `689d704`:
   background scroll locking and focus restoration. Navigation uses
   `aria-current`, media selection `aria-pressed`, and save/publish states have
   live regions; a skip link is available.
-- Article Vditor follows both system theme and `data-theme` changes instead of
-  reading the theme only once.
+- Article and workbench editors use the shared Northframe tokens and follow both
+  system theme and `data-theme` changes instead of reading the theme only once.
 
 Follow-up pass (2026-12-15):
 
 - Revision restore, duplicate-article slug input and bulk orphan cleanup no
   longer use native `confirm`/`prompt`; each has inline confirmation/input.
-- The app bar now owns the console theme control (system/light/dark). Editor Lab
-  listens for the same event and keeps its Vditor instance in sync.
+- The app bar owns the console theme control (system/light/dark); the editor
+  surfaces inherit CSS tokens so theme changes apply immediately.
 - Forced-colors rules cover navigation, selected media, status badges and danger
   actions.
 
@@ -317,8 +319,8 @@ Editor Lab shell refresh (2026-12-15, `6da755c` / `2319cab`):
   reset, export and publish transitions moved into disclosure menus.
 - Left panel switches 文档 / 媒体; right panel switches 信息 / 预览. Template
   selection and image ownership live in 信息; layout lives in the status bar.
-- Theme control lives only in the app bar and syncs with Vditor via
-  `nf-theme-change`; the editor no longer owns a duplicate global theme button.
+- Theme control lives only in the app bar; editor surfaces inherit the same
+  `data-theme` tokens and no longer own a duplicate global theme button.
 - Panel shell uses the shared Northframe gutter and compact typography; mobile
   drawers and backdrop remain.
 

@@ -51,8 +51,9 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 | 包管理 | npm 11、npm workspaces、精确依赖版本与 lockfile |
 | 公开前台 | Next.js 16.5.0、React 19.3.1、React DOM 19.3.1 |
 | 静态导出 | Next.js `output: 'export'`，正式与评审构建分离 |
-| 管理后台 | Vite 8.4.1 + React；认证控制台、Vditor 草稿工作台与新文章编辑器 |
-| 编辑器 | 已发布文章编辑页使用独立包 `@northframe/editor`（块感知无损 Markdown + 公开模板预览 + 锚点同步滚动）；Editor Lab 草稿工作台暂用 Vditor 4.0.1 IR，待迁移；早期 Cherry Markdown / CodeMirror 原型与依赖已移除 |
+| 管理后台 | Vite 8.4.1 + React；认证控制台、Northframe Editor 工作台与新文章编辑器 |
+| 编辑器 | `@northframe/editor` 为唯一编辑器内核（块感知无损 Markdown + 适配器驱动公开模板预览 + 锚点同步滚动，已用于已发布文章与 Editor Lab）；旧 Vditor / Cherry Markdown / CodeMirror 包装与依赖已移除 |
+| 文章版式壳 | `@northframe/article-view` 共享 5 套模板壳组件，供公开站与后台预览共同使用 |
 | 服务端 | Fastify 5.12.8、`@fastify/static`、`@fastify/cookie`、`@fastify/multipart` |
 | 媒体处理 | sharp 0.35.6：解码、自动旋转、尺寸限制、WebP 编码 |
 | 动态数据 | Node.js 内置 `node:sqlite`；唯一原生依赖为 sharp |
@@ -66,11 +67,11 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 
 ### 编辑器相关当前状态
 
-- 分支 `feature/northframe-editor`：已发布文章编辑页迁移到 `@northframe/editor`（块感知、源码偏移无损、即时渲染模板预览、双栏锚点同步滚动）；Editor Lab 草稿工作台暂仍使用 Vditor 4.0.1 IR，待迁移后移除旧包装
+- 已发布文章编辑页与 Editor Lab 均已迁移到 `@northframe/editor`（块感知、源码偏移无损、即时块编辑与实时渲染、公开模板预览、双栏锚点同步滚动）
 - 新编辑器架构、适配器指南与验收记录见 `packages/editor/README.md` 与 `docs/NORTHFRAME_EDITOR.md`
-- 早期 Cherry Markdown 与 CodeMirror 原型、死代码与依赖已于 2026-12-16 移除
-- Vditor 的公式/Mermaid 资源从其固定版本自托管 dist 按需加载（Editor Lab 遗留路径）
-- 共享工作台壳样式位于 `apps/admin/src/editor/workbench.css`
+- 公开站与后台预览共用 `@northframe/article-view` 模板壳；后台预览导入 `nf-prose-preview` / `article-preview.css` 并使用与公开站一致的 960px 视口断点
+- 旧 Vditor、Cherry Markdown、CodeMirror 包装、序列化兼容层、自托管 Vditor 运行时资源与旧专属测试已移除
+- 共享工作台壳样式位于 `apps/admin/src/editor/workbench.css` 与 `editor-workbench.css`
 - 认证媒体上传已接入：sharp 转 WebP、长边 2560、内容寻址、`/media` immutable
   缓存；详见 `docs/MEDIA.md`
 - `rehype-mermaid` / Playwright：构建期候选方案，未接入；当前公开端使用按需客户端 Mermaid SVG
@@ -122,9 +123,10 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 Northframe/
 ├─ apps/
 │  ├─ web/                 Next.js 静态公开前台与版式实验室
-│  ├─ admin/               Vite 管理后台、Vditor 写作台与认证控制台
+│  ├─ admin/               Vite 管理后台、Northframe Editor 写作台与认证控制台
 │  └─ service/             Fastify 静态托管、认证/写作/媒体/评论/发布/备份/审计 API
 ├─ packages/
+│  ├─ article-view/        公开站与后台预览共享的 5 套文章模板壳组件
 │  ├─ content/             YAML/Zod schema、Markdown 文件加载与路径限制
 │  ├─ editor/              独立块感知 Markdown 编辑器（即时渲染/源码/双栏/预览、适配器与锚点同步滚动）
 │  └─ ui/                  共享颜色、字体、间距、动效、Markdown 管线与基础 CSS
@@ -422,17 +424,15 @@ MCP（已合入公开基线，默认关闭，`NORTHFRAME_MCP_ENABLED=false`）�
 6. 多用户/访客作者协作（Phase 4.7 规划，不属于当前 beta）
 
 后台 Vite 应用当前提供管理员登录、注销、文章列表与原位编辑、独立媒体库、
-权限状态页、Vditor 工作台、认证媒体上传和版本化草稿读写。
-工作台使用 Vditor 4.0.1 IR（唯一编辑器），支持合法 Markdown 原位渲染、自托管公式/Mermaid
-资源、IndexedDB 本地恢复和 96 节合成长文测试；它通过 React.lazy 按需加载，文档面板
-连接真实服务器草稿与发布流程。草稿 API 契约与冲突模型见 `docs/DRAFTS.md`。`editor-layout.ts` 会根据 UA、指针类型、窗口尺寸与长宽比选择
-单栏 IR 或桌面源码+预览双栏，可在界面切换自动/单栏/双栏；手机工具栏固定到底部。保存与导出
-必须经过 `vditor-serialization.ts`：`getValue()` 会丢失硬换行并放大任务列表空格。
-旧文章语料校验脚本为 `scripts/check-vditor-fidelity.mjs`，管理页通过
-`img-src 'self' data: blob:` CSP 阻止 IR 加载任意远程图片。早期 Cherry 与 CodeMirror
-原型、样式与依赖已于 2026-12-16 移除，不再保留回退编辑器。图片上传经 sharp 转为 WebP 并按
-内容哈希存储，静态服务使用一年 immutable 缓存；详细状态与验收门槛见
-`docs/IR_EDITOR.md` 与 `docs/MEDIA.md`。
+权限状态页、Northframe Editor 工作台、认证媒体上传和版本化草稿读写。
+工作台与已发布文章编辑页统一使用 `@northframe/editor`：块感知无损 Markdown、
+即时块编辑与实时渲染、公开模板预览（`@northframe/article-view`）、桌面源码+预览双栏
+与锚点同步滚动；保留 IndexedDB 本地恢复和 96 节合成长文测试。草稿 API 契约与冲突模型
+见 `docs/DRAFTS.md`。`editor-layout.ts` 根据 UA、指针类型、窗口尺寸与长宽比选择单栏或
+桌面双栏，可在界面切换自动/单栏/双栏。管理页通过 `img-src 'self' data: blob:` CSP
+阻止编辑器加载任意远程图片。图片上传经 sharp 转为 WebP 并按内容哈希存储，静态服务使用
+一年 immutable 缓存；详细状态与验收门槛见 `docs/NORTHFRAME_EDITOR.md`、`docs/IR_EDITOR.md`
+与 `docs/MEDIA.md`。
 
 ---
 
@@ -509,7 +509,7 @@ npm run test:production-build
 
 当前基线（2026-12-24，`dev`）：
 
-- 337 个测试通过（root 3、admin 62、service 144、web 97、content 17、editor 14）
+- 312 个测试通过（root 3、admin 37、service 144、web 97、content 17、editor 14）
 - 类型检查通过
 - `npm run test:production-build` 通过（634 个公共产物文件，无泄漏/sourcemap）
 - 公开产物金丝雀和 sourcemap 检查通过
@@ -627,9 +627,8 @@ CSRF、原子写入、路径与上传检查，再开放 UI。构建必须串行�
 恢复码、WebAuthn 通行密钥、通用 OIDC SSO、账号页空闲过期设置与活动会话管理
 （本地 Chrome CDP 虚拟认证器验证通过；详细边界见 `docs/AUTHENTICATION.md`）。
 
-1. 已发布文章编辑页已迁移到 `@northframe/editor`（块感知无损 Markdown、公开模板预览、
-   锚点同步滚动、即时块编辑与实时渲染）；下一步完成 Editor Lab 草稿工作台迁移并移除
-   旧 Vditor 包装，再完成旧文章 Markdown 往返保真验收。
+1. 已发布文章编辑页与 Editor Lab 均已迁移到 `@northframe/editor`，旧 Vditor 包装与
+   依赖已移除；完成旧文章 Markdown 往返保真验收与真机中文输入体验确认。
 2. 实测真机中文 IME、持续输入性能、移动端键盘/安全区、原文保真和资源自托管。
 3. ~~在现有认证边界内开放草稿读写，加入 ETag/base revision，禁止 last-write-wins~~
    **已完成**：版本化草稿 API、原子写入与冲突模型见 `docs/DRAFTS.md`，工作台已接入。

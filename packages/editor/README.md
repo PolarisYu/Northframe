@@ -6,9 +6,9 @@ editor pain points, then rebuilt around a **block-aware, lossless Markdown
 model** so that other blogs can reuse it with their own Markdown renderer,
 templates, upload endpoint and design tokens.
 
-Status: development branch (`feature/northframe-editor`). Northframe's
-published-article editor uses this package; the draft workbench migration and
-extraction into a standalone repository are follow-up steps.
+Status: implemented and verified. Northframe's published-article editor and
+Editor Lab both use this package; the legacy Vditor wrapper and dependency were
+removed. Extraction into a standalone repository is an optional follow-up.
 
 ## Why this design
 
@@ -205,19 +205,19 @@ reference adapter lives in `apps/admin/src/northframe-editor-preview.tsx` and
 
 ## Not yet included / next phases
 
-- Extract the shared public article template renderer/CSS into an independent
-  package so the admin preview no longer mirrors `apps/web` styles manually.
-   (The current reference adapter already uses the same public Markdown pipeline
-   and the `nf-prose-preview` stylesheet, plus public viewport breakpoints.)
-- Editor Lab migration (drafts, IndexedDB recovery, outline and draft server
-  conflict UI still live in the legacy Vditor workbench on this branch).
+- Move the public article/prose CSS into the shared `@northframe/article-view`
+  package as well (the shared template shell components and editor preview
+  pipeline are already in place; `apps/web/app/globals.css` and the admin
+  `nf-prose-preview` / `article-preview.css` mirrors remain host stylesheets).
 - Optional syntax highlighting overlay in source/split mode.
 - Drag-to-reorder blocks, multi-block range selection, collaborative editing,
   plugin marketplace and published npm build pipeline.
+- Extract `packages/editor` and `packages/article-view` to standalone repositories
+  when their APIs are stable; the package exports are already self-contained.
 - Vditor source-based internals are intentionally not vendored: the package
   borrows its UX patterns but avoids the contenteditable/Lute pipeline that
   caused the original limitations. See `docs/NORTHFRAME_EDITOR.md` for the
-  architectural rationale and migration plan.
+  architectural rationale and migration record.
 
 ## Development
 

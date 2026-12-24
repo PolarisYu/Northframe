@@ -1,1 +1,1 @@
-export { VditorWorkbench as EditorLab } from './vditor-workbench'
+export { NorthframeWorkbench as EditorLab } from './northframe-workbench'

@@ -6,27 +6,31 @@ acceptable authoring experience.
 
 ## Editor architecture
 
-Use Vditor IR (currently 4.0.1) with Markdown as the only canonical article
-representation, while final acceptance is still pending. Monaco is unnecessarily
-heavy for this use case and is not the mobile target. Do not round-trip content
-through a rich-text object model or execute MDX from the editor. The exact source
-must survive editing, formatting, and save unchanged except for intended edits.
+Use `@northframe/editor` (`packages/editor`) with Markdown as the only canonical
+article representation. The core is a block-aware, source-preserving model: a
+block edit replaces only that block's exact source offsets and never round-trips
+through a rich-text object model or executes MDX. Hosts provide sanitized
+Markdown rendering, template preview, upload and theme through `EditorAdapter`;
+the Northframe reference adapter lives in `apps/admin/src/northframe-editor-adapter.tsx`.
+The exact source survives editing, formatting and save unchanged except for
+intended edits.
 
 ### Responsive interaction
 
-- Desktop: resizable source/preview panes, optional focus mode and full preview.
-- Mobile: full-width source with an explicit preview tab; no forced split view.
-- Preferred interaction: Typora-style Instant Rendering where completed, valid
-  Markdown lines display as prose in place while incomplete syntax remains source.
-  Vditor IR provides this; legacy Cherry/CodeMirror prototypes were removed. Hiding
-  source markers with CSS alone is forbidden because it breaks Markdown editing
-  semantics.
-- A keyboard-adjacent accessory bar provides undo, heading, emphasis, link,
-  image, code, math, and checklist insertion without covering the selection.
+- Desktop: source + public-template preview split, instant block editing,
+  optional preview/info panel and shell fullscreen.
+- Mobile: instant block editing with explicit `编辑 / 公开预览` tab; no forced
+  split view; the toolbar scrolls horizontally.
+- Preferred interaction: click any rendered block to edit its Markdown in place
+  with a live public-rendered preview below; Done/Mod+Enter/blur commits, Escape
+  reverts. This replaces the earlier contenteditable/Lute IR approach, which
+  could not inline-render `:::` directives or guarantee lossless serialization.
+- A compact toolbar provides undo/redo, heading, emphasis, link, image, code,
+  quote, list, table and divider actions without discarding the selection.
 - Touch targets are at least 44 CSS pixels, respect safe-area insets, and avoid
   hover-only actions.
-- Selection, native IME composition, scroll position, and undo history survive
-  preview updates, orientation changes, and ordinary React renders.
+- Selection, scroll position, and undo history survive preview updates and
+  ordinary React renders; real-device IME/keyboard acceptance remains pending.
 
 ### Long-document responsiveness
 

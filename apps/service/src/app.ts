@@ -2280,14 +2280,6 @@ export async function buildApp(
   }
 
   if (config.serveAdminStatic && config.adminOrigin && existsSync(path.join(config.adminOutputRoot, 'index.html'))) {
-    // Vditor injects its icon sprite as an inline script; allow exactly that
-    // pinned build by content hash instead of enabling unsafe-inline.
-    const iconScript = path.join(
-      config.adminOutputRoot, 'vendor', 'vditor', 'dist', 'js', 'icons', 'ant.js',
-    )
-    const adminInlineHashes = existsSync(iconScript)
-      ? [createHash('sha256').update(readFileSync(iconScript)).digest('base64')]
-      : []
     await app.register(fastifyStatic, {
       root: config.adminOutputRoot,
       prefix: '/',
@@ -2298,7 +2290,7 @@ export async function buildApp(
       preCompressed: true,
       constraints: { host: hostPattern(config.adminOrigin) },
       setHeaders(reply, filePath) {
-        applyStaticHeaders(reply, filePath, config.adminOutputRoot, 'assets/', adminInlineHashes, true, true)
+        applyStaticHeaders(reply, filePath, config.adminOutputRoot, 'assets/', [], true, true)
       },
     })
   }

@@ -58,10 +58,11 @@ Revision model (no last-write-wins):
   blocked while unsaved edits exist (export/save first), so edits are never
   silently discarded. Reset/generate lab actions detach the server association
   so synthetic content can never overwrite a real draft.
-- Saving serializes through `serialiseEditor()` (IR DOM or SV source), sends
-  `If-Match` with the base revision, and updates the local revision on success.
-- A 409 shows a persistent conflict state with a **重新加载** action; Vditor
-  re-render input events cannot clear that state accidentally.
+- Saving sends `If-Match` with the base revision and updates the local revision
+  on success. Front matter is kept outside the editor body and recombined on
+  save so metadata never appears in instant preview blocks.
+- A 409 shows a persistent conflict state with a **重新加载** action; editor
+  change events cannot clear that state accidentally.
 - IndexedDB recovery stores the draft slug and base digest alongside the
   content, so a page reload restores both the document and its association.
   After a reload the status bar conservatively reports unsaved changes until
