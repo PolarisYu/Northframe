@@ -19,11 +19,16 @@ export {
 } from './document'
 export { applyCommand, type CommandResult, type MarkdownCommand } from './commands'
 export {
+  lineToPreviewTop,
+  lineToSourceScrollFromLayout,
   lineToSourceScrollTop,
+  previewScrollToSourceLine,
   previewScrollToSourceTop,
   sourceScrollToLine,
+  sourceScrollToLineFromLayout,
   sourceScrollToPreviewTop,
   type PreviewAnchor,
+  type SourceLineMetric,
   type SourceScrollMetrics,
 } from './scroll-sync'
 export type {

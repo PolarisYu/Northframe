@@ -35,10 +35,13 @@ editor behavior and verification expectations.
 - Renders the actual selected public template (`data-template`) with every block
   wrapped in a stable scroll anchor (`data-editor-anchor`,
   `data-editor-anchor-start/end`).
-- Clicking non-interactive rendered content opens that block in place: a
-  Markdown textarea plus live public-rendered block preview. Done /
-  `Mod+Enter` / blur commits, Escape / Cancel reverts; clicking another block
-  commits and switches, and the footer adds an empty block.
+- Clicking non-interactive rendered content replaces that block in place with a
+  content-styled inline Markdown textarea (no card, live duplicate preview or
+  Done/Cancel buttons). Typing immediately updates the editor value; blur or
+  clicking another block commits and switches, Enter splits a paragraph/heading
+  into an immediately focused new block, Backspace at the start of a paragraph
+  joins it back into the previous paragraph, and Escape reverts. The footer adds
+  a new empty block. IME composition events are ignored by editor shortcuts.
 - Custom `:::` directives and image captions are edited as complete blocks.
   `:::gallery` images and the following italic caption line render through the
   public renderer exactly as published.
@@ -50,13 +53,14 @@ editor behavior and verification expectations.
 
 ## Source and split modes
 
-- Source mode uses an unwrapped, fixed-line-height textarea with a synced line
-  number gutter, horizontal scrolling and coalesced undo/redo history (100
-  snapshots).
-- Split mode shows source left and the anchored public-template preview right.
-  Scroll sync maps source lines to rendered block geometry and back (block
-  interpolation, template header baseline, block gaps, clamping and programmatic
-  feedback locks). `scroll-sync.ts` pure mapping is unit-tested.
+- Source mode uses a soft-wrapping (`pre-wrap`) textarea with a synced line
+  number gutter whose rows match measured wrapped visual lines, no horizontal
+  scrolling, and coalesced undo/redo history (100 snapshots).
+- Split mode shows source left and the anchored public-template preview right;
+  the editor preview omits the article side TOC rail so content keeps full width.
+  Scroll sync maps measured wrapped source line boxes to rendered block geometry
+  and back (block interpolation, template header baseline, block gaps, clamping
+  and programmatic feedback locks). `scroll-sync.ts` pure mapping is unit-tested.
 - Mobile single-column offers the existing `编辑 / 公开预览` tab switch; the
   preview tab is read-only and hides the toolbar.
 

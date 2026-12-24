@@ -37,10 +37,12 @@ blocks**:
    pipeline, sanitizer and public template CSS (`nf-prose-preview` +
    `article-preview.css`) as the published site.
 3. **Instant mode is the real rendered template** with anchored blocks. Clicking
-   any rendered block opens its Markdown source inline with a live public
-   render below it; Done/Escape/blur commits, Cancel reverts. Custom `:::`
-   directives, galleries, callouts, code fences, tables and math are edited as
-   complete blocks.
+   any rendered block replaces it in place with a content-styled inline Markdown
+   textarea (no card and no Done/Cancel step): typing immediately emits source,
+   blur or clicking another block commits and switches, Enter splits the block
+   into a new paragraph, Backspace at the start joins the previous paragraph,
+   and Escape reverts the active edit. Custom `:::` directives, galleries,
+   callouts, code fences, tables and math are edited as complete blocks.
 4. **A single preview pipeline covers instant, split preview and read-only
    preview**. Anchored block wrappers (`data-editor-anchor`,
    `data-editor-anchor-start/end`) let the editor map source lines to rendered
@@ -65,7 +67,7 @@ packages/editor/
 │  ├─ labels.ts            default and Northframe-localized strings
 │  ├─ react/
 │  │  ├─ Editor.tsx        public component and mode/history/upload/sync logic
-│  │  ├─ SourceEditor.tsx  line-numbered unwrapped source editor
+│  │  ├─ SourceEditor.tsx  line-numbered soft-wrapping source editor with measured line gutter
 │  │  ├─ PreviewPane.tsx   anchor wrappers, active block injection
 │  │  └─ Toolbar.tsx       formatting, upload, undo/redo, sync, fullscreen
 │  ├─ styles.css           namespaced --nfe-* token styles
@@ -95,11 +97,15 @@ import '@northframe/editor/styles.css'
 
 ### Modes
 
-- `instant`: the public template rendering with clickable anchored blocks; in-place
-  block editing shows a source textarea and live rendered block.
-- `source`: full-document Markdown source editor with line numbers and fixed
-  line height (no soft wrap, so source line ↔ scroll math is exact).
-- `split`: source editor + anchored template preview with synced scrolling.
+- `instant`: the public template rendering with clickable anchored blocks;
+  clicking a block edits it in place with a content-styled inline textarea (no
+  separate confirm step). Enter splits paragraphs, Backspace at the start joins
+  the previous paragraph, blur/clicking another block commits and Escape reverts.
+- `source`: full-document Markdown source editor with line numbers and soft
+  wrapping (`white-space: pre-wrap`); the gutter and split-view scroll mapping
+  measure wrapped visual line boxes instead of assuming one line per row.
+- `split`: soft-wrapped source editor + anchored template preview with synced
+  scrolling; the editor preview omits the article side TOC rail.
 - `preview`: full read-only template preview (used for mobile `公开预览` tabs).
 
 `value` accepts LF or CRLF and emits the same line-ending style. External value
@@ -188,13 +194,16 @@ reference adapter lives in `apps/admin/src/northframe-editor-preview.tsx` and
   quote, bullet/ordered/task lists, link, image placeholder, table, divider.
   Shortcuts: `Mod+B`, `Mod+I`, `Mod+K`, `Mod+E`. `Tab` inserts two spaces.
 - Instant block editing: click non-interactive rendered content (or the add
-  block footer button), edit Markdown, see live rendered output, finish with
-  Done, `Mod+Enter`, or blur; Cancel/Escape reverts. Clicking another block
-  commits the current one and switches to it.
+  block footer button), edit Markdown inline in a content-styled textarea, and
+  keep typing without a confirm step. Blur or clicking another block commits and
+  switches; Enter splits a paragraph/heading into a new block, Backspace at the
+  start of a paragraph joins it with the previous one, and Escape reverts.
+  Lighter toolbar glyphs/icons (14–18px on 38×36px targets) stay readable.
 - Inline block editing preserves exact offsets and deletes an emptied block with
   one neighbouring blank separator, avoiding blank-line accumulation.
-- Source editor: line-number gutter, horizontal scrolling, coalesced undo/redo
-  (100 snapshots), click-drag selection formatting.
+- Source editor: line-number gutter with measured wrapped-line heights, soft
+  wrapping with no horizontal scroll, coalesced undo/redo (100 snapshots),
+  click-drag selection formatting.
 - Image upload: toolbar picker, paste and drop; validates MIME and size;
   inserts a Markdown image at the active cursor/block; falls back with a notice
   when the adapter has no upload handler.

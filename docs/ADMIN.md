@@ -18,8 +18,9 @@ is admin-host only, rate limited, and audited by the existing auth layer.
   verification; environment credentials remain the recovery source
 - Capability overview, aggregate reading statistics
 - Northframe Editor (`@northframe/editor`) for both the published-article editor
-  and Editor Lab: block-aware instant rendering with live public preview,
-  Markdown source/preview split with anchor-based scroll sync, browser recovery,
+  and Editor Lab: block-aware inline instant editing without a confirm step,
+  shared public-template preview, soft-wrapped Markdown source/preview split
+  without the preview TOC rail, anchor-based scroll sync, browser recovery,
   auto/manual layout switching in a top editor bar, shared public-template
   previews (`@northframe/article-view`) for all five templates, shell-level
   fullscreen, and a single-column `编辑 / 公开预览` switch on narrow/mobile screens

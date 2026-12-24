@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useMemo, useRef, type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react'
+import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react'
 import type { EditorLabels } from '../types'
 
 export interface SourceScrollInfo {
@@ -8,12 +8,25 @@ export interface SourceScrollInfo {
   lineHeight: number
 }
 
+export interface SourceLineMetric {
+  top: number
+  height: number
+}
+
+export interface SourceLineLayout {
+  lines: SourceLineMetric[]
+  lineHeight: number
+  clientHeight: number
+  scrollHeight: number
+}
+
 export interface SourceEditorHandle {
   focus: () => void
   getSelection: () => { start: number; end: number }
   setSelection: (start: number, end: number) => void
   scrollTo: (top: number) => void
   getMetrics: () => { scrollTop: number; clientHeight: number; scrollHeight: number; lineHeight: number }
+  getLineLayout: () => SourceLineLayout
 }
 
 interface SourceEditorProps {
@@ -48,7 +61,87 @@ export const SourceEditor = forwardRef<SourceEditorHandle, SourceEditorProps>(fu
 }, ref) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const gutterRef = useRef<HTMLDivElement>(null)
+  const mirrorRef = useRef<HTMLDivElement>(null)
+  const valueRef = useRef(value)
+  valueRef.current = value
+  const lineLayoutRef = useRef<SourceLineLayout | null>(null)
+  const layoutKeyRef = useRef('')
   const lines = useMemo(() => value.split('\n').length, [value])
+
+  function measureLines(force = false): SourceLineLayout {
+    const element = textareaRef.current
+    const mirror = mirrorRef.current
+    const fallback = lineHeightOf(element ?? document.createElement('textarea'))
+    if (!element || !mirror) {
+      return lineLayoutRef.current ?? { lines: [{ top: 0, height: fallback }], lineHeight: fallback, clientHeight: 0, scrollHeight: 0 }
+    }
+    const width = element.clientWidth
+    const key = `${width}\u0000${valueRef.current}`
+    if (!force && layoutKeyRef.current === key && lineLayoutRef.current) {
+      const cached = lineLayoutRef.current
+      return {
+        ...cached,
+        clientHeight: element.clientHeight,
+        scrollHeight: element.scrollHeight,
+      }
+    }
+    mirror.style.width = `${Math.max(1, width)}px`
+    const sourceLines = valueRef.current.split('\n')
+    const fragment = document.createDocumentFragment()
+    for (let index = 0; index < sourceLines.length; index += 1) {
+      const span = document.createElement('span')
+      span.textContent = sourceLines[index]!.length > 0 ? sourceLines[index]! : '\u200b'
+      fragment.append(span)
+      if (index < sourceLines.length - 1) fragment.append(document.createTextNode('\n'))
+    }
+    mirror.replaceChildren(fragment)
+    const mirrorTop = mirror.getBoundingClientRect().top
+    const spans = Array.from(mirror.children).filter((child): child is HTMLSpanElement => child instanceof HTMLSpanElement)
+    const metrics: SourceLineMetric[] = spans.map((span) => {
+      const rect = span.getBoundingClientRect()
+      return {
+        top: rect.top - mirrorTop,
+        height: Math.max(fallback, rect.height),
+      }
+    })
+    const layout: SourceLineLayout = {
+      lines: metrics,
+      lineHeight: fallback,
+      clientHeight: element.clientHeight,
+      scrollHeight: element.scrollHeight,
+    }
+    lineLayoutRef.current = layout
+    layoutKeyRef.current = key
+    return layout
+  }
+
+  function syncGutterHeights() {
+    const layout = measureLines()
+    const gutter = gutterRef.current
+    if (!gutter) return
+    const children = Array.from(gutter.children) as HTMLElement[]
+    if (children.length !== layout.lines.length) return
+    layout.lines.forEach((line, index) => {
+      const target = `${Math.max(layout.lineHeight, line.height)}px`
+      if (children[index]!.style.height !== target) children[index]!.style.height = target
+    })
+  }
+
+  useEffect(() => {
+    if (lineLayoutRef.current) layoutKeyRef.current = ''
+    let frame = window.requestAnimationFrame(syncGutterHeights)
+    const observer = typeof ResizeObserver !== 'undefined' && textareaRef.current
+      ? new ResizeObserver(() => {
+          if (frame) window.cancelAnimationFrame(frame)
+          frame = window.requestAnimationFrame(syncGutterHeights)
+        })
+      : null
+    if (observer && textareaRef.current) observer.observe(textareaRef.current)
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame)
+      observer?.disconnect()
+    }
+  }, [value])
 
   useImperativeHandle(ref, () => ({
     focus: () => textareaRef.current?.focus(),
@@ -66,7 +159,7 @@ export const SourceEditor = forwardRef<SourceEditorHandle, SourceEditorProps>(fu
     },
     scrollTo: (top) => {
       const element = textareaRef.current
-      if (element) element.scrollTop = top
+      if (element) element.scrollTop = Math.max(0, Math.min(top, element.scrollHeight - element.clientHeight))
     },
     getMetrics: () => {
       const element = textareaRef.current
@@ -78,6 +171,7 @@ export const SourceEditor = forwardRef<SourceEditorHandle, SourceEditorProps>(fu
         lineHeight: lineHeightOf(element),
       }
     },
+    getLineLayout: () => measureLines(),
   }), [])
 
   function reportScroll() {
@@ -95,7 +189,7 @@ export const SourceEditor = forwardRef<SourceEditorHandle, SourceEditorProps>(fu
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     onKeyDown?.(event)
-    if (event.defaultPrevented || readOnly) return
+    if (event.defaultPrevented || readOnly || event.nativeEvent.isComposing) return
     if (event.key === 'Tab') {
       event.preventDefault()
       const element = event.currentTarget
@@ -130,6 +224,7 @@ export const SourceEditor = forwardRef<SourceEditorHandle, SourceEditorProps>(fu
           <span key={index}>{index + 1}</span>
         ))}
       </div>
+      <div className="nfe-source-mirror" ref={mirrorRef} aria-hidden="true" />
       <textarea
         ref={textareaRef}
         className="nfe-source-input"
@@ -142,7 +237,7 @@ export const SourceEditor = forwardRef<SourceEditorHandle, SourceEditorProps>(fu
         aria-label={labels.source}
         placeholder={placeholder}
         readOnly={readOnly}
-        wrap="off"
+        wrap="soft"
         spellCheck={false}
         autoCapitalize="off"
         autoCorrect="off"

@@ -403,3 +403,15 @@
     max-width: none;
   }
 }
+
+/* The split editor preview omits the article side TOC rail. */
+.nfe-split-preview .nf-article-preview .article-layout,
+.nfe-split-preview .nf-article-preview .research-layout,
+.nfe-split-preview .nf-article-preview .log-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.nfe-split-preview .nf-article-preview .article-aside,
+.nfe-split-preview .nf-article-preview .log-rail {
+  display: none;
+}

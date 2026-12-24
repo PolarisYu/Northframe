@@ -134,10 +134,11 @@ If any panel looks like it belongs to another product, the feature is not comple
 ## 7. Current editor decision
 
 **`@northframe/editor` is the sole editor core** in the admin console for both
-the published-article editor and Editor Lab: single-column instant block editing
-on mobile, source + public-template preview split on wide screens, with
-Northframe tokens, the shared `@northframe/article-view` template shell,
-sanitized Markdown rendering, anchor-based scroll sync and IndexedDB recovery.
+the published-article editor and Editor Lab: single-column inline instant block
+editing on mobile (no card/confirm step), source + public-template preview split
+on wide screens (soft-wrapped source, no preview TOC rail), with Northframe
+tokens, the shared `@northframe/article-view` template shell, sanitized Markdown
+rendering, anchor-based scroll sync and IndexedDB recovery.
 
 Earlier Vditor, Cherry Markdown and CodeMirror wrappers were evaluation history
 and have been removed along with their runtime assets and dependencies. Future

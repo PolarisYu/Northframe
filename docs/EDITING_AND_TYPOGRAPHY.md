@@ -21,12 +21,16 @@ intended edits.
   optional preview/info panel and shell fullscreen.
 - Mobile: instant block editing with explicit `编辑 / 公开预览` tab; no forced
   split view; the toolbar scrolls horizontally.
-- Preferred interaction: click any rendered block to edit its Markdown in place
-  with a live public-rendered preview below; Done/Mod+Enter/blur commits, Escape
-  reverts. This replaces the earlier contenteditable/Lute IR approach, which
-  could not inline-render `:::` directives or guarantee lossless serialization.
-- A compact toolbar provides undo/redo, heading, emphasis, link, image, code,
-  quote, list, table and divider actions without discarding the selection.
+- Preferred interaction: click any rendered block to edit its Markdown inline in
+  place (no confirm step): typing updates source immediately, Enter splits into
+  a new block, Backspace at the start joins the previous paragraph, blur/clicking
+  another block commits and Escape reverts. This replaces the earlier
+  contenteditable/Lute IR approach, which could not inline-render `:::`
+  directives or guarantee lossless serialization.
+- A readable toolbar (14–18px glyphs/icons on 38×36px targets) provides
+  undo/redo, heading, emphasis, link, image, code, quote, list, table and divider
+  actions without discarding the selection. Source/split editors soft-wrap with
+  a measured line gutter; split preview hides the article side TOC rail.
 - Touch targets are at least 44 CSS pixels, respect safe-area insets, and avoid
   hover-only actions.
 - Selection, scroll position, and undo history survive preview updates and

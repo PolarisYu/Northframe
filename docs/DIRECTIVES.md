@@ -75,10 +75,11 @@ closing line is `:::` alone:
 
 ## Editing
 
-- In instant rendering, click any rendered block to edit its Markdown in place
-  with a live public-rendered preview; `:::` callouts, `details` and galleries
-  use the same shared renderer as the site. Use the read-only preview or split
-  mode to inspect the complete public template layout.
+- In instant rendering, click any rendered block to edit its Markdown inline in
+  place (typing updates source immediately; no confirm step); `:::` callouts,
+  `details` and galleries use the same shared renderer as the site once the
+  block is committed or in read-only preview/split mode. Use the read-only
+  preview or split mode to inspect the complete public template layout.
 - `:::gallery` does not upload images by itself; upload with the toolbar
   (公开/私密归属可选) and reference the returned URL.
 

@@ -1,4 +1,4 @@
-import { forwardRef, useMemo, type ReactNode } from 'react'
+import React, { forwardRef, useMemo, type ReactNode } from 'react'
 import type { EditorAdapter, EditorBlock, PreviewRenderContext } from '../types'
 
 interface PreviewPaneProps {

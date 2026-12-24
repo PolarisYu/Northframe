@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  lineToPreviewTop,
+  lineToSourceScrollFromLayout,
   lineToSourceScrollTop,
+  previewScrollToSourceLine,
   previewScrollToSourceTop,
   sourceScrollToLine,
+  sourceScrollToLineFromLayout,
   sourceScrollToPreviewTop,
   type PreviewAnchor,
 } from '../src/scroll-sync'
@@ -53,4 +57,31 @@ test('preview to source inverts block anchors and handles header/gap regions', (
   near(previewScrollToSourceTop(1220, source, anchors, previewMax), 400)
   near(previewScrollToSourceTop(1400, source, anchors, previewMax), 400)
   assert.equal(previewScrollToSourceTop(500, source, [], previewMax), 0)
+})
+
+test('soft-wrapped source lines map through measured visual line heights', () => {
+  const wrappedLines = [
+    { top: 12, height: 44 },
+    { top: 56, height: 22 },
+    { top: 78, height: 66 },
+  ]
+  near(sourceScrollToLineFromLayout(0, wrappedLines), 1, 0.01)
+  near(sourceScrollToLineFromLayout(34, wrappedLines), 1.5, 0.01)
+  near(sourceScrollToLineFromLayout(56, wrappedLines), 2, 0.01)
+  near(sourceScrollToLineFromLayout(67, wrappedLines), 2.5, 0.01)
+  near(lineToSourceScrollFromLayout(1.5, wrappedLines), 34, 0.01)
+  near(lineToSourceScrollFromLayout(2, wrappedLines), 56, 0.01)
+  near(lineToSourceScrollFromLayout(2.5, wrappedLines), 67, 0.01)
+  assert.equal(lineToSourceScrollFromLayout(3.5, wrappedLines), 78)
+  assert.equal(lineToSourceScrollFromLayout(2.5, wrappedLines, 60), 60)
+  assert.equal(lineToSourceScrollFromLayout(1, []), 0)
+})
+
+test('layout-aware fractional lines feed the preview anchor mapping', () => {
+  const wrappedLines = [{ top: 12, height: 44 }, { top: 56, height: 22 }, { top: 78, height: 66 }]
+  const line = sourceScrollToLineFromLayout(34, wrappedLines)
+  near(lineToPreviewTop(line, wrappedLines.length, anchors, previewMax), 15, 0.01)
+  const reverse = previewScrollToSourceLine(160, wrappedLines.length, anchors, previewMax)
+  near(reverse, 3, 0.01)
+  near(lineToSourceScrollFromLayout(reverse, wrappedLines), 78, 0.01)
 })

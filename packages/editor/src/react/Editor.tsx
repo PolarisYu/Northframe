@@ -1,4 +1,4 @@
-import {
+import React, {
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -12,9 +12,9 @@ import {
 import { applyCommand, type MarkdownCommand } from '../commands'
 import {
   appendBlockText,
-  countLines,
   deleteBlockText,
   detectEol,
+  lineAtOffset,
   normalizeEol,
   parseBlocks,
   restoreEol,
@@ -22,8 +22,10 @@ import {
 } from '../document'
 import { resolveLabels } from '../labels'
 import {
-  previewScrollToSourceTop,
-  sourceScrollToPreviewTop,
+  lineToPreviewTop,
+  lineToSourceScrollFromLayout,
+  previewScrollToSourceLine,
+  sourceScrollToLineFromLayout,
   type PreviewAnchor,
 } from '../scroll-sync'
 import type { EditorAdapter, EditorBlock, EditorMode } from '../types'
@@ -52,6 +54,7 @@ interface ActiveBlockState {
   baseBlocks: EditorBlock[]
   draft: string
   original: string
+  focusSelection: 'start' | 'end' | number
 }
 
 interface HistoryState {
@@ -66,8 +69,11 @@ const DEFAULT_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avi
 function proposedSourceFor(active: ActiveBlockState, draft: string) {
   if (active.block.id.startsWith('block-new-')) {
     if (draft.trim().length === 0) return active.baseSource
-    const trimmed = active.baseSource.replace(/\n+$/, '')
-    return trimmed ? `${trimmed}\n\n${draft}` : draft
+    const position = Math.max(0, Math.min(active.baseSource.length, active.block.start))
+    const before = active.baseSource.slice(0, position).replace(/\n+$/, '')
+    const after = active.baseSource.slice(position).replace(/^\n+/, '')
+    const parts = [before, draft, after].filter((part) => part.length > 0)
+    return parts.join('\n\n')
   }
   if (draft.trim().length === 0) return deleteBlockText(active.baseSource, active.block)
   return updateBlockText(active.baseSource, active.block, draft)
@@ -136,7 +142,6 @@ export function Editor({
   const previewRef = useRef<HTMLDivElement>(null)
   const previewWrapRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const sourceInfoRef = useRef<SourceScrollInfo | null>(null)
   const anchorsRef = useRef<PreviewAnchor[]>([])
   const anchorsDirtyRef = useRef(true)
   const scrollLockRef = useRef<{ driver: 'source' | 'preview'; at: number } | null>(null)
@@ -205,12 +210,15 @@ export function Editor({
   }, [mode])
 
   const displaySource = active ? (pendingSourceRef.current ?? source) : source
-  const displaySourceRef = useRef(displaySource)
-  displaySourceRef.current = displaySource
 
   const blocks = useMemo(() => {
     if (!active) return committedBlocks
-    if (active.block.id.startsWith('block-new-')) return [...active.baseBlocks, active.block]
+    if (active.block.id.startsWith('block-new-')) {
+      const list = [...active.baseBlocks]
+      const insertionIndex = Math.max(0, Math.min(active.block.index, list.length))
+      list.splice(insertionIndex, 0, { ...active.block, text: active.draft })
+      return list.map((block, index) => ({ ...block, index }))
+    }
     return active.baseBlocks.map((block) => (
       block.id === active.block.id ? { ...block, text: active.draft } : block
     ))
@@ -224,8 +232,9 @@ export function Editor({
       const input = activeInputRef.current
       if (!input) return
       input.focus()
-      const end = input.value.length
-      input.setSelectionRange(end, end)
+      const target = activeRef.current?.focusSelection
+      const selection = typeof target === 'number' ? target : target === 'start' ? 0 : input.value.length
+      input.setSelectionRange(selection, selection)
       resizeActiveInput(input)
     })
   }, [activeBlockId])
@@ -236,7 +245,7 @@ export function Editor({
 
   function resizeActiveInput(element: HTMLTextAreaElement) {
     element.style.height = 'auto'
-    element.style.height = `${Math.max(96, element.scrollHeight)}px`
+    element.style.height = `${Math.max(24, element.scrollHeight)}px`
   }
 
   function handleSourceChange(next: string) {
@@ -316,15 +325,168 @@ export function Editor({
     emitValue(current.baseSource)
   }
 
-  function startEditingBlock(block: EditorBlock, baseSource: string, baseBlocks: EditorBlock[]) {
+  function startEditingBlock(
+    block: EditorBlock,
+    baseSource: string,
+    baseBlocks: EditorBlock[],
+    draft = block.text,
+    focusSelection: 'start' | 'end' | number = 'end',
+  ) {
     pendingSourceRef.current = baseSource
     setActive({
       block,
       baseSource,
       baseBlocks,
-      draft: block.text,
+      draft,
       original: block.text,
+      focusSelection,
     })
+  }
+
+  function activateSyntheticParagraph(
+    baseSource: string,
+    insertionPosition: number,
+    draft: string,
+    focusSelection: 'start' | 'end',
+  ) {
+    const position = Math.max(0, Math.min(baseSource.length, insertionPosition))
+    const baseBlocks = parseBlocks(baseSource)
+    const index = baseBlocks.filter((block) => block.start < position).length
+    const lineNumber = lineAtOffset(baseSource, position)
+    const synthetic: EditorBlock = {
+      id: `block-new-${position}-${Date.now()}`,
+      index,
+      kind: 'paragraph',
+      start: position,
+      end: position,
+      lineStart: lineNumber,
+      lineEnd: lineNumber,
+      text: draft,
+    }
+    const nextActive: ActiveBlockState = {
+      block: synthetic,
+      baseSource,
+      baseBlocks,
+      draft,
+      original: draft,
+      focusSelection,
+    }
+    setActive(nextActive)
+    const proposed = draft.length > 0 ? proposedSourceFor(nextActive, draft) : baseSource
+    pendingSourceRef.current = proposed
+    emitValue(proposed)
+  }
+
+  /** Typora-style Enter: split the current paragraph/heading and edit the new block immediately. */
+  function splitActiveBlock() {
+    const current = activeRef.current
+    if (!current) return
+    const input = activeInputRef.current
+    const draft = current.draft
+    const start = input?.selectionStart ?? draft.length
+    const end = input?.selectionEnd ?? start
+
+    if (current.block.id.startsWith('block-new-')) {
+      const before = draft.slice(0, start)
+      const after = draft.slice(end)
+      if (before.length === 0 && after.length === 0) return
+      if (before.trim().length === 0) {
+        if (after.trim().length > 0) {
+          activateSyntheticParagraph(current.baseSource, current.block.start, after, 'start')
+        }
+        return
+      }
+      const committedSource = proposedSourceFor(current, before)
+      const cleanBefore = current.baseSource.slice(0, current.block.start).replace(/\n+$/, '')
+      const draftStart = cleanBefore.length > 0 ? cleanBefore.length + 2 : 0
+      const insertionPosition = draftStart + before.length
+      pushHistory(current.baseSource)
+      pendingSourceRef.current = null
+      activeRef.current = null
+      setActiveState(null)
+      sourceRef.current = committedSource
+      setSourceState(committedSource)
+      emitValue(committedSource)
+      activateSyntheticParagraph(committedSource, insertionPosition, after, after.length > 0 ? 'start' : 'end')
+      return
+    }
+
+    if (current.block.kind !== 'paragraph' && current.block.kind !== 'heading') return
+    const before = draft.slice(0, start)
+    const after = draft.slice(end)
+    if (before.length === 0 && after.length === 0) return
+    const sourceBefore = before.trim().length > 0
+      ? updateBlockText(current.baseSource, current.block, before)
+      : deleteBlockText(current.baseSource, current.block)
+    const insertionPosition = before.trim().length > 0 ? current.block.start + before.length : current.block.start
+    pushHistory(current.baseSource)
+    pendingSourceRef.current = null
+    activeRef.current = null
+    setActiveState(null)
+    sourceRef.current = sourceBefore
+    setSourceState(sourceBefore)
+    emitValue(sourceBefore)
+    activateSyntheticParagraph(sourceBefore, insertionPosition, after, after.length > 0 ? 'start' : 'end')
+  }
+
+  function mergeActiveWithPrevious() {
+    const current = activeRef.current
+    if (!current) return false
+    const previous = current.baseBlocks[current.block.index - 1]
+    if (!previous) return false
+
+    // New block: Backspace at the start removes an empty block, or joins a
+    // newly typed block back into its preceding paragraph.
+    if (current.block.id.startsWith('block-new-')) {
+      if (current.draft.length === 0) {
+        const baseSource = current.baseSource
+        const baseBlocks = parseBlocks(baseSource)
+        pendingSourceRef.current = null
+        activeRef.current = null
+        setActiveState(null)
+        emitValue(baseSource)
+        const fallback = baseBlocks[baseBlocks.length - 1]
+        if (fallback) startEditingBlock(fallback, baseSource, baseBlocks, fallback.text, 'end')
+        return true
+      }
+      const fullSource = proposedSourceFor(current, current.draft)
+      const fullBlocks = parseBlocks(fullSource)
+      const insertionIndex = Math.max(0, Math.min(current.block.index, current.baseBlocks.length))
+      const mergedPrevious = fullBlocks[insertionIndex - 1]
+      const currentFullBlock = fullBlocks[insertionIndex]
+      if (!mergedPrevious || !currentFullBlock || mergedPrevious.kind !== 'paragraph') return false
+      const mergedDraft = `${mergedPrevious.text}${current.draft}`
+      const mergedSource = `${fullSource.slice(0, mergedPrevious.start)}${mergedDraft}${fullSource.slice(currentFullBlock.end)}`
+      const mergedBlocks = parseBlocks(mergedSource)
+      const mergedBlock = mergedBlocks[mergedPrevious.index]
+      if (!mergedBlock) return false
+      pushHistory(current.baseSource)
+      pendingSourceRef.current = null
+      activeRef.current = null
+      setActiveState(null)
+      sourceRef.current = mergedSource
+      setSourceState(mergedSource)
+      emitValue(mergedSource)
+      startEditingBlock(mergedBlock, mergedSource, mergedBlocks, mergedDraft, mergedPrevious.text.length)
+      return true
+    }
+
+    const mergeable = new Set(['paragraph'])
+    if (!mergeable.has(current.block.kind) || !mergeable.has(previous.kind)) return false
+    const mergedDraft = `${previous.text}${current.draft}`
+    const mergedSource = `${current.baseSource.slice(0, previous.start)}${mergedDraft}${current.baseSource.slice(current.block.end)}`
+    const mergedBlocks = parseBlocks(mergedSource)
+    const mergedBlock = mergedBlocks[previous.index]
+    if (!mergedBlock) return false
+    pushHistory(current.baseSource)
+    pendingSourceRef.current = null
+    activeRef.current = null
+    setActiveState(null)
+    sourceRef.current = mergedSource
+    setSourceState(mergedSource)
+    emitValue(mergedSource)
+    startEditingBlock(mergedBlock, mergedSource, mergedBlocks, mergedDraft, previous.text.length)
+    return true
   }
 
   function activateAnchor(anchorElement: HTMLElement) {
@@ -348,19 +510,7 @@ export function Editor({
     if (readOnlyRef.current) return
     if (activeRef.current) commitActive()
     const baseSource = sourceRef.current
-    const baseBlocks = parseBlocks(baseSource)
-    const lineStart = countLines(baseSource)
-    const synthetic: EditorBlock = {
-      id: `block-new-${lineStart}`,
-      index: baseBlocks.length,
-      kind: 'paragraph',
-      start: baseSource.length,
-      end: baseSource.length,
-      lineStart,
-      lineEnd: lineStart,
-      text: '',
-    }
-    startEditingBlock(synthetic, baseSource, baseBlocks)
+    activateSyntheticParagraph(baseSource, baseSource.length, '', 'end')
   }
 
   function handleInstantClick(event: ReactMouseEvent<HTMLDivElement>) {
@@ -388,15 +538,36 @@ export function Editor({
   function handleActiveKeyDown(event: ReactKeyboardEvent<HTMLTextAreaElement>) {
     const current = activeRef.current
     if (!current) return
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return
     if (event.key === 'Escape') {
       event.preventDefault()
       cancelActive()
+      return
+    }
+    if (event.key === 'Backspace') {
+      const input = event.currentTarget
+      if (input.selectionStart === 0 && input.selectionEnd === 0 && mergeActiveWithPrevious()) {
+        event.preventDefault()
+      }
       return
     }
     if (handleFormattingShortcut(event, 'active')) return
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault()
       commitActive()
+      return
+    }
+    if (
+      event.key === 'Enter'
+      && !event.shiftKey
+      && !event.altKey
+      && !event.ctrlKey
+      && !event.metaKey
+      && (current.block.kind === 'paragraph' || current.block.kind === 'heading'
+        || current.block.id.startsWith('block-new-'))
+    ) {
+      event.preventDefault()
+      splitActiveBlock()
       return
     }
     if (event.key === 'Tab') {
@@ -414,6 +585,7 @@ export function Editor({
   }
 
   function handleSourceKeyDown(event: ReactKeyboardEvent<HTMLTextAreaElement>) {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return
     handleFormattingShortcut(event, 'source')
   }
 
@@ -608,17 +780,17 @@ export function Editor({
   }
 
   function handleSourceScroll(info: SourceScrollInfo) {
-    sourceInfoRef.current = info
     if (modeRef.current !== 'split' || !syncScrollState) return
     const now = performance.now()
     const lock = scrollLockRef.current
     if (lock && lock.driver === 'preview' && now - lock.at < 140) return
     const preview = previewRef.current
-    if (!preview) return
+    const layout = sourceEditorRef.current?.getLineLayout()
+    if (!preview || !layout || layout.lines.length === 0) return
     const anchors = currentAnchors()
-    const sourceMetrics = { lineHeight: info.lineHeight, lineCount: countLines(displaySourceRef.current) }
     const previewMax = preview.scrollHeight - preview.clientHeight
-    const target = sourceScrollToPreviewTop(info.scrollTop, sourceMetrics, anchors, previewMax)
+    const line = sourceScrollToLineFromLayout(info.scrollTop, layout.lines)
+    const target = lineToPreviewTop(line, layout.lines.length, anchors, previewMax)
     if (Math.abs(preview.scrollTop - target) > 1) {
       scrollLockRef.current = { driver: 'source', at: now }
       preview.scrollTop = target
@@ -633,18 +805,18 @@ export function Editor({
     const preview = previewRef.current
     const sourceHandle = sourceEditorRef.current
     if (!preview || !sourceHandle) return
-    const metrics = sourceHandle.getMetrics()
-    const sourceMetrics = { lineHeight: metrics.lineHeight, lineCount: countLines(displaySourceRef.current) }
+    const layout = sourceHandle.getLineLayout()
+    if (layout.lines.length === 0) return
     const anchors = currentAnchors()
     const previewMax = Math.max(0, preview.scrollHeight - preview.clientHeight)
-    const sourceMax = Math.max(0, metrics.scrollHeight - metrics.clientHeight)
-    const target = previewScrollToSourceTop(preview.scrollTop, sourceMetrics, anchors, previewMax, sourceMax)
-    const currentTop = preview.scrollTop
+    const sourceMax = Math.max(0, layout.scrollHeight - layout.clientHeight)
+    const line = previewScrollToSourceLine(preview.scrollTop, layout.lines.length, anchors, previewMax)
+    const target = lineToSourceScrollFromLayout(line, layout.lines, sourceMax)
+    const metrics = sourceHandle.getMetrics()
     if (Math.abs(metrics.scrollTop - target) > 1) {
       scrollLockRef.current = { driver: 'preview', at: now }
       sourceHandle.scrollTo(target)
     }
-    if (currentTop < 0) scrollLockRef.current = null
   }, [syncScrollState])
 
   // Re-measure when CSS layout changes without a content change.
@@ -663,41 +835,17 @@ export function Editor({
     canRedo: !active && historyRef.current.future.length > 0,
   }), [historyVersion, active])
 
-  const renderBlockWithText = (block: EditorBlock, text: string) => {
-    const draftBlock = { ...block, text }
-    if (adapter.renderBlock) return adapter.renderBlock(draftBlock)
-    if (adapter.renderMarkdown) return adapter.renderMarkdown(text)
-    return <pre className="nfe-preview-fallback">{text}</pre>
-  }
-
   const renderActive = (block: EditorBlock) => {
     if (!active) return null
+    const headingLevel = active.block.headingLevel
+    const kind = active.block.kind
     return (
-      <div className="nfe-block-editor" ref={activeEditorRef}>
-        <div className="nfe-block-editor-head">
-          <span className="nfe-block-editor-label">{labels.editBlock}</span>
-          <div className="nfe-block-editor-actions">
-            <button
-              type="button"
-              className="nfe-block-done"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => commitActive()}
-            >
-              {labels.done}
-            </button>
-            <button
-              type="button"
-              className="nfe-block-cancel"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => cancelActive()}
-            >
-              {labels.cancel}
-            </button>
-          </div>
-        </div>
+      <div className="nfe-block-editor nfe-block-inline" ref={activeEditorRef}>
         <textarea
           ref={activeInputRef}
-          className="nfe-block-input"
+          className="nfe-block-input nfe-block-inline-input"
+          data-kind={kind}
+          {...(headingLevel ? { 'data-level': headingLevel } : {})}
           value={active.draft}
           onChange={(event) => {
             updateActiveDraft(event.target.value)
@@ -723,11 +871,8 @@ export function Editor({
           placeholder={labels.blockPlaceholder}
           spellCheck={false}
           wrap="soft"
+          rows={1}
         />
-        <div className="nfe-block-live">
-          <span className="nfe-block-live-label">{labels.livePreview}</span>
-          <div className="nfe-block-live-content">{renderBlockWithText(block, active.draft)}</div>
-        </div>
       </div>
     )
   }
