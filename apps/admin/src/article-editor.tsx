@@ -3,6 +3,7 @@ import { parse } from 'yaml'
 import {
   composeDocument,
   fieldsFromMetadata,
+  previewMetadataFromFields,
   splitDocument,
   tagsToText,
   textToTags,
@@ -21,16 +22,21 @@ import {
   uploadMedia,
   type ArticleRevision,
 } from './auth'
+import { ArticlePreview } from './article-preview'
+import { ARTICLE_TEMPLATES as ARTICLE_TEMPLATE_OPTIONS, TEMPLATE_LABELS } from './article-templates'
 import { MarkdownEditor } from './markdown-editor'
 import { MediaPicker } from './media-picker'
+import { EditorLayoutControl } from './editor/layout-controls'
+import {
+  readLayoutEnvironment,
+  readStoredLayoutPreference,
+  resolveEditorLayout,
+  storeLayoutPreference,
+  type LayoutPreference,
+  type ResolvedLayout,
+} from './editor/editor-layout'
 
-const TEMPLATES = [
-  { id: 'metro-technical', label: 'Metro Technical' },
-  { id: 'editorial-serif', label: 'Editorial Serif' },
-  { id: 'swiss-research', label: 'Swiss Research' },
-  { id: 'photo-journal', label: 'Photo Journal' },
-  { id: 'project-log', label: 'Project Log' },
-]
+const TEMPLATES = ARTICLE_TEMPLATE_OPTIONS.map((id) => ({ id, label: TEMPLATE_LABELS[id] }))
 
 const VISIBILITIES = [
   { id: 'public', label: '公开' },
@@ -72,7 +78,14 @@ export function ArticleEditor({
   const [digest, setDigest] = useState('')
   const [fields, setFields] = useState<ArticleFields | null>(null)
   const [body, setBody] = useState('')
+  const [previewBody, setPreviewBody] = useState('')
   const [original, setOriginal] = useState('')
+  const [layoutPreference, setLayoutPreference] = useState<LayoutPreference>(() => readStoredLayoutPreference())
+  const [initialLayout] = useState(() => resolveEditorLayout(readLayoutEnvironment(readStoredLayoutPreference())))
+  const [layout, setLayout] = useState<ResolvedLayout>(initialLayout.layout)
+  const [mobile, setMobile] = useState(initialLayout.mobile)
+  const layoutRef = useRef<ResolvedLayout>(initialLayout.layout)
+  const [fullscreen, setFullscreen] = useState(false)
   const [status, setStatus] = useState('正在读取文章…')
   const [error, setError] = useState('')
   const [conflict, setConflict] = useState(false)
@@ -117,8 +130,10 @@ export function ArticleEditor({
       if (!parts) throw new Error('文章缺少 front matter')
       const metadata = parse(parts.front) as Record<string, unknown>
       const next = fieldsFromMetadata(metadata, slug)
+      const nextBody = parts.body.replace(/^\n+/, '')
       setFields(next)
-      setBody(parts.body.replace(/^\n+/, ''))
+      setBody(nextBody)
+      setPreviewBody(nextBody)
       setDigest(article.digest)
       setOriginal(composeDocument(next, parts.body))
       setStatus('')
@@ -137,6 +152,60 @@ export function ArticleEditor({
 
   const draft = useMemo(() => (fields ? composeDocument(fields, body) : ''), [fields, body])
   const dirty = Boolean(fields) && draft !== original
+
+  useEffect(() => {
+    function applyLayout() {
+      const decision = resolveEditorLayout(readLayoutEnvironment(layoutPreference))
+      setMobile(decision.mobile)
+      if (decision.layout === layoutRef.current) return
+      layoutRef.current = decision.layout
+      setLayout(decision.layout)
+    }
+    applyLayout()
+    window.addEventListener('resize', applyLayout)
+    window.addEventListener('orientationchange', applyLayout)
+    return () => {
+      window.removeEventListener('resize', applyLayout)
+      window.removeEventListener('orientationchange', applyLayout)
+    }
+  }, [layoutPreference])
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setPreviewBody(body), 180)
+    return () => window.clearTimeout(timer)
+  }, [body])
+
+  useEffect(() => {
+    if (!fullscreen) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      setFullscreen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [fullscreen])
+
+  function changeLayoutPreference(next: LayoutPreference) {
+    storeLayoutPreference(next)
+    setLayoutPreference(next)
+    const decision = resolveEditorLayout(readLayoutEnvironment(next))
+    layoutRef.current = decision.layout
+    setLayout(decision.layout)
+    setMobile(decision.mobile)
+    if (next === 'split' && decision.mobile) {
+      setNotice('已选择双栏，但此设备保持即时渲染以保证可读性。')
+    } else if (next === 'auto') {
+      setNotice(`已切换为自动布局（当前：${decision.layout === 'split' ? '双栏（源码 + 预览）' : '即时渲染'}）。`)
+    } else {
+      setNotice(`已切换为手动布局：${decision.layout === 'split' ? '双栏（源码 + 预览）' : '即时渲染'}。`)
+    }
+  }
 
   useEffect(() => {
     if (!dirty) return
@@ -494,13 +563,36 @@ export function ArticleEditor({
       </div>
 
       <div className="article-body">
-        <span className="article-body-label">正文 Markdown</span>
-        <MarkdownEditor
-          value={body}
-          csrfToken={csrfToken}
-          onChange={setBody}
-          onNotice={setNotice}
-        />
+        <div className="article-body-head">
+          <span className="article-body-label">正文 Markdown</span>
+          <EditorLayoutControl
+            preference={layoutPreference}
+            resolvedLayout={layout}
+            mobile={mobile}
+            onChange={changeLayoutPreference}
+            className="article-body-layout"
+          />
+        </div>
+        <div className={`article-body-stage${fullscreen ? ' is-fullscreen' : ''}`} data-editor-layout={layout}>
+          <MarkdownEditor
+            value={body}
+            csrfToken={csrfToken}
+            mode={layout === 'split' ? 'sv' : 'ir'}
+            layout={layout}
+            fullscreen={fullscreen}
+            onToggleFullscreen={() => setFullscreen((value) => !value)}
+            onChange={setBody}
+            onNotice={setNotice}
+          />
+          {layout === 'split' ? (
+            <section
+              className="article-body-preview nf-prose-preview"
+              aria-label={`公开站版式预览：${TEMPLATE_LABELS[previewMetadataFromFields(fields).template]}`}
+            >
+              <ArticlePreview metadata={previewMetadataFromFields(fields)} content={previewBody} />
+            </section>
+          ) : null}
+        </div>
       </div>
 
       {notice ? <p className="panel-note" role="status">{notice}</p> : null}

@@ -2,6 +2,28 @@ export type LayoutPreference = 'auto' | 'single' | 'split'
 export type ResolvedLayout = 'single' | 'split'
 export type EditorChrome = 'compact' | 'desktop'
 
+export const LAYOUT_STORAGE_KEY = 'nf-editor-layout'
+
+export function parseLayoutPreference(value: string | null | undefined): LayoutPreference {
+  return value === 'single' || value === 'split' ? value : 'auto'
+}
+
+export function readStoredLayoutPreference(): LayoutPreference {
+  try {
+    return parseLayoutPreference(window.localStorage.getItem(LAYOUT_STORAGE_KEY))
+  } catch {
+    return 'auto'
+  }
+}
+
+export function storeLayoutPreference(preference: LayoutPreference) {
+  try {
+    window.localStorage.setItem(LAYOUT_STORAGE_KEY, preference)
+  } catch {
+    // Private browsing or disabled storage keeps the in-memory preference.
+  }
+}
+
 export interface LayoutEnvironment {
   preference: LayoutPreference
   width: number

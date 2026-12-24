@@ -1072,6 +1072,20 @@
   color: var(--accent);
 }
 
+.vditor-workbench .workbench-live-preview {
+  background: var(--page);
+}
+
+.vditor-workbench .workbench-statusbar .statusbar-layout {
+  margin-left: auto;
+  padding: 0 10px;
+  border-left: 1px solid var(--line);
+}
+
+.vditor-workbench .workbench-statusbar .statusbar-layout .layout-current {
+  display: none;
+}
+
 @media (max-width: 1100px) {
   .vditor-workbench .workbench-navigation,
   .vditor-workbench .workbench-context,

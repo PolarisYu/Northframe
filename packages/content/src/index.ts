@@ -1,9 +1,11 @@
 export * from './site'
+export * from './templates'
 
 import { readdir, lstat, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import YAML from 'yaml'
 import { z } from 'zod'
+import { ARTICLE_TEMPLATES } from './templates'
 
 const MAX_MARKDOWN_BYTES = 2 * 1024 * 1024
 const MAX_FRONTMATTER_BYTES = 64 * 1024
@@ -18,13 +20,6 @@ export const slugSchema = z
 const safeResourceUrl = (value: string) =>
   value.startsWith('/media/') || value.startsWith('https://')
 
-export const ARTICLE_TEMPLATES = [
-  'metro-technical',
-  'editorial-serif',
-  'swiss-research',
-  'photo-journal',
-  'project-log',
-] as const
 export const articleTemplateSchema = z.enum(ARTICLE_TEMPLATES)
 
 /**

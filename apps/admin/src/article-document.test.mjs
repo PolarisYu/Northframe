@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { parse } from 'yaml'
-import { KEY_ORDER, composeDocument, splitDocument, tagsToText, textToTags } from './article-document.ts'
+import { KEY_ORDER, composeDocument, fieldsFromMetadata, previewFromMarkdown, splitDocument, tagsToText, textToTags } from './article-document.ts'
 
 const fields = {
   title: '测试标题',
@@ -76,4 +76,41 @@ test('tag helpers trim, dedupe and accept both comma styles', () => {
   assert.deepEqual(textToTags(' STM32, 硬件，STM32 , ,摄影'), ['STM32', '硬件', '摄影'])
   assert.equal(tagsToText(['STM32', '硬件']), 'STM32, 硬件')
   assert.deepEqual(textToTags(''), [])
+})
+
+test('template preview metadata follows front matter and falls back safely', () => {
+  const markdown = [
+    '---',
+    'title: Serif Preview',
+    'slug: serif-preview',
+    'summary: A long enough summary for the preview header.',
+    'publishedAt: 2026-01-02T03:04:05.000Z',
+    'category: Design',
+    'tags: [Layout, Preview]',
+    'cover: /media/aa/bb/cover.webp',
+    'coverPosition: { x: 12, y: -8 }',
+    'template: editorial-serif',
+    'visibility: public',
+    '---',
+    '',
+    '## First chapter',
+    '',
+    'Body text.',
+    '',
+  ].join('\n')
+  const preview = previewFromMarkdown(markdown)
+  assert.equal(preview.metadata.title, 'Serif Preview')
+  assert.equal(preview.metadata.template, 'editorial-serif')
+  assert.deepEqual(preview.metadata.tags, ['Layout', 'Preview'])
+  assert.deepEqual(preview.metadata.coverPosition, { x: 12, y: -8 })
+  assert.equal(preview.content, '## First chapter\n\nBody text.\n')
+
+  const fallback = previewFromMarkdown('---\ntitle: Unknown\ntemplate: not-a-template\n---\nBody')
+  assert.equal(fallback.metadata.template, 'metro-technical')
+  assert.equal(fallback.metadata.title, 'Unknown')
+
+  const bare = previewFromMarkdown('# No front matter')
+  assert.equal(bare.metadata.template, 'metro-technical')
+  assert.equal(bare.metadata.title, '未命名草稿')
+  assert.equal(bare.content, '# No front matter')
 })

@@ -11,20 +11,39 @@ import {
 } from './editor/vditor-serialization'
 import { safePreviewHtml } from './editor/vditor-security'
 
+function updateFullscreenIcon(containerId: string, fullscreen: boolean) {
+  const root = document.getElementById(containerId)
+  const use = root?.querySelector('[data-type="fullscreen"] use')
+  if (!use) return
+  const href = fullscreen ? '#vditor-icon-contract' : '#vditor-icon-fullscreen'
+  use.setAttribute('href', href)
+  use.setAttribute('xlink:href', href)
+}
+
 /**
- * A focused Vditor instance for published articles. Unlike the draft workbench it
- * owns no drafts, recovery or preview panes: the body is Markdown in, Markdown out.
+ * A focused Vditor instance for published articles. It supports both instant
+ * rendering (IR) and the raw source Markdown mode (SV) used by the split view,
+ * and owns no drafts or recovery panes. The split view's public-template
+ * preview is rendered by the article editor next to this editor.
  */
 export function MarkdownEditor({
   value,
   csrfToken,
   onChange,
   onNotice,
+  mode = 'ir',
+  layout = mode === 'sv' ? 'split' : 'single',
+  fullscreen = false,
+  onToggleFullscreen,
 }: {
   value: string
   csrfToken: string
   onChange: (markdown: string) => void
   onNotice?: (message: string) => void
+  mode?: 'ir' | 'sv'
+  layout?: 'single' | 'split'
+  fullscreen?: boolean
+  onToggleFullscreen?: () => void
 }) {
   const rawId = useId()
   const containerId = `article-vditor-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`
@@ -34,9 +53,13 @@ export function MarkdownEditor({
   const onChangeRef = useRef(onChange)
   const onNoticeRef = useRef(onNotice)
   const csrfTokenRef = useRef(csrfToken)
+  const onToggleFullscreenRef = useRef(onToggleFullscreen)
+  const fullscreenRef = useRef(fullscreen)
   onChangeRef.current = onChange
   onNoticeRef.current = onNotice
   csrfTokenRef.current = csrfToken
+  onToggleFullscreenRef.current = onToggleFullscreen
+  fullscreenRef.current = fullscreen
   eolRef.current = detectEol(value)
 
   useEffect(() => {
@@ -53,9 +76,10 @@ export function MarkdownEditor({
     const theme = isDark ? 'dark' : 'classic'
     // Content themes ship as light.css / dark.css, unlike the editor's "classic".
     const contentTheme = isDark ? 'dark' : 'light'
+    latestRef.current = value
     const vditor = new Vditor(containerId, {
       value,
-      mode: 'ir',
+      mode,
       lang: 'zh_CN',
       height: '100%',
       placeholder: '正文 Markdown。拖入图片会自动上传并插入链接。',
@@ -134,7 +158,7 @@ export function MarkdownEditor({
         const element = internals?.vditor?.ir?.element
         const lute = internals?.vditor?.lute
         let content = normaliseVditorMarkdown(markdown)
-        if (element && lute) {
+        if (editorRef.current?.getCurrentMode?.() === 'ir' && element && lute) {
           try {
             // Lute drops <br> when it serialises the IR DOM; preserve real hard
             // breaks with the same serializer used by the draft workbench.
@@ -152,6 +176,16 @@ export function MarkdownEditor({
       after: () => {
         editorRef.current = vditor
         applyTheme()
+        updateFullscreenIcon(containerId, fullscreenRef.current)
+        // Replace Vditor's native fullscreen with the article editor's shell
+        // fullscreen so the source and template preview stay visible together.
+        const root = document.getElementById(containerId)
+        const fullscreenButton = root?.querySelector<HTMLElement>('.vditor-toolbar [data-type="fullscreen"]')
+        fullscreenButton?.addEventListener('click', (event) => {
+          event.preventDefault()
+          event.stopImmediatePropagation()
+          onToggleFullscreenRef.current?.()
+        }, true)
       },
     })
     const observer = new MutationObserver(applyTheme)
@@ -163,9 +197,13 @@ export function MarkdownEditor({
       editorRef.current = null
       vditor.destroy()
     }
-    // The editor is created once per article; external value changes are synced below.
+    // Recreate only when switching between instant rendering (IR) and source (SV).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [containerId])
+  }, [containerId, mode])
+
+  useEffect(() => {
+    updateFullscreenIcon(containerId, fullscreen)
+  }, [containerId, fullscreen, mode])
 
   // Reloading or restoring a revision replaces the value from outside the editor.
   useEffect(() => {
@@ -176,7 +214,7 @@ export function MarkdownEditor({
   }, [value])
 
   return (
-    <div className="vditor-workbench article-vditor">
+    <div className="vditor-workbench article-vditor" data-editor-layout={layout}>
       <div id={containerId} />
     </div>
   )

@@ -1,0 +1,105 @@
+.editor-layout-control {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 8px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.layout-mode-switch {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.layout-mode-switch button {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.layout-mode-switch button:first-child {
+  border-left: 0;
+}
+
+.layout-mode-switch button:hover {
+  color: var(--accent);
+}
+
+.layout-mode-switch button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.layout-style-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.layout-style-select select {
+  min-height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 11px;
+}
+
+.layout-style-select select:disabled {
+  color: var(--faint);
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+.layout-style-select select:focus-visible,
+.layout-mode-switch button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.layout-current {
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .editor-layout-control {
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .layout-mode-switch {
+    flex: 1 1 auto;
+  }
+
+  .layout-mode-switch button {
+    min-height: 44px;
+    flex: 1 1 auto;
+  }
+
+  .layout-style-select {
+    flex: 1 1 auto;
+  }
+
+  .layout-style-select select {
+    min-height: 44px;
+    flex: 1 1 auto;
+  }
+
+  .layout-current {
+    width: 100%;
+  }
+}

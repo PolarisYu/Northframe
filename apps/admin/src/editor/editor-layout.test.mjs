@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { resolveEditorLayout } from './editor-layout.ts'
+import { parseLayoutPreference, resolveEditorLayout } from './editor-layout.ts'
 
 const base = {
   preference: 'auto',
@@ -105,4 +105,11 @@ test('a tall desktop monitor does not force a split by width alone', () => {
   const result = resolveEditorLayout({ ...base, width: 1100, height: 1500 })
   assert.equal(result.layout, 'single')
   assert.equal(result.chrome, 'desktop')
+})
+
+test('stored layout preferences parse safely and fall back to auto', () => {
+  assert.equal(parseLayoutPreference('single'), 'single')
+  assert.equal(parseLayoutPreference('split'), 'split')
+  assert.equal(parseLayoutPreference(null), 'auto')
+  assert.equal(parseLayoutPreference('bogus'), 'auto')
 })

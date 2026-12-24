@@ -17,7 +17,10 @@ is admin-host only, rate limited, and audited by the existing auth layer.
 - Account settings: change the console username/password with current-password
   verification; environment credentials remain the recovery source
 - Capability overview, aggregate reading statistics
-- Vditor IR editor with browser recovery and Markdown source/preview split
+- Vditor IR editor with browser recovery, Markdown source/preview split,
+  auto/manual layout switching, and public-template previews for Editorial
+  Serif, Swiss Research, Photo Journal and Project Log (shell-level fullscreen
+  keeps both split panes visible)
 - Versioned server drafts: create, open, save and conflict detection (delete
   API exists; workbench deletion UI remains pending)
 - Public and private media upload; referenced-safe deletion

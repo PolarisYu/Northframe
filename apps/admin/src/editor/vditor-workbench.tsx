@@ -5,8 +5,10 @@ import './workbench.css'
 import './vditor-workbench.css'
 import './preview-prose.css'
 import { generateSyntheticLongDocument } from './synthetic-document'
-import { Markdown } from '@northframe/ui/markdown'
-import { splitDocument } from '../article-document'
+import { ArticlePreview } from '../article-preview'
+import { previewFromMarkdown } from '../article-document'
+import { ARTICLE_TEMPLATES as ARTICLE_TEMPLATE_OPTIONS, TEMPLATE_LABELS, type ArticleTemplateId } from '../article-templates'
+import { EditorLayoutControl } from './layout-controls'
 import {
   DraftSaveConflict,
   getDraft,
@@ -33,7 +35,9 @@ import {
 } from './vditor-serialization'
 import {
   readLayoutEnvironment,
+  readStoredLayoutPreference,
   resolveEditorLayout,
+  storeLayoutPreference,
   type EditorChrome,
   type LayoutPreference,
   type ResolvedLayout,
@@ -81,24 +85,6 @@ graph LR
 <script>window.__vditorInjected = true</script>
 `
 
-const ARTICLE_TEMPLATE_OPTIONS = [
-  'metro-technical',
-  'editorial-serif',
-  'swiss-research',
-  'photo-journal',
-  'project-log',
-] as const
-
-type ArticleTemplateId = typeof ARTICLE_TEMPLATE_OPTIONS[number]
-
-const TEMPLATE_LABELS: Record<ArticleTemplateId, string> = {
-  'metro-technical': 'Metro 技术长文',
-  'editorial-serif': 'Editorial Serif',
-  'swiss-research': 'Swiss Research',
-  'photo-journal': 'Photo Journal',
-  'project-log': 'Project Log',
-}
-
 function readFrontMatterTemplate(markdown: string): ArticleTemplateId | '' {
   const front = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(markdown)?.[1]
   if (!front) return ''
@@ -117,12 +103,6 @@ function setFrontMatterTemplate(markdown: string, template: ArticleTemplateId): 
     ? front.replace(/^template:.*$/m, line)
     : `${front}${eol}${line}`
   return `---${eol}${updated}${eol}---${eol}${markdown.slice(match[0].length)}`
-}
-
-/** The public renderer takes the Markdown body, never front matter. */
-function previewMarkdownBody(markdown: string) {
-  const document = splitDocument(markdown)
-  return document ? document.body : markdown
 }
 
 type SaveKind = 'loading' | 'pending' | 'saving' | 'saved' | 'error'
@@ -162,13 +142,6 @@ function readStoredTheme(): Theme | null {
   return stored === 'light' || stored === 'dark' ? stored : null
 }
 
-function readStoredLayout(): LayoutPreference {
-  const stored = localStorage.getItem('nf-editor-layout')
-  return stored === 'single' || stored === 'split' ? stored : 'auto'
-}
-
-
-
 export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
   const csrfTokenRef = useRef(csrfToken)
   csrfTokenRef.current = csrfToken
@@ -190,10 +163,11 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
   const [notice, setNotice] = useState('Initializing Vditor IR and local recovery…')
   const [leftPanel, setLeftPanel] = useState<LeftPanel>(null)
   const [rightPanel, setRightPanel] = useState<RightPanel>(null)
-  const [initialDecision] = useState(() => resolveEditorLayout(readLayoutEnvironment(readStoredLayout())))
-  const [layoutPreference, setLayoutPreference] = useState<LayoutPreference>(() => readStoredLayout())
+  const [initialDecision] = useState(() => resolveEditorLayout(readLayoutEnvironment(readStoredLayoutPreference())))
+  const [layoutPreference, setLayoutPreference] = useState<LayoutPreference>(() => readStoredLayoutPreference())
   const [layout, setLayout] = useState<ResolvedLayout>(initialDecision.layout)
   const [chrome, setChrome] = useState<EditorChrome>(initialDecision.chrome)
+  const [mobile, setMobile] = useState(initialDecision.mobile)
   const layoutRef = useRef<ResolvedLayout>(initialDecision.layout)
   const editorMode = layout === 'split' ? 'sv' : 'ir'
   const mountedRef = useRef(false)
@@ -269,7 +243,7 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
     setMarkdown(updated)
     setPreviewMarkdown(updated)
     vditorRef.current?.setValue(updated)
-    setNotice(`版式已设为 ${TEMPLATE_LABELS[next]}。发布后该文章会使用对应排版。`)
+    setNotice(`版式已设为 ${TEMPLATE_LABELS[next]}，预览已按对应公开站版式切换。`)
   }
 
   function togglePrivateUpload() {
@@ -593,6 +567,7 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
     function applyLayout() {
       const decision = resolveEditorLayout(readLayoutEnvironment(layoutPreference))
       setChrome(decision.chrome)
+      setMobile(decision.mobile)
       if (decision.layout === layoutRef.current) return
       layoutRef.current = decision.layout
       setLayout(decision.layout)
@@ -1062,23 +1037,24 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
     setNotice('Exported the local Markdown source. No server request was made.')
   }
 
-  function cycleLayout() {
-    const next: LayoutPreference =
-      layoutPreference === 'auto' ? 'single' : layoutPreference === 'single' ? 'split' : 'auto'
-    localStorage.setItem('nf-editor-layout', next)
+  function changeLayoutPreference(next: LayoutPreference) {
+    storeLayoutPreference(next)
     setLayoutPreference(next)
-
     const decision = resolveEditorLayout(readLayoutEnvironment(next))
     layoutRef.current = decision.layout
     setLayout(decision.layout)
     setChrome(decision.chrome)
-
+    setMobile(decision.mobile)
     if (next === 'split' && decision.mobile) {
-      setNotice('已选择双栏，但此设备保持单栏以保证可读性。')
+      setNotice('已选择双栏，但此设备保持即时渲染以保证可读性。')
+    } else if (next === 'auto') {
+      setNotice(`已切换为自动布局（当前：${decision.layout === 'split' ? '双栏（源码 + 预览）' : '即时渲染'}）。`)
     } else {
-      setNotice(`布局已切换：${decision.layout === 'split' ? '双栏（源码 + 预览）' : '单栏（即时渲染）'}。`)
+      setNotice(`已切换为手动布局：${decision.layout === 'split' ? '双栏（源码 + 预览）' : '即时渲染'}。`)
     }
   }
+
+  const preview = previewFromMarkdown(previewMarkdown)
 
   return (
     <section
@@ -1280,9 +1256,9 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
             <section
               className="workbench-live-preview nf-prose-preview"
               ref={livePreviewRef}
-              aria-label="公开站渲染预览"
+              aria-label={`公开站渲染预览（${TEMPLATE_LABELS[preview.metadata.template]}）`}
             >
-              <Markdown>{previewMarkdownBody(previewMarkdown)}</Markdown>
+              <ArticlePreview metadata={preview.metadata} content={preview.content} />
             </section>
           ) : null}
         </div>
@@ -1308,14 +1284,15 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
             <button className="panel-close" type="button" onClick={() => setRightPanel(null)} aria-label="关闭右侧面板">×</button>
           </div>
           {rightPanel === 'preview' ? (
-            <div className="structured-preview-body nf-prose-preview" aria-label="公开站渲染预览">
-              <Markdown>{previewMarkdownBody(previewMarkdown)}</Markdown>
+            <div className="structured-preview-body nf-prose-preview" aria-label={`公开站渲染预览（${TEMPLATE_LABELS[preview.metadata.template]}）`}>
+              <ArticlePreview metadata={preview.metadata} content={preview.content} />
             </div>
           ) : (
             <>
               <dl>
                 <div><dt>编辑核心</dt><dd>Vditor 4.0.1</dd></div>
-                <div><dt>编辑模式</dt><dd>Instant Rendering</dd></div>
+                <div><dt>编辑模式</dt><dd>{layout === 'split' ? 'SV 源码 + 预览' : 'Instant Rendering'}</dd></div>
+                <div><dt>预览版式</dt><dd>{TEMPLATE_LABELS[preview.metadata.template]}</dd></div>
                 <div><dt>本地恢复</dt><dd>IndexedDB</dd></div>
                 <div><dt>服务器草稿</dt><dd>版本化 · If-Match</dd></div>
               </dl>
@@ -1362,14 +1339,13 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
               serverSavedAt ? `已保存 ${new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(serverSavedAt)}` : '已同步'}`
             : '服务器草稿 · 本地实验文档'}
         </span>
-        <button
-          type="button"
-          className="statusbar-action"
-          onClick={cycleLayout}
-          aria-label={`编辑器布局：${layoutPreference === 'auto' ? '自动' : layoutPreference === 'single' ? '单栏' : '双栏'}`}
-        >
-          布局：{layoutPreference === 'auto' ? '自动' : layoutPreference === 'single' ? '单栏' : '双栏'}
-        </button>
+        <EditorLayoutControl
+          preference={layoutPreference}
+          resolvedLayout={layout}
+          mobile={mobile}
+          onChange={changeLayoutPreference}
+          className="statusbar-layout"
+        />
       </footer>
       <p className="workbench-notice" role="status" aria-live="polite">{notice}</p>
     </section>

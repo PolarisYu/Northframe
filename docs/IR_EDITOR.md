@@ -41,16 +41,21 @@ Markdown/CodeMirror source, CSS, dependencies and dead lab files were removed.
 The editor's split preview and side preview panel render through the same
 `@northframe/ui` Markdown pipeline as the public site (including `:::tip`,
 `:::note`, details, galleries, KaTeX and Mermaid), styled by
-`apps/admin/src/editor/preview-prose.css`. Vditor's internal Lute preview is
-hidden; its toolbar eye button toggles the shared preview panel and fullscreen
-uses a shell-level mode so both split panes remain visible. Split source and
-preview scroll positions stay aligned proportionally, and publish/more menus
-close on outside click, action, sibling open or Escape. Code blocks in the
-preview use the same OpenCode-style header as the public site: borderless
-16px SVG language logo plus language name or optional filename, copy button
-and client-side collapse for long snippets. Expansion uses the same 200ms
-`max-height` easing, 160ms gradient fade and rotating chevron as body
-`:::details` disclosures, with all chrome styles shared from `components.css`.
+`apps/admin/src/editor/preview-prose.css`. Preview metadata/front matter chooses
+the matching public article template frame (`apps/admin/src/article-preview.tsx`
+plus `article-preview.css`): Metro Technical side TOC, Editorial Serif column,
+Swiss Research numbered headings, Photo Journal header/body and Project Log
+timeline. Vditor's internal Lute preview is hidden; its toolbar eye button
+toggles the shared preview panel and fullscreen uses a shell-level mode so both
+split panes remain visible. The published-article editor reuses the same
+template preview beside its SV source in split mode. Split source and preview
+scroll positions stay aligned proportionally, and publish/more menus close on
+outside click, action, sibling open or Escape. Code blocks in the preview use
+the same OpenCode-style header as the public site: borderless 16px SVG language
+logo plus language name or optional filename, copy button and client-side
+collapse for long snippets. Expansion uses the same 200ms `max-height` easing,
+160ms gradient fade and rotating chevron as body `:::details` disclosures, with
+all chrome styles shared from `components.css`.
 
 ### IR preview surfaces
 
@@ -79,9 +84,17 @@ viewport width and aspect ratio, plus an explicit preference stored in
 - `single`: always single-column IR
 - `split`: source + preview on desktop; phones still stay single-column IR
 
-The layout button in the workbench cycles `自动 → 单栏 → 双栏`. The resolver is
-unit-tested for phones, phone landscape, portrait/landscape tablets, small desktop
-windows and tall monitors.
+The layout control in the workbench statusbar and on the published-article
+editor has two explicit modes: **自动 / 手动**. In automatic mode it resolves the
+layout from the viewport; switching to manual exposes a style selector for
+`即时渲染` (single-column IR) or `双栏（源码 + 预览）` (SV source + template
+preview). Both editors share the stored preference (`nf-editor-layout`), keep
+the phone safeguard (phones stay single-column, split is disabled in the
+selector), preserve unsaved Markdown when reinitializing Vditor, and the
+published-article editor replaces Vditor's native fullscreen with a shell
+fullscreen so source and template preview remain visible together. The resolver
+is unit-tested for phones, phone landscape, portrait/landscape tablets, small
+desktop windows and tall monitors.
 
 Desktop uses a sticky top toolbar (the shell switches to `overflow: visible` so
 Vditor's sticky toolbar can follow the document). Touch/narrow devices pin the
@@ -128,12 +141,17 @@ verification on physical devices.
 Runtime configuration:
 
 - Vditor `4.0.1`, exact dependency
-- `mode: 'ir'`
+- `mode: 'ir'` for single-column instant rendering; `mode: 'sv'` for the split
+  source column (reinitialized with the current Markdown on switch)
 - `cdn: '/vendor/vditor'`, assets staged into ignored
   `apps/admin/public/vendor/vditor/dist` before dev/build
 - No external CDN requests
-- Preview starts hidden and is enabled only when the resolved layout is `split`
+- Vditor's internal preview stays hidden; the split template preview is rendered
+  in React from the same Markdown pipeline as the public site
 - IndexedDB local recovery and the deterministic 96-section synthetic fixture
+- Published-article editor: Vditor IR/SV body editor with auto/manual layout,
+  shell-level fullscreen, gzip-compressed saves and public article-template
+  previews (`Editorial Serif`, `Swiss Research`, `Photo Journal`, `Project Log`)
 - Authenticated image upload is enabled: the server compresses to WebP, caps the
   long edge at 2560, strips metadata and stores content-addressed files under
   `storage/media`; article writes are enabled through the validated article API.
@@ -306,10 +324,10 @@ Forced-colors rules exist but still need real-device/assistive-technology checks
   KaTeX advisory (`GHSA-238p-pmpm-9mq7`), reached only through the nested
   `remark-math → micromark-extension-math → katex@0.16.47` parser dependency;
   rendering uses direct `katex@0.19.1` with `trust:false`
-- 312 total project tests pass at `v0.1.0-beta.4` (root 3, admin 60, service
+- 314 total project tests pass at `v0.1.0-beta.4` (root 3, admin 62, service
   135, web 97, content 17), including layout, caret, media upload,
-  host-isolation, scheduled-backup, offsite-sync, compressed article-save and
-  optional-page tests
+  host-isolation, scheduled-backup, offsite-sync, compressed article-save,
+  editor layout/preview and optional-page tests
 
 An automated contenteditable fill/key sequence cannot faithfully exercise
 Vditor's keyboard pipeline. It is not treated as proof of cursor-level IR behavior

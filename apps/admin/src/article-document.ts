@@ -1,4 +1,5 @@
-import { stringify } from 'yaml'
+import { parse, stringify } from 'yaml'
+import { ARTICLE_TEMPLATES, type ArticleTemplateId } from '@northframe/content/templates'
 
 /** Canonical front-matter key order shared with `docs/TEMPLATES.md`. */
 export const KEY_ORDER = [
@@ -93,4 +94,59 @@ export function textToTags(text: string) {
       seen.add(tag)
       return true
     })
+}
+
+export interface ArticlePreviewMetadata {
+  title: string
+  summary: string
+  category: string
+  tags: string[]
+  publishedAt: string
+  cover: string
+  coverPosition: CoverPosition
+  template: ArticleTemplateId
+}
+
+export function normaliseArticleTemplate(value: unknown): ArticleTemplateId {
+  return typeof value === 'string' && (ARTICLE_TEMPLATES as readonly string[]).includes(value)
+    ? value as ArticleTemplateId
+    : 'metro-technical'
+}
+
+/** Public-template preview data derived from the editor's metadata form. */
+export function previewMetadataFromFields(fields: ArticleFields | null): ArticlePreviewMetadata {
+  if (!fields) {
+    return {
+      title: '未命名草稿',
+      summary: '',
+      category: '',
+      tags: [],
+      publishedAt: '',
+      cover: '',
+      coverPosition: { x: 0, y: 0 },
+      template: 'metro-technical',
+    }
+  }
+  return {
+    title: fields.title.trim() || '未命名草稿',
+    summary: fields.summary,
+    category: fields.category,
+    tags: fields.tags,
+    publishedAt: fields.publishedAt,
+    cover: fields.cover,
+    coverPosition: fields.coverPosition,
+    template: normaliseArticleTemplate(fields.template),
+  }
+}
+
+/** Parse the latest Markdown (front matter + body) for the live template preview. */
+export function previewFromMarkdown(markdown: string): { metadata: ArticlePreviewMetadata; content: string } {
+  const parts = splitDocument(markdown)
+  if (!parts) return { metadata: previewMetadataFromFields(null), content: markdown }
+  try {
+    const metadata = parse(parts.front) as Record<string, unknown>
+    return { metadata: previewMetadataFromFields(fieldsFromMetadata(metadata, 'preview')), content: parts.body }
+  } catch {
+    return { metadata: previewMetadataFromFields(null), content: parts.body }
+  }
 }

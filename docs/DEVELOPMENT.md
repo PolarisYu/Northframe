@@ -502,7 +502,7 @@ npm run test:production-build
 
 当前基线（2026-12-24，`dev`）：
 
-- 312 个测试通过（root 3、admin 60、service 135、web 97、content 17）
+- 314 个测试通过（root 3、admin 62、service 135、web 97、content 17）
 - 类型检查通过
 - `npm run test:production-build` 通过（634 个公共产物文件，无泄漏/sourcemap）
 - 公开产物金丝雀和 sourcemap 检查通过
