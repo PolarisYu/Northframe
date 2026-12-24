@@ -101,7 +101,7 @@ square corners, grids, rules and restrained motion.
 - **Media**: public/private stores, paged thumbnails, multi-upload, copy URL/Markdown/HTML, alt/caption metadata, references and orphan cleanup
 - **Comments**: pending/approved/rejected queue, bulk actions, replies and blocklist
 - **Settings**: identity, navigation, footer, SEO, social links (with platform logo selection), about page (avatar/name/tagline/bio), optional pages (friend links/projects/now/books & media/resources/changelog), light/dark accents, dynamic background (enable switch, preset, palette, default-on, toggle style and caption), diff preview and save-and-publish
-- **Account**: Windows-8-style user tile, username/password changes, TOTP MFA with one-time recovery codes, WebAuthn passkeys (passwordless / second factor), optional OIDC SSO, idle timeout setting, active session list and revocation
+- **Account**: Windows-8-style user tile, username/password changes, TOTP MFA with scannable QR-code enrollment and one-time recovery codes, WebAuthn passkeys (passwordless / second factor), optional OIDC SSO, idle timeout setting, active session list and revocation
 - **Publish**: build log, release history and direct rollback
 - **Backups**: streamed tar.gz of content, media and a SQLite `VACUUM INTO` snapshot with SHA-256 verification
 - **Audit**: actor/action/target/timestamp without storing request bodies

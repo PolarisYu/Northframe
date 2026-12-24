@@ -30,6 +30,7 @@ import {
   type SessionPolicy,
 } from './auth'
 import { createPasskeyCredential, isPasskeySupported } from './webauthn-client'
+import { QrCode } from './qr-code'
 
 const MCP_APPROVAL_LABELS: Record<AdminMcpApproval['status'], string> = {
   pending: '待审批',
@@ -210,7 +211,7 @@ export function AccountPanel({
       const setup = await startTotpSetup(csrfToken)
       setTotpSetup(setup)
       setTotpCode('')
-      setNotice('已生成新的验证器密钥；在应用中添加后输入 6 位验证码完成启用。')
+      setNotice('已生成新的验证器绑定二维码与密钥；用验证器应用扫描二维码后输入 6 位验证码完成启用。')
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : '无法开始设置验证器应用')
     } finally {
@@ -691,10 +692,23 @@ export function AccountPanel({
             </div>
           ) : totpSetup ? (
             <div className="account-totp-setup">
-              <p>在验证器应用中添加以下密钥（类型：基于时间，6 位，SHA-1，30 秒）：</p>
-              <code className="account-secret">{totpSetup.secret}</code>
-              <code className="account-otpauth">{totpSetup.otpauthUri}</code>
-              <p className="form-note">可手动输入上方密钥，或复制 otpauth 链接导入；启用后密钥不会再次显示。</p>
+              <div className="account-totp-qr">
+                <QrCode
+                  value={totpSetup.otpauthUri}
+                  label={`验证器应用绑定二维码：${totpSetup.issuer}（${totpSetup.account}）`}
+                />
+                <div className="account-totp-qr-copy">
+                  <strong>使用验证器应用扫描二维码</strong>
+                  <p>打开 Google Authenticator、1Password、Microsoft Authenticator 等应用，选择“扫描二维码”即可添加 {totpSetup.issuer} / {totpSetup.account}。</p>
+                  <p className="form-note">无法扫描时，可手动输入下方密钥（类型：基于时间，6 位，SHA-1，30 秒）：</p>
+                  <code className="account-secret">{totpSetup.secret}</code>
+                </div>
+              </div>
+              <details className="account-totp-manual">
+                <summary>查看 otpauth 链接</summary>
+                <code className="account-otpauth">{totpSetup.otpauthUri}</code>
+              </details>
+              <p className="form-note">启用后密钥不会再次显示；若已启用验证器，请先关闭二次验证再重新绑定。</p>
               <form className="account-inline-form" onSubmit={(event) => void enableTotpCode(event)}>
                 <label>
                   <span>6 位验证码</span>

@@ -3124,6 +3124,59 @@
   letter-spacing: 0.08em;
 }
 
+.account-totp-qr {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  gap: 14px 18px;
+}
+
+.account-qr-code {
+  display: block;
+  flex: 0 0 auto;
+  width: 200px;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  image-rendering: pixelated;
+}
+
+.account-totp-qr-copy {
+  display: grid;
+  flex: 1 1 220px;
+  min-width: 0;
+  gap: 6px;
+}
+
+.account-totp-qr-copy .account-secret {
+  width: 100%;
+}
+
+.account-totp-manual {
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.account-totp-manual summary {
+  padding: 8px 10px;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.account-totp-manual summary:hover {
+  color: var(--ink);
+}
+
+.account-totp-manual .account-otpauth {
+  margin: 0 10px 10px;
+}
+
 .account-otpauth {
   color: var(--muted);
   font-size: 10px;

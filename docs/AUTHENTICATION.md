@@ -123,8 +123,11 @@ remain so the new password still requires the second factor.
 - **Enrollment** (`POST /api/v1/admin/account/mfa/totp/setup`, then
   `.../mfa/totp/enable`) requires an authenticated session and CSRF. Setup
   generates a 20-byte random secret encoded as base32 and returns the `otpauth://`
-  URI once for manual entry into an authenticator app. Nothing is enabled until a
-  valid 6-digit code confirms the pending secret.
+  URI once. The account page renders that URI as a local, dependency-free inline
+  SVG QR code (`apps/admin/src/qr.ts`, versions 1–10, ECC M; no external QR
+  service and CSP-safe) with the manual secret and collapsible otpauth link as
+  fallbacks. Nothing is enabled until a valid 6-digit code confirms the pending
+  secret.
 - Confirmation generates 8 one-time recovery codes (`XXXXX-XXXXX`, base32).
   Recovery codes are displayed once, stored only as SHA-256 hashes, and consumed
   atomically; the remaining count is shown in the account security summary.
@@ -382,6 +385,11 @@ Manual local Chrome testing used a CDP virtual authenticator on
 `http://localhost:5173` to register and use a passkey, enroll TOTP, save recovery
 codes, change idle timeout, complete password + recovery-code login, and verify
 390×844 mobile layout with no horizontal overflow or runtime errors.
+TOTP enrollment was rechecked in local Chrome: the account page rendered the
+inline SVG QR code, OpenCV's `QRCodeDetector` decoded the screenshot back to the
+exact `otpauth://` URI, and entering a derived 6-digit code enabled MFA and
+returned 8 recovery codes. Unit tests additionally assert deterministic QR
+matrices for versions 8 and 10 and fail-closed behavior for oversized payloads.
 
 These checks do not constitute a third-party security audit or authorize exposing
 the admin service directly to the Internet.
