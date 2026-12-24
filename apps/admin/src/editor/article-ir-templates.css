@@ -6,6 +6,17 @@
  * pipeline instead.
  */
 
+/* Vditor paints H1–H6 level markers through ::before with a negative left
+   margin. Public templates have no such markers, and they collide with the
+   accent bars/borders below, so replace them with the public heading marks. */
+.article-vditor .vditor-ir .vditor-reset > h1::before,
+.article-vditor .vditor-ir .vditor-reset > h2::before,
+.article-vditor .vditor-ir .vditor-reset > h3::before,
+.article-vditor .vditor-ir .vditor-reset > h5::before,
+.article-vditor .vditor-ir .vditor-reset > h6::before {
+  content: none;
+}
+
 .article-vditor .vditor-ir .vditor-reset h2 {
   margin: 3.2em 0 1.1em;
   padding-top: 1.15em;
@@ -32,12 +43,18 @@
   letter-spacing: -0.015em;
 }
 
-.article-vditor .vditor-ir .vditor-reset h4::before {
+.article-vditor .vditor-ir .vditor-reset > h4::before {
   content: '◆';
   display: inline-block;
-  margin-right: 0.5em;
+  float: none;
+  width: auto;
+  height: auto;
+  margin: 0 0.5em 0 0;
+  padding-right: 0;
   color: var(--accent);
   font-size: 0.62em;
+  font-weight: inherit;
+  line-height: inherit;
   vertical-align: 0.2em;
 }
 
@@ -48,11 +65,17 @@
   letter-spacing: 0;
 }
 
-.article-vditor .vditor-ir .vditor-reset h5::before {
+.article-vditor .vditor-ir .vditor-reset > h5::before {
   content: '▸';
-  margin-right: 0.45em;
+  float: none;
+  width: auto;
+  height: auto;
+  margin: 0 0.45em 0 0;
+  padding-right: 0;
   color: var(--accent);
   font-size: 0.9em;
+  font-weight: inherit;
+  line-height: inherit;
 }
 
 .article-vditor .vditor-ir .vditor-reset h6 {
@@ -93,7 +116,16 @@
 
 .article-vditor[data-article-template='swiss-research'] .vditor-ir .vditor-reset h2::before {
   content: counter(nf-ir-section, decimal-leading-zero) ' / ';
+  display: inline;
+  float: none;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding-right: 0;
   color: var(--accent);
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
 }
 
 /* Photo Journal */
@@ -122,15 +154,19 @@
   line-height: 1.4;
 }
 
-.article-vditor[data-article-template='project-log'] .vditor-ir .vditor-reset h2::before {
+.article-vditor[data-article-template='project-log'] .vditor-ir .vditor-reset > h2::before {
   content: '';
   position: absolute;
   left: calc(-1 * var(--space-6) - 7px);
   top: 0.25em;
+  float: none;
   width: 13px;
   height: 13px;
+  margin: 0;
+  padding: 0;
   border: 2px solid var(--page);
   background: var(--accent);
+  font-size: 0;
   outline: 1px solid var(--accent);
 }
 

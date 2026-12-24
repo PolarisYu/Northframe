@@ -106,11 +106,17 @@ Vditor IR is a contenteditable Lute pipeline: it cannot render Northframe `:::`
 directives or the public React template chrome inline. The published-article
 editor therefore adds `article-ir-templates.css` to align Vditor IR typography
 (headings, quote/table/code scale and the Editorial Serif, Swiss Research and
-Project Log heading treatments) with the selected public template, and in
-single-column mode exposes an `编辑 / 公开预览` tab switch above the editor so
-phones can view the exact public `ArticlePreview` pipeline (including directives)
-without split view. Desktop split continues to show the public preview beside the
-SV source, and changing `template` updates either preview immediately.
+Project Log heading treatments) with the selected public template. Vditor's
+floating H1–H6 level markers are suppressed there (they overlapped the public
+blue accent bars/borders) and replaced with the public h4/h5 marks, while Swiss
+Research numbering and Project Log timeline markers are reset out of Vditor's
+negative-margin pseudo layout. In single-column mode the editor exposes an
+`编辑 / 公开预览` tab switch above the editor so phones can view the exact public
+`ArticlePreview` pipeline (including directives) without split view; an inline
+hint explains this and flags when the body contains `:::` custom blocks
+(callouts, details, galleries with italic caption lines). Desktop split
+continues to show the public preview beside the SV source, and changing
+`template` updates either preview immediately.
 
 Desktop uses a sticky top toolbar (the shell switches to `overflow: visible` so
 Vditor's sticky toolbar can follow the document). Touch/narrow devices pin the

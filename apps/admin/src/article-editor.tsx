@@ -604,6 +604,9 @@ export function ArticleEditor({
         {layout === 'single' && singleView === 'edit' ? (
           <p className="article-body-hint">
             即时渲染使用 Vditor 编辑管线；提示块与完整公开版式请切换到「公开预览」或双栏。
+            {/^\s*:::\s*(?:tip|note|info|warning|danger|success|details|gallery)\b/m.test(body)
+              ? ' 当前正文包含 ::: 自定义块（提示块 / Gallery 图注等），即时渲染会保留 Markdown 源文，公开预览会按公开站渲染管线显示。'
+              : ''}
           </p>
         ) : null}
         <div
