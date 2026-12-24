@@ -16,7 +16,9 @@ Implemented and verified: Markdown-only static public site, authenticated admin
 console (Vditor workbench + published-article editor with revisions), versioned
 drafts, media library with private media and reference scanning,
 password-protected articles, comments, site settings, backups/restore,
-aggregate stats, audit log, and the scanned atomic publish/rollback pipeline.
+aggregate stats, audit log, scanned atomic publish/rollback, plus optional TOTP
+MFA with recovery codes, WebAuthn passkeys, generic OIDC SSO, configurable idle
+session expiry and active session management.
 The security hardening pass (route-scoped Origin isolation, bounded limiters,
 transactional backups, CSP hashes and output isolation) is complete on `dev`.
 `v0.1.0-beta.4` (2026-12-20) is the current public beta on `dev`, `main`, the

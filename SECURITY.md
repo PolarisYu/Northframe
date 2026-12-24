@@ -34,8 +34,13 @@ target during the observation period.
   pinned global budgets remain for per-article unlock and similar flows so
   attacker keys cannot fill the table to fail closed or evict pinned counters
 - exact trusted-proxy configuration; never blindly trust forwarded IP headers
-- single-administrator model by design; multi-user RBAC, MFA and recovery codes
-  are not implemented in beta (documented limitation, not a hidden claim)
+- single-administrator model by design; optional TOTP MFA + one-time recovery
+  codes, WebAuthn passkeys (passwordless and second factor), generic OIDC SSO
+  (default-off, explicit allow-list required), configurable idle expiry and active
+  session management are implemented. WebAuthn attestation statements are not
+  validated (attestation is requested as `none`); OIDC login delegates second
+  factor policy to the identity provider. Multi-user RBAC remains unimplemented
+  (documented limitation, not a hidden claim)
 
 ## Storage and build rules
 
@@ -73,10 +78,14 @@ Administrator hashes are generated interactively with
 must never be used on a public interface. `NORTHFRAME_ADMIN_ORIGIN` is mandatory
 when authentication is configured and must use a different hostname from the
 public site; production requires separate HTTPS public/admin hostnames. Disabling
-authentication or changing credentials revokes existing sessions on startup.
-Article passwords must be 12–256 characters; administrator passwords are 16–256
-characters. Public docs avoid real server addresses, credential locations and
-SSH key filenames.
+authentication or changing environment credentials revokes existing sessions and
+clears enrolled MFA factors/passkeys on startup for recovery; changing console
+credentials revokes all sessions. OIDC SSO is disabled by default and requires
+an explicit email or group allow-list. Token idle/absolute expiry defaults
+(1440 minutes / 168 hours) and the console idle override are documented in
+`docs/AUTHENTICATION.md`. Article passwords must be 12–256 characters;
+administrator passwords are 16–256 characters. Public docs avoid real server
+addresses, credential locations and SSH key filenames.
 
 ## Release security gates
 

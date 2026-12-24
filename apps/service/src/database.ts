@@ -33,6 +33,8 @@ export function openDatabase(storageRoot: string) {
       token_hash TEXT UNIQUE NOT NULL,
       csrf_hash TEXT NOT NULL,
       username TEXT NOT NULL,
+      auth_method TEXT NOT NULL DEFAULT 'password',
+      user_agent TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL,
       last_seen_at TEXT NOT NULL,
       idle_expires_at TEXT NOT NULL,
@@ -56,6 +58,48 @@ export function openDatabase(storageRoot: string) {
       password_hash TEXT NOT NULL,
       updated_at TEXT NOT NULL
     ) STRICT;
+
+    CREATE TABLE IF NOT EXISTS admin_totp (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      secret TEXT NOT NULL,
+      pending_secret TEXT,
+      confirmed_at TEXT,
+      last_used_step INTEGER,
+      updated_at TEXT NOT NULL
+    ) STRICT;
+
+    CREATE TABLE IF NOT EXISTS admin_recovery_codes (
+      id INTEGER PRIMARY KEY,
+      code_hash TEXT UNIQUE NOT NULL,
+      created_at TEXT NOT NULL,
+      used_at TEXT
+    ) STRICT;
+
+    CREATE TABLE IF NOT EXISTS admin_passkeys (
+      id INTEGER PRIMARY KEY,
+      credential_id TEXT UNIQUE NOT NULL,
+      public_key TEXT NOT NULL,
+      algorithm INTEGER NOT NULL,
+      sign_count INTEGER NOT NULL DEFAULT 0,
+      transports TEXT NOT NULL DEFAULT '',
+      label TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      last_used_at TEXT
+    ) STRICT;
+
+    CREATE TABLE IF NOT EXISTS auth_challenges (
+      id INTEGER PRIMARY KEY,
+      token_hash TEXT UNIQUE NOT NULL,
+      kind TEXT NOT NULL,
+      username TEXT NOT NULL,
+      payload TEXT NOT NULL DEFAULT '{}',
+      attempts INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      expires_at TEXT NOT NULL
+    ) STRICT;
+
+    CREATE INDEX IF NOT EXISTS idx_auth_challenges_expiry
+      ON auth_challenges(expires_at);
 
     CREATE TABLE IF NOT EXISTS article_grants (
       id INTEGER PRIMARY KEY,
@@ -141,6 +185,16 @@ export function openDatabase(storageRoot: string) {
       ON mcp_approvals(token_id, created_at);
   `)
 
+  // Existing installations created before MFA/session metadata were added need
+  // additive columns; SQLite cannot add them in the CREATE IF NOT EXISTS above.
+  const sessionColumns = database.prepare('PRAGMA table_info(admin_sessions)').all() as Array<{ name: string }>
+  if (!sessionColumns.some((column) => column.name === 'auth_method')) {
+    database.exec("ALTER TABLE admin_sessions ADD COLUMN auth_method TEXT NOT NULL DEFAULT 'password'")
+  }
+  if (!sessionColumns.some((column) => column.name === 'user_agent')) {
+    database.exec("ALTER TABLE admin_sessions ADD COLUMN user_agent TEXT NOT NULL DEFAULT ''")
+  }
+
   const recordStatement = database.prepare(`
     INSERT INTO article_views (slug, views, updated_at)
     VALUES (?, 1, ?)
@@ -155,12 +209,13 @@ export function openDatabase(storageRoot: string) {
   )
   const createSessionStatement = database.prepare(`
     INSERT INTO admin_sessions (
-      token_hash, csrf_hash, username, created_at, last_seen_at,
+      token_hash, csrf_hash, username, auth_method, user_agent, created_at, last_seen_at,
       idle_expires_at, absolute_expires_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `)
   const findSessionStatement = database.prepare(`
-    SELECT id, username, csrf_hash, created_at, last_seen_at
+    SELECT id, username, auth_method, user_agent, csrf_hash, created_at, last_seen_at,
+      idle_expires_at, absolute_expires_at
     FROM admin_sessions
     WHERE token_hash = ? AND revoked_at IS NULL
       AND idle_expires_at > ? AND absolute_expires_at > ?
@@ -170,6 +225,19 @@ export function openDatabase(storageRoot: string) {
   `)
   const revokeSessionStatement = database.prepare(`
     UPDATE admin_sessions SET revoked_at = ? WHERE token_hash = ? AND revoked_at IS NULL
+  `)
+  const revokeSessionByIdStatement = database.prepare(`
+    UPDATE admin_sessions SET revoked_at = ? WHERE id = ? AND username = ? AND revoked_at IS NULL
+  `)
+  const revokeOtherSessionsStatement = database.prepare(`
+    UPDATE admin_sessions SET revoked_at = ? WHERE username = ? AND token_hash <> ? AND revoked_at IS NULL
+  `)
+  const listSessionsStatement = database.prepare(`
+    SELECT id, username, auth_method, user_agent, created_at, last_seen_at, idle_expires_at, absolute_expires_at
+    FROM admin_sessions
+    WHERE username = ? AND revoked_at IS NULL AND idle_expires_at > ? AND absolute_expires_at > ?
+    ORDER BY last_seen_at DESC, id DESC
+    LIMIT 50
   `)
   const deleteExpiredStatement = database.prepare(`
     DELETE FROM admin_sessions WHERE idle_expires_at <= ? OR absolute_expires_at <= ? OR revoked_at IS NOT NULL
@@ -183,6 +251,74 @@ export function openDatabase(storageRoot: string) {
   const revokeAllSessionsStatement = database.prepare(`
     UPDATE admin_sessions SET revoked_at = ? WHERE revoked_at IS NULL
   `)
+  const getTotpStatement = database.prepare(
+    'SELECT secret, pending_secret, confirmed_at, last_used_step, updated_at FROM admin_totp WHERE id = 1',
+  )
+  const setTotpPendingStatement = database.prepare(`
+    INSERT INTO admin_totp (id, secret, pending_secret, confirmed_at, last_used_step, updated_at)
+    VALUES (1, '', ?, NULL, NULL, ?)
+    ON CONFLICT(id) DO UPDATE SET pending_secret = excluded.pending_secret, updated_at = excluded.updated_at
+    WHERE admin_totp.confirmed_at IS NULL
+  `)
+  const confirmTotpStatement = database.prepare(`
+    UPDATE admin_totp
+    SET secret = pending_secret, pending_secret = NULL, confirmed_at = ?, last_used_step = ?, updated_at = ?
+    WHERE id = 1 AND pending_secret IS NOT NULL AND confirmed_at IS NULL
+  `)
+  const recordTotpStepStatement = database.prepare(`
+    UPDATE admin_totp SET last_used_step = ?, updated_at = ? WHERE id = 1 AND confirmed_at IS NOT NULL
+  `)
+  const deleteTotpStatement = database.prepare('DELETE FROM admin_totp WHERE id = 1')
+  const deleteRecoveryCodesStatement = database.prepare('DELETE FROM admin_recovery_codes')
+  const insertRecoveryCodeStatement = database.prepare(`
+    INSERT INTO admin_recovery_codes (code_hash, created_at) VALUES (?, ?)
+  `)
+  const countRecoveryCodesStatement = database.prepare(
+    'SELECT COUNT(*) AS count FROM admin_recovery_codes WHERE used_at IS NULL',
+  )
+  const countAllRecoveryCodesStatement = database.prepare('SELECT COUNT(*) AS count FROM admin_recovery_codes')
+  const consumeRecoveryCodeStatement = database.prepare(`
+    UPDATE admin_recovery_codes SET used_at = ? WHERE code_hash = ? AND used_at IS NULL
+  `)
+  const insertPasskeyStatement = database.prepare(`
+    INSERT INTO admin_passkeys (
+      credential_id, public_key, algorithm, sign_count, transports, label, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+    RETURNING id
+  `)
+  const listPasskeysStatement = database.prepare(`
+    SELECT id, credential_id, public_key, algorithm, sign_count, transports, label, created_at, last_used_at
+    FROM admin_passkeys ORDER BY created_at ASC, id ASC
+  `)
+  const getPasskeyByCredentialStatement = database.prepare(`
+    SELECT id, credential_id, public_key, algorithm, sign_count, transports, label, created_at, last_used_at
+    FROM admin_passkeys WHERE credential_id = ?
+  `)
+  const touchPasskeyStatement = database.prepare(`
+    UPDATE admin_passkeys SET sign_count = ?, last_used_at = ? WHERE id = ?
+  `)
+  const deletePasskeyStatement = database.prepare('DELETE FROM admin_passkeys WHERE id = ?')
+  const insertChallengeStatement = database.prepare(`
+    INSERT INTO auth_challenges (token_hash, kind, username, payload, attempts, created_at, expires_at)
+    VALUES (?, ?, ?, ?, 0, ?, ?)
+  `)
+  const findChallengeStatement = database.prepare(`
+    SELECT id, token_hash, kind, username, payload, attempts, created_at, expires_at
+    FROM auth_challenges
+    WHERE token_hash = ? AND kind = ? AND expires_at > ?
+  `)
+  const incrementChallengeAttemptsStatement = database.prepare(`
+    UPDATE auth_challenges SET attempts = attempts + 1 WHERE token_hash = ? RETURNING attempts
+  `)
+  const deleteChallengeStatement = database.prepare('DELETE FROM auth_challenges WHERE token_hash = ?')
+  const deleteExpiredChallengesStatement = database.prepare('DELETE FROM auth_challenges WHERE expires_at <= ?')
+  const clearAllChallengesStatement = database.prepare('DELETE FROM auth_challenges')
+  const clearAuthFactorTables = () => {
+    deleteTotpStatement.run()
+    deleteRecoveryCodesStatement.run()
+    database.prepare('DELETE FROM admin_passkeys').run()
+    clearAllChallengesStatement.run()
+  }
   const getMetadataStatement = database.prepare('SELECT value FROM admin_metadata WHERE key = ?')
   const createGrantStatement = database.prepare(`
     INSERT INTO article_grants (slug, token_hash, password_digest, created_at, expires_at)
@@ -203,6 +339,7 @@ export function openDatabase(storageRoot: string) {
     INSERT INTO admin_metadata (key, value) VALUES (?, ?)
     ON CONFLICT(key) DO UPDATE SET value = excluded.value
   `)
+  const deleteMetadataStatement = database.prepare('DELETE FROM admin_metadata WHERE key = ?')
   const getAdminAccountStatement = database.prepare(
     'SELECT username, password_hash, updated_at FROM admin_account WHERE id = 1',
   )
@@ -398,6 +535,8 @@ export function openDatabase(storageRoot: string) {
       tokenHash: string
       csrfHash: string
       username: string
+      authMethod: string
+      userAgent: string
       createdAt: string
       idleExpiresAt: string
       absoluteExpiresAt: string
@@ -406,6 +545,8 @@ export function openDatabase(storageRoot: string) {
         input.tokenHash,
         input.csrfHash,
         input.username,
+        input.authMethod.slice(0, 32),
+        input.userAgent.slice(0, 200),
         input.createdAt,
         input.createdAt,
         input.idleExpiresAt,
@@ -417,9 +558,13 @@ export function openDatabase(storageRoot: string) {
       findSessionStatement.get(tokenHash, now, now) as {
         id: number
         username: string
+        auth_method: string
+        user_agent: string
         csrf_hash: string
         created_at: string
         last_seen_at: string
+        idle_expires_at: string
+        absolute_expires_at: string
       } | undefined,
     touchSession: (id: number, lastSeenAt: string, idleExpiresAt: string) => {
       touchSessionStatement.run(lastSeenAt, idleExpiresAt, id)
@@ -427,6 +572,21 @@ export function openDatabase(storageRoot: string) {
     revokeSession: (tokenHash: string, revokedAt: string) => {
       revokeSessionStatement.run(revokedAt, tokenHash)
     },
+    revokeSessionById: (id: number, username: string, revokedAt: string) =>
+      Number(revokeSessionByIdStatement.run(revokedAt, id, username).changes),
+    revokeOtherSessions: (username: string, keepTokenHash: string, revokedAt: string) =>
+      Number(revokeOtherSessionsStatement.run(revokedAt, username, keepTokenHash).changes),
+    listSessions: (username: string, now: string) =>
+      listSessionsStatement.all(username, now, now) as Array<{
+        id: number
+        username: string
+        auth_method: string
+        user_agent: string
+        created_at: string
+        last_seen_at: string
+        idle_expires_at: string
+        absolute_expires_at: string
+      }>,
     deleteExpiredSessions: (now: string) => {
       deleteExpiredStatement.run(now, now)
     },
@@ -442,6 +602,134 @@ export function openDatabase(storageRoot: string) {
     },
     setMetadata: (key: string, value: string) => {
       setMetadataStatement.run(key, value)
+    },
+    deleteMetadata: (key: string) => {
+      deleteMetadataStatement.run(key)
+    },
+    getTotp: () => getTotpStatement.get() as {
+      secret: string
+      pending_secret: string | null
+      confirmed_at: string | null
+      last_used_step: number | null
+      updated_at: string
+    } | undefined,
+    setTotpPending: (secret: string, updatedAt: string) =>
+      Number(setTotpPendingStatement.run(secret, updatedAt).changes),
+    confirmTotp: (confirmedAt: string, step: number, updatedAt: string) =>
+      Number(confirmTotpStatement.run(confirmedAt, step, updatedAt).changes),
+    recordTotpStep: (step: number, updatedAt: string) => {
+      recordTotpStepStatement.run(step, updatedAt)
+    },
+    deleteTotp: () => {
+      deleteTotpStatement.run()
+    },
+    replaceRecoveryCodes: (hashes: string[], createdAt: string) => {
+      database.exec('BEGIN IMMEDIATE')
+      try {
+        deleteRecoveryCodesStatement.run()
+        for (const hash of hashes) insertRecoveryCodeStatement.run(hash, createdAt)
+        database.exec('COMMIT')
+      } catch (error) {
+        database.exec('ROLLBACK')
+        throw error
+      }
+    },
+    countRecoveryCodes: () =>
+      (countRecoveryCodesStatement.get() as { count: number }).count,
+    countAllRecoveryCodes: () =>
+      (countAllRecoveryCodesStatement.get() as { count: number }).count,
+    consumeRecoveryCode: (codeHash: string, usedAt: string) =>
+      Number(consumeRecoveryCodeStatement.run(usedAt, codeHash).changes),
+    addPasskey: (input: {
+      credentialId: string
+      publicKey: string
+      algorithm: number
+      signCount: number
+      transports: string
+      label: string
+      createdAt: string
+    }) => {
+      const row = insertPasskeyStatement.get(
+        input.credentialId.slice(0, 1024),
+        input.publicKey.slice(0, 4096),
+        input.algorithm,
+        input.signCount,
+        input.transports.slice(0, 128),
+        input.label.slice(0, 80),
+        input.createdAt,
+      ) as { id: number } | undefined
+      return row?.id ?? 0
+    },
+    listPasskeys: () => listPasskeysStatement.all() as Array<{
+      id: number
+      credential_id: string
+      public_key: string
+      algorithm: number
+      sign_count: number
+      transports: string
+      label: string
+      created_at: string
+      last_used_at: string | null
+    }>,
+    getPasskeyByCredential: (credentialId: string) =>
+      getPasskeyByCredentialStatement.get(credentialId) as {
+        id: number
+        credential_id: string
+        public_key: string
+        algorithm: number
+        sign_count: number
+        transports: string
+        label: string
+        created_at: string
+        last_used_at: string | null
+      } | undefined,
+    touchPasskey: (id: number, signCount: number, lastUsedAt: string) => {
+      touchPasskeyStatement.run(signCount, lastUsedAt, id)
+    },
+    deletePasskey: (id: number) => Number(deletePasskeyStatement.run(id).changes),
+    createChallenge: (input: {
+      tokenHash: string
+      kind: string
+      username: string
+      payload: string
+      createdAt: string
+      expiresAt: string
+    }) => {
+      insertChallengeStatement.run(
+        input.tokenHash,
+        input.kind.slice(0, 40),
+        input.username.slice(0, 64),
+        input.payload,
+        input.createdAt,
+        input.expiresAt,
+      )
+    },
+    findChallenge: (tokenHash: string, kind: string, now: string) =>
+      findChallengeStatement.get(tokenHash, kind, now) as {
+        id: number
+        token_hash: string
+        kind: string
+        username: string
+        payload: string
+        attempts: number
+        created_at: string
+        expires_at: string
+      } | undefined,
+    incrementChallengeAttempts: (tokenHash: string) => {
+      const row = incrementChallengeAttemptsStatement.get(tokenHash) as { attempts: number } | undefined
+      return row?.attempts ?? 0
+    },
+    deleteChallenge: (tokenHash: string) => {
+      deleteChallengeStatement.run(tokenHash)
+    },
+    pruneChallenges: (now: string) => {
+      deleteExpiredChallengesStatement.run(now)
+    },
+    clearChallenges: () => {
+      clearAllChallengesStatement.run()
+    },
+    clearAuthFactors: () => {
+      clearAuthFactorTables()
     },
     getAdminAccount: () => getAdminAccountStatement.get() as {
       username: string

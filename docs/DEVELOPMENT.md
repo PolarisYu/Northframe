@@ -2,7 +2,7 @@
 
 本文是后续开发者、coding agent 和新会话的主要接手文档。
 
-- 最后核实日期：2026-12-22
+- 最后核实日期：2026-12-24
 - 文档语言：简体中文为事实基准；中英文 README 提供项目摘要
 - 当前阶段：公开 beta（`v0.1.0-beta.4`）
 - 最高优先级约束：**未经项目所有者明确确认，不修改、重启、替换或关停现有服务**
@@ -57,6 +57,7 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 | 媒体处理 | sharp 0.35.6：解码、自动旋转、尺寸限制、WebP 编码 |
 | 动态数据 | Node.js 内置 `node:sqlite`；唯一原生依赖为 sharp |
 | 内容校验 | YAML 2.9.1、Zod 4.6.7 |
+| 登录安全 | Node.js `node:crypto` 实现 TOTP（RFC 6238）、恢复码哈希、WebAuthn（CBOR/COSE 验签，ES256/RS256/EdDSA）与 OIDC（PKCE、JWKS JWT 验证）；无额外认证依赖 |
 | Markdown | react-markdown 10.1.0、remark-gfm、remark-math、本地 KaTeX HTML 插件、rehype-raw、rehype-sanitize、rehype-highlight 7.0.2、lowlight 3.3.0（公开端 192 种语言，后台预览 37 种常用语言）、按需 Mermaid 12.4.1 |
 | 样式 | 原生 CSS、CSS 自定义属性、共享 design tokens；当前未使用 Tailwind |
 | TypeScript | 5.9.3，严格模式及额外严格选项 |
@@ -278,9 +279,12 @@ Secure、24 小时），密码轮换立即吊销；授权页共享公开渲染�
 当前数据库包括：
 
 - `article_views`：文章 slug、非负累计 views、updated_at
-- `admin_sessions`：Session/CSRF 哈希、用户名、创建/活动/过期与撤销时间
-- `admin_metadata`：管理员凭据版本、评论限流盐等小型内部状态
+- `admin_sessions`：Session/CSRF 哈希、用户名、认证方式（password/totp/recovery/passkey/oidc）、清洗后的 User-Agent、创建/活动/过期与撤销时间
+- `admin_metadata`：管理员凭据版本、评论限流盐、空闲会话超时覆盖（`admin_idle_timeout_minutes`）等小型内部状态
 - `admin_account`：控制台保存的管理员凭据 scrypt 哈希
+- `admin_totp` / `admin_recovery_codes`：TOTP 密钥/待确认密钥/最后使用步长与一次性恢复码 SHA-256 哈希（0600 数据目录）
+- `admin_passkeys`：WebAuthn 凭据 ID、COSE 公钥、算法、签名计数器、传输方式与标签
+- `auth_challenges`：登录 MFA、WebAuthn 与 OIDC state 的一次性挑战哈希、负载、尝试次数与过期时间
 - `article_grants`：私有文章 grant 的 SHA-256 哈希、密码版本摘要与过期时间
 - `comments` / `comment_blocklist`：自建评论、回复关系、审核状态与屏蔽词
 - `audit_log`：仅 actor/action/target/时间（最新 5000 条）
@@ -351,8 +355,9 @@ iOS 设备验证。
 - 生产环境要求 HTTPS public origin 并启用 HSTS
 - `trustProxy` 仅接受 `false` 或明确的代理 IP 列表，拒绝 `true`
 - 原始 HTML 白名单消毒，过滤脚本、事件属性、危险 URL、iframe/object
-- 管理员 scrypt 哈希、独立 Session、CSRF、登录限流、空闲/绝对过期
-- 修改管理员用户名或密码哈希后，启动时撤销旧 Session；关闭认证也会撤销旧 Session
+- 管理员 scrypt 哈希、独立 Session、CSRF、登录限流、空闲/绝对过期；可选 TOTP 二次验证 + 一次性恢复码、WebAuthn 通行密钥（密码免输与第二因素）、默认关闭的通用 OIDC SSO（强制邮箱/组允许列表）、账号页可调空闲超时与活动会话查看/吊销；详见 `docs/AUTHENTICATION.md`
+- 修改管理员用户名或密码哈希后，启动时撤销旧 Session；环境凭据变化或关闭认证时同时清除已登记 MFA/通行密钥并撤销旧 Session 以便恢复
+- 管理端登录页支持 `GET /api/v1/auth/config` 动态展示通行密钥与 SSO 入口；密码登录在启用 TOTP 后返回 5 分钟一次性 MFA 挑战，MFA 校验带每挑战 5 次上限与独立限流；浏览器端按空闲超时本地计时自动登出
 - `NORTHFRAME_ADMIN_ORIGIN` 与公开站使用不同 hostname，认证 API 在 Public hostname 返回 404
 - 管理端通过焦点/可见性事件及无 Token 的 BroadcastChannel 同步多标签页会话
 
@@ -502,9 +507,9 @@ npm run test:production-build
 
 当前基线（2026-12-24，`dev`）：
 
-- 314 个测试通过（root 3、admin 62、service 135、web 97、content 17）
+- 323 个测试通过（root 3、admin 62、service 144、web 97、content 17）
 - 类型检查通过
-- `npm run test:production-build` 通过（634 个公共产物文件，无泄漏/sourcemap）
+- `npm run test:production-build` 通过（610 个公共产物文件，无泄漏/sourcemap）
 - 公开产物金丝雀和 sourcemap 检查通过
 - `npm audit --omit=dev` 为 3 条 low 记录，均来自同一条 KaTeX 公告
   `GHSA-238p-pmpm-9mq7`（嵌套 `remark-math → micromark-extension-math →
@@ -570,6 +575,9 @@ npm run start --workspace @northframe/service
 - trust proxy、HTTPS、存储目录与 origin 配置校验
 - 健康接口安全头
 - 管理员登录、错误密码、限流容量、Session 过期、凭据轮换与关闭认证吊销
+- TOTP RFC 6238 向量/漂移/重放、MFA 挑战/尝试上限/恢复码一次性、账号页空闲过期设置与活动会话吊销
+- WebAuthn 软件认证器注册/密码免输登录/错误挑战/重放/计数器回退/通行密钥第二因素/删除
+- OIDC 授权码 + PKCE 端到端（Mock Provider 发现、JWKS/RS256 校验、state Cookie 绑定、允许列表拒绝、回调取消）与安全配置校验
 - Public hostname 与百分号编码路径 404、CSRF 注销拒绝及无副作用、生产 Secure Cookie
 - 被限流 IP 不再创建账号限流键；限流表满时 LRU 驱逐攻击者 key 而非全局 fail closed；pinned 全局桶（分布式登录/解锁）不可被驱逐
 - 路由级 Origin/Fetch-Metadata 隔离（公共 Origin 打管理 API 403、same-site 拒绝）
@@ -613,7 +621,9 @@ CSRF、原子写入、路径与上传检查，再开放 UI。构建必须串行�
 ### 下一阶段 A：编辑器与后台基础
 
 管理员密码哈希、独立 Session、过期、CSRF、限流与凭据轮换吊销已经完成，
-并通过接口及真实本地浏览器登录/注销验证。
+并通过接口及真实本地浏览器登录/注销验证。2026-12-24 起进一步实现 TOTP +
+恢复码、WebAuthn 通行密钥、通用 OIDC SSO、账号页空闲过期设置与活动会话管理
+（本地 Chrome CDP 虚拟认证器验证通过；详细边界见 `docs/AUTHENTICATION.md`）。
 
 1. Vditor IR 已选定为当前原型；完成旧文章 Markdown 往返保真验收，不再并行维护
    多套生产编辑器。

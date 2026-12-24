@@ -12,11 +12,119 @@ export interface AdminUser {
   username: string
 }
 
+export interface SessionInfo {
+  idleTimeoutMinutes: number
+  absoluteExpiresAt: string
+}
+
 export interface SessionState {
   configured: boolean
   authenticated: boolean
   user?: AdminUser
   csrfToken?: string
+  session?: SessionInfo
+}
+
+export interface AuthConfig {
+  configured: boolean
+  oidc: { enabled: boolean; label: string }
+  passkeyLoginAvailable: boolean
+}
+
+export type MfaMethod = 'totp' | 'recovery' | 'passkey'
+
+export interface MfaChallenge {
+  mfaRequired: true
+  challengeToken: string
+  methods: MfaMethod[]
+  expiresAt: string
+}
+
+export interface CompletedLogin {
+  user: AdminUser
+  csrfToken: string
+  session: SessionInfo
+}
+
+export type LoginResponse = MfaChallenge | CompletedLogin
+
+export interface SessionPolicy {
+  idleTimeoutMinutes: number
+  idleTimeoutSource: 'account' | 'environment'
+  defaultIdleTimeoutMinutes: number
+  absoluteTimeoutHours: number
+}
+
+export interface AccountSecuritySummary extends SessionPolicy {
+  totpEnabled: boolean
+  pendingTotp: boolean
+  recoveryCodesRemaining: number
+  passkeyCount: number
+  oidcEnabled: boolean
+  oidcLabel: string | null
+}
+
+export interface AdminPasskey {
+  id: number
+  label: string
+  transports: string[]
+  createdAt: string
+  lastUsedAt: string | null
+}
+
+export interface AdminSession {
+  id: number
+  authMethod: string
+  userAgent: string
+  createdAt: string
+  lastSeenAt: string
+  idleExpiresAt: string
+  absoluteExpiresAt: string
+  current: boolean
+}
+
+export interface PasskeyCreationOptions {
+  rp: { name: string; id: string }
+  user: { id: string; name: string; displayName: string }
+  challenge: string
+  pubKeyCredParams: Array<{ type: 'public-key'; alg: number }>
+  timeout: number
+  attestation: 'none'
+  authenticatorSelection: { residentKey: string; userVerification: string }
+  excludeCredentials: Array<{ type: 'public-key'; id: string; transports?: string[] }>
+}
+
+export interface PasskeyRequestOptions {
+  challenge: string
+  rpId: string
+  timeout: number
+  userVerification: string
+  allowCredentials: Array<{ type: 'public-key'; id: string; transports?: string[] }>
+}
+
+export interface WebAuthnRegistrationPayload {
+  id: string
+  rawId: string
+  type: string
+  authenticatorAttachment?: string
+  response: {
+    clientDataJSON: string
+    attestationObject: string
+    transports?: string[]
+  }
+}
+
+export interface WebAuthnAssertionPayload {
+  id: string
+  rawId: string
+  type: string
+  authenticatorAttachment?: string
+  response: {
+    clientDataJSON: string
+    authenticatorData: string
+    signature: string
+    userHandle: string | null
+  }
 }
 
 export interface AdminOverview {
@@ -75,6 +183,7 @@ export interface AdminAccount {
   source: 'environment' | 'database'
   updatedAt: string | null
   mcp: { enabled: boolean; status: 'design' | 'ready' }
+  security: AccountSecuritySummary
 }
 
 export type McpScope =
@@ -143,6 +252,168 @@ export async function updateAdminAccount(
   })
   if (!response.ok) throw new ApiError(await errorMessage(response, '账户凭据更新失败'), response.status)
   return response.json() as Promise<{ relogin: true; username: string; source: 'database'; updatedAt: string }>
+}
+
+export async function startTotpSetup(csrfToken: string): Promise<{
+  secret: string
+  account: string
+  issuer: string
+  otpauthUri: string
+}> {
+  const response = await fetch('/api/v1/admin/account/mfa/totp/setup', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', accept: 'application/json', 'x-csrf-token': csrfToken },
+    body: '{}',
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '无法开始设置验证器应用'), response.status)
+  return response.json()
+}
+
+export async function enableTotp(code: string, csrfToken: string): Promise<{
+  enabled: true
+  recoveryCodes: string[]
+}> {
+  const response = await fetch('/api/v1/admin/account/mfa/totp/enable', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', accept: 'application/json', 'x-csrf-token': csrfToken },
+    body: JSON.stringify({ code }),
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '启用二次验证失败'), response.status)
+  return response.json()
+}
+
+export async function disableTotp(currentPassword: string, csrfToken: string): Promise<{
+  enabled: false
+  passkeysRemaining: number
+}> {
+  const response = await fetch('/api/v1/admin/account/mfa/totp/disable', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', accept: 'application/json', 'x-csrf-token': csrfToken },
+    body: JSON.stringify({ currentPassword }),
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '关闭二次验证失败'), response.status)
+  return response.json()
+}
+
+export async function regenerateRecoveryCodes(currentPassword: string, csrfToken: string): Promise<{
+  recoveryCodes: string[]
+}> {
+  const response = await fetch('/api/v1/admin/account/mfa/recovery-codes/regenerate', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', accept: 'application/json', 'x-csrf-token': csrfToken },
+    body: JSON.stringify({ currentPassword }),
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '重新生成恢复码失败'), response.status)
+  return response.json()
+}
+
+export async function getAdminPasskeys(): Promise<AdminPasskey[]> {
+  const response = await fetch('/api/v1/admin/account/passkeys', {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '无法读取通行密钥'), response.status)
+  const body = await json(response)
+  return Array.isArray(body.passkeys) ? body.passkeys as AdminPasskey[] : []
+}
+
+export async function startPasskeyRegistration(csrfToken: string): Promise<{
+  challengeId: string
+  publicKey: PasskeyCreationOptions
+}> {
+  const response = await fetch('/api/v1/admin/account/passkeys/options', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', accept: 'application/json', 'x-csrf-token': csrfToken },
+    body: '{}',
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '无法开始添加通行密钥'), response.status)
+  const body = await json(response)
+  if (typeof body.challengeId !== 'string' || !body.publicKey || typeof body.publicKey !== 'object') {
+    throw new Error('Invalid passkey options response')
+  }
+  return body as unknown as { challengeId: string; publicKey: PasskeyCreationOptions }
+}
+
+export async function finishPasskeyRegistration(
+  challengeId: string,
+  label: string,
+  credential: WebAuthnRegistrationPayload,
+  csrfToken: string,
+): Promise<{ passkey: AdminPasskey }> {
+  const response = await fetch('/api/v1/admin/account/passkeys', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', accept: 'application/json', 'x-csrf-token': csrfToken },
+    body: JSON.stringify({ challengeId, label, response: credential }),
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '添加通行密钥失败'), response.status)
+  return response.json()
+}
+
+export async function deleteAdminPasskey(id: number, csrfToken: string): Promise<void> {
+  const response = await fetch(`/api/v1/admin/account/passkeys/${id}`, {
+    method: 'DELETE',
+    credentials: 'same-origin',
+    headers: { accept: 'application/json', 'x-csrf-token': csrfToken },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '删除通行密钥失败'), response.status)
+}
+
+export async function getAccountSessions(): Promise<{
+  sessions: AdminSession[]
+  policy: SessionPolicy
+}> {
+  const response = await fetch('/api/v1/admin/account/sessions', {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '无法读取登录会话'), response.status)
+  const body = await json(response)
+  if (!body.policy || typeof body.policy !== 'object') throw new Error('Invalid session policy response')
+  return {
+    sessions: Array.isArray(body.sessions) ? body.sessions as AdminSession[] : [],
+    policy: body.policy as unknown as SessionPolicy,
+  }
+}
+
+export async function updateSessionPolicy(
+  idleTimeoutMinutes: number | null,
+  csrfToken: string,
+): Promise<SessionPolicy> {
+  const response = await fetch('/api/v1/admin/account/session-policy', {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', accept: 'application/json', 'x-csrf-token': csrfToken },
+    body: JSON.stringify({ idleTimeoutMinutes }),
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '保存会话过期设置失败'), response.status)
+  return response.json()
+}
+
+export async function revokeAccountSession(id: number, csrfToken: string): Promise<{ revoked: number; current: boolean }> {
+  const response = await fetch(`/api/v1/admin/account/sessions/${id}`, {
+    method: 'DELETE',
+    credentials: 'same-origin',
+    headers: { accept: 'application/json', 'x-csrf-token': csrfToken },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '撤销会话失败'), response.status)
+  return response.json()
+}
+
+export async function revokeOtherSessions(csrfToken: string): Promise<{ revoked: number }> {
+  const response = await fetch('/api/v1/admin/account/sessions/revoke-others', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', accept: 'application/json', 'x-csrf-token': csrfToken },
+    body: '{}',
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '撤销其他会话失败'), response.status)
+  return response.json()
 }
 
 export async function getMcpTokens(): Promise<AdminMcpTokens> {
@@ -251,7 +522,16 @@ export async function fetchSession(): Promise<SessionState> {
   return response.json() as Promise<SessionState>
 }
 
-export async function login(username: string, password: string) {
+export async function fetchAuthConfig(): Promise<AuthConfig> {
+  const response = await fetch('/api/v1/auth/config', {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '无法读取登录方式配置'), response.status)
+  return response.json() as Promise<AuthConfig>
+}
+
+export async function login(username: string, password: string): Promise<LoginResponse> {
   const response = await fetch('/api/v1/auth/login', {
     method: 'POST',
     credentials: 'same-origin',
@@ -260,11 +540,111 @@ export async function login(username: string, password: string) {
   })
   if (!response.ok) throw new ApiError(await errorMessage(response, 'Login failed'), response.status)
   const body = await json(response)
+  if (body.mfaRequired === true && typeof body.challengeToken === 'string') {
+    return {
+      mfaRequired: true,
+      challengeToken: body.challengeToken,
+      methods: Array.isArray(body.methods) ? body.methods as MfaMethod[] : ['totp', 'recovery'],
+      expiresAt: typeof body.expiresAt === 'string' ? body.expiresAt : '',
+    }
+  }
+  return completedLoginFrom(body)
+}
+
+function completedLoginFrom(body: Record<string, unknown>): CompletedLogin {
   const user = body.user as AdminUser | undefined
   if (!user?.username || typeof body.csrfToken !== 'string') {
     throw new Error('Invalid login response')
   }
-  return { user, csrfToken: body.csrfToken }
+  const session = body.session as SessionInfo | undefined
+  return {
+    user,
+    csrfToken: body.csrfToken,
+    session: {
+      idleTimeoutMinutes: typeof session?.idleTimeoutMinutes === 'number' ? session.idleTimeoutMinutes : 1440,
+      absoluteExpiresAt: typeof session?.absoluteExpiresAt === 'string' ? session.absoluteExpiresAt : '',
+    },
+  }
+}
+
+export async function verifyMfa(
+  challengeToken: string,
+  method: 'totp' | 'recovery',
+  code: string,
+): Promise<CompletedLogin> {
+  const response = await fetch('/api/v1/auth/mfa/verify', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ challengeToken, method, code }),
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '二次验证失败'), response.status)
+  return completedLoginFrom(await json(response))
+}
+
+export async function getMfaPasskeyOptions(challengeToken: string): Promise<{
+  challengeId: string
+  publicKey: PasskeyRequestOptions
+}> {
+  const response = await fetch('/api/v1/auth/mfa/passkey/options', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ challengeToken }),
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '无法开始通行密钥验证'), response.status)
+  const body = await json(response)
+  if (typeof body.challengeId !== 'string' || !body.publicKey || typeof body.publicKey !== 'object') {
+    throw new Error('Invalid passkey options response')
+  }
+  return body as unknown as { challengeId: string; publicKey: PasskeyRequestOptions }
+}
+
+export async function verifyMfaPasskey(
+  challengeToken: string,
+  challengeId: string,
+  credential: WebAuthnAssertionPayload,
+): Promise<CompletedLogin> {
+  const response = await fetch('/api/v1/auth/mfa/passkey/verify', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ challengeToken, challengeId, credential }),
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '通行密钥验证失败'), response.status)
+  return completedLoginFrom(await json(response))
+}
+
+export async function getPasskeyLoginOptions(): Promise<{
+  challengeId: string
+  publicKey: PasskeyRequestOptions
+}> {
+  const response = await fetch('/api/v1/auth/passkey/options', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: '{}',
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '无法开始通行密钥登录'), response.status)
+  const body = await json(response)
+  if (typeof body.challengeId !== 'string' || !body.publicKey || typeof body.publicKey !== 'object') {
+    throw new Error('Invalid passkey options response')
+  }
+  return body as unknown as { challengeId: string; publicKey: PasskeyRequestOptions }
+}
+
+export async function verifyPasskeyLogin(
+  challengeId: string,
+  credential: WebAuthnAssertionPayload,
+): Promise<CompletedLogin> {
+  const response = await fetch('/api/v1/auth/passkey/verify', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ challengeId, credential }),
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response, '通行密钥登录失败'), response.status)
+  return completedLoginFrom(await json(response))
 }
 
 export interface UploadedMedia {

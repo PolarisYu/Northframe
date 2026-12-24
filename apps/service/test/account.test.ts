@@ -83,6 +83,18 @@ test('account summary and overview expose the richer workspace state', async (t)
     source: 'environment',
     updatedAt: null,
     mcp: { enabled: false, status: 'design' },
+    security: {
+      idleTimeoutMinutes: 1440,
+      idleTimeoutSource: 'environment',
+      defaultIdleTimeoutMinutes: 1440,
+      absoluteTimeoutHours: 168,
+      totpEnabled: false,
+      pendingTotp: false,
+      recoveryCodesRemaining: 0,
+      passkeyCount: 0,
+      oidcEnabled: false,
+      oidcLabel: null,
+    },
   })
 
   const status = await overview(app, auth)

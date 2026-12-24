@@ -2,18 +2,34 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
   approveMcpApproval,
   createMcpToken,
+  deleteAdminPasskey,
+  disableTotp,
+  enableTotp,
+  finishPasskeyRegistration,
+  getAccountSessions,
   getAdminAccount,
+  getAdminPasskeys,
   getMcpApprovals,
   getMcpTokens,
+  regenerateRecoveryCodes,
   rejectMcpApproval,
+  revokeAccountSession,
   revokeMcpToken,
+  revokeOtherSessions,
+  startPasskeyRegistration,
+  startTotpSetup,
   updateAdminAccount,
+  updateSessionPolicy,
   type AdminAccount,
   type AdminMcpApproval,
   type AdminMcpToken,
   type AdminMcpTokens,
+  type AdminPasskey,
+  type AdminSession,
   type McpScope,
+  type SessionPolicy,
 } from './auth'
+import { createPasskeyCredential, isPasskeySupported } from './webauthn-client'
 
 const MCP_APPROVAL_LABELS: Record<AdminMcpApproval['status'], string> = {
   pending: '待审批',
@@ -22,6 +38,14 @@ const MCP_APPROVAL_LABELS: Record<AdminMcpApproval['status'], string> = {
   expired: '已过期',
   executed: '已执行',
   failed: '执行失败',
+}
+
+const AUTH_METHOD_LABELS: Record<string, string> = {
+  password: '密码',
+  totp: '密码 + 验证器',
+  recovery: '密码 + 恢复码',
+  passkey: '通行密钥',
+  oidc: 'SSO',
 }
 
 const MCP_SCOPE_OPTIONS: Array<{ scope: McpScope; label: string; description: string }> = [
@@ -43,10 +67,12 @@ export function AccountPanel({
   csrfToken,
   username,
   onCredentialsChanged,
+  onSessionPolicyChanged,
 }: {
   csrfToken: string
   username: string
   onCredentialsChanged: (message: string) => void
+  onSessionPolicyChanged: (idleTimeoutMinutes: number) => void
 }) {
   const [account, setAccount] = useState<AdminAccount | null>(null)
   const [usernameInput, setUsernameInput] = useState(username)
@@ -56,6 +82,26 @@ export function AccountPanel({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [passkeys, setPasskeys] = useState<AdminPasskey[]>([])
+  const [sessions, setSessions] = useState<AdminSession[]>([])
+  const [sessionPolicy, setSessionPolicy] = useState<SessionPolicy | null>(null)
+  const [idleMinutes, setIdleMinutes] = useState(1440)
+  const [securityBusy, setSecurityBusy] = useState(false)
+  const [totpSetup, setTotpSetup] = useState<{
+    secret: string
+    account: string
+    issuer: string
+    otpauthUri: string
+  } | null>(null)
+  const [totpCode, setTotpCode] = useState('')
+  const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null)
+  const [codesCopied, setCodesCopied] = useState(false)
+  const [recoveryPassword, setRecoveryPassword] = useState('')
+  const [disablePassword, setDisablePassword] = useState('')
+  const [passkeyLabel, setPasskeyLabel] = useState('')
+  const [confirmRemovePasskeyId, setConfirmRemovePasskeyId] = useState<number | null>(null)
+  const [confirmRevokeSessionId, setConfirmRevokeSessionId] = useState<number | null>(null)
+  const passkeySupported = isPasskeySupported()
 
   const [mcp, setMcp] = useState<AdminMcpTokens | null>(null)
   const [approvals, setApprovals] = useState<AdminMcpApproval[]>([])
@@ -70,17 +116,30 @@ export function AccountPanel({
   const [secretCopied, setSecretCopied] = useState(false)
   const [confirmRevokeId, setConfirmRevokeId] = useState<number | null>(null)
 
+  const refreshSecurity = useCallback(async () => {
+    const [value, passkeyList, sessionData] = await Promise.all([
+      getAdminAccount(),
+      getAdminPasskeys(),
+      getAccountSessions(),
+    ])
+    setAccount(value)
+    setPasskeys(passkeyList)
+    setSessions(sessionData.sessions)
+    setSessionPolicy(sessionData.policy)
+    setIdleMinutes(sessionData.policy.idleTimeoutMinutes)
+    return value
+  }, [])
+
   useEffect(() => {
     let active = true
-    getAdminAccount().then((value) => {
+    refreshSecurity().then((value) => {
       if (!active) return
-      setAccount(value)
       setUsernameInput(value.username)
     }).catch((reason) => {
       if (active) setError(reason instanceof Error ? reason.message : '无法读取账户信息')
     })
     return () => { active = false }
-  }, [])
+  }, [refreshSecurity])
 
   const refreshMcpData = useCallback(async () => {
     const [tokenData, approvalData] = await Promise.all([getMcpTokens(), getMcpApprovals()])
@@ -138,6 +197,230 @@ export function AccountPanel({
       setError(reason instanceof Error ? reason.message : '账户凭据更新失败')
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function startTotp() {
+    if (securityBusy) return
+    setError('')
+    setNotice('')
+    setRecoveryCodes(null)
+    setSecurityBusy(true)
+    try {
+      const setup = await startTotpSetup(csrfToken)
+      setTotpSetup(setup)
+      setTotpCode('')
+      setNotice('已生成新的验证器密钥；在应用中添加后输入 6 位验证码完成启用。')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '无法开始设置验证器应用')
+    } finally {
+      setSecurityBusy(false)
+    }
+  }
+
+  async function enableTotpCode(event: FormEvent) {
+    event.preventDefault()
+    if (securityBusy) return
+    setError('')
+    setNotice('')
+    const code = totpCode.trim()
+    if (!/^\d{6}$/.test(code)) {
+      setError('请输入验证器应用显示的 6 位数字验证码。')
+      return
+    }
+    setSecurityBusy(true)
+    try {
+      const result = await enableTotp(code, csrfToken)
+      setRecoveryCodes(result.recoveryCodes)
+      setCodesCopied(false)
+      setTotpSetup(null)
+      setTotpCode('')
+      await refreshSecurity()
+      setNotice('二次验证已启用。请立即保存恢复码；它们只显示这一次。')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '启用二次验证失败')
+    } finally {
+      setSecurityBusy(false)
+    }
+  }
+
+  async function disableTotpWithPassword(event: FormEvent) {
+    event.preventDefault()
+    if (securityBusy) return
+    setError('')
+    setNotice('')
+    if (!disablePassword) {
+      setError('关闭二次验证需要输入当前密码。')
+      return
+    }
+    setSecurityBusy(true)
+    try {
+      await disableTotp(disablePassword, csrfToken)
+      setDisablePassword('')
+      setRecoveryCodes(null)
+      setTotpSetup(null)
+      await refreshSecurity()
+      setNotice('验证器应用二次验证已关闭，恢复码同时失效。')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '关闭二次验证失败')
+    } finally {
+      setSecurityBusy(false)
+    }
+  }
+
+  async function regenerateCodes(event: FormEvent) {
+    event.preventDefault()
+    if (securityBusy) return
+    setError('')
+    setNotice('')
+    if (!recoveryPassword) {
+      setError('重新生成恢复码需要输入当前密码。')
+      return
+    }
+    setSecurityBusy(true)
+    try {
+      const result = await regenerateRecoveryCodes(recoveryPassword, csrfToken)
+      setRecoveryCodes(result.recoveryCodes)
+      setCodesCopied(false)
+      setRecoveryPassword('')
+      await refreshSecurity()
+      setNotice('已生成新的恢复码；旧恢复码全部失效。')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '重新生成恢复码失败')
+    } finally {
+      setSecurityBusy(false)
+    }
+  }
+
+  async function copyRecoveryCodes() {
+    if (!recoveryCodes) return
+    try {
+      await navigator.clipboard.writeText(recoveryCodes.join('\n'))
+      setCodesCopied(true)
+    } catch {
+      setError('无法自动复制，请手动保存恢复码。')
+    }
+  }
+
+  async function addPasskey() {
+    if (securityBusy) return
+    setError('')
+    setNotice('')
+    if (!passkeySupported) {
+      setError('当前页面不支持通行密钥（需要 HTTPS、安全上下文与 WebAuthn 支持）。')
+      return
+    }
+    setSecurityBusy(true)
+    try {
+      const options = await startPasskeyRegistration(csrfToken)
+      const credential = await createPasskeyCredential(options.publicKey)
+      const result = await finishPasskeyRegistration(
+        options.challengeId,
+        passkeyLabel.trim(),
+        credential,
+        csrfToken,
+      )
+      setPasskeyLabel('')
+      await refreshSecurity()
+      setNotice(`通行密钥「${result.passkey.label}」已添加，可在登录页直接使用它登录。`)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '添加通行密钥失败')
+    } finally {
+      setSecurityBusy(false)
+    }
+  }
+
+  async function removePasskey(id: number) {
+    if (securityBusy) return
+    setError('')
+    setNotice('')
+    setSecurityBusy(true)
+    try {
+      await deleteAdminPasskey(id, csrfToken)
+      setConfirmRemovePasskeyId(null)
+      await refreshSecurity()
+      setNotice('通行密钥已删除，后续无法再用它登录。')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '删除通行密钥失败')
+    } finally {
+      setSecurityBusy(false)
+    }
+  }
+
+  async function saveIdlePolicy(event: FormEvent) {
+    event.preventDefault()
+    if (securityBusy) return
+    setError('')
+    setNotice('')
+    const maxMinutes = Math.min(10_080, (sessionPolicy?.absoluteTimeoutHours ?? 168) * 60)
+    if (!Number.isInteger(idleMinutes) || idleMinutes < 5 || idleMinutes > maxMinutes) {
+      setError(`空闲超时需为 5–${maxMinutes} 分钟的整数。`)
+      return
+    }
+    setSecurityBusy(true)
+    try {
+      const result = await updateSessionPolicy(idleMinutes, csrfToken)
+      setSessionPolicy(result)
+      setIdleMinutes(result.idleTimeoutMinutes)
+      onSessionPolicyChanged(result.idleTimeoutMinutes)
+      await refreshSecurity()
+      setNotice(`空闲会话超时已更新为 ${result.idleTimeoutMinutes} 分钟，长时间未操作会自动登出。`)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '保存会话过期设置失败')
+    } finally {
+      setSecurityBusy(false)
+    }
+  }
+
+  async function resetIdlePolicy() {
+    if (securityBusy) return
+    setError('')
+    setNotice('')
+    setSecurityBusy(true)
+    try {
+      const result = await updateSessionPolicy(null, csrfToken)
+      setSessionPolicy(result)
+      setIdleMinutes(result.idleTimeoutMinutes)
+      onSessionPolicyChanged(result.idleTimeoutMinutes)
+      await refreshSecurity()
+      setNotice(`已恢复部署默认的空闲超时（${result.idleTimeoutMinutes} 分钟）。`)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '恢复默认会话过期设置失败')
+    } finally {
+      setSecurityBusy(false)
+    }
+  }
+
+  async function revokeSession(id: number) {
+    if (securityBusy) return
+    setError('')
+    setNotice('')
+    setSecurityBusy(true)
+    try {
+      await revokeAccountSession(id, csrfToken)
+      setConfirmRevokeSessionId(null)
+      await refreshSecurity()
+      setNotice('该登录会话已撤销，对应浏览器之后将需要重新登录。')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '撤销会话失败')
+    } finally {
+      setSecurityBusy(false)
+    }
+  }
+
+  async function revokeOthers() {
+    if (securityBusy) return
+    setError('')
+    setNotice('')
+    setSecurityBusy(true)
+    try {
+      const result = await revokeOtherSessions(csrfToken)
+      await refreshSecurity()
+      setNotice(result.revoked > 0 ? `已撤销 ${result.revoked} 个其他会话。` : '没有其他活动会话需要撤销。')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '撤销其他会话失败')
+    } finally {
+      setSecurityBusy(false)
     }
   }
 
@@ -265,7 +548,7 @@ export function AccountPanel({
         <div>
           <p className="eyebrow">ACCOUNT / LOCAL ADMINISTRATOR</p>
           <h1>用户设置</h1>
-          <p>管理控制台登录凭据与 MCP 独立凭证。</p>
+          <p>管理控制台登录凭据、二次验证、通行密钥、会话过期与 MCP 独立凭证。</p>
         </div>
       </header>
 
@@ -348,7 +631,240 @@ export function AccountPanel({
       </section>
 
       <section className="settings-group">
-        <header><span>02</span><div><h2>MCP 接口</h2><p>默认关闭的独立自动化接口；支持只读公开内容、草稿读写与人工审批的发布/回滚。</p></div></header>
+        <header><span>02</span><div><h2>二次验证（MFA）</h2><p>启用后，密码登录还需要验证器验证码、恢复码或已注册通行密钥中的一种作为第二因素。</p></div></header>
+        <div className="account-security">
+          <div className="account-mcp-status">
+            <span className="overview-chip">
+              {account?.security.totpEnabled ? '已启用' : account?.security.pendingTotp ? '待验证' : '未启用'}
+            </span>
+            <strong>验证器应用（TOTP · 6 位验证码）</strong>
+            <p>使用 Google Authenticator、1Password、Microsoft Authenticator 等应用；同一验证码在 30 秒窗口内不能重复使用。</p>
+          </div>
+
+          {recoveryCodes ? (
+            <div className="account-recovery-codes" role="status">
+              <div>
+                <strong>恢复码（只显示这一次）</strong>
+                <p>请离线保存这些一次性恢复码；丢失验证器时可用它们登录，每个恢复码只能使用一次。</p>
+              </div>
+              <ol className="account-recovery-list">
+                {recoveryCodes.map((code) => <li key={code}><code>{code}</code></li>)}
+              </ol>
+              <div className="account-mcp-actions">
+                <button type="button" onClick={() => void copyRecoveryCodes()}>
+                  {codesCopied ? '已复制全部' : '复制全部恢复码'}
+                </button>
+                <button type="button" onClick={() => setRecoveryCodes(null)}>我已保存，关闭</button>
+              </div>
+            </div>
+          ) : null}
+
+          {account?.security.totpEnabled ? (
+            <div className="account-security-actions">
+              <p className="form-note">剩余未使用恢复码：{account.security.recoveryCodesRemaining} 个。</p>
+              <form className="account-inline-form" onSubmit={(event) => void regenerateCodes(event)}>
+                <label>
+                  <span>当前密码（重新生成恢复码）</span>
+                  <input
+                    type="password"
+                    value={recoveryPassword}
+                    maxLength={256}
+                    autoComplete="current-password"
+                    onChange={(event) => setRecoveryPassword(event.target.value)}
+                  />
+                </label>
+                <button type="submit" disabled={securityBusy}>重新生成恢复码</button>
+              </form>
+              <form className="account-inline-form" onSubmit={(event) => void disableTotpWithPassword(event)}>
+                <label>
+                  <span>当前密码（关闭验证器二次验证）</span>
+                  <input
+                    type="password"
+                    value={disablePassword}
+                    maxLength={256}
+                    autoComplete="current-password"
+                    onChange={(event) => setDisablePassword(event.target.value)}
+                  />
+                </label>
+                <button type="submit" className="is-danger" disabled={securityBusy}>关闭二次验证</button>
+              </form>
+            </div>
+          ) : totpSetup ? (
+            <div className="account-totp-setup">
+              <p>在验证器应用中添加以下密钥（类型：基于时间，6 位，SHA-1，30 秒）：</p>
+              <code className="account-secret">{totpSetup.secret}</code>
+              <code className="account-otpauth">{totpSetup.otpauthUri}</code>
+              <p className="form-note">可手动输入上方密钥，或复制 otpauth 链接导入；启用后密钥不会再次显示。</p>
+              <form className="account-inline-form" onSubmit={(event) => void enableTotpCode(event)}>
+                <label>
+                  <span>6 位验证码</span>
+                  <input
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    placeholder="000000"
+                    value={totpCode}
+                    onChange={(event) => setTotpCode(event.target.value)}
+                  />
+                </label>
+                <button type="submit" className="is-primary" disabled={securityBusy}>启用二次验证</button>
+                <button
+                  type="button"
+                  disabled={securityBusy}
+                  onClick={() => {
+                    setTotpSetup(null)
+                    setTotpCode('')
+                  }}
+                >
+                  取消
+                </button>
+              </form>
+            </div>
+          ) : (
+            <div className="account-mcp-actions">
+              <button type="button" className="is-primary" disabled={securityBusy} onClick={() => void startTotp()}>
+                {securityBusy ? '正在准备…' : '设置验证器应用'}
+              </button>
+              <small>未启用时仅凭密码登录；启用后建议同时添加至少一个通行密钥作为备用第二因素。</small>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="settings-group">
+        <header><span>03</span><div><h2>通行密钥（Passkey / WebAuthn）</h2><p>在本机使用 Windows Hello、指纹、手机或密码管理器保存凭证；通行密钥可免密码登录，也可作为二次验证。</p></div></header>
+        <div className="account-passkeys">
+          <div className="account-passkeys-add">
+            <label>
+              <span>通行密钥名称（可选）</span>
+              <input
+                value={passkeyLabel}
+                maxLength={60}
+                placeholder="例如：本机 Windows Hello"
+                onChange={(event) => setPasskeyLabel(event.target.value)}
+                disabled={securityBusy}
+              />
+            </label>
+            <button
+              type="button"
+              className="is-primary"
+              disabled={securityBusy || !passkeySupported}
+              onClick={() => void addPasskey()}
+            >
+              {securityBusy ? '等待浏览器确认…' : '添加通行密钥'}
+            </button>
+            <small>
+              {passkeySupported
+                ? '点击后由浏览器在本机创建密钥对；私钥不会上传到服务器。'
+                : '当前页面不满足 HTTPS/WebAuthn 条件，无法注册通行密钥；请在生产 HTTPS 域名下操作。'}
+            </small>
+          </div>
+          <div className="account-mcp-token-list">
+            <h3>已注册通行密钥</h3>
+            {passkeys.length === 0 ? <p>还没有注册通行密钥。</p> : null}
+            {passkeys.map((passkey) => (
+              <article key={passkey.id} className="account-mcp-token">
+                <div>
+                  <strong>{passkey.label}</strong>
+                  <span className="account-mcp-token-meta">
+                    #{passkey.id} · 创建 {formatTime(passkey.createdAt)} · 最近使用 {formatTime(passkey.lastUsedAt)}
+                    {' · '}传输 {passkey.transports.join(', ') || '—'}
+                  </span>
+                </div>
+                {confirmRemovePasskeyId === passkey.id ? (
+                  <div className="account-mcp-token-actions">
+                    <span>确认删除？</span>
+                    <button type="button" className="is-danger" disabled={securityBusy} onClick={() => void removePasskey(passkey.id)}>确认</button>
+                    <button type="button" disabled={securityBusy} onClick={() => setConfirmRemovePasskeyId(null)}>取消</button>
+                  </div>
+                ) : (
+                  <div className="account-mcp-token-actions">
+                    <button type="button" className="is-danger" disabled={securityBusy} onClick={() => setConfirmRemovePasskeyId(passkey.id)}>删除</button>
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="settings-group">
+        <header><span>04</span><div><h2>登录会话与过期</h2><p>调整浏览器 Token 的空闲过期时间并查看活动会话；空闲超时从最后一次操作开始计时，绝对过期不会被活动延长。</p></div></header>
+        <div className="account-sessions">
+          <form className="account-inline-form" onSubmit={(event) => void saveIdlePolicy(event)}>
+            <label>
+              <span>空闲超时（分钟）</span>
+              <input
+                type="number"
+                min={5}
+                max={Math.min(10_080, (sessionPolicy?.absoluteTimeoutHours ?? 168) * 60)}
+                value={idleMinutes}
+                onChange={(event) => setIdleMinutes(Number(event.target.value))}
+                disabled={securityBusy}
+              />
+            </label>
+            <button type="submit" className="is-primary" disabled={securityBusy}>保存过期设置</button>
+            <button
+              type="button"
+              disabled={securityBusy || sessionPolicy?.idleTimeoutSource === 'environment'}
+              onClick={() => void resetIdlePolicy()}
+            >
+              恢复部署默认
+            </button>
+          </form>
+          <p className="form-note">
+            当前空闲 {sessionPolicy?.idleTimeoutMinutes ?? idleMinutes} 分钟（
+            {sessionPolicy?.idleTimeoutSource === 'account' ? '账户设置' : '部署默认'}，默认值 {sessionPolicy?.defaultIdleTimeoutMinutes ?? 1440} 分钟）；
+            绝对过期上限 {sessionPolicy?.absoluteTimeoutHours ?? 168} 小时。浏览器端也会在空闲到期后自动退出。
+          </p>
+
+          <div className="account-mcp-token-list">
+            <h3>活动会话</h3>
+            {sessions.length === 0 ? <p>没有活动会话。</p> : null}
+            {sessions.map((session) => (
+              <article key={session.id} className="account-mcp-token">
+                <div>
+                  <strong>
+                    #{session.id} · {AUTH_METHOD_LABELS[session.authMethod] ?? session.authMethod}
+                    {session.current ? ' · 当前会话' : ''}
+                  </strong>
+                  <span className="account-mcp-token-meta">
+                    创建 {formatTime(session.createdAt)} · 最近活动 {formatTime(session.lastSeenAt)}
+                    {' · '}空闲到期 {formatTime(session.idleExpiresAt)} · 绝对到期 {formatTime(session.absoluteExpiresAt)}
+                  </span>
+                  <span className="account-mcp-token-meta">浏览器：{session.userAgent || '—'}</span>
+                </div>
+                {session.current ? (
+                  <span className="overview-chip">当前</span>
+                ) : confirmRevokeSessionId === session.id ? (
+                  <div className="account-mcp-token-actions">
+                    <span>确认撤销？</span>
+                    <button type="button" className="is-danger" disabled={securityBusy} onClick={() => void revokeSession(session.id)}>确认</button>
+                    <button type="button" disabled={securityBusy} onClick={() => setConfirmRevokeSessionId(null)}>取消</button>
+                  </div>
+                ) : (
+                  <div className="account-mcp-token-actions">
+                    <button type="button" className="is-danger" disabled={securityBusy} onClick={() => setConfirmRevokeSessionId(session.id)}>撤销</button>
+                  </div>
+                )}
+              </article>
+            ))}
+            <div className="account-mcp-actions">
+              <button
+                type="button"
+                disabled={securityBusy || !sessions.some((session) => !session.current)}
+                onClick={() => void revokeOthers()}
+              >
+                退出其他所有会话
+              </button>
+              <small>撤销后其他设备/浏览器的 Token 立即失效；当前会话保持不变。</small>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="settings-group">
+        <header><span>05</span><div><h2>MCP 接口</h2><p>默认关闭的独立自动化接口；支持只读公开内容、草稿读写与人工审批的发布/回滚。</p></div></header>
         <div className="account-mcp">
           <div className="account-mcp-status">
             <span className="overview-chip">{mcpLoading ? '读取中' : mcpStatusLabel}</span>
@@ -510,8 +1026,8 @@ export function AccountPanel({
       </section>
 
       <p className="account-security-note">
-        恢复方式：部署环境中的管理员用户名或密码哈希一旦变化，控制台保存的覆盖凭据会被清除，
-        服务随后使用环境变量中的凭据。此机制用于在忘记密码时恢复访问。
+        恢复方式：部署环境中的管理员用户名或密码哈希一旦变化，控制台保存的覆盖凭据、已登记的验证器、恢复码与通行密钥都会被清除，
+        服务随后使用环境变量中的凭据。此机制用于在忘记密码或丢失 MFA 设备时恢复访问。
       </p>
     </section>
   )

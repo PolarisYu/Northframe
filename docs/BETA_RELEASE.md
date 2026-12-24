@@ -61,9 +61,11 @@ Status: **released as `v0.1.0-beta.4` on 2026-12-20.** Version
   separate verification; reduced motion intentionally renders a static frame.
 - Private runtime pages use a dedicated lightweight shell rather than full
   template parity; the migrated private article stays offline for now.
-- Single-administrator authentication only; multi-user RBAC, MFA and recovery
-  codes are not implemented in beta. Lightweight guest-author collaboration is
-  planned in `docs/ROADMAP.md` Phase 4.7, not included in this beta.
+- single-administrator authentication only; optional TOTP MFA with recovery
+  codes, WebAuthn passkeys, generic OIDC SSO and configurable idle session expiry
+  are implemented on `dev`. Multi-user RBAC is not implemented in beta.
+  Lightweight guest-author collaboration is planned in `docs/ROADMAP.md` Phase
+  4.7, not included in this beta.
 - Restoring a backup that includes SQLite requires a service restart; mutations
   are rejected with 503 until then; static output must be republished after a
   restore.

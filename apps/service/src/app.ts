@@ -11,7 +11,9 @@ import fastifyMultipart from '@fastify/multipart'
 import fastifyStatic from '@fastify/static'
 import { loadPublicPosts, privateMetadataSchema, readPublicPost, slugSchema } from '@northframe/content'
 import { loadConfig, type AppConfig } from './config'
-import { AuthService } from './auth'
+import { AccountError, AuthService } from './auth'
+import { OidcError } from './oidc'
+import { WebAuthnError } from './webauthn'
 import { openDatabase } from './database'
 import { processImage, storeProcessedImage, storeGalleryMediaVariants, deleteMedia, findMediaReferences, listMedia, mediaDigestFromRelativePath, resolveMediaFile, MAX_UPLOAD_BYTES, MediaError } from './media'
 import {
@@ -258,6 +260,13 @@ export async function buildApp(
     if (error instanceof McpTokenError || error instanceof McpApprovalError) {
       return reply.code(error.statusCode).send({ error: error.message })
     }
+    if (error instanceof AccountError) {
+      if (error.retryAfterSeconds !== undefined) reply.header('retry-after', error.retryAfterSeconds)
+      return reply.code(error.statusCode).send({ error: error.message })
+    }
+    if (error instanceof WebAuthnError || error instanceof OidcError) {
+      return reply.code(error.statusCode).send({ error: error.message })
+    }
     const statusCode = error.statusCode && error.statusCode >= 400 && error.statusCode < 500
       ? error.statusCode
       : 500
@@ -420,6 +429,46 @@ export async function buildApp(
     version: '0.1.0-beta.4',
   }))
 
+  app.get('/api/v1/auth/config', async () => auth.authConfig())
+
+  app.get('/api/v1/auth/oidc/start', async (request, reply) => {
+    try {
+      const result = await auth.oidcStart(request, reply)
+      reply.header('cache-control', 'no-store')
+      return reply.redirect(result.url)
+    } catch (error) {
+      if (config.oidc.enabled && (error instanceof OidcError || error instanceof AccountError)) {
+        app.log.info({ reason: error.message }, 'oidc start rejected')
+        reply.header('cache-control', 'no-store')
+        return reply.redirect(`${config.adminOrigin ?? config.publicOrigin}/?auth_error=oidc_failed`)
+      }
+      throw error
+    }
+  })
+
+  app.get<{ Querystring: { code?: string; state?: string; error?: string } }>(
+    '/api/v1/auth/oidc/callback',
+    async (request, reply) => {
+      if (!config.oidc.enabled) throw new OidcError('Not found', 404)
+      const adminOrigin = config.adminOrigin ?? config.publicOrigin
+      try {
+        const result = await auth.oidcCallback(request.query, request, reply)
+        database.recordAudit({ actor: result.user.username, action: 'auth.login.oidc', target: 'sso' })
+        reply.header('cache-control', 'no-store')
+        return reply.redirect(`${adminOrigin}/`)
+      } catch (error) {
+        const reason = request.query.error === 'access_denied' ? 'oidc_denied' : 'oidc_failed'
+        if (error instanceof OidcError) {
+          app.log.info({ reason: error.message }, 'oidc login rejected')
+        } else if (!(error instanceof AccountError)) {
+          app.log.error({ err: error }, 'oidc login failed')
+        }
+        reply.header('cache-control', 'no-store')
+        return reply.redirect(`${adminOrigin}/?auth_error=${reason}`)
+      }
+    },
+  )
+
   app.post<{ Body: { username: string; password: string } }>('/api/v1/auth/login', {
     bodyLimit: 2048,
     schema: {
@@ -435,11 +484,123 @@ export async function buildApp(
     },
   }, async (request, reply) => {
     const result = await auth.login(request.body.username, request.body.password, request, reply)
-    if (reply.statusCode === 200) {
+    if (reply.statusCode === 200 && result && typeof result === 'object' && 'user' in result) {
       database.recordAudit({ actor: request.body.username, action: 'auth.login', target: 'console' })
     }
     return result
   })
+
+  app.post<{ Body: { challengeToken: string; method: 'totp' | 'recovery'; code: string } }>(
+    '/api/v1/auth/mfa/verify',
+    {
+      bodyLimit: 4096,
+      schema: {
+        body: {
+          type: 'object',
+          required: ['challengeToken', 'method', 'code'],
+          additionalProperties: false,
+          properties: {
+            challengeToken: { type: 'string', minLength: 1, maxLength: 256 },
+            method: { type: 'string', enum: ['totp', 'recovery'] },
+            code: { type: 'string', minLength: 1, maxLength: 64 },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const result = await auth.verifyMfa(request.body, request, reply)
+      database.recordAudit({
+        actor: result.user.username,
+        action: 'auth.login.mfa',
+        target: request.body.method,
+      })
+      return result
+    },
+  )
+
+  app.post<{ Body: { challengeToken: string } }>(
+    '/api/v1/auth/mfa/passkey/options',
+    {
+      bodyLimit: 2048,
+      schema: {
+        body: {
+          type: 'object',
+          required: ['challengeToken'],
+          additionalProperties: false,
+          properties: {
+            challengeToken: { type: 'string', minLength: 1, maxLength: 256 },
+          },
+        },
+      },
+    },
+    async (request) => auth.startMfaPasskey(request.body.challengeToken, request),
+  )
+
+  app.post<{ Body: { challengeToken: string; challengeId: string; credential: Record<string, unknown> } }>(
+    '/api/v1/auth/mfa/passkey/verify',
+    {
+      bodyLimit: 64 * 1024,
+      schema: {
+        body: {
+          type: 'object',
+          required: ['challengeToken', 'challengeId', 'credential'],
+          additionalProperties: false,
+          properties: {
+            challengeToken: { type: 'string', minLength: 1, maxLength: 256 },
+            challengeId: { type: 'string', minLength: 1, maxLength: 256 },
+            credential: { type: 'object' },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const result = auth.verifyMfaPasskey(
+        {
+          challengeToken: request.body.challengeToken,
+          challengeId: request.body.challengeId,
+          credential: request.body.credential as unknown as Parameters<AuthService['verifyMfaPasskey']>[0]['credential'],
+        },
+        request,
+        reply,
+      )
+      database.recordAudit({ actor: result.user.username, action: 'auth.login.mfa', target: 'passkey' })
+      return result
+    },
+  )
+
+  app.post('/api/v1/auth/passkey/options', {
+    bodyLimit: 2048,
+  }, async (request) => auth.startPasskeyLogin(request))
+
+  app.post<{ Body: { challengeId: string; credential: Record<string, unknown> } }>(
+    '/api/v1/auth/passkey/verify',
+    {
+      bodyLimit: 64 * 1024,
+      schema: {
+        body: {
+          type: 'object',
+          required: ['challengeId', 'credential'],
+          additionalProperties: false,
+          properties: {
+            challengeId: { type: 'string', minLength: 1, maxLength: 256 },
+            credential: { type: 'object' },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const result = auth.verifyPasskeyLogin(
+        {
+          challengeId: request.body.challengeId,
+          credential: request.body.credential as unknown as Parameters<AuthService['verifyPasskeyLogin']>[0]['credential'],
+        },
+        request,
+        reply,
+      )
+      database.recordAudit({ actor: result.user.username, action: 'auth.login.passkey', target: 'console' })
+      return result
+    },
+  )
 
   app.get('/api/v1/auth/session', async (request, reply) => {
     return auth.session(request, reply)
@@ -490,6 +651,191 @@ export async function buildApp(
       return result
     },
   )
+
+  function parseAccountId(raw: string, label: string) {
+    if (!/^[1-9][0-9]{0,14}$/.test(raw)) throw new AccountError(`无效的${label} ID。`)
+    const id = Number(raw)
+    if (!Number.isSafeInteger(id) || id < 1) throw new AccountError(`无效的${label} ID。`)
+    return id
+  }
+
+  app.get('/api/v1/admin/account/passkeys', {
+    preHandler: requireAdmin,
+  }, async (_request, reply) => {
+    reply.header('cache-control', 'no-store')
+    return { passkeys: auth.listPasskeys() }
+  })
+
+  app.post('/api/v1/admin/account/passkeys/options', {
+    preHandler: [requireAdmin, requireCsrf],
+    bodyLimit: 2048,
+  }, async (request) => auth.startPasskeyRegistration(request.adminIdentity!))
+
+  app.post<{ Body: { challengeId: string; label?: string; response: Record<string, unknown> } }>(
+    '/api/v1/admin/account/passkeys',
+    {
+      preHandler: [requireAdmin, requireCsrf],
+      bodyLimit: 64 * 1024,
+      schema: {
+        body: {
+          type: 'object',
+          required: ['challengeId', 'response'],
+          additionalProperties: false,
+          properties: {
+            challengeId: { type: 'string', minLength: 1, maxLength: 256 },
+            label: { type: 'string', maxLength: 80 },
+            response: { type: 'object' },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const identity = request.adminIdentity!
+      const result = auth.finishPasskeyRegistration(identity, {
+        challengeId: request.body.challengeId,
+        ...(request.body.label !== undefined ? { label: request.body.label } : {}),
+        response: request.body.response as unknown as Parameters<AuthService['finishPasskeyRegistration']>[1]['response'],
+      })
+      recordAudit(request, 'account.passkey.add', `#${result.passkey.id} ${result.passkey.label}`)
+      return reply.code(201).send(result)
+    },
+  )
+
+  app.delete<{ Params: { id: string } }>('/api/v1/admin/account/passkeys/:id', {
+    preHandler: [requireAdmin, requireCsrf],
+  }, async (request, reply) => {
+    const id = parseAccountId(request.params.id, '通行密钥')
+    auth.deletePasskey(id)
+    recordAudit(request, 'account.passkey.remove', `#${id}`)
+    return reply.code(204).send()
+  })
+
+  app.post('/api/v1/admin/account/mfa/totp/setup', {
+    preHandler: [requireAdmin, requireCsrf],
+    bodyLimit: 2048,
+  }, async (request) => auth.startTotpSetup(request.adminIdentity!))
+
+  app.post<{ Body: { code: string } }>(
+    '/api/v1/admin/account/mfa/totp/enable',
+    {
+      preHandler: [requireAdmin, requireCsrf],
+      bodyLimit: 2048,
+      schema: {
+        body: {
+          type: 'object',
+          required: ['code'],
+          additionalProperties: false,
+          properties: { code: { type: 'string', minLength: 1, maxLength: 16 } },
+        },
+      },
+    },
+    async (request) => {
+      const identity = request.adminIdentity!
+      const result = auth.enableTotp(identity, request.body.code)
+      recordAudit(request, 'account.mfa.totp.enable', identity.username)
+      return result
+    },
+  )
+
+  app.post<{ Body: { currentPassword: string } }>(
+    '/api/v1/admin/account/mfa/totp/disable',
+    {
+      preHandler: [requireAdmin, requireCsrf],
+      bodyLimit: 4096,
+      schema: {
+        body: {
+          type: 'object',
+          required: ['currentPassword'],
+          additionalProperties: false,
+          properties: { currentPassword: { type: 'string', minLength: 1, maxLength: 256 } },
+        },
+      },
+    },
+    async (request) => {
+      const identity = request.adminIdentity!
+      const result = await auth.disableTotp(identity, request.body.currentPassword)
+      recordAudit(request, 'account.mfa.totp.disable', identity.username)
+      return result
+    },
+  )
+
+  app.post<{ Body: { currentPassword: string } }>(
+    '/api/v1/admin/account/mfa/recovery-codes/regenerate',
+    {
+      preHandler: [requireAdmin, requireCsrf],
+      bodyLimit: 4096,
+      schema: {
+        body: {
+          type: 'object',
+          required: ['currentPassword'],
+          additionalProperties: false,
+          properties: { currentPassword: { type: 'string', minLength: 1, maxLength: 256 } },
+        },
+      },
+    },
+    async (request) => {
+      const identity = request.adminIdentity!
+      const result = await auth.regenerateRecoveryCodes(identity, request.body.currentPassword)
+      recordAudit(request, 'account.mfa.recovery.regenerate', identity.username)
+      return result
+    },
+  )
+
+  app.get('/api/v1/admin/account/sessions', {
+    preHandler: requireAdmin,
+  }, async (request, reply) => {
+    reply.header('cache-control', 'no-store')
+    return auth.listSessions(request.adminIdentity!)
+  })
+
+  app.put<{ Body: { idleTimeoutMinutes: number | null } }>(
+    '/api/v1/admin/account/session-policy',
+    {
+      preHandler: [requireAdmin, requireCsrf],
+      bodyLimit: 2048,
+      schema: {
+        body: {
+          type: 'object',
+          required: ['idleTimeoutMinutes'],
+          additionalProperties: false,
+          properties: {
+            idleTimeoutMinutes: { type: ['integer', 'null'], minimum: 5, maximum: 10_080 },
+          },
+        },
+      },
+    },
+    async (request) => {
+      const identity = request.adminIdentity!
+      const result = auth.updateSessionPolicy({ idleTimeoutMinutes: request.body.idleTimeoutMinutes })
+      recordAudit(
+        request,
+        'account.session_policy',
+        result.idleTimeoutSource === 'account'
+          ? `idle=${result.idleTimeoutMinutes}m`
+          : 'idle=default',
+      )
+      return result
+    },
+  )
+
+  app.delete<{ Params: { id: string } }>('/api/v1/admin/account/sessions/:id', {
+    preHandler: [requireAdmin, requireCsrf],
+  }, async (request, reply) => {
+    const identity = request.adminIdentity!
+    const id = parseAccountId(request.params.id, '会话')
+    const result = auth.revokeSession(identity, id, reply)
+    recordAudit(request, 'account.session.revoke', `#${id}${result.current ? ' (current)' : ''}`)
+    return result
+  })
+
+  app.post('/api/v1/admin/account/sessions/revoke-others', {
+    preHandler: [requireAdmin, requireCsrf],
+    bodyLimit: 2048,
+  }, async (request) => {
+    const result = auth.revokeOtherSessions(request.adminIdentity!)
+    recordAudit(request, 'account.session.revoke_others', `${result.revoked} sessions`)
+    return result
+  })
 
   function parseMcpTokenId(raw: string) {
     if (!/^[1-9][0-9]{0,14}$/.test(raw)) throw new McpTokenError('无效的 MCP 凭证 ID。')

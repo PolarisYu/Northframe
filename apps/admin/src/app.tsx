@@ -6,6 +6,7 @@ import {
   logout,
   type AdminOverview,
   type AdminUser,
+  type SessionInfo,
   type SessionState,
 } from './auth'
 import { notifyAuthenticationChanged, onAuthenticationChanged } from './auth-events'
@@ -60,7 +61,18 @@ type Authentication =
   | { status: 'loading' }
   | { status: 'unconfigured' }
   | { status: 'anonymous'; message?: string }
-  | { status: 'authenticated'; user: AdminUser; csrfToken: string }
+  | { status: 'authenticated'; user: AdminUser; csrfToken: string; session?: SessionInfo }
+
+function readAuthErrorFromLocation(): string | undefined {
+  if (typeof window === 'undefined') return undefined
+  const code = new URLSearchParams(window.location.search).get('auth_error')
+  if (!code) return undefined
+  const message = code === 'oidc_denied'
+    ? 'SSO 登录已取消，或身份提供方拒绝了本次访问。'
+    : 'SSO 登录失败，请检查身份提供方配置或允许名单后重试。'
+  window.history.replaceState(null, '', `${window.location.pathname}${window.location.hash}`)
+  return message
+}
 
 export function App() {
   const [authentication, setAuthentication] = useState<Authentication>({ status: 'loading' })
@@ -94,8 +106,16 @@ export function App() {
   function applySession(session: SessionState) {
     if (!session.configured) setAuthentication({ status: 'unconfigured' })
     else if (session.authenticated && session.user && session.csrfToken) {
-      setAuthentication({ status: 'authenticated', user: session.user, csrfToken: session.csrfToken })
-    } else setAuthentication({ status: 'anonymous' })
+      setAuthentication({
+        status: 'authenticated',
+        user: session.user,
+        csrfToken: session.csrfToken,
+        ...(session.session ? { session: session.session } : {}),
+      })
+    } else {
+      const oidcError = readAuthErrorFromLocation()
+      setAuthentication({ status: 'anonymous', ...(oidcError ? { message: oidcError } : {}) })
+    }
   }
 
   useEffect(() => {
@@ -152,6 +172,50 @@ export function App() {
       unsubscribe()
     }
   }, [])
+
+  useEffect(() => {
+    if (authentication.status !== 'authenticated' || !authentication.session) return
+    const idleMs = Math.max(1, authentication.session.idleTimeoutMinutes) * 60_000
+    let lastActivity = Date.now()
+    let timer: number | undefined
+    let active = true
+    const schedule = () => {
+      if (timer !== undefined) window.clearTimeout(timer)
+      const remaining = Math.max(0, lastActivity + idleMs - Date.now())
+      timer = window.setTimeout(() => {
+        if (!active) return
+        if (Date.now() - lastActivity < idleMs) {
+          schedule()
+          return
+        }
+        const csrf = authentication.csrfToken
+        void logout(csrf)
+          .catch(() => undefined)
+          .finally(() => {
+            if (!active) return
+            setAuthentication({ status: 'anonymous', message: '长时间未操作，已自动登出。' })
+            notifyAuthenticationChanged()
+          })
+      }, remaining)
+    }
+    const onActivity = () => {
+      lastActivity = Date.now()
+      schedule()
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') onActivity()
+    }
+    const activityEvents: Array<keyof WindowEventMap> = ['pointerdown', 'keydown', 'wheel', 'touchstart']
+    for (const event of activityEvents) window.addEventListener(event, onActivity, { passive: true })
+    document.addEventListener('visibilitychange', onVisibility)
+    schedule()
+    return () => {
+      active = false
+      if (timer !== undefined) window.clearTimeout(timer)
+      for (const event of activityEvents) window.removeEventListener(event, onActivity)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [authentication])
 
   async function performLogout() {
     if (authentication.status !== 'authenticated') return
@@ -225,8 +289,13 @@ export function App() {
               <p>认证通过后按账户权限管理文章、媒体、评论与发布；敏感操作需要当前会话与 CSRF 校验。</p>
               {authentication.message ? <p className="form-error" role="alert">{authentication.message}</p> : null}
             </div>
-            <LoginForm onSuccess={(user, csrfToken) => {
-              setAuthentication({ status: 'authenticated', user, csrfToken })
+            <LoginForm onSuccess={(result) => {
+              setAuthentication({
+                status: 'authenticated',
+                user: result.user,
+                csrfToken: result.csrfToken,
+                session: result.session,
+              })
               notifyAuthenticationChanged()
             }} />
           </div>
@@ -293,6 +362,17 @@ export function App() {
                 onCredentialsChanged={(message) => {
                   setAuthentication({ status: 'anonymous', message })
                   notifyAuthenticationChanged()
+                }}
+                onSessionPolicyChanged={(idleTimeoutMinutes) => {
+                  setAuthentication((current) => current.status === 'authenticated'
+                    ? {
+                        ...current,
+                        session: {
+                          idleTimeoutMinutes,
+                          absoluteExpiresAt: current.session?.absoluteExpiresAt ?? '',
+                        },
+                      }
+                    : current)
                 }}
               />
             ) : null}

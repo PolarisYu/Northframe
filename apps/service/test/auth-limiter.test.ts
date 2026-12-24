@@ -30,8 +30,10 @@ test('a blocked IP returns before creating account-specific limiter keys', async
     setMetadata: () => undefined,
     getAdminAccount: () => undefined,
     clearAdminAccount: () => undefined,
+    clearAuthFactors: () => undefined,
     revokeAllSessions: () => undefined,
     deleteExpiredSessions: () => undefined,
+    pruneChallenges: () => undefined,
   } as unknown as ReturnType<typeof openDatabase>
   const limiter = new InspectLimiter()
   const auth = new AuthService(config, database, limiter)
@@ -73,8 +75,10 @@ test('login uses bounded IP, subnet and account buckets rather than a global loc
     setMetadata: () => undefined,
     getAdminAccount: () => undefined,
     clearAdminAccount: () => undefined,
+    clearAuthFactors: () => undefined,
     revokeAllSessions: () => undefined,
     deleteExpiredSessions: () => undefined,
+    pruneChallenges: () => undefined,
   } as unknown as ReturnType<typeof openDatabase>
   const limiter = new InspectLimiter()
   const auth = new AuthService(config, database, limiter)

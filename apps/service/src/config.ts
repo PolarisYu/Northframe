@@ -37,6 +37,18 @@ const environmentSchema = z.object({
   NORTHFRAME_TRUST_PROXY: trustProxy,
   NORTHFRAME_ADMIN_USERNAME: z.string().trim().max(64).default(''),
   NORTHFRAME_ADMIN_PASSWORD_HASH: z.string().max(2048).default(''),
+  NORTHFRAME_ADMIN_IDLE_TIMEOUT_MINUTES: z.coerce.number().int().min(5).max(10_080).default(1_440),
+  NORTHFRAME_ADMIN_ABSOLUTE_TIMEOUT_HOURS: z.coerce.number().int().min(1).max(720).default(168),
+  NORTHFRAME_OIDC_ENABLED: z.enum(['true', 'false']).default('false'),
+  NORTHFRAME_OIDC_ISSUER: z.string().max(512).optional(),
+  NORTHFRAME_OIDC_CLIENT_ID: z.string().trim().max(200).default(''),
+  NORTHFRAME_OIDC_CLIENT_SECRET: z.string().max(512).default(''),
+  NORTHFRAME_OIDC_LABEL: z.string().trim().min(1).max(40).default('SSO'),
+  NORTHFRAME_OIDC_SCOPES: z.string().trim().max(300).default('openid profile email'),
+  NORTHFRAME_OIDC_REDIRECT_URI: z.string().max(512).optional(),
+  NORTHFRAME_OIDC_ALLOWED_EMAILS: z.string().max(4000).default(''),
+  NORTHFRAME_OIDC_ALLOWED_GROUPS: z.string().max(4000).default(''),
+  NORTHFRAME_OIDC_GROUPS_CLAIM: z.string().trim().max(64).default('groups'),
 })
 
 function absoluteFromWorkspace(value: string | undefined, fallback: string) {
@@ -123,6 +135,78 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     enabled: backupScheduleHours > 0,
     intervalHours: backupScheduleHours,
     retention: parsed.NORTHFRAME_BACKUP_RETENTION,
+  }
+
+  const idleTimeoutMinutes = parsed.NORTHFRAME_ADMIN_IDLE_TIMEOUT_MINUTES
+  const absoluteTimeoutHours = parsed.NORTHFRAME_ADMIN_ABSOLUTE_TIMEOUT_HOURS
+  if (idleTimeoutMinutes * 60_000 > absoluteTimeoutHours * 3_600_000) {
+    throw new Error('NORTHFRAME_ADMIN_IDLE_TIMEOUT_MINUTES cannot exceed NORTHFRAME_ADMIN_ABSOLUTE_TIMEOUT_HOURS')
+  }
+
+  const oidcEnabled = parsed.NORTHFRAME_OIDC_ENABLED === 'true'
+  const allowedEmails = parsed.NORTHFRAME_OIDC_ALLOWED_EMAILS
+    .split(',')
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean)
+  const allowedGroups = parsed.NORTHFRAME_OIDC_ALLOWED_GROUPS
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean)
+  let oidcIssuer: string | null = null
+  let oidcRedirectUri: string | null = null
+  let oidcScopes = parsed.NORTHFRAME_OIDC_SCOPES
+  if (oidcEnabled) {
+    if (!authConfigured || !adminOrigin) {
+      throw new Error('OIDC requires configured admin authentication and NORTHFRAME_ADMIN_ORIGIN')
+    }
+    let parsedIssuer: URL
+    try {
+      parsedIssuer = new URL(parsed.NORTHFRAME_OIDC_ISSUER ?? '')
+    } catch {
+      throw new Error('NORTHFRAME_OIDC_ISSUER must be an absolute URL when OIDC is enabled')
+    }
+    if (production && parsedIssuer.protocol !== 'https:') {
+      throw new Error('NORTHFRAME_OIDC_ISSUER must use HTTPS in production')
+    }
+    if (parsedIssuer.protocol !== 'https:' && parsedIssuer.protocol !== 'http:') {
+      throw new Error('NORTHFRAME_OIDC_ISSUER must use HTTP or HTTPS')
+    }
+    if (parsedIssuer.username || parsedIssuer.password || parsedIssuer.search || parsedIssuer.hash) {
+      throw new Error('NORTHFRAME_OIDC_ISSUER cannot contain credentials, query parameters, or fragments')
+    }
+    oidcIssuer = parsedIssuer.toString().replace(/\/+$/, '')
+    if (!parsed.NORTHFRAME_OIDC_CLIENT_ID) {
+      throw new Error('NORTHFRAME_OIDC_CLIENT_ID is required when OIDC is enabled')
+    }
+    if (allowedEmails.length === 0 && allowedGroups.length === 0) {
+      throw new Error('Set NORTHFRAME_OIDC_ALLOWED_EMAILS or NORTHFRAME_OIDC_ALLOWED_GROUPS when OIDC is enabled')
+    }
+    const scopes = Array.from(new Set(oidcScopes.split(/\s+/).filter(Boolean)))
+    if (!scopes.includes('openid')) {
+      throw new Error('NORTHFRAME_OIDC_SCOPES must include openid')
+    }
+    oidcScopes = scopes.join(' ')
+    const redirectRaw = parsed.NORTHFRAME_OIDC_REDIRECT_URI
+      || `${adminOrigin.origin}/api/v1/auth/oidc/callback`
+    let parsedRedirect: URL
+    try {
+      parsedRedirect = new URL(redirectRaw)
+    } catch {
+      throw new Error('NORTHFRAME_OIDC_REDIRECT_URI must be an absolute URL')
+    }
+    if (production && parsedRedirect.protocol !== 'https:') {
+      throw new Error('NORTHFRAME_OIDC_REDIRECT_URI must use HTTPS in production')
+    }
+    if (parsedRedirect.username || parsedRedirect.password || parsedRedirect.search || parsedRedirect.hash) {
+      throw new Error('NORTHFRAME_OIDC_REDIRECT_URI cannot contain credentials, query parameters, or fragments')
+    }
+    if (parsedRedirect.origin !== adminOrigin.origin) {
+      throw new Error('NORTHFRAME_OIDC_REDIRECT_URI must use the configured admin origin')
+    }
+    oidcRedirectUri = parsedRedirect.toString()
+  }
+  if (!/^[a-zA-Z0-9_.:-]{1,64}$/.test(parsed.NORTHFRAME_OIDC_GROUPS_CLAIM)) {
+    throw new Error('NORTHFRAME_OIDC_GROUPS_CLAIM contains unsupported characters')
   }
 
   const publicContentRoot = absoluteFromWorkspace(
@@ -222,6 +306,20 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       configured: authConfigured,
       username: parsed.NORTHFRAME_ADMIN_USERNAME,
       passwordHash: parsed.NORTHFRAME_ADMIN_PASSWORD_HASH,
+      idleTimeoutMinutes,
+      absoluteTimeoutHours,
+    },
+    oidc: {
+      enabled: oidcEnabled,
+      issuer: oidcIssuer ?? '',
+      clientId: parsed.NORTHFRAME_OIDC_CLIENT_ID,
+      clientSecret: parsed.NORTHFRAME_OIDC_CLIENT_SECRET,
+      label: parsed.NORTHFRAME_OIDC_LABEL,
+      scopes: oidcScopes,
+      redirectUri: oidcRedirectUri ?? '',
+      allowedEmails,
+      allowedGroups,
+      groupsClaim: parsed.NORTHFRAME_OIDC_GROUPS_CLAIM,
     },
     allowedHosts,
     publicContentRoot,

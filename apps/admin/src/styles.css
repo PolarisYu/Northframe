@@ -509,6 +509,93 @@
   opacity: 0.65;
 }
 
+.login-form-stack {
+  display: grid;
+  gap: 18px;
+}
+
+.login-step-note,
+.login-mfa-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.login-method-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--line);
+  gap: 0;
+}
+
+.login-method-tabs button {
+  flex: 1 1 auto;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: transparent;
+  font-size: 12px;
+}
+
+.login-method-tabs button:last-child {
+  border-right: 0;
+}
+
+.login-method-tabs button.is-active {
+  background: var(--ink);
+  color: var(--page);
+}
+
+.login-link-button {
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.login-alternatives {
+  display: grid;
+  gap: 10px;
+}
+
+.login-alternatives-divider {
+  display: flex;
+  align-items: center;
+  color: var(--faint);
+  font-size: 11px;
+  gap: 10px;
+}
+
+.login-alternatives-divider::before,
+.login-alternatives-divider::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: var(--line);
+}
+
+.login-alt-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.login-alt-button:not(:disabled):hover {
+  border-color: var(--accent);
+}
+
 .form-error {
   margin: 0;
   color: var(--danger);
@@ -2955,8 +3042,198 @@
   color: var(--danger);
 }
 
+.account-sessions .account-mcp-token > .overview-chip {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .account-mcp-scopes + .account-mcp-scopes {
   margin-top: 12px;
+}
+
+.account-security,
+.account-passkeys,
+.account-sessions {
+  display: grid;
+  padding: 18px;
+  gap: 14px;
+}
+
+.account-security-status {
+  display: grid;
+  align-items: start;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.account-security-status strong {
+  font-size: 13px;
+}
+
+.account-security-status p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.account-recovery-codes,
+.account-totp-setup {
+  display: grid;
+  padding: 14px;
+  border: 1px solid var(--accent);
+  background: var(--surface-subtle);
+  gap: 10px;
+}
+
+.account-recovery-codes strong,
+.account-totp-setup strong {
+  font-size: 13px;
+}
+
+.account-recovery-codes p,
+.account-totp-setup p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.account-recovery-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+  list-style: none;
+}
+
+.account-recovery-list code,
+.account-secret,
+.account-otpauth {
+  display: block;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  user-select: all;
+}
+
+.account-secret {
+  letter-spacing: 0.08em;
+}
+
+.account-otpauth {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.account-security-actions {
+  display: grid;
+  gap: 12px;
+}
+
+.account-inline-form {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.account-inline-form label,
+.account-passkeys-add label {
+  display: grid;
+  flex: 1 1 220px;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.account-inline-form input,
+.account-passkeys-add input {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.account-inline-form button,
+.account-passkeys-add button,
+.account-mcp-actions button.is-primary {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 12px;
+}
+
+.console-view .account-inline-form button.is-primary,
+.console-view .account-passkeys-add button.is-primary,
+.console-view .account-mcp-actions button.is-primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--page);
+}
+
+.account-inline-form small,
+.account-passkeys-add small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.account-passkeys-add {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.account-passkeys-add small {
+  flex: 1 1 100%;
+}
+
+.account-passkeys .account-mcp-token-list,
+.account-sessions .account-mcp-token-list {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+@media (max-width: 640px) {
+  .account-security,
+  .account-passkeys,
+  .account-sessions {
+    padding: 14px;
+  }
+
+  .account-mcp-status {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .account-mcp-status p {
+    grid-column: 1 / -1;
+  }
+
+  .account-inline-form label,
+  .account-passkeys-add label {
+    flex-basis: 100%;
+  }
+
+  .account-inline-form button,
+  .account-passkeys-add button {
+    flex: 1 1 auto;
+  }
 }
 
 .account-security-note {

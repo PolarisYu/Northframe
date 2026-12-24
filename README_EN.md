@@ -100,7 +100,7 @@ square corners, grids, rules and restrained motion.
 - **Media**: public/private stores, paged thumbnails, multi-upload, copy URL/Markdown/HTML, alt/caption metadata, references and orphan cleanup
 - **Comments**: pending/approved/rejected queue, bulk actions, replies and blocklist
 - **Settings**: identity, navigation, footer, SEO, social links (with platform logo selection), about page (avatar/name/tagline/bio), optional pages (friend links/projects/now/books & media/resources/changelog), light/dark accents, dynamic background (enable switch, preset, palette, default-on, toggle style and caption), diff preview and save-and-publish
-- **Account**: Windows-8-style user tile, username/password changes, session revocation
+- **Account**: Windows-8-style user tile, username/password changes, TOTP MFA with one-time recovery codes, WebAuthn passkeys (passwordless / second factor), optional OIDC SSO, idle timeout setting, active session list and revocation
 - **Publish**: build log, release history and direct rollback
 - **Backups**: streamed tar.gz of content, media and a SQLite `VACUUM INTO` snapshot with SHA-256 verification
 - **Audit**: actor/action/target/timestamp without storing request bodies
@@ -127,7 +127,7 @@ Article pages and `/guestbook/` share one SQLite comment store:
 
 ### 6. Safety and boundaries
 
-- scrypt admin hashes, session + CSRF, admin-host-only management APIs, admin origin strictly same-origin and public writes strictly public-origin
+- scrypt admin hashes, session + CSRF, optional TOTP MFA/recovery codes, WebAuthn passkeys, OIDC SSO, configurable idle expiry, admin-host-only management APIs, admin origin strictly same-origin and public writes strictly public-origin
 - Host/route-scoped Origin/Fetch-Metadata/rate limits with pinned global buckets/CSP/`nosniff`/frame denial
 - Isolated public, draft and private content roots; article-scoped private grants and rendered-resource-only private media access
 - Real content, media, `.env`, sessions and SQLite stay out of Git
