@@ -1072,8 +1072,26 @@
   color: var(--accent);
 }
 
-.vditor-workbench .workbench-live-preview {
-  background: var(--page);
+.vditor-workbench .workbench-layout-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  gap: 8px 12px;
+}
+
+.vditor-workbench .workbench-layout-label {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+.vditor-workbench .workbench-layout-control {
+  margin-left: auto;
 }
 
 .vditor-workbench .workbench-statusbar .statusbar-layout {
@@ -1084,6 +1102,10 @@
 
 .vditor-workbench .workbench-statusbar .statusbar-layout .layout-current {
   display: none;
+}
+
+.vditor-workbench .workbench-live-preview {
+  background: var(--page);
 }
 
 @media (max-width: 1100px) {
@@ -1110,6 +1132,20 @@
   .vditor-workbench .workbench-panelbar {
     padding: 7px 16px;
     flex-wrap: wrap;
+  }
+
+  .vditor-workbench .workbench-layout-bar {
+    align-items: stretch;
+    padding: 8px 16px;
+  }
+
+  .vditor-workbench .workbench-layout-label {
+    display: none;
+  }
+
+  .vditor-workbench .workbench-layout-control {
+    width: 100%;
+    margin-left: 0;
   }
 
   .vditor-workbench .workbench-menu-panel {

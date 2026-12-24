@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react'
 import Vditor from 'vditor'
 import 'vditor/dist/index.css'
 import './editor/vditor-workbench.css'
+import './editor/article-ir-templates.css'
 import { uploadMedia } from './auth'
 import {
   detectEol,
@@ -33,6 +34,7 @@ export function MarkdownEditor({
   onNotice,
   mode = 'ir',
   layout = mode === 'sv' ? 'split' : 'single',
+  template = 'metro-technical',
   fullscreen = false,
   onToggleFullscreen,
 }: {
@@ -42,6 +44,7 @@ export function MarkdownEditor({
   onNotice?: (message: string) => void
   mode?: 'ir' | 'sv'
   layout?: 'single' | 'split'
+  template?: string
   fullscreen?: boolean
   onToggleFullscreen?: () => void
 }) {
@@ -214,7 +217,11 @@ export function MarkdownEditor({
   }, [value])
 
   return (
-    <div className="vditor-workbench article-vditor" data-editor-layout={layout}>
+    <div
+      className="vditor-workbench article-vditor"
+      data-editor-layout={layout}
+      data-article-template={template}
+    >
       <div id={containerId} />
     </div>
   )

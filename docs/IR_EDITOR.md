@@ -84,8 +84,8 @@ viewport width and aspect ratio, plus an explicit preference stored in
 - `single`: always single-column IR
 - `split`: source + preview on desktop; phones still stay single-column IR
 
-The layout control in the workbench statusbar and on the published-article
-editor has two explicit modes: **自动 / 手动**. In automatic mode it resolves the
+The layout control in Editor Lab's dedicated top layout bar and on the
+published-article editor has two explicit modes: **自动 / 手动**. In automatic mode it resolves the
 layout from the viewport; switching to manual exposes a style selector for
 `即时渲染` (single-column IR) or `双栏（源码 + 预览）` (SV source + template
 preview). Both editors share the stored preference (`nf-editor-layout`), keep
@@ -94,7 +94,23 @@ selector), preserve unsaved Markdown when reinitializing Vditor, and the
 published-article editor replaces Vditor's native fullscreen with a shell
 fullscreen so source and template preview remain visible together. The resolver
 is unit-tested for phones, phone landscape, portrait/landscape tablets, small
-desktop windows and tall monitors.
+desktop windows and tall monitors. Editor Lab keeps its layout control in a
+dedicated `workbench-layout-bar` above the editor (instead of the bottom
+statusbar), so narrow/mobile layouts can switch without scrolling to the end;
+the narrow layout is a single compact row of Auto/Manual buttons plus the style
+select.
+
+### Template-aware IR and mobile preview
+
+Vditor IR is a contenteditable Lute pipeline: it cannot render Northframe `:::`
+directives or the public React template chrome inline. The published-article
+editor therefore adds `article-ir-templates.css` to align Vditor IR typography
+(headings, quote/table/code scale and the Editorial Serif, Swiss Research and
+Project Log heading treatments) with the selected public template, and in
+single-column mode exposes an `编辑 / 公开预览` tab switch above the editor so
+phones can view the exact public `ArticlePreview` pipeline (including directives)
+without split view. Desktop split continues to show the public preview beside the
+SV source, and changing `template` updates either preview immediately.
 
 Desktop uses a sticky top toolbar (the shell switches to `overflow: visible` so
 Vditor's sticky toolbar can follow the document). Touch/narrow devices pin the
@@ -151,7 +167,9 @@ Runtime configuration:
 - IndexedDB local recovery and the deterministic 96-section synthetic fixture
 - Published-article editor: Vditor IR/SV body editor with auto/manual layout,
   shell-level fullscreen, gzip-compressed saves and public article-template
-  previews (`Editorial Serif`, `Swiss Research`, `Photo Journal`, `Project Log`)
+  previews (`Editorial Serif`, `Swiss Research`, `Photo Journal`, `Project Log`),
+  template-matched IR typography and a mobile single-column `编辑 / 公开预览` tab
+  switch
 - Authenticated image upload is enabled: the server compresses to WebP, caps the
   long edge at 2560, strips metadata and stores content-addressed files under
   `storage/media`; article writes are enabled through the validated article API.

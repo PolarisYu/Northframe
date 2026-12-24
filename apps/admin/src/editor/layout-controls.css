@@ -1,7 +1,6 @@
 .editor-layout-control {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   min-width: 0;
   gap: 8px;
   color: var(--muted);
@@ -11,6 +10,7 @@
 
 .layout-mode-switch {
   display: inline-flex;
+  flex: 0 0 auto;
   border: 1px solid var(--line);
   background: var(--surface);
 }
@@ -24,6 +24,7 @@
   color: var(--muted);
   font-family: inherit;
   font-size: 10px;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -35,7 +36,8 @@
   color: var(--accent);
 }
 
-.layout-mode-switch button[aria-pressed='true'] {
+.layout-mode-switch button[aria-pressed='true'],
+.layout-mode-switch button[aria-selected='true'] {
   background: var(--accent-soft);
   color: var(--accent);
 }
@@ -43,11 +45,13 @@
 .layout-style-select {
   display: inline-flex;
   align-items: center;
+  min-width: 0;
   gap: 6px;
   white-space: nowrap;
 }
 
 .layout-style-select select {
+  min-width: 0;
   min-height: 30px;
   padding: 0 8px;
   border: 1px solid var(--line);
@@ -70,36 +74,36 @@
   outline-offset: -2px;
 }
 
-.layout-current {
-  color: var(--faint);
-  white-space: nowrap;
-}
-
 @media (max-width: 760px) {
   .editor-layout-control {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: stretch;
     width: 100%;
+    gap: 8px;
   }
 
   .layout-mode-switch {
-    flex: 1 1 auto;
+    display: flex;
   }
 
   .layout-mode-switch button {
-    min-height: 44px;
-    flex: 1 1 auto;
+    min-height: 40px;
+    padding: 0 13px;
   }
 
   .layout-style-select {
-    flex: 1 1 auto;
+    display: flex;
+    width: 100%;
+  }
+
+  .layout-style-select > span {
+    display: none;
   }
 
   .layout-style-select select {
-    min-height: 44px;
-    flex: 1 1 auto;
-  }
-
-  .layout-current {
+    min-height: 40px;
     width: 100%;
+    font-size: 12px;
   }
 }

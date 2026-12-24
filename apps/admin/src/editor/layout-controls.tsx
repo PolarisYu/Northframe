@@ -51,11 +51,6 @@ export function EditorLayoutControl({
           <option value="split" disabled={mobile}>双栏（源码 + 预览）</option>
         </select>
       </label>
-      <span className="layout-current" aria-live="polite">
-        {preference === 'auto'
-          ? `自动 · ${resolvedLayout === 'split' ? '双栏' : '即时渲染'}`
-          : resolvedLayout === 'split' ? '手动 · 双栏' : '手动 · 即时渲染'}
-      </span>
     </div>
   )
 }

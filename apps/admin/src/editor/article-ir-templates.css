@@ -1,0 +1,143 @@
+/*
+ * Published-article Vditor IR styling matched to the public prose/template
+ * rules as far as the contenteditable Lute DOM allows. Custom ::: directives
+ * and template chrome (headers, side rails) cannot be rendered inline by
+ * Vditor; the "公开预览" tab and desktop split pane use the real public React
+ * pipeline instead.
+ */
+
+.article-vditor .vditor-ir .vditor-reset h2 {
+  margin: 3.2em 0 1.1em;
+  padding-top: 1.15em;
+  border-top: 1px solid var(--line-strong);
+  background: linear-gradient(var(--accent), var(--accent)) left top / 44px 3px no-repeat;
+  font-size: clamp(24px, 2.4vw, 31px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+.article-vditor .vditor-ir .vditor-reset h3 {
+  margin: 2.6em 0 0.9em;
+  padding-left: 0.65em;
+  border-left: 3px solid var(--accent);
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.article-vditor .vditor-ir .vditor-reset h4 {
+  margin: 2.3em 0 0.7em;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.article-vditor .vditor-ir .vditor-reset h4::before {
+  content: '◆';
+  display: inline-block;
+  margin-right: 0.5em;
+  color: var(--accent);
+  font-size: 0.62em;
+  vertical-align: 0.2em;
+}
+
+.article-vditor .vditor-ir .vditor-reset h5 {
+  margin: 2em 0 0.6em;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+.article-vditor .vditor-ir .vditor-reset h5::before {
+  content: '▸';
+  margin-right: 0.45em;
+  color: var(--accent);
+  font-size: 0.9em;
+}
+
+.article-vditor .vditor-ir .vditor-reset h6 {
+  margin: 1.8em 0 0.5em;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+/* Editorial Serif */
+.article-vditor[data-article-template='editorial-serif'] .vditor-ir .vditor-reset {
+  font-family: var(--font-serif);
+  font-size: 18.5px;
+  line-height: 2.05;
+}
+
+.article-vditor[data-article-template='editorial-serif'] .vditor-ir .vditor-reset h2,
+.article-vditor[data-article-template='editorial-serif'] .vditor-ir .vditor-reset h3 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+/* Swiss Research */
+.article-vditor[data-article-template='swiss-research'] .vditor-ir .vditor-reset {
+  counter-reset: nf-ir-section;
+}
+
+.article-vditor[data-article-template='swiss-research'] .vditor-ir .vditor-reset h2 {
+  counter-increment: nf-ir-section;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.article-vditor[data-article-template='swiss-research'] .vditor-ir .vditor-reset h2::before {
+  content: counter(nf-ir-section, decimal-leading-zero) ' / ';
+  color: var(--accent);
+}
+
+/* Photo Journal */
+.article-vditor[data-article-template='photo-journal'] .vditor-ir .vditor-reset img {
+  margin-block: var(--space-6);
+}
+
+/* Project Log */
+.article-vditor[data-article-template='project-log'] .vditor-ir .vditor-reset {
+  position: relative;
+  padding-left: var(--space-6);
+  border-left: 1px solid var(--line);
+}
+
+.article-vditor[data-article-template='project-log'] .vditor-ir .vditor-reset h2 {
+  position: relative;
+  margin: var(--space-6) 0 var(--space-4);
+  padding-top: 0;
+  border-top: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+}
+
+.article-vditor[data-article-template='project-log'] .vditor-ir .vditor-reset h2::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--space-6) - 7px);
+  top: 0.25em;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--page);
+  background: var(--accent);
+  outline: 1px solid var(--accent);
+}
+
+.article-vditor[data-article-template='project-log'] .vditor-ir .vditor-reset h2 + p {
+  margin-top: 0;
+}
+
+.article-vditor[data-article-template='project-log'] .vditor-ir .vditor-reset table {
+  font-size: 13px;
+}

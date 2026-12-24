@@ -1169,6 +1169,17 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
         </div>
       ) : null}
 
+      <div className="workbench-layout-bar">
+        <span className="workbench-layout-label">编辑布局</span>
+        <EditorLayoutControl
+          preference={layoutPreference}
+          resolvedLayout={layout}
+          mobile={mobile}
+          onChange={changeLayoutPreference}
+          className="workbench-layout-control"
+        />
+      </div>
+
       <div className="workbench-layout">
         {leftPanel || rightPanel ? (
           <button
@@ -1339,13 +1350,6 @@ export function VditorWorkbench({ csrfToken }: { csrfToken: string }) {
               serverSavedAt ? `已保存 ${new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(serverSavedAt)}` : '已同步'}`
             : '服务器草稿 · 本地实验文档'}
         </span>
-        <EditorLayoutControl
-          preference={layoutPreference}
-          resolvedLayout={layout}
-          mobile={mobile}
-          onChange={changeLayoutPreference}
-          className="statusbar-layout"
-        />
       </footer>
       <p className="workbench-notice" role="status" aria-live="polite">{notice}</p>
     </section>

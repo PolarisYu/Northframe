@@ -86,6 +86,7 @@ export function ArticleEditor({
   const [mobile, setMobile] = useState(initialLayout.mobile)
   const layoutRef = useRef<ResolvedLayout>(initialLayout.layout)
   const [fullscreen, setFullscreen] = useState(false)
+  const [singleView, setSingleView] = useState<'edit' | 'preview'>('edit')
   const [status, setStatus] = useState('正在读取文章…')
   const [error, setError] = useState('')
   const [conflict, setConflict] = useState(false)
@@ -135,6 +136,7 @@ export function ArticleEditor({
       setBody(nextBody)
       setPreviewBody(nextBody)
       setDigest(article.digest)
+      setSingleView('edit')
       setOriginal(composeDocument(next, parts.body))
       setStatus('')
       setSavedAt(null)
@@ -169,6 +171,10 @@ export function ArticleEditor({
       window.removeEventListener('orientationchange', applyLayout)
     }
   }, [layoutPreference])
+
+  useEffect(() => {
+    if (layout === 'split') setSingleView('edit')
+  }, [layout])
 
   useEffect(() => {
     const timer = window.setTimeout(() => setPreviewBody(body), 180)
@@ -565,26 +571,58 @@ export function ArticleEditor({
       <div className="article-body">
         <div className="article-body-head">
           <span className="article-body-label">正文 Markdown</span>
-          <EditorLayoutControl
-            preference={layoutPreference}
-            resolvedLayout={layout}
-            mobile={mobile}
-            onChange={changeLayoutPreference}
-            className="article-body-layout"
-          />
+          <div className="article-body-tools">
+            {layout === 'single' ? (
+              <div className="layout-mode-switch article-view-tabs" role="tablist" aria-label="单栏显示模式">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={singleView === 'edit'}
+                  onClick={() => setSingleView('edit')}
+                >
+                  编辑
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={singleView === 'preview'}
+                  onClick={() => setSingleView('preview')}
+                >
+                  公开预览
+                </button>
+              </div>
+            ) : null}
+            <EditorLayoutControl
+              preference={layoutPreference}
+              resolvedLayout={layout}
+              mobile={mobile}
+              onChange={changeLayoutPreference}
+              className="article-body-layout"
+            />
+          </div>
         </div>
-        <div className={`article-body-stage${fullscreen ? ' is-fullscreen' : ''}`} data-editor-layout={layout}>
+        {layout === 'single' && singleView === 'edit' ? (
+          <p className="article-body-hint">
+            即时渲染使用 Vditor 编辑管线；提示块与完整公开版式请切换到「公开预览」或双栏。
+          </p>
+        ) : null}
+        <div
+          className={`article-body-stage${fullscreen ? ' is-fullscreen' : ''}`}
+          data-editor-layout={layout}
+          data-single-view={layout === 'single' ? singleView : 'split'}
+        >
           <MarkdownEditor
             value={body}
             csrfToken={csrfToken}
             mode={layout === 'split' ? 'sv' : 'ir'}
             layout={layout}
+            template={previewMetadataFromFields(fields).template}
             fullscreen={fullscreen}
             onToggleFullscreen={() => setFullscreen((value) => !value)}
             onChange={setBody}
             onNotice={setNotice}
           />
-          {layout === 'split' ? (
+          {layout === 'split' || singleView === 'preview' ? (
             <section
               className="article-body-preview nf-prose-preview"
               aria-label={`公开站版式预览：${TEMPLATE_LABELS[previewMetadataFromFields(fields).template]}`}
