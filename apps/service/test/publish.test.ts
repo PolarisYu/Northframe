@@ -63,7 +63,7 @@ async function service(
   )
   t.after(async () => {
     await app.close()
-    await rm(root, { recursive: true, force: true })
+    await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })
   })
   return { app, root, webOutputRoot }
 }
@@ -387,7 +387,7 @@ test('publishing into the Next.js source output directory is refused', async (t)
   )
   t.after(async () => {
     await app.close()
-    await rm(root, { recursive: true, force: true })
+    await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })
   })
   const auth = await login(app)
   const response = await app.inject({ method: 'POST', url: '/api/v1/admin/publish/build', headers: writeHeaders(auth) })
