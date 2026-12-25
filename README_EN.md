@@ -233,9 +233,9 @@ npm test
 npm run test:production-build
 ```
 
-Current coverage (2026-12-24, `dev` / `main`): service **135**, admin **62**, web **97**,
-content **17**, root scripts **3** (314 total), including about page/social logos,
-optional pages, checksum-verified offsite backup sync, dynamic background, code-block/TOC regressions, scheduled backups/retention, gzip-compressed large article saves with a decompressed size limit and editor auto/manual layout with public-template previews.
+Current coverage (2026-12-25, `dev`): service **145**, admin **48**, web **99**,
+content **17**, editor **24**, root scripts **3** (336 total), including about page/social logos,
+optional pages, checksum-verified offsite backup sync, dynamic background, header auto-hide after touch navigation, code-block/TOC regressions, scheduled backups/retention, gzip-compressed large article saves with a decompressed size limit and editor auto/manual layout with public-template previews.
 
 ## Documentation
 

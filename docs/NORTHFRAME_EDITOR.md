@@ -68,7 +68,7 @@
 ## 已验证
 
 - `npm run typecheck` 全工作区通过。
-- `npm test`：**334/334**（root 3、admin 48、service 145、web 97、content 17、editor 24）。
+- `npm test`：**336/336**（root 3、admin 48、service 145、web 99、content 17、editor 24）。
 - `npm run test:production-build` 通过（634 个公共产物文件，无泄漏/sourcemap；admin
   chunk 显著减小）。
 - `npm audit --omit=dev`：仍为既有 KaTeX 嵌套依赖 3 条 low（文档已记录，不处理）。

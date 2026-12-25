@@ -322,7 +322,8 @@ Secure、24 小时），密码轮换立即吊销；授权页共享公开渲染�
   无 JavaScript 时内容仍直接可见，reduced-motion 下取消动画
 - 顶栏向下滚动后收起、向上滚动 24px 后恢复；实测顶栏高度写入
   `--header-height`，hash 跳转与焦点滚动通过 `scroll-padding-top` 留出空间。
-  隐藏时焦点不会进入顶栏，`focus-within` 会强制显示
+  只有键盘焦点（`:focus-visible`）会强制显示顶栏；触摸/指针点击导航后残留的
+  焦点不会阻止顶栏在继续下拉时收起
 - 右下角回到顶部按钮在滚动 480px 后出现；隐藏时移出 tab 顺序，回顶后焦点移到
   `#main-content`
 - 可选动态背景（`dynamicBackground`，默认内置 Pixel Macintosh 像素图标墙）：

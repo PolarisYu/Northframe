@@ -21,7 +21,7 @@ html {
   transform: translateY(-100%);
 }
 
-.site-header[data-hidden]:focus-within {
+.site-header[data-hidden]:has(:focus-visible) {
   transform: translateY(0);
 }
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { nextHeaderState, type HeaderScrollState } from './scroll-state'
+import { headerHasKeyboardFocus, nextHeaderState, type HeaderScrollState } from './scroll-state'
 
 const TOP_BUTTON_THRESHOLD = 480
 
@@ -47,7 +47,7 @@ export function ScrollChrome() {
     const update = () => {
       frame = 0
       const y = window.scrollY
-      state = nextHeaderState(state, y, Boolean(header?.contains(document.activeElement)))
+      state = nextHeaderState(state, y, headerHasKeyboardFocus(header, document.activeElement))
       applyHeader()
       setShowTop(y > TOP_BUTTON_THRESHOLD && !overlapsGalleryControls())
     }

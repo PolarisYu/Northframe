@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { HIDE_AFTER, SHOW_AFTER, nextHeaderState, type HeaderScrollState } from '../components/scroll-state'
+import { HIDE_AFTER, SHOW_AFTER, headerHasKeyboardFocus, nextHeaderState, type HeaderScrollState } from '../components/scroll-state'
 
 function visible(anchorY: number): HeaderScrollState {
   return { hidden: false, anchorY }
@@ -40,6 +40,25 @@ test('continued downward travel moves the hidden anchor', () => {
 test('focus and the top of the page always reveal the header', () => {
   assert.deepEqual(nextHeaderState(hidden(500), 510, true), visible(510))
   assert.deepEqual(nextHeaderState(hidden(500), 40), visible(40))
+})
+
+test('only keyboard focus inside the header pins the scroll chrome', () => {
+  const keyboardLink = { matches: (selector: string) => selector === ':focus-visible' }
+  const pointerLink = { matches: () => false }
+  const header = { contains: (node: unknown) => node === keyboardLink || node === pointerLink }
+  assert.equal(headerHasKeyboardFocus(header as unknown as Element, keyboardLink as unknown as Element), true)
+  assert.equal(headerHasKeyboardFocus(header as unknown as Element, pointerLink as unknown as Element), false)
+  assert.equal(headerHasKeyboardFocus(null, keyboardLink as unknown as Element), false)
+  assert.equal(headerHasKeyboardFocus(header as unknown as Element, null), false)
+})
+
+test('hidden header reveals keyboard focus instead of lingering pointer focus', () => {
+  const css = readFileSync(path.resolve('app', 'globals.css'), 'utf8')
+  assert.match(
+    css,
+    /\.site-header\[data-hidden\]:has\(:focus-visible\)\s*\{[^}]*transform:\s*translateY\(0\);/s,
+  )
+  assert.doesNotMatch(css, /\.site-header\[data-hidden\]:focus-within/)
 })
 
 test('root opts into Next smooth-scroll route transition handling', () => {

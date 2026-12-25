@@ -9,7 +9,8 @@ export const TOP_REVEAL = 80
 
 /**
  * Direction state for the auto-hiding header. Hysteresis keeps touch jitter
- * from flipping the header; focusing the header always reveals it.
+ * from flipping the header; keyboard focus inside the header always reveals it,
+ * while pointer/touch focus left on a nav link must not pin it open.
  */
 export function nextHeaderState(state: HeaderScrollState, y: number, focused = false): HeaderScrollState {
   if (focused || y < TOP_REVEAL) return { hidden: false, anchorY: y }
@@ -27,4 +28,19 @@ export function nextHeaderState(state: HeaderScrollState, y: number, focused = f
   if (y > state.anchorY) return { hidden: true, anchorY: y }
   if (state.anchorY - y > SHOW_AFTER) return { hidden: false, anchorY: y }
   return state
+}
+
+/**
+ * Only browser-visible keyboard focus should pin the header open. Tapping a
+ * header navigation link on phones can leave pointer focus inside the header
+ * after client-side navigation; treating that as keyboard focus prevents the
+ * header from hiding until focus is moved elsewhere.
+ */
+export function headerHasKeyboardFocus(header: Element | null, activeElement: Element | null): boolean {
+  if (!header || !activeElement || !header.contains(activeElement)) return false
+  try {
+    return activeElement.matches(':focus-visible')
+  } catch {
+    return false
+  }
 }
