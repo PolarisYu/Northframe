@@ -26,6 +26,7 @@ const BackupPanel = lazy(() => import('./backup-panel').then((module) => ({ defa
 const SettingsPanel = lazy(() => import('./settings-panel').then((module) => ({ default: module.SettingsPanel })))
 const PublishPanel = lazy(() => import('./publish-panel').then((module) => ({ default: module.PublishPanel })))
 const StatsPanel = lazy(() => import('./stats-panel').then((module) => ({ default: module.StatsPanel })))
+const VersionPanel = lazy(() => import('./version-panel').then((module) => ({ default: module.VersionPanel })))
 
 const VIEWS = [
   { id: 'overview', label: '概览' },
@@ -37,6 +38,7 @@ const VIEWS = [
   { id: 'backups', label: '备份' },
   { id: 'audit', label: '审计' },
   { id: 'stats', label: '统计' },
+  { id: 'about', label: '版本信息' },
 ] as const
 
 type View = (typeof VIEWS)[number]['id'] | 'account'
@@ -408,6 +410,9 @@ export function App() {
                 <h1>统计</h1>
                 <StatsPanel overview={overview} />
               </section>
+            ) : null}
+            {view === 'about' ? (
+              <VersionPanel overview={overview} />
             ) : null}
             </Suspense>
           </div>

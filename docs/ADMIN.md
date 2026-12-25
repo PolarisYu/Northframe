@@ -23,6 +23,11 @@ is admin-host only, rate limited, and audited by the existing auth layer.
   moderation donut, and the full per-article detail table;
   `/api/v1/admin/stats` also returns category/tag aggregates and publication
   metadata for the charts
+- Version info page (`#/about`): Northframe and Northframe Editor version cards,
+  workspace package versions, direct open-source dependencies (versions, licenses,
+  roles) and design-reference projects, third-party attribution links, current
+  release summary and decorative local inline-SVG logos (no external image/script
+  requests)
 - Northframe Editor (`@northframe/editor`) in the unified article editor for
   both published articles and server drafts (the former standalone Editor Lab
   page was removed): block-aware inline instant editing without a confirm step,
@@ -58,7 +63,7 @@ is admin-host only, rate limited, and audited by the existing auth layer.
 
 ## Phase A — shell and inventory (done)
 
-- Persistent left navigation: 概览 / 文章 / 媒体 / 评论 / 设置 / 发布 / 备份 / 审计 / 统计,
+- Persistent left navigation: 概览 / 文章 / 媒体 / 评论 / 设置 / 发布 / 备份 / 审计 / 统计 / 版本信息,
   with hash routes (`#/posts`, `#/drafts/<slug>`, `#/posts/<slug>`) so a refresh
   keeps the view; the former `#/editor` Editor Lab hash redirects to `#/posts`
 - `GET /api/v1/admin/posts`: admin-only, `no-store`, reads the public content root

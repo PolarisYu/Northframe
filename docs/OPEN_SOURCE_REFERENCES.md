@@ -1,24 +1,33 @@
 # Open-source reference evaluation
 
-Reviewed on 2026-12-03. Repository activity and licenses must be checked again
-before a dependency is pinned or source code is copied.
+Reviewed on 2026-12-03; updated on 2026-12-25 to record the completed editor
+decision. Repository activity and licenses must be checked again before a
+dependency is pinned or source code is copied.
 
 ## Editor candidates
 
 | Project | License / status | What is useful | Northframe decision |
 | --- | --- | --- | --- |
 | [SilverBullet](https://github.com/silverbulletmd/silverbullet) | MIT, actively maintained | CodeMirror 6 frontend, Markdown files, extensible editing UI | Study the editor interaction and offline architecture. Do not import its Rust server, Lua execution, or headless-Chrome runtime. |
-| [Vditor](https://github.com/Vanessa219/vditor) | MIT, actively maintained | WYSIWYG, instant-rendering and split modes, Chinese Markdown ecosystem, diagrams/math | Build a small comparison prototype. Require self-hosted assets, sanitization, long-document/mobile measurements, and source-fidelity tests before adoption. |
-| [Cherry Markdown](https://github.com/Tencent/cherry-markdown) | Apache-2.0 plus documented third-party licenses, actively maintained | Mobile feature list, formulas, Mermaid, toolbars, multiple modes | Evaluated early and rejected in favour of Vditor IR; source, CSS and dependency removed on 2026-12-16. |
+| [Vditor](https://github.com/Vanessa219/vditor) | MIT, actively maintained | WYSIWYG, instant-rendering and split modes, Chinese Markdown ecosystem, diagrams/math | Interaction blueprint for the early editor. Vditor assets and dependency were removed; current Northframe Editor is an independent block-aware implementation. |
+| [Cherry Markdown](https://github.com/Tencent/cherry-markdown) | Apache-2.0 plus documented third-party licenses, actively maintained | Mobile feature list, formulas, Mermaid, toolbars, multiple modes | Evaluated early; source, CSS and dependency removed. |
 | [Milkdown](https://github.com/Milkdown/milkdown) | MIT, actively maintained | Plugin-driven ProseMirror WYSIWYG with a Markdown ecosystem | Not the default. Consider only if raw HTML, comments, directives, math, and all imported Markdown survive lossless round trips. |
 | [Joplin](https://github.com/laurent22/joplin) | Mixed/per-component licensing; repository metadata reports `NOASSERTION` | Real iOS/Android editing, offline data, synchronization and conflict handling | Study behavior and tests only; do not copy code without a per-file license review. |
 | [HedgeDoc](https://github.com/hedgedoc/hedgedoc) | AGPL-3.0, actively maintained | Collaborative Markdown workflows and technical rendering | Interaction reference only for now. Do not copy implementation into Northframe without an explicit licensing decision. |
 
-Northframe uses Vditor as its sole editor core (self-hosted assets). CodeMirror 6
-was an early prototype only and its source/dependencies were removed on
-2026-12-16. Do not reintroduce a second editor or fallback bundle; future editor
-validation stays on the Vditor path with representative long Chinese documents,
-IME operations, offline recovery, media upload and mobile UI tests.
+Northframe uses `@northframe/editor` as its sole editor core. Vditor, Cherry
+Markdown and CodeMirror wrappers, assets and dependencies have been removed.
+Do not reintroduce a second editor or fallback bundle; future editor validation
+stays on the `@northframe/editor` path with representative long Chinese
+documents, IME operations, offline recovery, media upload and mobile UI tests.
+
+## Other references and bundled assets
+
+| Project | License | How Northframe references or uses it |
+| --- | --- | --- |
+| [NextMe](https://github.com/hamster1963/NextMe) | Apache-2.0 | Architecture and visual reference for static Next.js publishing, local content, build-time assets, RSS/sitemap and lightweight interactions. No personal content or branding is redistributed. |
+| [Pixelarticons](https://github.com/halfmage/pixelarticons) | MIT | 54 Pixelarticons v2.4.2 icons are bundled in the Pixel Macintosh dynamic background. |
+| [OpenCode](https://github.com/anomalyco/opencode) | MIT | File-type icons are bundled as local code-block language logos. |
 
 ## Mermaid and technical rendering
 

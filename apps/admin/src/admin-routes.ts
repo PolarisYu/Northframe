@@ -11,6 +11,7 @@ export const ADMIN_HASH_VIEWS = [
   'audit',
   'stats',
   'account',
+  'about',
 ] as const
 
 export type AdminHashView = (typeof ADMIN_HASH_VIEWS)[number]

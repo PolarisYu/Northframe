@@ -18,6 +18,7 @@ test('published article and draft editor deep links parse into the articles view
 test('plain views and unknown hashes fall back predictably', () => {
   assert.deepEqual(parseAdminHash('#/media'), { view: 'media', target: null })
   assert.deepEqual(parseAdminHash('#/account'), { view: 'account', target: null })
+  assert.deepEqual(parseAdminHash('#/about'), { view: 'about', target: null })
   assert.deepEqual(parseAdminHash(''), { view: 'overview', target: null })
   assert.deepEqual(parseAdminHash('#/unknown'), { view: 'overview', target: null })
   assert.deepEqual(parseAdminHash('#/posts/Bad_Slug'), { view: 'overview', target: null })

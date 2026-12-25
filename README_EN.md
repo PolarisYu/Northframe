@@ -126,6 +126,7 @@ The admin **文章** view now owns the full content flow: **已发布 / 草稿 /
 - **Publish**: build log, release history and direct rollback
 - **Backups**: streamed tar.gz of content, media and a SQLite `VACUUM INTO` snapshot with SHA-256 verification
 - **Audit**: actor/action/target/timestamp without storing request bodies
+- **Version info**: Northframe and standalone Northframe Editor versions, workspace package versions, direct open-source dependencies and design-reference projects (version, license, role, decorative local inline-SVG logos), current release and attribution notes
 
 ### 4. Self-hosted comments and guestbook
 
