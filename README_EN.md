@@ -34,13 +34,14 @@ square corners, grids, rules and restrained motion.
 
 > Note: all screenshots below are rendered from the repository's synthetic demo content to illustrate the UI and layouts; they contain no real articles or site data.
 
-> **Stable release preparation: `v0.1.0`.** Version metadata, release notes and
-> documentation are ready for the first stable release. Tagging, the GitHub
-> Release and the production/demo cutover remain pending final owner approval;
-> production currently serves `v0.1.0-beta.4` at `blog.polaristation.fun` with
-> the admin console at `blog-admin.polaristation.fun`. The existing VanBlog
-> instance and data remain intact as a rollback target during the observation
-> period.
+> **Release status: `v0.1.0`.** Production serves Northframe at
+> `blog.polaristation.fun` with the admin console at
+> `blog-admin.polaristation.fun`. This first stable release includes the unified
+> Northframe Editor article/draft workbench, optional TOTP/recovery-code/passkey/OIDC
+> sign-in security, the statistics dashboard, the version-information page, optional
+> public pages, scheduled backups and restore drills, and the optional default-off
+> MCP interface. The existing VanBlog instance and data remain intact as a rollback
+> target during the observation period.
 
 ## Highlights
 

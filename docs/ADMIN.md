@@ -1,10 +1,9 @@
 # Authoring console
 
-Status: phases A–F are implemented on `dev` / `main`, shipped in
-`v0.1.0-beta.4` and included in the prepared `v0.1.0` release (shell, inventory,
-in-place article editing with revisions, media library, build-time site
-settings, comments and guestbook, backups/release history/audit log, statistics
-and version info).
+Status: phases A–F are implemented on `dev` / `main` and shipped in
+`v0.1.0` (shell, inventory, in-place article editing with revisions, media
+library, build-time site settings, comments and guestbook, backups/release
+history/audit log, statistics and version info).
 
 The console is a Vite SPA served only on `NORTHFRAME_ADMIN_ORIGIN`. It talks to the
 Fastify service with a session cookie and a per-session CSRF token; every mutation

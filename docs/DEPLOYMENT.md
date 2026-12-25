@@ -1,8 +1,7 @@
 # Production deployment
 
-Status: single-host production deployment for Northframe (currently serving
-`v0.1.0-beta.4`; the prepared `v0.1.0` stable release awaits final owner
-approval and cutover). The service hosts the public export and the admin SPA on two
+Status: single-host production deployment for Northframe (`v0.1.0`). The
+service hosts the public export and the admin SPA on two
 separate hostnames. Caddy terminates TLS and forwards requests to the loopback
 service. This is a single-host deployment, not a zero-downtime release system.
 

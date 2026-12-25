@@ -32,10 +32,11 @@ Northframe Editor 写作台 + 自建 SQLite 后台服务**。视觉语言结合 
 
 > 说明：下文截图均由仓库内置的合成示例内容渲染，用于展示界面与版式，不包含真实文章或站点数据。
 
-> **正式版发布准备：`v0.1.0`。** 版本号、发行说明与文档已按首个正式版准备完成，
-> 待所有者最终确认后打 tag、创建 GitHub Release 并部署生产/演示站；当前生产仍由
-> `v0.1.0-beta.4` 提供服务（公开站 `blog.polaristation.fun`，管理后台
-> `blog-admin.polaristation.fun`）。原有 VanBlog 实例与数据保留为观察期回滚目标。
+> **正式版状态：`v0.1.0`。** 当前生产入口由 Northframe 提供服务（公开站
+> `blog.polaristation.fun`，管理后台 `blog-admin.polaristation.fun`），包含统一的
+> Northframe Editor 文章/草稿工作台、可选 TOTP / 恢复码 / Passkey / OIDC 登录安全、
+> 统计仪表板、版本信息页、可选公开页面、定时备份与恢复演练，以及默认关闭的 MCP
+> 接口。原有 VanBlog 实例与数据保留为观察期回滚目标。
 
 ## 为什么是 Northframe
 

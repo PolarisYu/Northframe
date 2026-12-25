@@ -1,8 +1,8 @@
 # Northframe v0.1.0 release notes
 
-Status: **release preparation complete on `dev` (2026-12-25); the tag, GitHub
-Release, `main` merge and production/demo cutover are pending final owner
-approval.** Version `0.1.0`; this document is the release-notes source for the
+Status: **released as `v0.1.0` on 2026-12-25.** Version `0.1.0`;
+`main` contains the release commit, the annotated tag and GitHub Release are
+published, and production/demo serve `0.1.0`. These release notes describe the
 first stable release, following the final beta `v0.1.0-beta.4`.
 
 ## Highlights since v0.1.0-beta.4
@@ -99,7 +99,7 @@ first stable release, following the final beta `v0.1.0-beta.4`.
 
 ## Verification
 
-Release-preparation checks on `dev` (2026-12-25):
+Release verification (2026-12-25):
 
 - `npm run typecheck` — passed for all workspaces.
 - `npm test` — **334/334** passed (root 3, admin 48, service 145, web 97,
@@ -129,14 +129,15 @@ Release-preparation checks on `dev` (2026-12-25):
 - Existing `v0.1.0-beta.4` content, media, SQLite data and environment files
   need no manual migration. TOTP, passkeys, OIDC and the new optional public
   pages are additive; MCP and OIDC remain default-off.
-- Final release actions still awaiting explicit owner approval:
-  1. merge the release commit from `dev` into `main` and push to both remotes;
-  2. create and push the annotated `v0.1.0` tag, then publish the GitHub
-     Release (not a prerelease);
-  3. deploy production/demo, verify `/api/v1/health` reports `0.1.0`, verify
-     public/admin pages and new assets, and confirm overlay integrity;
-  4. update this status line, README/Wiki current-release text and the
-     operational handoff record.
+- Release operations completed on 2026-12-25:
+  1. release commit merged into `main` and pushed to Gitea/GitHub;
+  2. annotated `v0.1.0` tag pushed to both remotes and GitHub Release
+     published (not a prerelease);
+  3. production/demo deployed with service + admin rebuilds; `/api/v1/health`
+     and the version page report `0.1.0`, public/admin pages and new assets
+     return 200, and private tools overlay integrity is unchanged;
+  4. README/Wiki current-release text and the operational handoff record
+     updated.
 
 ## Not included / known limitations
 
