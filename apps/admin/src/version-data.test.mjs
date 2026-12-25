@@ -14,8 +14,17 @@ function packageVersion(relativePath) {
   return JSON.parse(readFileSync(new URL(relativePath, import.meta.url), 'utf8')).version
 }
 
+function repoFile(relativePath) {
+  return readFileSync(new URL(relativePath, import.meta.url), 'utf8')
+}
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
 test('version info matches workspace package versions', () => {
-  assert.equal(APP_VERSION, packageVersion('../../../package.json'))
+  const rootVersion = packageVersion('../../../package.json')
+  assert.equal(APP_VERSION, rootVersion)
   assert.equal(EDITOR_VERSION, packageVersion('../../../packages/editor/package.json'))
   const workspacePaths = {
     '@northframe/editor': '../../../packages/editor/package.json',
@@ -32,6 +41,19 @@ test('version info matches workspace package versions', () => {
   )
   for (const item of VERSION_PACKAGES) {
     assert.equal(item.version, packageVersion(workspacePaths[item.name]), item.name)
+  }
+  const lockfile = JSON.parse(repoFile('../../../package-lock.json'))
+  assert.equal(lockfile.version, rootVersion)
+  assert.equal(lockfile.packages[''].version, rootVersion)
+  for (const [name, packagePath] of Object.entries(workspacePaths)) {
+    const lockPath = packagePath.replace('../../../', '').replace('/package.json', '')
+    assert.equal(lockfile.packages[lockPath]?.version, packageVersion(packagePath), `${name} lockfile`)
+  }
+  const versionPattern = escapeRegExp(rootVersion)
+  assert.match(repoFile('../../../apps/service/src/app.ts'), new RegExp(`version: '${versionPattern}'`))
+  assert.match(repoFile('../../../apps/service/src/mcp.ts'), new RegExp(`name: 'northframe', version: '${versionPattern}'`))
+  for (const readme of ['README.md', 'README_EN.md']) {
+    assert.match(repoFile(`../../../${readme}`), new RegExp(`version-v${versionPattern}-`), readme)
   }
 })
 

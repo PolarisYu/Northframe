@@ -1,5 +1,8 @@
 # Northframe beta release — v0.1.0-beta.4
 
+> Historical beta release notes. The prepared first stable release is
+> documented in `docs/RELEASE_NOTES.md`.
+
 Status: **released as `v0.1.0-beta.4` on 2026-12-20.** Version
 `0.1.0-beta.4`; these release notes describe the tag and GitHub prerelease.
 

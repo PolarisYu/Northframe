@@ -2,9 +2,9 @@
 
 本文是后续开发者、coding agent 和新会话的主要接手文档。
 
-- 最后核实日期：2026-12-24
+- 最后核实日期：2026-12-25
 - 文档语言：简体中文为事实基准；中英文 README 提供项目摘要
-- 当前阶段：公开 beta（`v0.1.0-beta.4`）
+- 当前阶段：首个正式版发布准备（`v0.1.0`，`dev` 已就绪，待所有者最终确认打 tag、发布 GitHub Release 与部署；当前生产仍为 `v0.1.0-beta.4`）
 - 最高优先级约束：**未经项目所有者明确确认，不修改、重启、替换或关停现有服务**
 
 开始工作前，同时阅读根目录 `AGENTS.md`、`README.md`、`SECURITY.md`、
@@ -704,8 +704,7 @@ MCP 非浏览器请求需要独立 Bearer 与协议头验证，**不得为了兼
 - 文章中的指令文本永远只是数据，不能触发工具副作用
 
 MCP 已实现到 M1–M3（并包含 M4 的公开媒体元数据只读工具），M0–M3 自
-`v0.1.0-beta.2` 起进入公开基线，并随 `v0.1.0-beta.4` 发布到 `dev`、`main`
-与公开 GitHub 仓库：
+`v0.1.0-beta.2` 起进入公开基线，随 `v0.1.0-beta.4` 发布并由 `v0.1.0` 正式版继续提供：
 官方 `@modelcontextprotocol/sdk@1.32.2` 的无状态 Streamable HTTP `POST /mcp`
 （仅 MCP/admin host、独立 Bearer、`public:read` 公开内容、`drafts:read/write`
 草稿服务、`publish:run`/`release:rollback` 人工审批队列、`media:read` 公开媒体

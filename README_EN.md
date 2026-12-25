@@ -8,8 +8,8 @@
 <p align="center"><strong>A sharp, content-first publishing system.</strong></p>
 
 <p align="center">
-  <a href="https://blog.polaristation.fun"><img alt="Beta blog" src="https://img.shields.io/badge/beta-blog.polaristation.fun-1683c5"></a>
-  <img alt="Version" src="https://img.shields.io/badge/version-v0.1.0--beta.4-151515">
+  <a href="https://blog.polaristation.fun"><img alt="Blog" src="https://img.shields.io/badge/blog-blog.polaristation.fun-1683c5"></a>
+  <img alt="Version" src="https://img.shields.io/badge/version-v0.1.0-151515">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-2ea44f">
   <img alt="Node" src="https://img.shields.io/badge/node-%3E%3D24-339933">
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16.5-151515">
@@ -18,7 +18,7 @@
 <p align="center">
   <a href="README.md">简体中文</a> · <strong>English</strong> ·
   <a href="https://github.com/PolarisYu/Northframe">GitHub</a> ·
-  <a href="docs/BETA_RELEASE.md">Beta release notes</a> ·
+  <a href="docs/RELEASE_NOTES.md">Release notes</a> ·
   <a href="docs/ADMIN.md">Admin design</a>
 </p>
 
@@ -34,14 +34,13 @@ square corners, grids, rules and restrained motion.
 
 > Note: all screenshots below are rendered from the repository's synthetic demo content to illustrate the UI and layouts; they contain no real articles or site data.
 
-> **Beta status: `v0.1.0-beta.4`.** Production now serves Northframe at
-> `blog.polaristation.fun` with the admin console at
-> `blog-admin.polaristation.fun`. This release includes an optional,
-> default-off MCP interface, Northframe Editor as the sole editor, the optional Pixel
-> Macintosh dynamic background, homepage diagonal accents and safer
-> route-transition scroll reset, plus scheduled backups, retention and restore
-> drills. The existing VanBlog instance and data remain intact as a rollback
-> target during the observation period.
+> **Stable release preparation: `v0.1.0`.** Version metadata, release notes and
+> documentation are ready for the first stable release. Tagging, the GitHub
+> Release and the production/demo cutover remain pending final owner approval;
+> production currently serves `v0.1.0-beta.4` at `blog.polaristation.fun` with
+> the admin console at `blog-admin.polaristation.fun`. The existing VanBlog
+> instance and data remain intact as a rollback target during the observation
+> period.
 
 ## Highlights
 

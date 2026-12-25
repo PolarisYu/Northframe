@@ -5,10 +5,10 @@ production baseline. The owner-approved production cutover was executed on
 2026-12-20; the legacy VanBlog instance and data are retained as a rollback
 target during the observation period.
 
-## Status snapshot — 2026-12-20
+## Status snapshot — 2026-12-25
 
 This file keeps the original phase notes as a chronological record; current
-public release status is maintained in `README.md` and `docs/BETA_RELEASE.md`.
+public release status is maintained in `README.md` and `docs/RELEASE_NOTES.md`.
 Private operational handoffs and local-environment runbooks are kept outside
 this repository.
 
@@ -22,19 +22,21 @@ MFA with recovery codes, WebAuthn passkeys, generic OIDC SSO, configurable idle
 session expiry and active session management.
 The security hardening pass (route-scoped Origin isolation, bounded limiters,
 transactional backups, CSP hashes and output isolation) is complete on `dev`.
-`v0.1.0-beta.4` (2026-12-20) is the current public beta on `dev`, `main`, the
-GitHub prerelease and production; MCP M0–M3 plus `media:read` are merged into the public
-baseline, remain default-off (`NORTHFRAME_MCP_ENABLED=false`) and require human
-approval for publish/rollback. Phase 4.6 P0 scheduled backups/retention and the
+`v0.1.0` is prepared on `dev` as the first stable release (version metadata,
+release notes, docs and full verification complete; tag, GitHub Release and
+production/demo cutover remain pending final owner approval). MCP M0–M3 plus
+`media:read` are merged into the public baseline, remain default-off
+(`NORTHFRAME_MCP_ENABLED=false`) and require human approval for
+publish/rollback. Phase 4.6 P0 scheduled backups/retention and the
 disposable-host restore drill are done; the owner-approved production cutover
-was executed on 2026-12-20, and Northframe `v0.1.0-beta.4` serves production
-while the legacy VanBlog instance and data remain intact as a rollback target
-during the observation period. The offsite copy helper (`npm run backup:offsite`)
-is implemented; the offsite location/credentials remain pending owner decision.
-Real-device IME/keyboard checks and any legacy-blog decommissioning still
-require separate owner approval. See
-`docs/IR_EDITOR.md`, `docs/PUBLISH.md`, `docs/DEPLOYMENT.md` and
-`docs/BETA_RELEASE.md` for current details.
+to `v0.1.0-beta.4` was executed on 2026-12-20, and `v0.1.0-beta.4` continues to
+serve production until the stable cutover while the legacy VanBlog instance and
+data remain intact as a rollback target during the observation period. The
+offsite copy helper (`npm run backup:offsite`) is implemented; the offsite
+location/credentials remain pending owner decision. Real-device IME/keyboard
+checks and any legacy-blog decommissioning still require separate owner
+approval. See `docs/IR_EDITOR.md`, `docs/PUBLISH.md`, `docs/DEPLOYMENT.md`,
+`docs/BETA_RELEASE.md` and `docs/RELEASE_NOTES.md` for current details.
 
 ## Phase 1 — local static vertical slice
 

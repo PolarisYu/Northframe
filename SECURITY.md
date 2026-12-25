@@ -1,10 +1,11 @@
 # Northframe security model
 
-Northframe beta requires HTTPS on separate public and admin hostnames; do not
+Northframe requires HTTPS on separate public and admin hostnames; do not
 expose the admin service without authentication, TLS, and the documented
-reverse-proxy configuration. Production serves Northframe `v0.1.0-beta.4`; the
-legacy VanBlog instance and data remain outside this repository as a rollback
-target during the observation period.
+reverse-proxy configuration. Production currently serves Northframe
+`v0.1.0-beta.4`; the prepared `v0.1.0` stable release awaits final owner
+approval and cutover. The legacy VanBlog instance and data remain outside this
+repository as a rollback target during the observation period.
 
 ## Security boundaries
 

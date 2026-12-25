@@ -8,8 +8,8 @@
 <p align="center"><strong>A sharp, content-first publishing system.</strong></p>
 
 <p align="center">
-  <a href="https://blog.polaristation.fun"><img alt="Beta blog" src="https://img.shields.io/badge/beta-blog.polaristation.fun-1683c5"></a>
-  <img alt="Version" src="https://img.shields.io/badge/version-v0.1.0--beta.4-151515">
+  <a href="https://blog.polaristation.fun"><img alt="Blog" src="https://img.shields.io/badge/blog-blog.polaristation.fun-1683c5"></a>
+  <img alt="Version" src="https://img.shields.io/badge/version-v0.1.0-151515">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-2ea44f">
   <img alt="Node" src="https://img.shields.io/badge/node-%3E%3D24-339933">
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16.5-151515">
@@ -18,7 +18,7 @@
 <p align="center">
   <a href="README_EN.md">English</a> · <strong>简体中文</strong> ·
   <a href="https://github.com/PolarisYu/Northframe">GitHub</a> ·
-  <a href="docs/BETA_RELEASE.md">Beta 发布说明</a> ·
+  <a href="docs/RELEASE_NOTES.md">正式版发布说明</a> ·
   <a href="docs/ADMIN.md">后台设计</a>
 </p>
 
@@ -32,11 +32,10 @@ Northframe Editor 写作台 + 自建 SQLite 后台服务**。视觉语言结合 
 
 > 说明：下文截图均由仓库内置的合成示例内容渲染，用于展示界面与版式，不包含真实文章或站点数据。
 
-> **Beta 公测状态：`v0.1.0-beta.4`。** 当前生产入口由 Northframe 提供服务
-> （公开站 `blog.polaristation.fun`，管理后台 `blog-admin.polaristation.fun`），
-> 包含可选且默认关闭的 MCP 接口、以 Northframe Editor 作为唯一编辑器、可选的像素
-> Macintosh 动态背景、首页斜线装饰与路由滚动复位，以及定时自动备份、保留策略
-> 和恢复演练手册。原有 VanBlog 实例与数据保留为观察期回滚目标。
+> **正式版发布准备：`v0.1.0`。** 版本号、发行说明与文档已按首个正式版准备完成，
+> 待所有者最终确认后打 tag、创建 GitHub Release 并部署生产/演示站；当前生产仍由
+> `v0.1.0-beta.4` 提供服务（公开站 `blog.polaristation.fun`，管理后台
+> `blog-admin.polaristation.fun`）。原有 VanBlog 实例与数据保留为观察期回滚目标。
 
 ## 为什么是 Northframe
 
