@@ -1,6 +1,6 @@
 {
   "name": "northframe",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "A sharp, content-first publishing system.",
   "license": "MIT",

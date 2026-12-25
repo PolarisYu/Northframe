@@ -1,6 +1,6 @@
 {
   "name": "@northframe/web",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,8 +11,8 @@
     "test": "node --import tsx --test test/*.test.tsx"
   },
   "dependencies": {
-    "@northframe/content": "0.1.0",
-    "@northframe/ui": "0.1.0",
+    "@northframe/content": "0.1.1",
+    "@northframe/ui": "0.1.1",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

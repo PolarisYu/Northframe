@@ -1,6 +1,6 @@
 {
   "name": "@northframe/service",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -17,8 +17,8 @@
     "@fastify/multipart": "10.1.9",
     "@fastify/static": "11.0.0",
     "@modelcontextprotocol/sdk": "1.32.2",
-    "@northframe/content": "0.1.0",
-    "@northframe/ui": "0.1.0",
+    "@northframe/content": "0.1.1",
+    "@northframe/ui": "0.1.1",
     "fastify": "5.12.8",
     "katex": "0.19.1",
     "react": "19.3.1",

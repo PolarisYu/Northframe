@@ -1,7 +1,8 @@
 # Authoring console
 
-Status: phases A–F are implemented on `dev` / `main` and shipped in
-`v0.1.0` (shell, inventory, in-place article editing with revisions, media
+Status: phases A–F are implemented on `dev` / `main`, shipped in
+`v0.1.0` and maintained in the `v0.1.1` patch (shell, inventory,
+in-place article editing with revisions, media
 library, build-time site settings, comments and guestbook, backups/release
 history/audit log, statistics and version info).
 

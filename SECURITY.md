@@ -2,7 +2,7 @@
 
 Northframe requires HTTPS on separate public and admin hostnames; do not
 expose the admin service without authentication, TLS, and the documented
-reverse-proxy configuration. Production serves Northframe `v0.1.0`; the legacy
+reverse-proxy configuration. Production serves Northframe `v0.1.1`; the legacy
 VanBlog instance and data remain outside this repository as a rollback target
 during the observation period.
 

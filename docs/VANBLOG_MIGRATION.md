@@ -1,9 +1,9 @@
 # VanBlog → Northframe 迁移工具（2026-12-08）
 
 > 状态说明：本文保留 2026-12-08 的迁移工具与 dry-run 记录。生产切换已于
-> 2026-12-20 完成；首个正式版 `v0.1.0` 于 2026-12-25 发布（见
-> `docs/RELEASE_NOTES.md`）。当前版本与生产状态以 `README.md`、
-> `docs/RELEASE_NOTES.md` 和 `docs/ROADMAP.md` 为准。旧 VanBlog 实例与数据
+> 2026-12-20 完成；首个正式版 `v0.1.0` 于 2026-12-25 发布，`v0.1.1` 补丁同日发布
+> （见 `docs/RELEASE_NOTES.md` 与存档的 `docs/RELEASE_NOTES_v0.1.0.md`）。当前版本与
+> 生产状态以 `README.md`、`docs/RELEASE_NOTES.md` 和 `docs/ROADMAP.md` 为准。旧 VanBlog 实例与数据
 > 保留为观察期回滚目标。文中“测试部署/待处理”仅指当时的迁移阶段。
 
 这套脚本只读 VanBlog 的公开 API、Markdown 快照和导出的静态图片，不会写入、

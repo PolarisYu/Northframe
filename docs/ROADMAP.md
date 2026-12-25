@@ -24,12 +24,14 @@ The security hardening pass (route-scoped Origin isolation, bounded limiters,
 transactional backups, CSP hashes and output isolation) is complete and
 released in `v0.1.0`; the release-audit hardening is included in `v0.1.0`.
 `v0.1.0` was released on 2026-12-25 as the first stable release (`main`,
-annotated tag, GitHub Release and production/demo cutover). MCP M0–M3 plus
+annotated tag, GitHub Release and production/demo cutover). The `v0.1.1` patch
+was released on 2026-12-25 to fix mobile public-header auto-hide after touch
+navigation. MCP M0–M3 plus
 `media:read` are merged into the public baseline, remain default-off
 (`NORTHFRAME_MCP_ENABLED=false`) and require human approval for
 publish/rollback. Phase 4.6 P0 scheduled backups/retention and the
 disposable-host restore drill are done; the owner-approved production cutover
-to `v0.1.0-beta.4` was executed on 2026-12-20, and `v0.1.0` now serves
+to `v0.1.0-beta.4` was executed on 2026-12-20, and `v0.1.1` now serves
 production while the legacy VanBlog instance and data remain intact as a
 rollback target during the observation period. The offsite copy helper
 (`npm run backup:offsite`) is implemented; the offsite location/credentials
