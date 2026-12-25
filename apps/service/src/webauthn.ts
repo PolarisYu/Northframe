@@ -308,7 +308,7 @@ export function verifyRegistration(
   if (!(authDataValue instanceof Uint8Array)) throw new WebAuthnError('通行密钥注册数据无效。')
   const authData = Buffer.from(authDataValue)
   const { flags, signCount } = parseAuthenticatorData(authData, expected.rpId)
-  if ((flags & FLAG_UP) === 0 || (flags & FLAG_AT) === 0) {
+  if ((flags & FLAG_UP) === 0 || (flags & FLAG_UV) === 0 || (flags & FLAG_AT) === 0) {
     throw new WebAuthnError('通行密钥未完成用户验证。')
   }
   let offset = 37
@@ -353,7 +353,9 @@ export function verifyAssertion(
   decodeClientData(response.response.clientDataJSON, 'webauthn.get', expected.challenge, expected.origin)
   const authData = fromBase64Url(response.response.authenticatorData)
   const { flags, signCount } = parseAuthenticatorData(authData, expected.rpId)
-  if ((flags & FLAG_UP) === 0) throw new WebAuthnError('通行密钥未完成用户验证。')
+  if ((flags & FLAG_UP) === 0 || (flags & FLAG_UV) === 0) {
+    throw new WebAuthnError('通行密钥未完成用户验证。')
+  }
   const clientDataBytes = fromBase64Url(response.response.clientDataJSON)
   const clientDataHash = createHash('sha256').update(clientDataBytes).digest()
   const signedData = Buffer.concat([authData, clientDataHash])

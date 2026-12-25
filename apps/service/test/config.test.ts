@@ -75,6 +75,49 @@ test('backup schedule accepts env overrides and rejects invalid values', () => {
   assert.throws(() => loadConfig({ NORTHFRAME_BACKUP_RETENTION: '101' }))
 })
 
+test('rejects static roots that overlap state, content or each other', () => {
+  const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..')
+  const base = {
+    NORTHFRAME_STORAGE_ROOT: '/tmp/nf-roots/storage',
+    NORTHFRAME_PUBLIC_CONTENT_ROOT: '/tmp/nf-roots/content/public',
+    NORTHFRAME_DRAFTS_ROOT: '/tmp/nf-roots/content/drafts',
+    NORTHFRAME_PRIVATE_CONTENT_ROOT: '/tmp/nf-roots/content/private',
+  }
+  assert.doesNotThrow(() => loadConfig(base))
+  assert.throws(
+    () => loadConfig({ ...base, NORTHFRAME_MEDIA_ROOT: base.NORTHFRAME_STORAGE_ROOT }),
+    /NORTHFRAME_MEDIA_ROOT must not contain NORTHFRAME_STORAGE_ROOT/,
+  )
+  assert.throws(
+    () => loadConfig({ ...base, NORTHFRAME_MEDIA_ROOT: repoRoot }),
+    /NORTHFRAME_MEDIA_ROOT must not contain the repository/,
+  )
+  assert.throws(
+    () => loadConfig({ ...base, NORTHFRAME_MEDIA_ROOT: '/tmp/nf-roots/content/public/media' }),
+    /NORTHFRAME_MEDIA_ROOT must be outside NORTHFRAME_PUBLIC_CONTENT_ROOT/,
+  )
+  assert.throws(
+    () => loadConfig({
+      ...base,
+      NORTHFRAME_MEDIA_ROOT: '/tmp/nf-roots/media',
+      NORTHFRAME_PRIVATE_MEDIA_ROOT: '/tmp/nf-roots/media/private',
+    }),
+    /must not overlap/,
+  )
+  assert.throws(
+    () => loadConfig({ ...base, NORTHFRAME_ADMIN_OUTPUT_ROOT: '/tmp/nf-roots' }),
+    /NORTHFRAME_ADMIN_OUTPUT_ROOT must not contain NORTHFRAME_STORAGE_ROOT/,
+  )
+  assert.throws(
+    () => loadConfig({ ...base, NORTHFRAME_ADMIN_OUTPUT_ROOT: '/tmp/nf-roots/storage/admin' }),
+    /NORTHFRAME_ADMIN_OUTPUT_ROOT must be outside NORTHFRAME_STORAGE_ROOT/,
+  )
+  assert.throws(
+    () => loadConfig({ ...base, NORTHFRAME_ADMIN_OUTPUT_ROOT: repoRoot }),
+    /NORTHFRAME_ADMIN_OUTPUT_ROOT/,
+  )
+})
+
 test('site settings cannot point into public, draft or private content', () => {
   for (const [root, settings] of [
     ['/tmp/content/public', '/tmp/content/public/site.yaml'],

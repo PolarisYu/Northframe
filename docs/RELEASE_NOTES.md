@@ -76,12 +76,33 @@ first stable release, following the final beta `v0.1.0-beta.4`.
   demo screenshots, Northframe logo/README hero, and private operational notes
   and scripts removed from the public tree.
 
+### Release security hardening
+
+- **Static-root isolation**: `media`, `private-media` and `admin` output roots
+  fail closed when they overlap or contain the repository, storage, content,
+  settings, web output or each other; defaults remain unchanged.
+- **Passkey user verification**: registration, passwordless login and passkey
+  MFA request `userVerification: 'required'` and reject UV-less registration or
+  assertion data.
+- **OIDC allow-list**: email allow-list matching requires boolean
+  `email_verified: true` (missing or non-boolean values fail closed); group
+  allow-listing remains independent.
+- **Account re-authentication**: TOTP disable and recovery-code regeneration
+  share the account-change budget of 8 current-password attempts per 15 minutes.
+- **Admin request boundaries**: hostname isolation, `Cache-Control: no-store`
+  and `X-Robots-Tag` run in `onRequest`, so public-host auth/admin requests
+  return 404 before body parsing/validation and validation errors keep
+  `no-store`.
+- **Canary and CI hygiene**: the public-build canary scan parses YAML front
+  matter safely, narrows same-slug exemptions to public-identical content, and
+  redacts leaked fingerprints from logs; CI actions are pinned to commit SHAs.
+
 ## Verification
 
 Release-preparation checks on `dev` (2026-12-25):
 
 - `npm run typecheck` — passed for all workspaces.
-- `npm test` — **333/333** passed (root 3, admin 48, service 144, web 97,
+- `npm test` — **334/334** passed (root 3, admin 48, service 145, web 97,
   content 17, editor 24).
 - `npm run test:production-build` — passed: **634** public artifact files,
   13 canaries, no private/draft leaks or sourcemaps, design-preview routes and

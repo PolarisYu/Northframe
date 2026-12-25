@@ -265,4 +265,36 @@ test('account changes require admin, CSRF and the admin hostname', async (t) => 
     headers: { host: 'localhost:3000', cookie: auth.cookie },
   })
   assert.equal(publicHost.statusCode, 404)
+  assert.match(String(publicHost.headers['cache-control']), /no-store/)
+  assert.match(String(publicHost.headers['x-robots-tag']), /noindex/)
+
+  // Public-host auth/admin requests are rejected before body parsing or schema
+  // validation, so malformed bodies cannot disclose route schemas.
+  const malformedPublicLogin = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/login',
+    headers: { host: 'localhost:3000', 'content-type': 'application/json' },
+    payload: {},
+  })
+  assert.equal(malformedPublicLogin.statusCode, 404)
+  assert.match(String(malformedPublicLogin.headers['cache-control']), /no-store/)
+
+  const malformedPublicAdmin = await app.inject({
+    method: 'PUT',
+    url: '/api/v1/admin/account',
+    headers: { host: 'localhost:3000', 'content-type': 'application/json' },
+    payload: {},
+  })
+  assert.equal(malformedPublicAdmin.statusCode, 404)
+  assert.match(String(malformedPublicAdmin.headers['cache-control']), /no-store/)
+
+  // Admin-host validation errors still carry no-store after early header setup.
+  const malformedAdmin = await app.inject({
+    method: 'PUT',
+    url: '/api/v1/admin/account',
+    headers: { ...originHeaders(ADMIN_ORIGIN), 'content-type': 'application/json' },
+    payload: {},
+  })
+  assert.equal(malformedAdmin.statusCode, 400)
+  assert.match(String(malformedAdmin.headers['cache-control']), /no-store/)
 })

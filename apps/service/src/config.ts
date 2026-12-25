@@ -287,6 +287,80 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       throw new Error(`NORTHFRAME_SITE_SETTINGS_PATH must be outside ${label}`)
     }
   }
+  // Static roots must never expose state, content, other static stores, or app
+  // sources. Defaults stay valid: media/private-media live under storage/ and
+  // the admin build lives under apps/admin/dist inside the repository.
+  const protectedRoots = [
+    ['the repository', repoRoot],
+    ['NORTHFRAME_STORAGE_ROOT', storageRoot],
+    ['NORTHFRAME_PUBLIC_CONTENT_ROOT', publicContentRoot],
+    ['NORTHFRAME_DRAFTS_ROOT', draftsRoot],
+    ['NORTHFRAME_PRIVATE_CONTENT_ROOT', privateContentRoot],
+    ['NORTHFRAME_SITE_SETTINGS_PATH', siteSettingsPath],
+    ['NORTHFRAME_WEB_OUTPUT_ROOT', webOutputRoot],
+  ] as const
+  for (const [label, root] of [
+    ['NORTHFRAME_MEDIA_ROOT', mediaRoot],
+    ['NORTHFRAME_PRIVATE_MEDIA_ROOT', privateMediaRoot],
+    ['NORTHFRAME_ADMIN_OUTPUT_ROOT', adminOutputRoot],
+  ] as const) {
+    for (const [protectedLabel, protectedRoot] of protectedRoots) {
+      if (contains(root, protectedRoot)) {
+        throw new Error(`${label} must not contain ${protectedLabel}`)
+      }
+    }
+  }
+  const staticRoots = [
+    ['NORTHFRAME_MEDIA_ROOT', mediaRoot],
+    ['NORTHFRAME_PRIVATE_MEDIA_ROOT', privateMediaRoot],
+    ['NORTHFRAME_ADMIN_OUTPUT_ROOT', adminOutputRoot],
+  ] as const
+  for (let first = 0; first < staticRoots.length; first += 1) {
+    for (let second = first + 1; second < staticRoots.length; second += 1) {
+      const [firstLabel, firstRoot] = staticRoots[first]!
+      const [secondLabel, secondRoot] = staticRoots[second]!
+      if (contains(firstRoot, secondRoot) || contains(secondRoot, firstRoot)) {
+        throw new Error(`${firstLabel} and ${secondLabel} must not overlap`)
+      }
+    }
+  }
+  for (const [label, root, parentRoots] of [
+    ['NORTHFRAME_MEDIA_ROOT', mediaRoot, [
+      ['NORTHFRAME_PUBLIC_CONTENT_ROOT', publicContentRoot],
+      ['NORTHFRAME_DRAFTS_ROOT', draftsRoot],
+      ['NORTHFRAME_PRIVATE_CONTENT_ROOT', privateContentRoot],
+      ['NORTHFRAME_WEB_OUTPUT_ROOT', webOutputRoot],
+    ]],
+    ['NORTHFRAME_PRIVATE_MEDIA_ROOT', privateMediaRoot, [
+      ['NORTHFRAME_PUBLIC_CONTENT_ROOT', publicContentRoot],
+      ['NORTHFRAME_DRAFTS_ROOT', draftsRoot],
+      ['NORTHFRAME_PRIVATE_CONTENT_ROOT', privateContentRoot],
+      ['NORTHFRAME_WEB_OUTPUT_ROOT', webOutputRoot],
+    ]],
+    ['NORTHFRAME_ADMIN_OUTPUT_ROOT', adminOutputRoot, [
+      ['NORTHFRAME_STORAGE_ROOT', storageRoot],
+      ['NORTHFRAME_PUBLIC_CONTENT_ROOT', publicContentRoot],
+      ['NORTHFRAME_DRAFTS_ROOT', draftsRoot],
+      ['NORTHFRAME_PRIVATE_CONTENT_ROOT', privateContentRoot],
+      ['NORTHFRAME_WEB_OUTPUT_ROOT', webOutputRoot],
+    ]],
+  ] as const) {
+    for (const [parentLabel, parentRoot] of parentRoots) {
+      if (contains(parentRoot, root)) {
+        throw new Error(`${label} must be outside ${parentLabel}`)
+      }
+    }
+  }
+  for (const sourceRoot of [
+    repoRoot,
+    path.join(repoRoot, 'apps'),
+    path.join(repoRoot, 'apps', 'admin'),
+    path.join(repoRoot, 'packages'),
+  ]) {
+    if (contains(adminOutputRoot, sourceRoot)) {
+      throw new Error('NORTHFRAME_ADMIN_OUTPUT_ROOT cannot contain application source trees')
+    }
+  }
 
   return {
     environment: parsed.NODE_ENV,

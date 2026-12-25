@@ -365,6 +365,7 @@ iOS 设备验证。
 - 生产环境要求 HTTPS public origin 并启用 HSTS
 - `trustProxy` 仅接受 `false` 或明确的代理 IP 列表，拒绝 `true`
 - 原始 HTML 白名单消毒，过滤脚本、事件属性、危险 URL、iframe/object
+- 静态 media/private-media/admin 输出根与仓库、状态、内容目录及彼此的包含/重叠 fail-closed；OIDC 邮箱允许列表要求布尔 `email_verified: true`；WebAuthn 注册与断言强制 UV；TOTP 关闭与恢复码重生成共用账号当前密码限流；管理主机隔离与 `no-store`/`X-Robots-Tag` 在 `onRequest` 生效
 - 管理员 scrypt 哈希、独立 Session、CSRF、登录限流、空闲/绝对过期；可选 TOTP 二次验证 + 一次性恢复码、WebAuthn 通行密钥（密码免输与第二因素）、默认关闭的通用 OIDC SSO（强制邮箱/组允许列表）、账号页可调空闲超时与活动会话查看/吊销；详见 `docs/AUTHENTICATION.md`
 - 修改管理员用户名或密码哈希后，启动时撤销旧 Session；环境凭据变化或关闭认证时同时清除已登记 MFA/通行密钥并撤销旧 Session 以便恢复
 - 管理端登录页支持 `GET /api/v1/auth/config` 动态展示通行密钥与 SSO 入口；密码登录在启用 TOTP 后返回 5 分钟一次性 MFA 挑战，MFA 校验带每挑战 5 次上限与独立限流；浏览器端按空闲超时本地计时自动登出

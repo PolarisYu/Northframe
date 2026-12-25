@@ -751,8 +751,14 @@ export async function buildApp(
         },
       },
     },
-    async (request) => {
+    async (request, reply) => {
       const identity = request.adminIdentity!
+      const rate = authLimiter.consume(`account:${identity.username}:${request.ip}`, 8, 15 * 60 * 1000)
+      if (!rate.allowed) {
+        return reply.code(429).header('retry-after', rate.retryAfterSeconds).send({
+          error: 'Account change rate limit exceeded',
+        })
+      }
       const result = await auth.disableTotp(identity, request.body.currentPassword)
       recordAudit(request, 'account.mfa.totp.disable', identity.username)
       return result
@@ -773,8 +779,14 @@ export async function buildApp(
         },
       },
     },
-    async (request) => {
+    async (request, reply) => {
       const identity = request.adminIdentity!
+      const rate = authLimiter.consume(`account:${identity.username}:${request.ip}`, 8, 15 * 60 * 1000)
+      if (!rate.allowed) {
+        return reply.code(429).header('retry-after', rate.retryAfterSeconds).send({
+          error: 'Account change rate limit exceeded',
+        })
+      }
       const result = await auth.regenerateRecoveryCodes(identity, request.body.currentPassword)
       recordAudit(request, 'account.mfa.recovery.regenerate', identity.username)
       return result

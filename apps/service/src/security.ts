@@ -110,15 +110,21 @@ export function installSecurityHooks(app: FastifyInstance, config: AppConfig) {
       return
     }
 
-    if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
-      const adminRoute = isAdminRoute(request)
-      if (adminRoute) {
-        // Preserve hostname isolation as a 404 from the preHandler (and avoid
-        // disclosing whether the admin mutation route exists on the public host).
-        if (config.adminOrigin) {
-          const adminHostname = new URL(config.adminOrigin).hostname.toLowerCase()
-          if (requestHostname(host) !== adminHostname) return
+    const adminRoute = isAdminRoute(request)
+    if (adminRoute) {
+      reply
+        .header('cache-control', 'no-store')
+        .header('x-robots-tag', 'noindex, nofollow, noarchive')
+      if (config.adminOrigin) {
+        const adminHostname = new URL(config.adminOrigin).hostname.toLowerCase()
+        if (requestHostname(host) !== adminHostname) {
+          return reply.code(404).send({ error: 'Not found' })
         }
+      }
+    }
+
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
+      if (adminRoute) {
         if (rejectCrossSiteFetch(request)) {
           return reply.code(403).send({ error: 'Cross-site request rejected' })
         }
@@ -141,8 +147,9 @@ export function installSecurityHooks(app: FastifyInstance, config: AppConfig) {
     }
   })
 
-  // Run after route decoding/matching so percent-encoded admin paths cannot
-  // bypass hostname isolation or no-store handling.
+  // Defense-in-depth for already matched admin routes. Host isolation,
+  // no-store and X-Robots-Tag are also applied in onRequest so rejected or
+  // schema-invalid requests never bypass those headers.
   app.addHook('preHandler', async (request, reply) => {
     const routeUrl = request.routeOptions.url ?? ''
     const adminRoute = routeUrl.startsWith('/api/v1/auth') || routeUrl.startsWith('/api/v1/admin')

@@ -141,8 +141,9 @@ remain so the new password still requires the second factor.
   or a registered passkey. Successful MFA resets login limiters and creates the
   session; the challenge token is deleted after use.
 - Disabling TOTP or regenerating recovery codes requires the current password and
-  CSRF. Disabling TOTP clears all recovery codes; registered passkeys are
-  independent and remain unless removed individually.
+  CSRF, and shares the account-change rate limit (8 attempts per 15 minutes).
+  Disabling TOTP clears all recovery codes; registered passkeys are independent
+  and remain unless removed individually.
 - The TOTP secret is stored in the 0600 SQLite database because HMAC verification
   needs the raw secret. It is never returned again after enrollment and never
   written to logs.
@@ -166,6 +167,10 @@ remain so the new password still requires the second factor.
   over `authenticatorData || SHA-256(clientDataJSON)`, credential ID and signature
   counter. A nonzero counter that does not advance is rejected as a possible
   cloned authenticator; zero-counter authenticators remain supported.
+- Passkey registration, passwordless login and second-factor verification all
+  request `userVerification: 'required'` and reject registration/assertion data
+  without the UV flag. Use password + TOTP/recovery codes if a security key cannot
+  perform local user verification.
 - Passwordless login: when at least one passkey exists, the login page shows
   `使用本机通行密钥登录`; `POST /api/v1/auth/passkey/options` issues a one-time
   challenge and `POST /api/v1/auth/passkey/verify` returns a normal session with
@@ -194,11 +199,15 @@ remain so the new password still requires the second factor.
 - ID tokens are verified against the provider JWKS: allowed algorithms are RS256,
   ES256 and EdDSA; issuer (trailing-slash tolerant), audience containing the
   client ID, expiry/iat with 60-second skew, and nonce are checked.
-  `email_verified: false` is rejected.
+  An `email_verified` claim that is present must be boolean `true`; explicit
+  `false` or non-boolean values are rejected.
 - Access must be explicitly allowed: at least one of
   `NORTHFRAME_OIDC_ALLOWED_EMAILS` (case-insensitive) or
   `NORTHFRAME_OIDC_ALLOWED_GROUPS` (claim name defaults to `groups`) must match the
-  token claims. Configuration fails closed when neither list is provided.
+  token claims. Matching through the email allow-list additionally requires
+  `email_verified: true` (missing or non-boolean values fail closed); group-only
+  allow-listing does not depend on email verification. Configuration fails closed
+  when neither list is provided.
 - A successful callback creates a normal admin session (method `oidc`, audited as
   `auth.login.oidc` with target `sso`) and redirects to the admin origin. Failures
   redirect to the admin origin with `?auth_error=oidc_failed` or
@@ -282,7 +291,7 @@ opened to compensate.
 | `GET /api/v1/admin/account` | Session | Account summary with MCP and security/MFA/passkey/session-policy summary |
 | `PUT /api/v1/admin/account` | Session + CSRF + rate limit | Change username/password (revokes all sessions) |
 | `POST /api/v1/admin/account/mfa/totp/setup`, `.../enable` | Session + CSRF + rate limit | Begin/confirm TOTP enrollment; returns recovery codes once on enable |
-| `POST /api/v1/admin/account/mfa/totp/disable`, `.../recovery-codes/regenerate` | Session + CSRF + current password | Disable TOTP/clear recovery codes or regenerate recovery codes |
+| `POST /api/v1/admin/account/mfa/totp/disable`, `.../recovery-codes/regenerate` | Session + CSRF + current password + shared rate limit | Disable TOTP/clear recovery codes or regenerate recovery codes |
 | `GET/POST/DELETE /api/v1/admin/account/passkeys[/:id]` (+ `/options`) | Session (+ CSRF on mutations) | List, register and remove WebAuthn passkeys |
 | `GET/PUT/DELETE /api/v1/admin/account/sessions[/:id]`, `PUT .../session-policy`, `POST .../revoke-others` | Session (+ CSRF on mutations) | List active sessions, revoke one/others, change/reset idle timeout |
 | `POST /api/v1/admin/media` | Session + CSRF + bounded rate limit | Convert an uploaded image to content-addressed WebP |

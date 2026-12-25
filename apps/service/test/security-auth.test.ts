@@ -165,7 +165,7 @@ function softwarePasskey(rpId: string, origin: string) {
   const rpHash = createHash('sha256').update(rpId).digest()
   let counter = 0
 
-  function registrationResponse(challenge: string) {
+  function registrationResponse(challenge: string, userVerified = true) {
     const clientDataJSON = Buffer.from(JSON.stringify({
       type: 'webauthn.create',
       challenge,
@@ -178,7 +178,7 @@ function softwarePasskey(rpId: string, origin: string) {
     lengthBytes.writeUInt16BE(credentialId.length)
     const authData = Buffer.concat([
       rpHash,
-      Buffer.from([0x45]),
+      Buffer.from([userVerified ? 0x45 : 0x41]),
       counterBytes,
       Buffer.alloc(16),
       lengthBytes,
@@ -202,7 +202,7 @@ function softwarePasskey(rpId: string, origin: string) {
     }
   }
 
-  function assertionResponse(challenge: string, nextCounter?: number) {
+  function assertionResponse(challenge: string, nextCounter?: number, userVerified = true) {
     counter = nextCounter ?? counter + 1
     const clientDataJSON = Buffer.from(JSON.stringify({
       type: 'webauthn.get',
@@ -212,7 +212,7 @@ function softwarePasskey(rpId: string, origin: string) {
     }))
     const counterBytes = Buffer.alloc(4)
     counterBytes.writeUInt32BE(counter)
-    const authData = Buffer.concat([rpHash, Buffer.from([0x05]), counterBytes])
+    const authData = Buffer.concat([rpHash, Buffer.from([userVerified ? 0x05 : 0x01]), counterBytes])
     const clientHash = createHash('sha256').update(clientDataJSON).digest()
     const signature = cryptoSign('sha256', Buffer.concat([authData, clientHash]), {
       key: privateKey,
@@ -446,6 +446,32 @@ test('TOTP enrollment, login challenge, replay protection, recovery codes and di
   })
   assert.equal(disable.statusCode, 200, disable.body)
 
+  // All current-password account operations share one 8-per-15-minute budget.
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const extra = await app.inject({
+      method: 'POST',
+      url: '/api/v1/admin/account/mfa/totp/disable',
+      headers: originHeaders({ cookie: mfaAuth.cookie, 'x-csrf-token': mfaAuth.csrfToken }),
+      payload: { currentPassword: 'not-the-password' },
+    })
+    assert.equal(extra.statusCode, 401)
+  }
+  const limitedDisable = await app.inject({
+    method: 'POST',
+    url: '/api/v1/admin/account/mfa/totp/disable',
+    headers: originHeaders({ cookie: mfaAuth.cookie, 'x-csrf-token': mfaAuth.csrfToken }),
+    payload: { currentPassword: ADMIN_PASSWORD },
+  })
+  assert.equal(limitedDisable.statusCode, 429)
+  assert.ok(Number(limitedDisable.headers['retry-after']) > 0)
+  const limitedRegenerate = await app.inject({
+    method: 'POST',
+    url: '/api/v1/admin/account/mfa/recovery-codes/regenerate',
+    headers: originHeaders({ cookie: mfaAuth.cookie, 'x-csrf-token': mfaAuth.csrfToken }),
+    payload: { currentPassword: ADMIN_PASSWORD },
+  })
+  assert.equal(limitedRegenerate.statusCode, 429)
+
   const simpleLogin = await app.inject({
     method: 'POST',
     url: '/api/v1/auth/login',
@@ -602,7 +628,20 @@ test('passkeys can register, sign in without a password, serve as MFA, and be de
   assert.equal(options.statusCode, 200, options.body)
   const optionsBody = options.json()
   assert.equal(optionsBody.publicKey.rp.id, rpId)
+  assert.equal(optionsBody.publicKey.authenticatorSelection.userVerification, 'required')
   assert.ok(optionsBody.publicKey.pubKeyCredParams.some((item: { alg: number }) => item.alg === -7))
+  const noUvRegistration = await app.inject({
+    method: 'POST',
+    url: '/api/v1/admin/account/passkeys',
+    headers: originHeaders({ cookie: auth.cookie, 'x-csrf-token': auth.csrfToken }),
+    payload: {
+      challengeId: optionsBody.challengeId,
+      label: '本机通行密钥',
+      response: passkey.registrationResponse(optionsBody.publicKey.challenge, false),
+    },
+  })
+  assert.equal(noUvRegistration.statusCode, 400)
+  assert.match(noUvRegistration.body, /用户验证/)
   const registration = passkey.registrationResponse(optionsBody.publicKey.challenge)
   const finish = await app.inject({
     method: 'POST',
@@ -647,6 +686,7 @@ test('passkeys can register, sign in without a password, serve as MFA, and be de
   })
   assert.equal(loginOptions.statusCode, 200, loginOptions.body)
   const loginBody = loginOptions.json()
+  assert.equal(loginBody.publicKey.userVerification, 'required')
   const wrongChallenge = await app.inject({
     method: 'POST',
     url: '/api/v1/auth/passkey/verify',
@@ -658,6 +698,19 @@ test('passkeys can register, sign in without a password, serve as MFA, and be de
     },
   })
   assert.equal(wrongChallenge.statusCode, 400)
+
+  const noUvAssertion = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/passkey/verify',
+    remoteAddress: '198.51.100.51',
+    headers: originHeaders(),
+    payload: {
+      challengeId: loginBody.challengeId,
+      credential: passkey.assertionResponse(loginBody.publicKey.challenge, undefined, false),
+    },
+  })
+  assert.equal(noUvAssertion.statusCode, 400)
+  assert.match(noUvAssertion.body, /用户验证/)
 
   const assertion = passkey.assertionResponse(loginBody.publicKey.challenge)
   const verified = await app.inject({
@@ -709,7 +762,7 @@ test('passkeys can register, sign in without a password, serve as MFA, and be de
     headers: originHeaders(),
     payload: {
       challengeId: counterBody.challengeId,
-      credential: passkey.assertionResponse(counterBody.publicKey.challenge, 3),
+      credential: passkey.assertionResponse(counterBody.publicKey.challenge, 4),
     },
   })
   assert.equal(freshCounter.statusCode, 200, freshCounter.body)
@@ -729,6 +782,7 @@ test('passkeys can register, sign in without a password, serve as MFA, and be de
   })
   assert.equal(mfaOptions.statusCode, 200, mfaOptions.body)
   const mfaOptionsBody = mfaOptions.json()
+  assert.equal(mfaOptionsBody.publicKey.userVerification, 'required')
   const mfaVerify = await app.inject({
     method: 'POST',
     url: '/api/v1/auth/mfa/passkey/verify',
@@ -994,6 +1048,40 @@ test('OIDC authorization-code + PKCE flow issues an admin session and rejects di
   assert.equal(rejected.statusCode, 302)
   assert.match(String(rejected.headers.location), /auth_error=oidc_failed/)
   assert.equal(setCookiePairs(rejected).some((pair) => pair.startsWith('nf_admin=')), false)
+
+  async function callbackWithClaims(overrides: Record<string, unknown>, remoteAddress: string) {
+    claimOverrides = overrides
+    const flow = await beginOidc(remoteAddress)
+    return app.inject({
+      method: 'GET',
+      url: `/api/v1/auth/oidc/callback?code=test-code&state=${encodeURIComponent(flow.state)}`,
+      remoteAddress,
+      headers: { host: ADMIN_HOST, cookie: flow.cookie },
+    })
+  }
+
+  // Email allow-list matching requires a boolean email_verified=true claim.
+  const missingVerified = await callbackWithClaims(
+    { email_verified: undefined, groups: ['other-group'] },
+    '198.51.100.65',
+  )
+  assert.equal(missingVerified.statusCode, 302)
+  assert.match(String(missingVerified.headers.location), /auth_error=oidc_failed/)
+  assert.equal(setCookiePairs(missingVerified).some((pair) => pair.startsWith('nf_admin=')), false)
+
+  const nonBooleanVerified = await callbackWithClaims({ email_verified: 'true' }, '198.51.100.66')
+  assert.equal(nonBooleanVerified.statusCode, 302)
+  assert.match(String(nonBooleanVerified.headers.location), /auth_error=oidc_failed/)
+  assert.equal(setCookiePairs(nonBooleanVerified).some((pair) => pair.startsWith('nf_admin=')), false)
+
+  // Group allow-listing remains independent of the email verification claim.
+  const groupAllowed = await callbackWithClaims(
+    { email: 'intruder@example.com', email_verified: undefined, groups: ['admins'] },
+    '198.51.100.67',
+  )
+  assert.equal(groupAllowed.statusCode, 302, groupAllowed.body)
+  assert.equal(groupAllowed.headers.location, `${ADMIN_ORIGIN}/`)
+  assert.ok(setCookiePairs(groupAllowed).some((pair) => pair.startsWith('nf_admin=')))
 })
 
 test('OIDC is disabled by default and configuration fails closed on unsafe or incomplete settings', async (t) => {

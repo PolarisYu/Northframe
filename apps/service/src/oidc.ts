@@ -249,13 +249,17 @@ export class OidcService {
     if (typeof claims.sub !== 'string' || claims.sub.length === 0 || claims.sub.length > 255) {
       throw new OidcError('OIDC 用户标识缺失。', 401)
     }
-    if (claims.email_verified === false) throw new OidcError('OIDC 邮箱尚未验证。', 403)
+    if (claims.email_verified !== undefined && claims.email_verified !== true) {
+      throw new OidcError('OIDC 邮箱尚未验证。', 403)
+    }
+    const emailVerified = claims.email_verified === true
     const email = typeof claims.email === 'string' ? claims.email.trim().toLowerCase() : null
     const name = typeof claims.name === 'string' ? claims.name.trim().slice(0, 120) : null
     const groupsValue = claims[this.config.groupsClaim]
     const groups = (Array.isArray(groupsValue) ? groupsValue : typeof groupsValue === 'string' ? [groupsValue] : [])
       .filter((value): value is string => typeof value === 'string' && value.length > 0)
     const emailAllowed = email !== null && this.config.allowedEmails.includes(email)
+    if (emailAllowed && !emailVerified) throw new OidcError('OIDC 邮箱尚未验证。', 403)
     const groupAllowed = groups.some((group) => this.config.allowedGroups.includes(group))
     if (!emailAllowed && !groupAllowed) throw new OidcError('该 SSO 账户未被允许访问控制台。', 403)
     return { sub: claims.sub, email, name, groups }
