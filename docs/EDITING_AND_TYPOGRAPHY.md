@@ -27,8 +27,9 @@ intended edits.
   independently.
 - Preferred interaction: click any rendered block to edit its Markdown inline in
   place (no confirm step): typing updates source immediately, Enter splits into
-  a new block, Backspace at the start joins the previous paragraph, blur/clicking
-  another block commits and Escape reverts. This replaces the earlier
+  a new block, Backspace at the start joins the previous paragraph (an empty new
+  paragraph returns focus to the preceding block), blur/clicking another block
+  commits and Escape reverts. This replaces the earlier
   contenteditable/Lute IR approach, which could not inline-render `:::`
   directives or guarantee lossless serialization.
 - A readable toolbar (14–18px glyphs/icons on 38×36px targets) provides

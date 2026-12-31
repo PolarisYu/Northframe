@@ -43,7 +43,7 @@ Northframe Editor 写作台 + 自建 SQLite 后台服务**。视觉语言结合 
 
 - **Markdown 是唯一事实源**：文章、草稿和站点设置都是普通文件，可迁移、可审查。
 - **公开阅读完全静态**：文章页面不查询数据库，评论和阅读统计是独立的同源 API。
-- **写作体验面向长文与技术博客**：Northframe Editor 块感知无损 Markdown、即时块编辑与实时渲染、双栏源码+公开版式预览与锚点同步滚动、本地 IndexedDB 恢复。
+- **写作体验面向长文与技术博客**：Northframe Editor 块感知无损 Markdown、即时块编辑与实时渲染、双栏源码+公开版式预览与内容相对锚点顶部对齐同步滚动、本地 IndexedDB 恢复。
 - **后台覆盖完整生命周期**：文章、媒体、评论、设置、发布、备份、审计都在控制台完成。
 - **默认安全边界**：公开/私有/草稿目录隔离，Host/路由级 Origin/Fetch-Metadata/CSRF/CSP/限流/权限分离。
 - **单机可运行**：Node.js 24 + 内置 `node:sqlite`，不需要 Redis、PostgreSQL 或外部服务。

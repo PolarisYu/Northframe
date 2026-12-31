@@ -5,6 +5,7 @@ export { PreviewPane } from './react/PreviewPane'
 export { DEFAULT_LABELS, NORTHFRAME_LABELS, resolveLabels } from './labels'
 export {
   appendBlockText,
+  blockBeforeIndex,
   countLines,
   deleteBlockText,
   detectEol,

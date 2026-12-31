@@ -331,6 +331,12 @@ export function deleteBlockText(source: string, block: EditorBlock) {
   return source.slice(0, start) + source.slice(end)
 }
 
+/** Return the block immediately before an insertion index, if any. */
+export function blockBeforeIndex(blocks: EditorBlock[], index: number) {
+  if (!Number.isInteger(index) || index <= 0 || index > blocks.length) return undefined
+  return blocks[index - 1]
+}
+
 export function appendBlockText(source: string, blockText: string) {
   const trimmed = source.replace(/\n+$/, '')
   if (!trimmed) return blockText

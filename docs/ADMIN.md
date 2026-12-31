@@ -33,7 +33,8 @@ is admin-host only, rate limited, and audited by the existing auth layer.
   both published articles and server drafts (the former standalone Editor Lab
   page was removed): block-aware inline instant editing without a confirm step,
   shared public-template preview, soft-wrapped Markdown source/preview split
-  without the preview TOC rail, anchor-based scroll sync, browser recovery,
+  without the preview TOC rail, anchor-based scroll sync aligned at
+  content-relative block tops, browser recovery,
   auto/manual layout switching, shared public-template previews
   (`@northframe/article-view`) for all five templates, shell-level fullscreen,
   and a single-column `编辑 / 公开预览` switch on narrow/mobile screens

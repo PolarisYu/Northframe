@@ -42,17 +42,21 @@ blocks**:
    any rendered block replaces it in place with a content-styled inline Markdown
    textarea (no card and no Done/Cancel step): typing immediately emits source,
    blur or clicking another block commits and switches, Enter splits the block
-   into a new paragraph, Backspace at the start joins the previous paragraph,
-   and Escape reverts the active edit. Custom `:::` directives, galleries,
-   callouts, code fences, tables and math are edited as complete blocks.
+   into a new paragraph, Backspace at the start joins the previous paragraph
+   (and removes an empty new paragraph while returning focus to the block that
+   immediately precedes it), and Escape reverts the active edit. Custom `:::`
+   directives, galleries, callouts, code fences, tables and math are edited as
+   complete blocks.
 4. **A single preview pipeline covers instant, split preview and read-only
    preview**. Anchored block wrappers (`data-editor-anchor`,
    `data-editor-anchor-start/end`) let the editor map source lines to rendered
    positions.
 5. **Anchor-based scroll synchronization** (`scroll-sync.ts`) replaces naive
    percentages. It measures rendered block geometry, keeps template chrome
-   visible at line 1, interpolates within blocks, handles block gaps, clamps to
-   real scroll ranges and guards against synchronous feedback loops.
+   visible at line 1, uses content-relative anchor tops so block tops align with
+   the preview viewport top in both directions, interpolates within blocks,
+   handles block gaps, clamps to real scroll ranges and guards against
+   synchronous feedback loops.
 6. **Adapters keep it generic.** Nothing in the core imports Northframe's
    content schema, API, CSS or Next.js. A host provides Markdown rendering,
    optional template preview, image upload and localized labels.
@@ -110,7 +114,8 @@ import '@northframe/editor/styles.css'
 - `instant`: the public template rendering with clickable anchored blocks;
   clicking a block edits it in place with a content-styled inline textarea (no
   separate confirm step). Enter splits paragraphs, Backspace at the start joins
-  the previous paragraph, blur/clicking another block commits and Escape reverts.
+  the previous paragraph, an emptied new paragraph returns focus to the block
+  immediately before it, blur/clicking another block commits and Escape reverts.
 - `source`: full-document Markdown source editor with line numbers and soft
   wrapping (`white-space: pre-wrap`); the gutter and split-view scroll mapping
   measure wrapped visual line boxes instead of assuming one line per row.
@@ -207,8 +212,9 @@ reference adapter lives in `apps/admin/src/northframe-editor-preview.tsx` and
   block footer button), edit Markdown inline in a content-styled textarea, and
   keep typing without a confirm step. Blur or clicking another block commits and
   switches; Enter splits a paragraph/heading into a new block, Backspace at the
-  start of a paragraph joins it with the previous one, and Escape reverts.
-  Lighter toolbar glyphs/icons (14–18px on 38×36px targets) stay readable.
+  start of a paragraph joins it with the previous one, an empty new paragraph
+  returns focus to the preceding block, and Escape reverts. Lighter toolbar
+  glyphs/icons (14–18px on 38×36px targets) stay readable.
 - Inline block editing preserves exact offsets and deletes an emptied block with
   one neighbouring blank separator, avoiding blank-line accumulation.
 - Source editor: line-number gutter with measured wrapped-line heights, soft
@@ -247,5 +253,6 @@ npm run build --workspace @northframe/admin
 ```
 
 Tests cover block scanning/offset preservation, unclosed fences/directives,
-command wrapping/toggling, scroll mapping both directions, and SSR rendering of
-source/split/instant/preview modes including custom template preview helpers.
+command wrapping/toggling, bidirectional scroll mapping round-trips, empty
+synthetic-block focus fallback, and SSR rendering of source/split/instant/preview
+modes including custom template preview helpers.

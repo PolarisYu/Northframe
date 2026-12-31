@@ -80,9 +80,10 @@ export function lineToSourceScrollTop(line: number, metrics: SourceScrollMetrics
 
 /**
  * Map a source scroll offset to the preview scroll offset using rendered block
- * anchors. The first anchor establishes the baseline so the preview starts at
- * its own top (template chrome such as an article header remains visible at
- * source line 1 and scrolls away naturally).
+ * anchors. Anchors carry content-relative tops (including any template chrome
+ * before the first block), so blocks align with the preview viewport top in both
+ * directions. Source line 1 maps to preview scroll 0 so the template header is
+ * visible at the very top and scrolls away naturally.
  */
 export function lineToPreviewTop(
   line: number,
@@ -94,7 +95,6 @@ export function lineToPreviewTop(
   const anchors = sortedAnchors(anchorsInput).filter((anchor) => anchor.height > 0)
   if (anchors.length === 0) return 0
   const normalizedLine = clamp(line, 1, Math.max(1, lineCount))
-  const base = anchors[0]!.top
   const first = anchors[0]!
   if (normalizedLine <= first.startLine) return 0
 
@@ -104,7 +104,7 @@ export function lineToPreviewTop(
     const spanEnd = next ? next.startLine : Math.max(anchor.startLine + 1, lineCount + 1)
     if (normalizedLine >= anchor.startLine && normalizedLine < spanEnd) {
       const ratio = (normalizedLine - anchor.startLine) / Math.max(1, spanEnd - anchor.startLine)
-      const target = (anchor.top - base) + ratio * anchor.height
+      const target = anchor.top + ratio * anchor.height
       return clamp(target, 0, previewMaxScroll)
     }
   }
@@ -113,7 +113,7 @@ export function lineToPreviewTop(
   const last = anchors[anchors.length - 1]!
   const lastSpanEnd = Math.max(last.startLine + 1, lineCount + 1)
   const ratio = clamp((normalizedLine - last.startLine) / Math.max(1, lastSpanEnd - last.startLine), 0, 1)
-  return clamp((last.top - base) + ratio * last.height, 0, previewMaxScroll)
+  return clamp(last.top + ratio * last.height, 0, previewMaxScroll)
 }
 
 export function previewScrollToSourceLine(
@@ -153,9 +153,10 @@ export function previewScrollToSourceLine(
 
 /**
  * Map a source scroll offset to the preview scroll offset using rendered block
- * anchors. The first anchor establishes the baseline so the preview starts at
- * its own top (template chrome such as an article header remains visible at
- * source line 1 and scrolls away naturally).
+ * anchors. Anchors carry content-relative tops (including any template chrome
+ * before the first block), so blocks align with the preview viewport top in both
+ * directions. Source line 1 maps to preview scroll 0 so the template header is
+ * visible at the very top and scrolls away naturally.
  */
 export function sourceScrollToPreviewTop(
   scrollTop: number,

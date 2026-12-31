@@ -79,7 +79,7 @@ The admin **文章** view now owns the full content flow: **已发布 / 草稿 /
   <img src="docs/assets/readme/admin-editor.jpg" alt="Unified article and draft editor (demo article, split view)" width="100%">
 </p>
 
-- Northframe Editor (`@northframe/editor`, standalone package): block-aware lossless Markdown with click-to-edit instant blocks, live public rendering, source + anchored template-preview split with synchronized scrolling, custom `:::` directives and gallery italic captions
+- Northframe Editor (`@northframe/editor`, standalone package): block-aware lossless Markdown with click-to-edit instant blocks, live public rendering, source + anchored template-preview split with synchronized scrolling aligned at content-relative block tops, empty new-paragraph Backspace returning focus to the preceding block, custom `:::` directives and gallery italic captions
 - Shared `@northframe/article-view` template shells and `nf-prose-preview` pipeline for both public pages and admin previews
 - Single-column instant editing with an explicit `编辑 / 公开预览` tab on mobile; automatic source + preview split on wide screens; shell fullscreen keeps both panes
 - Source saving preserves hard breaks, task lists, EOL style and untouched blocks; front matter stays outside the editor body
@@ -234,9 +234,9 @@ npm test
 npm run test:production-build
 ```
 
-Current coverage (2026-12-25, `dev`): service **145**, admin **48**, web **99**,
-content **17**, editor **24**, root scripts **3** (336 total), including about page/social logos,
-optional pages, checksum-verified offsite backup sync, dynamic background, header auto-hide after touch navigation, code-block/TOC regressions, scheduled backups/retention, gzip-compressed large article saves with a decompressed size limit and editor auto/manual layout with public-template previews.
+Current coverage (2026-12-31, `dev`): service **145**, admin **48**, web **99**,
+content **17**, editor **26**, root scripts **3** (338 total), including about page/social logos,
+optional pages, checksum-verified offsite backup sync, dynamic background, header auto-hide after touch navigation, code-block/TOC regressions, scheduled backups/retention, gzip-compressed large article saves with a decompressed size limit and editor auto/manual layout with public-template previews, scroll-sync round-trips and empty new-paragraph focus fallback.
 
 ## Documentation
 

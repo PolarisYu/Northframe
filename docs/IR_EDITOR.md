@@ -41,7 +41,8 @@ editor behavior and verification expectations.
   Done/Cancel buttons). Typing immediately updates the editor value; blur or
   clicking another block commits and switches, Enter splits a paragraph/heading
   into an immediately focused new block, Backspace at the start of a paragraph
-  joins it back into the previous paragraph, and Escape reverts. The footer adds
+  joins it back into the previous paragraph (an emptied new paragraph returns
+  focus to the block immediately before it), and Escape reverts. The footer adds
   a new empty block. IME composition events are ignored by editor shortcuts.
 - Custom `:::` directives and image captions are edited as complete blocks.
   `:::gallery` images and the following italic caption line render through the

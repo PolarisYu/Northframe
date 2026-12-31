@@ -12,6 +12,7 @@ import React, {
 import { applyCommand, type MarkdownCommand } from '../commands'
 import {
   appendBlockText,
+  blockBeforeIndex,
   deleteBlockText,
   detectEol,
   lineAtOffset,
@@ -443,11 +444,11 @@ export function Editor({
       if (current.draft.length === 0) {
         const baseSource = current.baseSource
         const baseBlocks = parseBlocks(baseSource)
+        const fallback = blockBeforeIndex(baseBlocks, current.block.index)
         pendingSourceRef.current = null
         activeRef.current = null
         setActiveState(null)
         emitValue(baseSource)
-        const fallback = baseBlocks[baseBlocks.length - 1]
         if (fallback) startEditingBlock(fallback, baseSource, baseBlocks, fallback.text, 'end')
         return true
       }

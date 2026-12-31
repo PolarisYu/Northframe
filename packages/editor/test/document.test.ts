@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   appendBlockText,
+  blockBeforeIndex,
   countLines,
   deleteBlockText,
   detectEol,
@@ -95,6 +96,18 @@ test('updating and deleting a block keeps unrelated whitespace intact', () => {
   assert.equal(parseBlocks(removed).length, 2)
   assert.equal(appendBlockText('Intro\n', 'More'), 'Intro\n\nMore')
   assert.equal(appendBlockText('', 'First'), 'First')
+})
+
+test('an empty synthetic block returns focus to the block immediately before it', () => {
+  const source = 'First paragraph.\n\nSecond paragraph.\n\nThird paragraph.'
+  const blocks = parseBlocks(source)
+  // Splitting "Second paragraph." at its end inserts an empty block at index 2.
+  const insertionPosition = blocks[1]!.end
+  const insertionIndex = blocks.filter((block) => block.start < insertionPosition).length
+  assert.equal(insertionIndex, 2)
+  assert.equal(blockBeforeIndex(blocks, insertionIndex)?.text, 'Second paragraph.')
+  assert.equal(blockBeforeIndex(blocks, 0), undefined)
+  assert.equal(blockBeforeIndex(blocks, blocks.length + 1), undefined)
 })
 
 test('handles unclosed fences and directives without losing content', () => {

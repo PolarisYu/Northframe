@@ -34,15 +34,23 @@ test('maps source scroll position to fractional lines', () => {
   assert.equal(lineToSourceScrollTop(6, source, 40), 40)
 })
 
-test('source to preview keeps template header visible at line 1 and interpolates blocks', () => {
+test('source to preview aligns blocks with the preview viewport top', () => {
+  // Template header chrome stays visible at line 1.
   assert.equal(sourceScrollToPreviewTop(0, source, anchors, previewMax), 0)
   // Line 3 is half-way through block A's 1..5 line span.
-  near(sourceScrollToPreviewTop(40, source, anchors, previewMax), 60)
-  // Line 5 starts block B at its rendered position minus the first-block baseline.
-  near(sourceScrollToPreviewTop(80, source, anchors, previewMax), 160)
+  near(sourceScrollToPreviewTop(40, source, anchors, previewMax), 160)
+  // Line 5 starts block B at its content-relative top (including header chrome).
+  near(sourceScrollToPreviewTop(80, source, anchors, previewMax), 260)
   // Line 21 is near the end of block C.
-  near(sourceScrollToPreviewTop(400, source, anchors, previewMax), 1075.56)
+  near(sourceScrollToPreviewTop(400, source, anchors, previewMax), 1175.56)
   assert.equal(sourceScrollToPreviewTop(0, source, [], previewMax), 0)
+})
+
+test('source to preview round-trips through preview to source', () => {
+  for (const scrollTop of [0, 10, 20, 40, 60, 80, 120, 200, 260, 300, 400]) {
+    const previewTop = sourceScrollToPreviewTop(scrollTop, source, anchors, previewMax)
+    near(previewScrollToSourceTop(previewTop, source, anchors, previewMax), scrollTop, 1.01)
+  }
 })
 
 test('preview to source inverts block anchors and handles header/gap regions', () => {
@@ -80,7 +88,7 @@ test('soft-wrapped source lines map through measured visual line heights', () =>
 test('layout-aware fractional lines feed the preview anchor mapping', () => {
   const wrappedLines = [{ top: 12, height: 44 }, { top: 56, height: 22 }, { top: 78, height: 66 }]
   const line = sourceScrollToLineFromLayout(34, wrappedLines)
-  near(lineToPreviewTop(line, wrappedLines.length, anchors, previewMax), 15, 0.01)
+  near(lineToPreviewTop(line, wrappedLines.length, anchors, previewMax), 115, 0.01)
   const reverse = previewScrollToSourceLine(160, wrappedLines.length, anchors, previewMax)
   near(reverse, 3, 0.01)
   near(lineToSourceScrollFromLayout(reverse, wrappedLines), 78, 0.01)

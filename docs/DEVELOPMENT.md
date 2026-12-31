@@ -433,8 +433,8 @@ MCP（已合入公开基线，默认关闭，`NORTHFRAME_MCP_ENABLED=false`）�
 
 后台 Vite 应用当前提供管理员登录、注销、文章与草稿列表（已发布 / 草稿 / 全部标签，全部视图混排并带草稿徽标）、新建文章（创建服务器草稿）、统一文章编辑器、独立媒体库、权限状态页、认证媒体上传和版本化草稿读写。
 统一编辑器与已发布文章编辑页使用 `@northframe/editor`：块感知无损 Markdown、
-即时块编辑与实时渲染、公开模板预览（`@northframe/article-view`）、桌面源码+预览双栏
-与锚点同步滚动；"文章"视图拥有两种编辑路由（`#/posts/<slug>` 已发布文章、`#/drafts/<slug>` 草稿，旧 `#/editor` 重定向），草稿保存使用 If-Match 并在转为公开/私密时才做完整公开字段校验。IndexedDB 本地恢复按 `post:<slug>` / `draft:<slug>` 记录未保存修改；草稿 API 契约与冲突模型
+即时块编辑与实时渲染（Enter 拆分、空新段落 Backspace 回到紧邻前一块）、公开模板预览
+（`@northframe/article-view`）、桌面源码+预览双栏与内容相对锚点顶部的双向对齐同步滚动；"文章"视图拥有两种编辑路由（`#/posts/<slug>` 已发布文章、`#/drafts/<slug>` 草稿，旧 `#/editor` 重定向），草稿保存使用 If-Match 并在转为公开/私密时才做完整公开字段校验。IndexedDB 本地恢复按 `post:<slug>` / `draft:<slug>` 记录未保存修改；草稿 API 契约与冲突模型
 见 `docs/DRAFTS.md`。`editor-layout.ts` 根据 UA、指针类型、窗口尺寸与长宽比选择单栏或
 桌面双栏，可在界面切换自动/单栏/双栏。管理页通过 `img-src 'self' data: blob:` CSP
 阻止编辑器加载任意远程图片。图片上传经 sharp 转为 WebP 并按内容哈希存储，静态服务使用
