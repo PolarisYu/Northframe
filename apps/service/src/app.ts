@@ -426,7 +426,7 @@ export async function buildApp(
   app.get('/api/v1/health', async () => ({
     status: 'ok',
     service: 'northframe',
-    version: '0.1.1',
+    version: '0.1.2',
   }))
 
   app.get('/api/v1/auth/config', async () => auth.authConfig())
