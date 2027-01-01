@@ -5549,13 +5549,13 @@
 /* ── Console toast flyouts (Windows 8 inspired) ───────────────────────── */
 .console-toast-viewport {
   position: fixed;
-  top: 12px;
+  top: calc(72px + 12px);
   right: 0;
   z-index: 200;
   display: flex;
   width: min(390px, calc(100vw - 12px));
-  max-height: calc(100vh - 24px);
-  max-height: calc(100dvh - 24px);
+  max-height: calc(100vh - 72px - 24px);
+  max-height: calc(100dvh - 72px - 24px);
   flex-direction: column;
   gap: 10px;
   overflow-x: hidden;
@@ -5731,8 +5731,10 @@
 
 @media (max-width: 720px) {
   .console-toast-viewport {
-    top: 8px;
+    top: calc(72px + 8px);
     width: min(360px, calc(100vw - 8px));
+    max-height: calc(100vh - 72px - 16px);
+    max-height: calc(100dvh - 72px - 16px);
   }
 }
 
