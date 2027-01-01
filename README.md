@@ -96,7 +96,7 @@ WebP 派生图，避免在列表页解码大图。
 - IndexedDB 本地恢复（按 `post:<slug>` / `draft:<slug>` 自动备份未保存修改）、草稿 SHA-256 ETag / `If-Match` 冲突重载、已发布文章修订快照
 - 草稿可先保存不完整元数据；转为公开（两步确认并处理公开文章冲突）/ 转为私密（文章密码）/ 删除草稿都在编辑器里完成
 - 编辑器内图片自动上传并转换 WebP，支持选择、拖拽与 **Ctrl+V 粘贴**上传；可切换图片归属为公开 `/media/` 或私有 `/private-media/`（粘贴/拖拽同样遵循该设置）
-- 后台通用 Windows 8 风格右上角侧滑浮窗提示：保存（含 `Ctrl+S`）、图片/封面上传、发布、媒体、评论、设置、备份与账户安全等关键操作均有成功/失败反馈，带关闭按钮、自动回收、悬停/聚焦暂停与可选操作按钮；公开仓库不打包音频，站点可通过 `window.__NORTHFRAME_ADMIN_CONFIG__.toastSounds` 或 `ToastProvider` 接口配置自己的提示音（见 `docs/ADMIN.md` 与 `apps/admin/public/admin-config.example.js`）
+- 后台通用 Windows 8 风格右上角侧滑浮窗提示：保存（含 `Ctrl+S`）、图片/封面上传、发布、媒体、评论、设置、备份、账户安全、登录成功与注销/自动登出等关键操作均有成功/失败反馈，带关闭按钮、自动回收、悬停/聚焦暂停与可选操作按钮；公开仓库不打包音频，站点可通过 `window.__NORTHFRAME_ADMIN_CONFIG__.toastSounds` 或 `ToastProvider` 接口配置自己的提示音（见 `docs/ADMIN.md` 与 `apps/admin/public/admin-config.example.js`）
 
 ### 3. 完整后台控制台
 

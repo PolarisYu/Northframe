@@ -66,7 +66,8 @@ is admin-host only, rate limited, and audited by the existing auth layer.
   with tone marker, close button, auto-dismiss progress bar, hover/focus pause
   and optional action buttons. Shared through `useToast()`/`ToastProvider` and
   wired into editor saves (including `Ctrl+S`), image/cover uploads, publish,
-  media, comments, settings, backups, article inventory and account/MCP actions.
+  media, comments, settings, backups, article inventory, account/MCP actions,
+  login success, explicit logout, idle auto-logout and logout failures.
   Public builds are silent and bundle no audio files; sound playback is only
   enabled when the host supplies URLs through the `ToastProvider` `sound` prop
   or a same-origin runtime script setting

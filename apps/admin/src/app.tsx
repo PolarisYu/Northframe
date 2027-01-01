@@ -15,6 +15,7 @@ import { AccountMenu } from './account-menu'
 import { ConsoleThemeToggle } from './console-theme-toggle'
 import { OverviewPanel } from './overview-panel'
 import { editingHash, isLegacyEditorHash, parseAdminHash, type EditingTarget } from './admin-routes'
+import { useToast } from './toast'
 
 const AccountPanel = lazy(() => import('./account-panel').then((module) => ({ default: module.AccountPanel })))
 const PostsPanel = lazy(() => import('./posts-panel').then((module) => ({ default: module.PostsPanel })))
@@ -67,6 +68,7 @@ function readAuthErrorFromLocation(): string | undefined {
 }
 
 export function App() {
+  const toast = useToast()
   const [authentication, setAuthentication] = useState<Authentication>({ status: 'loading' })
   const [overview, setOverview] = useState<AdminOverview | null>(null)
   const [overviewError, setOverviewError] = useState('')
@@ -206,6 +208,7 @@ export function App() {
           .finally(() => {
             if (!active) return
             setAuthentication({ status: 'anonymous', message: '长时间未操作，已自动登出。' })
+            toast.info({ title: '已自动登出', message: '长时间未操作，当前会话已安全退出。' })
             notifyAuthenticationChanged()
           })
       }, remaining)
@@ -235,22 +238,29 @@ export function App() {
     try {
       await logout(authentication.csrfToken)
       setAuthentication({ status: 'anonymous' })
+      toast.info({ title: '已注销', message: '当前会话已安全退出。' })
       notifyAuthenticationChanged()
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 401) {
         setAuthentication({ status: 'anonymous' })
+        toast.info({ title: '已注销', message: '当前会话已失效，请重新登录。' })
         return
       }
       if (reason instanceof ApiError && reason.status === 403) {
         try {
           applySession(await fetchSession())
-          setLogoutError('会话已在其他标签页更新，请使用新状态重试。')
+          const message = '会话已在其他标签页更新，请使用新状态重试。'
+          setLogoutError(message)
+          toast.error({ title: '注销失败', message })
         } catch {
           setAuthentication({ status: 'anonymous' })
+          toast.info({ title: '已注销', message: '当前会话已失效，请重新登录。' })
         }
         return
       }
-      setLogoutError(reason instanceof Error ? reason.message : 'Logout failed')
+      const message = reason instanceof Error ? reason.message : 'Logout failed'
+      setLogoutError(message)
+      toast.error({ title: '注销失败', message })
     }
   }
 
@@ -307,6 +317,10 @@ export function App() {
                 user: result.user,
                 csrfToken: result.csrfToken,
                 session: result.session,
+              })
+              toast.success({
+                title: '登录成功',
+                message: `欢迎回来，${result.user.username}。`,
               })
               notifyAuthenticationChanged()
             }} />
