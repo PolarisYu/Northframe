@@ -330,11 +330,12 @@ html.is-theme-switching::view-transition-new(root) {
   background-size: 32px 32px;
 }
 
-/* Slanted accent cap along the grid's top rule. */
+/* Slanted accent cap centred on the grid's top rule. The offset accounts for
+   the 1px border: the pseudo-element is positioned from the padding box. */
 .hero-grid::before {
   position: absolute;
   z-index: 3;
-  top: -1px;
+  top: -2px;
   left: 0;
   width: 76px;
   height: 3px;
@@ -1240,9 +1241,10 @@ html.is-theme-switching::view-transition-new(root) {
   background: var(--surface);
 }
 
+/* Centred on the footer's top rule, matching the hero and section caps. */
 .site-footer::before {
   position: absolute;
-  top: -1px;
+  top: -2px;
   right: 0;
   width: 96px;
   height: 3px;

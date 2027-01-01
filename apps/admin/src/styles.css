@@ -22,7 +22,13 @@
 
 .console-header > div {
   display: flex;
+  min-width: 0;
   flex-direction: column;
+}
+
+.console-header > div > span,
+.console-header strong {
+  white-space: nowrap;
 }
 
 .console-header strong {
@@ -258,6 +264,8 @@
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .posts-note {
@@ -282,6 +290,11 @@
   background: var(--surface);
   color: var(--ink);
   font-size: 13px;
+}
+
+.posts-toolbar button {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .posts-toolbar input {
@@ -382,7 +395,9 @@
 .posts-heading-actions {
   display: flex;
   align-items: center;
+  flex: 0 0 auto;
   gap: 12px;
+  white-space: nowrap;
 }
 
 .posts-heading-actions button {
@@ -390,6 +405,7 @@
   padding: 0 14px;
   border: 1px solid var(--line);
   font-size: 13px;
+  white-space: nowrap;
 }
 
 .posts-tabs {
@@ -487,6 +503,12 @@
     align-self: flex-start;
     margin-left: 0;
     white-space: normal;
+  }
+
+  .posts-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
   }
 }
 
@@ -771,6 +793,7 @@
 .publish-heading span {
   color: var(--muted);
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .publish-heading span[data-publish-state='idle'] {
@@ -812,6 +835,7 @@
 
 .publish-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 0 16px 16px;
 }
@@ -824,6 +848,7 @@
   color: var(--ink);
   font-size: 13px;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .publish-actions button:disabled {
@@ -2233,10 +2258,13 @@
 
 .media-page-stats {
   display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
   gap: 22px;
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: 11px;
+  white-space: nowrap;
 }
 
 .media-page-stats strong {
@@ -2339,6 +2367,11 @@
   border: 1px solid var(--line);
   background: var(--surface);
   font-size: 13px;
+}
+
+.media-toolbar button {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .media-toolbar button.is-danger {
@@ -2639,6 +2672,14 @@
   border: 1px solid var(--line);
   background: var(--surface);
   font-size: 11px;
+}
+
+@media (max-width: 760px) {
+  .media-page-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
 }
 
 @media (max-width: 1080px) {
@@ -3188,6 +3229,7 @@
 .console-theme-toggle {
   display: inline-flex;
   align-items: center;
+  flex: 0 0 auto;
   min-height: 36px;
   margin-left: auto;
   padding: 0 9px;
@@ -3198,6 +3240,7 @@
   font-size: 10px;
   cursor: pointer;
   gap: 7px;
+  white-space: nowrap;
 }
 
 .console-theme-toggle:hover {
@@ -3215,6 +3258,7 @@
 
 .account-menu {
   position: relative;
+  flex: 0 0 auto;
   margin-left: 4px;
   z-index: 70;
 }
@@ -3222,6 +3266,7 @@
 .account-trigger {
   display: inline-flex;
   align-items: center;
+  min-width: 0;
   min-height: 42px;
   padding: 4px 8px 4px 4px;
   border: 1px solid transparent;
@@ -4221,8 +4266,46 @@
     padding-inline: 16px;
   }
 
+  .console-theme-toggle {
+    padding-inline: 8px;
+    gap: 0;
+  }
+
+  .console-theme-toggle > span:last-child {
+    display: none;
+  }
+
   .account-name {
     max-width: 76px;
+  }
+}
+
+@media (max-width: 380px) {
+  .console-header {
+    padding-inline: 12px;
+  }
+
+  .console-header > div > span {
+    display: none;
+  }
+
+  .console-theme-toggle {
+    padding-inline: 6px;
+  }
+
+  .account-name {
+    max-width: 56px;
+  }
+}
+
+@media (max-width: 340px) {
+  .account-name {
+    display: none;
+  }
+
+  .account-trigger {
+    padding-right: 5px;
+    gap: 5px;
   }
 }
 
@@ -4275,11 +4358,13 @@
 }
 
 .comments-head > button {
+  flex: 0 0 auto;
   min-height: 36px;
   padding: 0 12px;
   border: 1px solid var(--line);
   background: var(--surface);
   font-size: 12px;
+  white-space: nowrap;
 }
 
 .comments-tabs {
@@ -4344,11 +4429,17 @@
   gap: 6px;
 }
 
+.comments-toolbar > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .comments-total {
   margin-left: auto;
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: 10px;
+  white-space: nowrap;
 }
 
 .comments-bulk {
@@ -4863,6 +4954,7 @@
   border: 1px solid var(--line);
   background: var(--surface);
   font-size: 11px;
+  white-space: nowrap;
 }
 
 .post-duplicate-form button.is-primary {

@@ -41,3 +41,51 @@ test('admin header stays sticky and the sidebar fills the remaining viewport', (
   assert.match(nav, /top\s*:\s*var\(--console-header-h\)/)
   assert.match(nav, /height\s*:\s*calc\(100dvh\s*-\s*var\(--console-header-h\)\)/)
 })
+
+function mediaBlocks(maxWidth) {
+  const blocks = []
+  const marker = `@media (max-width: ${maxWidth}px) {`
+  let from = 0
+  while (true) {
+    const start = css.indexOf(marker, from)
+    if (start === -1) break
+    let depth = 0
+    let end = start
+    for (; end < css.length; end += 1) {
+      if (css[end] === '{') depth += 1
+      else if (css[end] === '}') {
+        depth -= 1
+        if (depth === 0) break
+      }
+    }
+    blocks.push(css.slice(start + marker.length, end))
+    from = end + 1
+  }
+  assert.ok(blocks.length > 0, `missing @media ${maxWidth}`)
+  return blocks
+}
+
+test('narrow console header keeps text labels on one line', () => {
+  assert.match(css, /\.console-header > div > span,\s*\.console-header strong\s*\{[^}]*white-space\s*:\s*nowrap/)
+  const theme = block('.console-theme-toggle')
+  assert.match(theme, /flex\s*:\s*0 0 auto/)
+  assert.match(theme, /white-space\s*:\s*nowrap/)
+
+  const compact = mediaBlocks(520).join('\n')
+  assert.match(compact, /\.console-theme-toggle > span:last-child\s*\{[^}]*display\s*:\s*none/)
+  assert.match(compact, /\.console-theme-toggle\s*\{[^}]*gap\s*:\s*0/)
+
+  const tiny = mediaBlocks(380).join('\n')
+  assert.match(tiny, /\.console-header > div > span\s*\{[^}]*display\s*:\s*none/)
+})
+
+test('posts heading actions no longer wrap on narrow screens', () => {
+  const actions = block('.posts-heading-actions')
+  assert.match(actions, /flex\s*:\s*0 0 auto/)
+  assert.match(actions, /white-space\s*:\s*nowrap/)
+  assert.match(block('.posts-heading-actions button'), /white-space\s*:\s*nowrap/)
+  assert.match(block('.posts-count'), /white-space\s*:\s*nowrap/)
+
+  const narrow = mediaBlocks(640).join('\n')
+  assert.match(narrow, /\.posts-heading\s*\{[^}]*flex-direction\s*:\s*column/)
+})
