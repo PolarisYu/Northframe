@@ -1,0 +1,4 @@
+[submodule "packages/editor"]
+	path = packages/editor
+	url = https://github.com/PolarisYu/Northframe-Editor.git
+	branch = main

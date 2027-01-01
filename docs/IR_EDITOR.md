@@ -12,9 +12,7 @@ editor behavior and verification expectations.
 
 ## Design
 
-- **Standalone package**: `@northframe/editor` (`packages/editor`) has no
-  Northframe business imports. Hosts supply an `EditorAdapter` for Markdown
-  rendering, optional template preview, image upload and localized labels.
+- **Standalone package**: `@northframe/editor` is maintained in the standalone repository `PolarisYu/Northframe-Editor` (<https://github.com/PolarisYu/Northframe-Editor>) and linked into Northframe at `packages/editor` as a git submodule. It has no Northframe business imports. Hosts supply an `EditorAdapter` for Markdown rendering, optional template preview, image upload and localized labels.
 - **Block-aware, lossless Markdown**: `document.ts` scans headings, paragraphs,
   fenced code, `:::` directives, lists, quotes, tables, display math, rules and
   Setext headings with exact source offsets. Editing replaces only the active

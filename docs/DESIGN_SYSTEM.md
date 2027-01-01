@@ -143,7 +143,8 @@ rendering, anchor-based scroll sync and IndexedDB recovery.
 
 Earlier Vditor, Cherry Markdown and CodeMirror wrappers were evaluation history
 and have been removed along with their runtime assets and dependencies. Future
-editor work stays in `packages/editor` with adapter boundaries and must not
+editor work stays in the standalone `PolarisYu/Northframe-Editor` repository
+(linked as the `packages/editor` submodule) with adapter boundaries and must not
 bypass sanitization, revision safety, offline recovery, or Markdown
 source-of-truth requirements. Real-device Chinese IME/keyboard and sustained
 typing checks remain follow-up validation items.

@@ -2,7 +2,9 @@
 
 The unified article editor (`../article-editor.tsx`) edits both published
 articles and server drafts with the standalone `@northframe/editor` package
-(`packages/editor`). Vditor, Cherry Markdown, CodeMirror wrappers, their
+(git submodule at `packages/editor`, upstream
+<https://github.com/PolarisYu/Northframe-Editor>). Vditor, Cherry Markdown,
+CodeMirror wrappers, their
 serialization/security layers and self-hosted vendor assets were removed; do
 not add a second editor core. The former standalone Editor Lab page was
 removed and its draft/new-article workflow now lives under the articles view.

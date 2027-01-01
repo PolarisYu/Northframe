@@ -81,7 +81,7 @@ The admin **文章** view now owns the full content flow: **已发布 / 草稿 /
   <img src="docs/assets/readme/admin-editor.jpg" alt="Unified article and draft editor (demo article, split view)" width="100%">
 </p>
 
-- Northframe Editor (`@northframe/editor`, standalone package): block-aware lossless Markdown with click-to-edit instant blocks, live public rendering, source + anchored template-preview split with synchronized scrolling aligned at content-relative block tops, empty new-paragraph Backspace returning focus to the preceding block, custom `:::` directives and gallery italic captions
+- Northframe Editor ([`@northframe/editor` standalone repository](https://github.com/PolarisYu/Northframe-Editor), linked as the `packages/editor` git submodule): block-aware lossless Markdown with click-to-edit instant blocks, live public rendering, source + anchored template-preview split with synchronized scrolling aligned at content-relative block tops, empty new-paragraph Backspace returning focus to the preceding block, custom `:::` directives and gallery italic captions
 - Shared `@northframe/article-view` template shells and `nf-prose-preview` pipeline for both public pages and admin previews
 - Single-column instant editing with an explicit `编辑 / 公开预览` tab on mobile; automatic source + preview split on wide screens; shell fullscreen keeps both panes
 - Source saving preserves hard breaks, task lists, EOL style and untouched blocks; front matter stays outside the editor body
@@ -208,9 +208,10 @@ Article pages and `/guestbook/` share one SQLite comment store:
 
 ## Quick start
 
-Requires Node.js 24+ and npm 11+.
+Requires Node.js 24+ and npm 11+. Initialize the editor submodule after cloning:
 
 ```sh
+git submodule update --init --recursive
 npm install
 npm run dev
 ```
@@ -236,7 +237,7 @@ npm test
 npm run test:production-build
 ```
 
-Current coverage (2026-12-31, `dev`): service **145**, admin **48**, web **99**,
+Current coverage (2027-01-01, `dev`): service **145**, admin **48**, web **99**,
 content **17**, editor **26**, root scripts **3** (338 total), including about page/social logos,
 optional pages, checksum-verified offsite backup sync, dynamic background, header auto-hide after touch navigation, code-block/TOC regressions, scheduled backups/retention, gzip-compressed large article saves with a decompressed size limit and editor auto/manual layout with public-template previews, scroll-sync round-trips and empty new-paragraph focus fallback.
 
@@ -244,7 +245,7 @@ optional pages, checksum-verified offsite backup sync, dynamic background, heade
 
 - [`docs/ADMIN.md`](docs/ADMIN.md) — console phases A–F, decisions and acceptance
 - [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) — stack, architecture and commands
-- [`docs/IR_EDITOR.md`](docs/IR_EDITOR.md) / [`docs/NORTHFRAME_EDITOR.md`](docs/NORTHFRAME_EDITOR.md) and [`packages/editor/README.md`](packages/editor/README.md) — editor behavior, architecture and adapter guide
+- [`docs/IR_EDITOR.md`](docs/IR_EDITOR.md) / [`docs/NORTHFRAME_EDITOR.md`](docs/NORTHFRAME_EDITOR.md) and [`packages/editor/README.md`](packages/editor/README.md) — editor behavior, architecture and adapter guide; standalone editor repository: <https://github.com/PolarisYu/Northframe-Editor> (linked as a git submodule)
 - [`docs/MEDIA.md`](docs/MEDIA.md) — uploads, WebP, derivatives and media library
 - [`docs/DRAFTS.md`](docs/DRAFTS.md) / [`docs/PUBLISH.md`](docs/PUBLISH.md)
 - [`docs/TEMPLATES.md`](docs/TEMPLATES.md) / [`docs/DIRECTIVES.md`](docs/DIRECTIVES.md)

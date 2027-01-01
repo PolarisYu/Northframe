@@ -34,7 +34,7 @@ outside this repository.
 - `apps/admin`: authenticated console with unified article editing (the `@northframe/editor` core for both published articles and versioned server drafts, new-article-as-draft creation, public/private promotion, draft deletion, IndexedDB local recovery, published revisions), media library, settings, comments, backups and MCP panels. The legacy standalone Editor Lab page and Vditor/Cherry/CodeMirror editor wrappers and dependencies were removed; do not reintroduce them.
 - `apps/service`: Fastify static hosting for public/admin hosts, privacy-friendly view counts and comments, admin authentication/CSRF, WebP media + article-scoped private media, drafts/articles, backup/restore and the scanned atomic publish/rollback pipeline
 - `packages/content`: YAML/Zod content loading
-- `packages/editor`: standalone `@northframe/editor` block-aware Markdown editor package (instant/source/split/preview modes, adapter-driven preview, anchor scroll sync)
+- `packages/editor`: git submodule from the standalone `PolarisYu/Northframe-Editor` repository providing `@northframe/editor` (block-aware Markdown editor with instant/source/split/preview modes, adapter-driven preview, anchor scroll sync). Edit and test the editor in its standalone repository, then update the submodule commit in Northframe.
 - `packages/article-view`: shared article template shell components used by the public site and editor preview
 - `packages/ui`: shared Metro design tokens/CSS, shared Markdown pipeline and rich directive renderer
 - `examples/content`: synthetic public/private/draft canaries

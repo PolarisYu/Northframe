@@ -88,7 +88,7 @@ WebP 派生图，避免在列表页解码大图。
   <img src="docs/assets/readme/admin-editor.jpg" alt="文章与草稿统一编辑器（示例文章，双栏源码与公开模板预览）" width="100%">
 </p>
 
-- Northframe Editor（`@northframe/editor` 独立包）：块感知无损 Markdown，即时块编辑 + 实时公开渲染，双栏源码与公开模板预览同步滚动，支持 `:::` 指令与 Gallery 斜体图注
+- Northframe Editor（[`@northframe/editor` 独立仓库](https://github.com/PolarisYu/Northframe-Editor)，在主仓库作为 `packages/editor` git submodule）：块感知无损 Markdown，即时块编辑 + 实时公开渲染，双栏源码与公开模板预览同步滚动，支持 `:::` 指令与 Gallery 斜体图注
 - 公开站与后台预览共用 `@northframe/article-view` 模板壳与 `nf-prose-preview` 渲染管线
 - 移动端单栏即时渲染与「编辑 / 公开预览」切换；宽屏自动源码 + 预览双栏；全屏保留分栏
 - 源文保存保持硬换行、任务列表、换行符风格与未修改块；front matter 独立于编辑器正文
@@ -238,9 +238,10 @@ scripts/       构建规范化、产物隔离与安全扫描
 
 ## 快速开始
 
-要求 Node.js **24+**、npm **11+**。
+要求 Node.js **24+**、npm **11+**。首次克隆后先初始化编辑器 submodule：
 
 ```sh
+git submodule update --init --recursive
 npm install
 npm run dev
 ```
@@ -268,18 +269,18 @@ npm test
 npm run test:production-build
 ```
 
-当前测试覆盖（2026-12-25，`dev`）：Service **145**、Admin **48**、Web **99**、
-Content **17**、Editor **24**、根脚本 **3**（共 **336** 项）。覆盖动态背景设置/引擎与滚动复位、触摸导航后顶栏自动收起、代码块与
+当前测试覆盖（2027-01-01，`dev`）：Service **145**、Admin **48**、Web **99**、
+Content **17**、Editor **26**、根脚本 **3**（共 **338** 项）。覆盖动态背景设置/引擎与滚动复位、触摸导航后顶栏自动收起、代码块与
 移动目录、定时备份/保留策略、自校验异地备份同步、关于页与社交平台 logo、可选页面、大文本文章保存
 gzip 请求与解压上限、编辑器自动/手动布局与公开站版式预览等回归；生产构建会检查私有/草稿金丝雀、sourcemap 和版式预览路由/素材是否被
-正确排除；CI 会对 `dev`/`main` 执行同样的门禁。
+正确排除；CI 会对 `dev`/`main` 执行同样的门禁，并初始化编辑器 submodule。
 
 ## 文档
 
 - [`docs/ADMIN.md`](docs/ADMIN.md) — 后台 A–F 阶段、决策与验收
 - [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) — 技术栈、架构与命令手册
 - [`docs/IR_EDITOR.md`](docs/IR_EDITOR.md) / [`docs/NORTHFRAME_EDITOR.md`](docs/NORTHFRAME_EDITOR.md) — Northframe Editor 行为与架构迁移
-- [`packages/editor/README.md`](packages/editor/README.md) — 独立编辑器适配器 API 与其他博客接入指南
+- [`packages/editor/README.md`](packages/editor/README.md) — 独立编辑器适配器 API 与其他博客接入指南（独立仓库：<https://github.com/PolarisYu/Northframe-Editor>；主仓库通过 git submodule 固定版本）
 - [`docs/MEDIA.md`](docs/MEDIA.md) — 上传、WebP、派生图、媒体库与恢复
 - [`docs/DRAFTS.md`](docs/DRAFTS.md) / [`docs/PUBLISH.md`](docs/PUBLISH.md) — 草稿与发布管线
 - [`docs/TEMPLATES.md`](docs/TEMPLATES.md) / [`docs/DIRECTIVES.md`](docs/DIRECTIVES.md) — 版式与指令

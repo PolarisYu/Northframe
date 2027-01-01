@@ -1,6 +1,11 @@
 # Northframe Editor（独立编辑器项目）
 
-状态：已合并入 `dev`（2026-12-24，merge commit `873257a`）；`main` 仍待所有者确认。
+状态：编辑器已抽离为独立仓库 `PolarisYu/Northframe-Editor`（2027-01-01，
+<https://github.com/PolarisYu/Northframe-Editor>，Gitea 镜像
+`Polaris_Yu/Northframe-Editor`），独立维护源码、测试、CI 与 `v0.1.0` tag；
+Northframe 主仓库通过 `packages/editor` git submodule 固定提交（当前 `2819221`），
+workspace 包名、构建路径与发布流程保持兼容。此前的 `v0.1.2` 编辑修复仍在
+`60126f3` / `231db88`。
 
 目标：在发布前最后一个优化节点，完成编辑器重构，解决旧 Vditor 包装层遗留的预览版式
 不一致、双栏无法同步滚动、图片被拉伸/比例异常与即时渲染体验问题，并把编辑器做成通用、
@@ -46,8 +51,8 @@
 
 ## 新增/修改位置
 
-- `packages/editor`（`@northframe/editor`）：核心纯函数、React 组件、样式、测试与
-  README。
+- `packages/editor`（git submodule → `PolarisYu/Northframe-Editor`，`@northframe/editor`）：
+  核心纯函数、React 组件、样式、测试与 README。
 - `packages/article-view`（`@northframe/article-view`）：共享模板壳组件与 README。
 - `packages/ui/src/markdown.tsx`：新增 `bare` 选项供宿主 `.prose` 容器复用。
 - `apps/web/components/article-templates.tsx`：改用共享模板壳，公开站测试保持通过。
@@ -96,6 +101,6 @@
 ## 后续可选项（不影响合入 dev）
 
 1. 将 `globals.css` 中的文章模板/prose 规则也抽入共享 CSS，彻底消除后台样式镜像。
-2. 源码模式语法高亮、块拖拽排序、多块选择、独立仓库/npm 发布流水线。
+2. 块拖拽排序、多块选择、协作编辑与 npm 发布流水线（编辑器独立仓库已完成抽离）。
 3. 真机 iOS/Android 中文 IME、键盘/安全区与持续输入验收。
 4. 合并 `main` 需所有者明确确认；生产/演示站部署按既有流程另行确认。

@@ -2,7 +2,7 @@
 
 本文是后续开发者、coding agent 和新会话的主要接手文档。
 
-- 最后核实日期：2026-12-31
+- 最后核实日期：2027-01-01
 - 文档语言：简体中文为事实基准；中英文 README 提供项目摘要
 - 当前阶段：首个正式版 `v0.1.0` 已发布；`v0.1.1` 补丁已发布（2026-12-25，修复移动端公开站顶栏触摸导航后不自动收起），`v0.1.2` 补丁已发布并完成生产/演示部署（2026-12-31，修复编辑器双栏同步滚动预览顶部错位与即时渲染空新段落 Backspace 焦点回退）
 - 最高优先级约束：**未经项目所有者明确确认，不修改、重启、替换或关停现有服务**
@@ -52,7 +52,7 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 | 公开前台 | Next.js 16.5.0、React 19.3.1、React DOM 19.3.1 |
 | 静态导出 | Next.js `output: 'export'`，正式与评审构建分离 |
 | 管理后台 | Vite 8.4.1 + React；认证控制台、文章与草稿统一编辑器 |
-| 编辑器 | `@northframe/editor` 为唯一编辑器内核（块感知无损 Markdown + 适配器驱动公开模板预览 + 锚点同步滚动，用于「文章」视图里的已发布文章与服务器草稿编辑）；旧 Vditor / Cherry Markdown / CodeMirror 包装与依赖已移除 |
+| 编辑器 | `@northframe/editor` 为唯一编辑器内核（块感知无损 Markdown + 适配器驱动公开模板预览 + 锚点同步滚动，用于「文章」视图里的已发布文章与服务器草稿编辑）；独立维护于 `PolarisYu/Northframe-Editor`，主仓库通过 `packages/editor` git submodule 固定提交；旧 Vditor / Cherry Markdown / CodeMirror 包装与依赖已移除 |
 | 文章版式壳 | `@northframe/article-view` 共享 5 套模板壳组件，供公开站与后台预览共同使用 |
 | 服务端 | Fastify 5.12.8、`@fastify/static`、`@fastify/cookie`、`@fastify/multipart` |
 | 媒体处理 | sharp 0.35.6：解码、自动旋转、尺寸限制、WebP 编码 |
@@ -68,7 +68,7 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 ### 编辑器相关当前状态
 
 - 已发布文章与服务器草稿都在「文章」视图的统一编辑器中使用 `@northframe/editor`（块感知、源码偏移无损、即时块编辑与实时渲染、公开模板预览、双栏锚点同步滚动）；原独立 Editor Lab 实验页已移除，新建文章即创建服务器草稿
-- 新编辑器架构、适配器指南与验收记录见 `packages/editor/README.md` 与 `docs/NORTHFRAME_EDITOR.md`
+- 新编辑器架构、适配器指南与验收记录见 `packages/editor/README.md` 与 `docs/NORTHFRAME_EDITOR.md`；编辑器源码独立维护于 `https://github.com/PolarisYu/Northframe-Editor`（Gitea 镜像 `Polaris_Yu/Northframe-Editor`），主仓库通过 `packages/editor` git submodule 固定提交；修改编辑器时先在独立仓库提交并推送，再在主仓库更新 submodule 指针
 - 公开站与后台预览共用 `@northframe/article-view` 模板壳；后台预览导入 `nf-prose-preview` / `article-preview.css` 并使用与公开站一致的 960px 视口断点
 - 旧 Vditor、Cherry Markdown、CodeMirror 包装、序列化兼容层、自托管 Vditor 运行时资源、旧专属测试与 Editor Lab 工作台壳（`northframe-workbench.*`、`workbench.css`、`editor-workbench.css`、合成长文档）已移除
 - 统一编辑器本地恢复位于 `apps/admin/src/editor/recovery.ts`，按 `post:<slug>` / `draft:<slug>` 记录（schema 2，忽略旧的 `northframe-editor-lab` 记录）；共享布局控制位于 `editor/editor-layout.ts`、`editor/layout-controls.*` 与预览 CSS
@@ -128,7 +128,7 @@ Northframe/
 ├─ packages/
 │  ├─ article-view/        公开站与后台预览共享的 5 套文章模板壳组件
 │  ├─ content/             YAML/Zod schema、Markdown 文件加载与路径限制
-│  ├─ editor/              独立块感知 Markdown 编辑器（即时渲染/源码/双栏/预览、适配器与锚点同步滚动）
+│  ├─ editor/              [git submodule → PolarisYu/Northframe-Editor] 块感知 Markdown 编辑器（即时渲染/源码/双栏/预览、适配器与锚点同步滚动）
 │  └─ ui/                  共享颜色、字体、间距、动效、Markdown 管线与基础 CSS
 ├─ examples/content/
 │  ├─ public/posts/        8 篇合成公开文章
@@ -495,11 +495,12 @@ node ../../scripts/normalize-static-export.mjs out
 ### 安装与启动
 
 ```sh
+git submodule update --init --recursive
 npm ci
 npm run dev
 ```
 
-依赖 lockfile 已提交，接手时优先 `npm ci` 而不是重新解析版本。
+依赖 lockfile 已提交，接手时优先 `npm ci` 而不是重新解析版本。首次克隆或切换分支后先初始化 `packages/editor` submodule（编辑器独立仓库随后在根目录运行 `npm ci` 与测试，见 `packages/editor/README.md`）。
 
 npm 可能提示 esbuild 安装脚本未在 allowScripts 清单。当前已核实其平台预编译
 二进制可正常工作，**不要为了消除警告而全局放行所有安装脚本**。如未来确实
@@ -514,16 +515,17 @@ npm run test:artifacts
 npm run test:production-build
 ```
 
-当前基线（2026-12-24，`dev`）：
+当前基线（2027-01-01，`dev`）：
 
-- 312 个测试通过（root 3、admin 37、service 144、web 97、content 17、editor 14）
+- 338 个测试通过（root 3、admin 48、service 145、web 99、content 17、editor 26）
 - 类型检查通过
 - `npm run test:production-build` 通过（634 个公共产物文件，无泄漏/sourcemap）
 - 公开产物金丝雀和 sourcemap 检查通过
-- `npm audit --omit=dev` 为 3 条 low 记录，均来自同一条 KaTeX 公告
-  `GHSA-238p-pmpm-9mq7`（嵌套 `remark-math → micromark-extension-math →
-  katex@0.16.47`）；实际数学渲染使用直接依赖 `katex@0.19.1` 且 `trust:false`，
-  未导入会加载嵌套副本的可选 HTML 扩展
+- `npm audit --omit=dev` 为 7 条记录（3 low、4 moderate，无 high/critical）：既有
+  3 条 low 来自嵌套 `remark-math → micromark-extension-math → katex`
+  （`GHSA-238p-pmpm-9mq7`），4 条 moderate 来自
+  `@fastify/static → glob → minimatch`（当前静态挂载均 `wildcard: true`，不经过
+  glob 显式枚举路径；可用修复需破坏性降级 `@fastify/static`，记录为后续依赖跟进）
 
 这些数字是日期快照。后续必须根据真实命令输出更新，不能直接复制为永久事实。
 
