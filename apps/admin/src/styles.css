@@ -5558,6 +5558,7 @@
   max-height: calc(100dvh - 24px);
   flex-direction: column;
   gap: 10px;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   pointer-events: none;
