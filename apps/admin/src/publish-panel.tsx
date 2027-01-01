@@ -1,5 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getPublishStatus, rollbackPublish, startPublishBuild, type PublishStatus } from './auth'
+import { useToast } from './toast'
+
+const BUSY_STATES = new Set(['building', 'scanning', 'promoting'])
 
 function releaseLabel(release: PublishStatus['current']) {
   if (!release) return '—'
@@ -7,9 +10,12 @@ function releaseLabel(release: PublishStatus['current']) {
 }
 
 export function PublishPanel({ csrfToken }: { csrfToken: string }) {
+  const toast = useToast()
   const [status, setStatus] = useState<PublishStatus | null>(null)
   const [error, setError] = useState('')
   const [confirmRollback, setConfirmRollback] = useState<string | null>(null)
+  const previousStateRef = useRef<string | null>(null)
+  const previousReleaseRef = useRef<string | null>(null)
 
   async function refresh() {
     try {
@@ -23,7 +29,33 @@ export function PublishPanel({ csrfToken }: { csrfToken: string }) {
     void refresh()
   }, [])
 
-  const building = status?.state === 'building' || status?.state === 'scanning' || status?.state === 'promoting'
+  const building = status ? BUSY_STATES.has(status.state) : false
+
+  useEffect(() => {
+    if (!status) return
+    const previousState = previousStateRef.current
+    const previousRelease = previousReleaseRef.current
+    previousStateRef.current = status.state
+    previousReleaseRef.current = status.current?.id ?? null
+    if (previousState && BUSY_STATES.has(previousState)) {
+      if (status.state === 'idle') {
+        const release = status.current
+        toast.success({
+          title: '发布完成',
+          message: release
+            ? `新版本 ${release.id} · ${release.files} 个文件已切换上线${previousRelease && previousRelease !== release.id ? `（上一版本 ${previousRelease}）` : ''}`
+            : '静态站点发布完成。',
+          duration: 6000,
+        })
+      } else if (status.state === 'failed') {
+        toast.error({
+          title: '发布失败',
+          message: status.lastError || '构建失败；当前线上版本保持不变。',
+          duration: 9000,
+        })
+      }
+    }
+  }, [status, toast])
 
   useEffect(() => {
     if (!building) return
@@ -35,9 +67,11 @@ export function PublishPanel({ csrfToken }: { csrfToken: string }) {
     setError('')
     try {
       await startPublishBuild(csrfToken)
+      toast.info({ title: '发布构建已启动', message: '正在构建并扫描公开产物，完成后会自动提示。' })
       await refresh()
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '无法启动发布构建')
+      const message = reason instanceof Error ? reason.message : '无法启动发布构建'
+      toast.error({ title: '无法启动发布构建', message })
       await refresh()
     }
   }
@@ -50,9 +84,18 @@ export function PublishPanel({ csrfToken }: { csrfToken: string }) {
     setConfirmRollback(null)
     setError('')
     try {
-      setStatus(await rollbackPublish(csrfToken, target === 'previous' ? undefined : target))
+      const next = await rollbackPublish(csrfToken, target === 'previous' ? undefined : target)
+      setStatus(next)
+      toast.success({
+        title: '回滚成功',
+        message: `已切换到${target === 'previous' ? '上一版本' : `版本 ${target}`}，当前版本 ${next.current?.id ?? '未知'}。`,
+        duration: 5500,
+      })
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '回滚失败')
+      toast.error({
+        title: '回滚失败',
+        message: reason instanceof Error ? reason.message : '回滚失败',
+      })
     }
   }
 

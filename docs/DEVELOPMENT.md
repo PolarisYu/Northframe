@@ -74,6 +74,7 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 - 统一编辑器本地恢复位于 `apps/admin/src/editor/recovery.ts`，按 `post:<slug>` / `draft:<slug>` 记录（schema 2，忽略旧的 `northframe-editor-lab` 记录）；共享布局控制位于 `editor/editor-layout.ts`、`editor/layout-controls.*` 与预览 CSS
 - 认证媒体上传已接入：sharp 转 WebP、长边 2560、内容寻址、`/media` immutable
   缓存；详见 `docs/MEDIA.md`
+- 后台通用浮窗提示（Windows 8 风格右上角侧滑、关闭/自动回收/悬停暂停、可选操作按钮）已接入编辑器保存、图片上传及发布、媒体、评论、设置、备份、文章列表与账户/MCP 操作；公开构建不打包提示音，站点可通过 `window.__NORTHFRAME_ADMIN_CONFIG__.toastSounds` 与 `ToastProvider` 自定义，示例见 `apps/admin/public/admin-config.example.js` 与 `docs/ADMIN.md`
 - `rehype-mermaid` / Playwright：构建期候选方案，未接入；当前公开端使用按需客户端 Mermaid SVG
 - MCP TypeScript SDK：已接入（`@modelcontextprotocol/sdk@1.32.2`，默认关闭）
 - Docker：本地当前直接运行 Node 进程；生产镜像尚未实现
@@ -517,7 +518,7 @@ npm run test:production-build
 
 当前基线（2027-01-01，`dev`）：
 
-- 338 个测试通过（root 3、admin 48、service 145、web 99、content 17、editor 26）
+- 341 个测试通过（root 3、admin 51、service 145、web 99、content 17、editor 26）
 - 类型检查通过
 - `npm run test:production-build` 通过（634 个公共产物文件，无泄漏/sourcemap）
 - 公开产物金丝雀和 sourcemap 检查通过

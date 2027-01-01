@@ -12,6 +12,7 @@ import {
   type CommentStatus,
 } from './auth'
 import { safeCommentWebsite } from './safe-url'
+import { useToast } from './toast'
 
 const TABS: Array<{ id: CommentStatus | 'all'; label: string }> = [
   { id: 'pending', label: '待审核' },
@@ -33,6 +34,7 @@ export function CommentsPanel({
   csrfToken: string
   onOpenArticle: (slug: string) => void
 }) {
+  const toast = useToast()
   const [status, setStatus] = useState<CommentStatus | 'all'>('pending')
   const [pageFilter, setPageFilter] = useState('')
   const [posts, setPosts] = useState<AdminPostSummary[]>([])
@@ -43,7 +45,6 @@ export function CommentsPanel({
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
   const [blocklist, setBlocklist] = useState('')
   const [savedBlocklist, setSavedBlocklist] = useState('')
   const [blocklistBusy, setBlocklistBusy] = useState(false)
@@ -89,13 +90,15 @@ export function CommentsPanel({
     if (busy) return
     setBusy(true)
     setError('')
-    setNotice('')
     try {
       await updateCommentStatus(id, next, csrfToken)
-      setNotice(`评论 #${id} 已标记为${STATUS_LABELS[next]}。`)
+      toast.success({ title: '评论状态已更新', message: `评论 #${id} 已标记为${STATUS_LABELS[next]}。` })
       await load()
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '更新评论状态失败')
+      toast.error({
+        title: '更新评论状态失败',
+        message: reason instanceof Error ? reason.message : '更新评论状态失败',
+      })
     } finally {
       setBusy(false)
     }
@@ -105,14 +108,16 @@ export function CommentsPanel({
     if (busy) return
     setBusy(true)
     setError('')
-    setNotice('')
     try {
       await bulkUpdateComments([id], 'delete', csrfToken)
       setConfirmDeleteId(null)
-      setNotice(`评论 #${id} 已删除。`)
+      toast.success({ title: '评论已删除', message: `评论 #${id} 已删除。` })
       await load()
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '删除评论失败')
+      toast.error({
+        title: '删除评论失败',
+        message: reason instanceof Error ? reason.message : '删除评论失败',
+      })
     } finally {
       setBusy(false)
     }
@@ -123,16 +128,18 @@ export function CommentsPanel({
     if (ids.length === 0 || busy) return
     setBusy(true)
     setError('')
-    setNotice('')
     try {
       const result = await bulkUpdateComments(ids, action, csrfToken)
       setSelected(new Set())
       setBulkConfirm(null)
       const verb = action === 'approve' ? '通过' : action === 'reject' ? '拒绝' : '删除'
-      setNotice(`已${verb} ${result.updated} 条评论。`)
+      toast.success({ title: '批量操作完成', message: `已${verb} ${result.updated} 条评论。` })
       await load()
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '批量操作失败')
+      toast.error({
+        title: '批量操作失败',
+        message: reason instanceof Error ? reason.message : '批量操作失败',
+      })
     } finally {
       setBusy(false)
     }
@@ -142,16 +149,18 @@ export function CommentsPanel({
     if (blocklistBusy) return
     setBlocklistBusy(true)
     setError('')
-    setNotice('')
     try {
       const terms = blocklist.split(/\r?\n/).map((term) => term.trim()).filter(Boolean)
       const saved = await saveCommentBlocklist(terms, csrfToken)
       const text = saved.join('\n')
       setBlocklist(text)
       setSavedBlocklist(text)
-      setNotice(`屏蔽词已保存，共 ${saved.length} 条。`)
+      toast.success({ title: '屏蔽词已保存', message: `共 ${saved.length} 条。` })
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '保存屏蔽词失败')
+      toast.error({
+        title: '保存屏蔽词失败',
+        message: reason instanceof Error ? reason.message : '保存屏蔽词失败',
+      })
     } finally {
       setBlocklistBusy(false)
     }
@@ -186,7 +195,6 @@ export function CommentsPanel({
       </header>
 
       {error ? <p className="form-error" role="alert">{error}</p> : null}
-      {notice ? <p className="panel-note" role="status">{notice}</p> : null}
 
       <div className="comments-tabs" role="tablist" aria-label="评论状态">
         {TABS.map((tab) => (

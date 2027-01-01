@@ -75,7 +75,7 @@ workspace 包名、构建路径与发布流程保持兼容。此前的 `v0.1.2` 
 ## 已验证
 
 - `npm run typecheck` 全工作区通过。
-- `npm test`：**338/338**（root 3、admin 48、service 145、web 99、content 17、editor 26）。
+- `npm test`：**341/341**（root 3、admin 51、service 145、web 99、content 17、editor 26）。
 - `npm run test:production-build` 通过（634 个公共产物文件，无泄漏/sourcemap；admin
   chunk 显著减小）。
 - 2026-12-31 编辑器修复验证：`npm run typecheck` 全工作区通过；`npm test` **338/338**

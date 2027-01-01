@@ -89,6 +89,7 @@ The admin **文章** view now owns the full content flow: **已发布 / 草稿 /
 - IndexedDB local recovery keyed per document (`post:<slug>` / `draft:<slug>`), SHA-256 draft ETags with `If-Match` conflict reload, and published-article revision snapshots
 - Drafts can be saved with incomplete metadata; promote to public (two-step confirm with conflict handling), promote to private (reader password) and delete draft all live in the editor
 - Drag/drop, Ctrl+V paste and picker upload through the authenticated WebP pipeline; a 图片上传：公开/私密 toggle switches inline uploads between `/media/...` and private `/private-media/...` (cover upload remains public)
+- Shared Windows 8-inspired top-right slide-in console flyouts: save (`Ctrl+S` included), image/cover upload, publish, media, comments, settings, backups and account security key operations report success/error with a close button, auto-dismiss, hover/focus pause and optional action buttons; public builds bundle no audio, and hosts can supply their own notification sounds through `window.__NORTHFRAME_ADMIN_CONFIG__.toastSounds` or the `ToastProvider` prop (see `docs/ADMIN.md` and `apps/admin/public/admin-config.example.js`)
 
 ### 3. Complete admin console
 
@@ -237,9 +238,9 @@ npm test
 npm run test:production-build
 ```
 
-Current coverage (2027-01-01, `dev`): service **145**, admin **48**, web **99**,
-content **17**, editor **26**, root scripts **3** (338 total), including about page/social logos,
-optional pages, checksum-verified offsite backup sync, dynamic background, header auto-hide after touch navigation, code-block/TOC regressions, scheduled backups/retention, gzip-compressed large article saves with a decompressed size limit and editor auto/manual layout with public-template previews, scroll-sync round-trips and empty new-paragraph focus fallback.
+Current coverage (2027-01-01, `dev`): service **145**, admin **51**, web **99**,
+content **17**, editor **26**, root scripts **3** (341 total), including about page/social logos,
+optional pages, checksum-verified offsite backup sync, dynamic background, header auto-hide after touch navigation, code-block/TOC regressions, scheduled backups/retention, gzip-compressed large article saves with a decompressed size limit, editor auto/manual layout with public-template previews, scroll-sync round-trips, empty new-paragraph focus fallback and admin toast flyouts with custom notification-sound config.
 
 ## Documentation
 

@@ -9,6 +9,7 @@ import {
   type BackupScheduleInfo,
 } from './auth'
 import { formatBytes } from './media-format'
+import { useToast } from './toast'
 
 const TRIGGER_LABELS: Record<NonNullable<BackupManifest['trigger']>, string> = {
   manual: '手动',
@@ -17,6 +18,7 @@ const TRIGGER_LABELS: Record<NonNullable<BackupManifest['trigger']>, string> = {
 }
 
 export function BackupPanel({ csrfToken }: { csrfToken: string }) {
+  const toast = useToast()
   const [backups, setBackups] = useState<BackupManifest[]>([])
   const [schedule, setSchedule] = useState<BackupScheduleInfo | null>(null)
   const [loading, setLoading] = useState(true)
@@ -25,7 +27,6 @@ export function BackupPanel({ csrfToken }: { csrfToken: string }) {
   const [confirmRestore, setConfirmRestore] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -49,13 +50,15 @@ export function BackupPanel({ csrfToken }: { csrfToken: string }) {
     if (creating) return
     setCreating(true)
     setError('')
-    setNotice('')
     try {
       const manifest = await createBackup(csrfToken)
-      setNotice(`已创建备份 ${manifest.id}（${formatBytes(manifest.bytes)}）。`)
+      toast.success({ title: '备份已创建', message: `${manifest.id}（${formatBytes(manifest.bytes)}）` })
       await load()
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '创建备份失败')
+      toast.error({
+        title: '创建备份失败',
+        message: reason instanceof Error ? reason.message : '创建备份失败',
+      })
     } finally {
       setCreating(false)
     }
@@ -65,12 +68,15 @@ export function BackupPanel({ csrfToken }: { csrfToken: string }) {
     if (busyId) return
     setBusyId(id)
     setError('')
-    setNotice('')
     try {
       const result = await verifyBackup(id, csrfToken)
-      setNotice(result.ok ? `备份 ${id} 校验通过。` : `备份 ${id} 校验失败：校验和不匹配。`)
+      if (result.ok) toast.success({ title: '备份校验通过', message: id })
+      else toast.error({ title: '备份校验失败', message: `${id}：校验和不匹配。` })
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '校验备份失败')
+      toast.error({
+        title: '校验备份失败',
+        message: reason instanceof Error ? reason.message : '校验备份失败',
+      })
     } finally {
       setBusyId('')
     }
@@ -85,17 +91,21 @@ export function BackupPanel({ csrfToken }: { csrfToken: string }) {
     setBusyId(id)
     setConfirmRestore(null)
     setError('')
-    setNotice('')
     try {
       const result = await restoreBackup(id, csrfToken)
-      setNotice(
-        `已恢复备份 ${id}，恢复前已自动创建安全备份 ${result.safetyBackup.id}。`
-        + (result.restartRequired ? ' 数据库快照将在下次重启服务后生效。' : '')
-        + (result.republishRequired ? ' 当前线上静态页面仍来自恢复前的发布版本，请重启（如需要）后重新执行“发布站点”以同步内容。' : ''),
-      )
+      toast.success({
+        title: '备份已恢复',
+        message: `已恢复备份 ${id}，恢复前已自动创建安全备份 ${result.safetyBackup.id}。`
+          + (result.restartRequired ? ' 数据库快照将在下次重启服务后生效。' : '')
+          + (result.republishRequired ? ' 当前线上静态页面仍来自恢复前的发布版本，请重启后重新执行“发布站点”以同步内容。' : ''),
+        duration: 10000,
+      })
       await load()
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '恢复备份失败')
+      toast.error({
+        title: '恢复备份失败',
+        message: reason instanceof Error ? reason.message : '恢复备份失败',
+      })
     } finally {
       setBusyId('')
     }
@@ -110,13 +120,15 @@ export function BackupPanel({ csrfToken }: { csrfToken: string }) {
     setBusyId(id)
     setConfirmDelete(null)
     setError('')
-    setNotice('')
     try {
       await deleteBackup(id, csrfToken)
-      setNotice(`已删除备份 ${id}。`)
+      toast.success({ title: '备份已删除', message: id })
       await load()
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '删除备份失败')
+      toast.error({
+        title: '删除备份失败',
+        message: reason instanceof Error ? reason.message : '删除备份失败',
+      })
     } finally {
       setBusyId('')
     }
@@ -136,7 +148,6 @@ export function BackupPanel({ csrfToken }: { csrfToken: string }) {
       </header>
 
       {error ? <p className="form-error" role="alert">{error}</p> : null}
-      {notice ? <p className="panel-note" role="status">{notice}</p> : null}
 
       <div className="backup-note">
         <strong>恢复说明</strong>

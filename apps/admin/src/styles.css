@@ -5545,3 +5545,207 @@
     height: 56px;
   }
 }
+
+/* ── Console toast flyouts (Windows 8 inspired) ───────────────────────── */
+.console-toast-viewport {
+  position: fixed;
+  top: 12px;
+  right: 0;
+  z-index: 200;
+  display: flex;
+  width: min(390px, calc(100vw - 12px));
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: none;
+  scrollbar-width: thin;
+}
+
+.console-toast {
+  --toast-tone: var(--accent);
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-right: 0;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: -10px 10px 28px rgb(0 0 0 / 16%);
+  pointer-events: auto;
+  animation: console-toast-in 230ms cubic-bezier(.16, .84, .32, 1) both;
+}
+
+.console-toast[data-tone='success'] {
+  --toast-tone: var(--success);
+}
+
+.console-toast[data-tone='warning'] {
+  --toast-tone: var(--warning);
+}
+
+.console-toast[data-tone='error'] {
+  --toast-tone: var(--danger);
+}
+
+.console-toast.is-leaving {
+  pointer-events: none;
+  animation: console-toast-out 210ms cubic-bezier(.4, 0, .8, .2) both;
+}
+
+.console-toast-marker {
+  flex: 0 0 4px;
+  background: var(--toast-tone);
+}
+
+.console-toast-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 14px 46px 15px 14px;
+}
+
+.console-toast-eyebrow {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--toast-tone);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+.console-toast-title {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.console-toast-message {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.console-toast-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.console-toast-actions button {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 11px;
+}
+
+.console-toast-actions button:hover {
+  border-color: var(--toast-tone);
+  color: var(--toast-tone);
+}
+
+.console-toast-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.console-toast-close:hover {
+  background: var(--surface-subtle);
+  color: var(--ink);
+}
+
+.console-toast-close:focus-visible,
+.console-toast-actions button:focus-visible {
+  outline: 2px solid var(--toast-tone);
+  outline-offset: -2px;
+}
+
+.console-toast-progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--toast-tone);
+  opacity: 0.75;
+  transform-origin: left center;
+  animation-name: console-toast-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes console-toast-in {
+  from {
+    opacity: 0.35;
+    transform: translateX(104%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes console-toast-out {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(104%);
+  }
+}
+
+@keyframes console-toast-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (max-width: 720px) {
+  .console-toast-viewport {
+    top: 8px;
+    width: min(360px, calc(100vw - 8px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .console-toast {
+    animation: none;
+  }
+
+  .console-toast.is-leaving {
+    animation: none;
+    opacity: 0;
+  }
+
+  .console-toast-progress {
+    animation: none;
+  }
+}

@@ -21,6 +21,7 @@ import {
 import { diffSiteSettings, formatSettingValue } from './settings-diff'
 import { MediaPicker } from './media-picker'
 import { OptionalPagesSettingsPanel } from './settings-pages'
+import { useToast } from './toast'
 
 type AssetField = 'logo' | 'favicon' | 'seoImage' | 'aboutAvatar'
 type LinkSection = 'navigation' | 'social' | 'footer'
@@ -40,18 +41,17 @@ export function SettingsPanel({
   csrfToken: string
   onNavigate: (target: 'publish') => void
 }) {
+  const toast = useToast()
   const [document, setDocument] = useState<SiteSettingsDocument | null>(null)
   const [settings, setSettings] = useState<SiteSettings | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
   const [conflict, setConflict] = useState(false)
   const [picker, setPicker] = useState<AssetField | null>(null)
 
   const load = useCallback(async () => {
     setError('')
     setConflict(false)
-    setNotice('')
     try {
       const next = await getSiteSettings()
       setDocument(next)
@@ -93,7 +93,6 @@ export function SettingsPanel({
       mutator(next)
       return next
     })
-    setNotice('')
   }
 
   function updateLink(section: LinkSection, index: number, field: keyof SiteLink | 'platform', value: string) {
@@ -153,9 +152,11 @@ export function SettingsPanel({
     if (!settings || busy) return false
     const validated = siteSettingsSchema.safeParse(settings)
     if (!validated.success) {
-      setError(validated.error.issues.slice(0, 6).map((issue) => (
+      const message = validated.error.issues.slice(0, 6).map((issue) => (
         `${issue.path.join('.') || 'settings'}: ${issue.message}`
-      )).join('；'))
+      )).join('；')
+      setError(message)
+      toast.error({ title: '站点设置无效', message })
       return false
     }
     setBusy(true)
@@ -165,14 +166,22 @@ export function SettingsPanel({
       const saved = await putSiteSettings(validated.data, document?.digest ?? null, csrfToken)
       setDocument(saved)
       setSettings(structuredClone(saved.settings))
-      setNotice('设置已保存到 content/site.yaml。公开站需要重新构建后才会更新。')
+      toast.success({
+        title: '站点设置已保存',
+        message: '已写入 content/site.yaml；公开站需要重新构建后才会更新。',
+        duration: 5500,
+      })
       return true
     } catch (reason) {
       if (reason instanceof SiteSettingsSaveConflict) {
+        const message = '保存被拒绝：服务器上的设置已经变化。'
         setConflict(true)
-        setError('保存被拒绝：服务器上的设置已经变化。')
+        setError(message)
+        toast.error({ title: '保存被拒绝', message })
       } else {
-        setError(reason instanceof Error ? reason.message : '保存站点设置失败')
+        const message = reason instanceof Error ? reason.message : '保存站点设置失败'
+        setError(message)
+        toast.error({ title: '保存设置失败', message })
       }
       return false
     } finally {
@@ -239,7 +248,6 @@ export function SettingsPanel({
         <p className="settings-default-note">site.yaml 尚不存在，当前显示内置默认值；首次保存会创建该文件。</p>
       ) : null}
       {error && !conflict ? <p className="form-error" role="alert">{error}</p> : null}
-      {notice ? <p className="panel-note" role="status">{notice}</p> : null}
       {conflict ? (
         <div className="article-conflict" role="alert">
           <span>本地修改与服务器版本冲突。</span>

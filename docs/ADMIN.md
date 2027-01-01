@@ -62,6 +62,38 @@ is admin-host only, rate limited, and audited by the existing auth layer.
   unpublish to drafts and delete to `content/trash`
 - **Cover field**: manual path, media-library picker (includes migrated media) and
   drag-and-drop upload that stores WebP and fills the path
+- **Console toast flyouts**: Windows 8-inspired top-right slide-in notifications
+  with tone marker, close button, auto-dismiss progress bar, hover/focus pause
+  and optional action buttons. Shared through `useToast()`/`ToastProvider` and
+  wired into editor saves (including `Ctrl+S`), image/cover uploads, publish,
+  media, comments, settings, backups, article inventory and account/MCP actions.
+  Public builds are silent and bundle no audio files; sound playback is only
+  enabled when the host supplies URLs through the `ToastProvider` `sound` prop
+  or a same-origin runtime script setting
+  `window.__NORTHFRAME_ADMIN_CONFIG__.toastSounds`. See
+  `apps/admin/public/admin-config.example.js` for the JSON shape
+  (`enabled`, `volume`, `default`, `info`, `success`, `warning`, `error`; each a
+  string or array of same-origin URLs). The admin CSP allows same-origin
+  `media-src`, so host-owned sounds can be placed in the admin public assets
+  without entering the public repository.
+
+### Optional notification sounds
+
+The admin SPA does not ship any sound assets. To enable custom sounds on your
+own deployment (for example private audio you are allowed to use):
+
+1. Copy `apps/admin/public/admin-config.example.js` to your deployment's admin
+   public directory as `admin-config.js`, or mount a same-origin `/admin-config.js`.
+2. Put the audio files under the admin static assets (for example
+   `apps/admin/public/sounds/`) and update the URLs/volume in `admin-config.js`.
+3. Add `<script src="/admin-config.js"></script>` before the app module script in
+   the admin `index.html` (private host override; CSP requires same-origin
+   scripts, so no inline script is used). The script must set
+   `window.__NORTHFRAME_ADMIN_CONFIG__ = { toastSounds: { ... } }`.
+4. Rebuild the admin SPA. If the config is missing, the console stays silent.
+
+Programmatic hosts can instead render `<ToastProvider sound={config}>` around
+the app and pass the same `ToastSoundConfig` object.
 
 ## Phase A — shell and inventory (done)
 

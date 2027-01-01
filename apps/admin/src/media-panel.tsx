@@ -22,6 +22,7 @@ import {
   sortMediaItems,
   type MediaSort,
 } from './media-format'
+import { useToast } from './toast'
 
 const SORTS: Array<{ id: MediaSort; label: string }> = [
   { id: 'recent', label: '最近修改' },
@@ -30,10 +31,10 @@ const SORTS: Array<{ id: MediaSort; label: string }> = [
 ]
 
 export function MediaPanel({ csrfToken }: { csrfToken: string }) {
+  const toast = useToast()
   const [store, setStore] = useState<MediaLibraryStore>('public')
   const [listing, setListing] = useState<MediaLibraryListing | null>(null)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<MediaSort>('recent')
   const [limit, setLimit] = useState(60)
@@ -96,7 +97,6 @@ export function MediaPanel({ csrfToken }: { csrfToken: string }) {
     setUsage(null)
     setOrphanOnly(false)
     setQuery('')
-    setNotice('')
     setError('')
   }
 
@@ -123,16 +123,15 @@ export function MediaPanel({ csrfToken }: { csrfToken: string }) {
   async function uploadFiles(files: File[]) {
     const images = files.filter((file) => file.type.startsWith('image/'))
     if (images.length === 0) {
-      setError('请选择图片文件。')
+      toast.error({ title: '无法上传', message: '请选择图片文件。' })
       return
     }
     if (images.length > 20) {
-      setError('一次最多上传 20 张图片。')
+      toast.error({ title: '无法上传', message: '一次最多上传 20 张图片。' })
       return
     }
     setUploading(true)
     setError('')
-    setNotice('')
     const failures: string[] = []
     let uploaded = 0
     try {
@@ -152,20 +151,28 @@ export function MediaPanel({ csrfToken }: { csrfToken: string }) {
       setUsage(null)
       await load(store)
     }
-    if (failures.length > 0) {
-      setError(`有 ${failures.length} 张上传失败：${failures.slice(0, 3).join('；')}`)
-      if (uploaded > 0) setNotice(`已上传 ${uploaded} 张。`)
+    if (failures.length > 0 && uploaded === 0) {
+      toast.error({
+        title: '图片上传失败',
+        message: `${failures.length} 张上传失败：${failures.slice(0, 3).join('；')}`,
+      })
+    } else if (failures.length > 0) {
+      toast.warning({
+        title: '部分图片上传失败',
+        message: `已上传 ${uploaded} 张；${failures.length} 张失败：${failures.slice(0, 3).join('；')}`,
+        duration: 8000,
+      })
     } else {
-      setNotice(`已上传 ${uploaded} 张图片。`)
+      toast.success({ title: '图片已上传', message: `已上传 ${uploaded} 张图片。` })
     }
   }
 
   async function copy(text: string, label: string) {
     try {
       await navigator.clipboard.writeText(text)
-      setNotice(`已复制${label}。`)
+      toast.success({ title: '已复制', message: `已复制${label}。` })
     } catch {
-      setError('浏览器拒绝写入剪贴板，请手动复制。')
+      toast.error({ title: '复制失败', message: '浏览器拒绝写入剪贴板，请手动复制。' })
     }
   }
 
@@ -175,7 +182,7 @@ export function MediaPanel({ csrfToken }: { csrfToken: string }) {
     setError('')
     try {
       const saved = await saveMediaLibraryMetadata(store, selected.url, alt, caption, csrfToken)
-      setNotice('说明已保存。')
+      toast.success({ title: '说明已保存', message: mediaFileName(selected.url) })
       setDetail((current) => (current ? { ...current, ...saved } : current))
       setListing((current) => (current ? {
         ...current,
@@ -183,7 +190,10 @@ export function MediaPanel({ csrfToken }: { csrfToken: string }) {
       } : current))
       setSelected((current) => (current ? { ...current, ...saved } : current))
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '保存说明失败')
+      toast.error({
+        title: '保存说明失败',
+        message: reason instanceof Error ? reason.message : '保存说明失败',
+      })
     } finally {
       setMetadataBusy(false)
     }
@@ -197,9 +207,15 @@ export function MediaPanel({ csrfToken }: { csrfToken: string }) {
       const next = await fetchMediaLibraryUsage(store)
       setUsage(next)
       setOrphanOnly(false)
-      setNotice(`已扫描 ${next.total} 项，其中 ${next.orphanCount} 项没有内容引用。`)
+      toast.info({
+        title: '引用扫描完成',
+        message: `已扫描 ${next.total} 项，其中 ${next.orphanCount} 项没有内容引用。`,
+      })
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '引用扫描失败')
+      toast.error({
+        title: '引用扫描失败',
+        message: reason instanceof Error ? reason.message : '引用扫描失败',
+      })
     } finally {
       setScanning(false)
     }
@@ -212,7 +228,8 @@ export function MediaPanel({ csrfToken }: { csrfToken: string }) {
     try {
       const result = await deleteMediaLibrary(store, [selected.url], csrfToken)
       if (result.deleted.length > 0) {
-        setNotice(`已删除 ${mediaFileName(selected.url)}。`)
+        const name = mediaFileName(selected.url)
+        toast.success({ title: '文件已删除', message: name })
         setSelected(null)
         setDetail(null)
         setUsage(null)
@@ -221,13 +238,22 @@ export function MediaPanel({ csrfToken }: { csrfToken: string }) {
         const skip = result.skipped[0]
         if (skip?.reason === 'referenced') {
           const places = (skip.references ?? []).map((reference) => `${reference.store}/${reference.file}`)
-          setError(`这个文件仍被引用，不能删除：${places.slice(0, 5).join('、')}`)
+          toast.error({
+            title: '文件仍被引用',
+            message: `不能删除：${places.slice(0, 5).join('、')}`,
+          })
         } else {
-          setError(`删除未完成：${skip?.reason ?? '未知原因'}`)
+          toast.error({
+            title: '删除未完成',
+            message: `原因：${skip?.reason ?? '未知原因'}`,
+          })
         }
       }
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '删除失败')
+      toast.error({
+        title: '删除失败',
+        message: reason instanceof Error ? reason.message : '删除失败',
+      })
     } finally {
       setDeleting(false)
       setConfirmDelete(false)
@@ -249,13 +275,23 @@ export function MediaPanel({ csrfToken }: { csrfToken: string }) {
         blocked.push(...result.skipped.map((skip) => `${skip.url}（${skip.reason}）`))
       }
       setUsage(null)
-      setNotice(`已清理 ${deleted.length} 个未引用文件。`)
-      if (blocked.length > 0) setError(`有 ${blocked.length} 个文件未删除：${blocked.slice(0, 3).join('；')}`)
+      if (deleted.length > 0) {
+        toast.success({ title: '未引用文件已清理', message: `已清理 ${deleted.length} 个文件。` })
+      }
+      if (blocked.length > 0) {
+        toast.error({
+          title: '部分文件未删除',
+          message: `有 ${blocked.length} 个文件未删除：${blocked.slice(0, 3).join('；')}`,
+        })
+      }
       setSelected(null)
       setDetail(null)
       await load(store)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '清理失败')
+      toast.error({
+        title: '清理失败',
+        message: reason instanceof Error ? reason.message : '清理失败',
+      })
     } finally {
       setDeleting(false)
     }
@@ -300,7 +336,6 @@ export function MediaPanel({ csrfToken }: { csrfToken: string }) {
       ) : null}
 
       {error ? <p className="form-error" role="alert">{error}</p> : null}
-      {notice ? <p className="panel-note" role="status">{notice}</p> : null}
 
       <div
         className="media-upload"

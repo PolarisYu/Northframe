@@ -35,6 +35,7 @@ import { ARTICLE_TEMPLATES as ARTICLE_TEMPLATE_OPTIONS, TEMPLATE_LABELS } from '
 import { Editor as NorthframeEditor } from '@northframe/editor'
 import { createNorthframeEditorAdapter } from './northframe-editor-adapter'
 import { MediaPicker } from './media-picker'
+import { useToast } from './toast'
 import { EditorLayoutControl } from './editor/layout-controls'
 import {
   clearRecovery,
@@ -96,6 +97,7 @@ export function ArticleEditor({
 }) {
   const { kind, slug } = target
   const isDraft = kind === 'draft'
+  const toast = useToast()
   const recoveryTarget = useMemo<RecoveryTarget>(() => ({ kind, slug }), [kind, slug])
 
   const [digest, setDigest] = useState('')
@@ -120,7 +122,6 @@ export function ArticleEditor({
   const [notice, setNotice] = useState('')
   const [privateUpload, setPrivateUpload] = useState(false)
   const [localRestored, setLocalRestored] = useState(false)
-  const [promoted, setPromoted] = useState(false)
   const [confirmPromote, setConfirmPromote] = useState(false)
   const [promoteConflictDigest, setPromoteConflictDigest] = useState<string | null>(null)
   const [showPrivateForm, setShowPrivateForm] = useState(false)
@@ -162,7 +163,6 @@ export function ArticleEditor({
     setPromoteConflictDigest(null)
     setShowPrivateForm(false)
     setPrivatePassword('')
-    setPromoted(false)
     setRevisionView(null)
     setStatus(isDraft ? '正在读取草稿…' : '正在读取文章…')
     setFields(null)
@@ -282,21 +282,22 @@ export function ArticleEditor({
       metadata: previewMetadata,
       csrfToken,
       uploadImage: async (file) => {
+        toast.info({ title: '正在上传图片', message: file.name, duration: 1800 })
         const uploaded = privateUpload
           ? await uploadPrivateMedia(file, csrfToken)
           : await uploadMedia(file, csrfToken)
         return { url: uploaded.url, alt: file.name.replace(/[[\]]/g, ' ').trim() }
       },
     }),
-    [previewMetadata, csrfToken, privateUpload],
+    [previewMetadata, csrfToken, privateUpload, toast],
   )
 
   function togglePrivateUpload() {
     const next = !privateUpload
     setPrivateUpload(next)
-    setNotice(next
-      ? '编辑器内图片（选择、拖拽或 Ctrl+V 粘贴）将上传到私有媒体 /private-media/…；仅私密文章授权后可见，公开文章请切回公开。'
-      : '编辑器内图片（选择、拖拽或 Ctrl+V 粘贴）将上传到公开媒体 /media/…，可被公开访问。')
+    toast.info(next
+      ? '编辑器内图片将上传到私有媒体 /private-media/…；仅私密文章授权后可见，公开文章请切回公开。'
+      : '编辑器内图片将上传到公开媒体 /media/…，可被公开访问。')
   }
 
   useEffect(() => {
@@ -323,11 +324,11 @@ export function ArticleEditor({
     setLayout(decision.layout)
     setMobile(decision.mobile)
     if (next === 'split' && decision.mobile) {
-      setNotice('已选择双栏，但此设备保持即时渲染以保证可读性。')
+      toast.warning('已选择双栏，但此设备保持即时渲染以保证可读性。')
     } else if (next === 'auto') {
-      setNotice(`已切换为自动布局（当前：${decision.layout === 'split' ? '双栏（源码 + 预览）' : '即时渲染'}）。`)
+      toast.info(`已切换为自动布局（当前：${decision.layout === 'split' ? '双栏（源码 + 预览）' : '即时渲染'}）。`)
     } else {
-      setNotice(`已切换为手动布局：${decision.layout === 'split' ? '双栏（源码 + 预览）' : '即时渲染'}。`)
+      toast.info(`已切换为手动布局：${decision.layout === 'split' ? '双栏（源码 + 预览）' : '即时渲染'}。`)
     }
   }
 
@@ -347,6 +348,7 @@ export function ArticleEditor({
       const problem = validate(fields)
       if (problem) {
         setError(problem)
+        toast.error({ title: '无法保存', message: problem })
         return false
       }
     }
@@ -356,34 +358,50 @@ export function ArticleEditor({
       if (isDraft) {
         const content = composeDocument(fields, body)
         const result = await putDraft(slug, content, digest || null, csrfToken)
+        const savedAtValue = Date.now()
         setDigest(result.digest)
         setOriginal(content)
         setConflict(false)
-        setSavedAt(Date.now())
+        setSavedAt(savedAtValue)
+        setLocalRestored(false)
+        setNotice('')
         setStatus('')
-        setNotice(`草稿 ${slug} 已保存到服务器。`)
+        toast.success({
+          title: '草稿已保存',
+          message: `${slug} 已保存到服务器 · ${new Date(savedAtValue).toLocaleTimeString('zh-CN')}`,
+        })
         return true
       }
       const nextFields = { ...fields, updatedAt: new Date().toISOString() }
       const content = composeDocument(nextFields, body)
       const result = await putAdminArticle(slug, content, digest, csrfToken)
+      const savedAtValue = Date.now()
       setDigest(result.digest)
       setFields(nextFields)
       setOriginal(content)
       setConflict(false)
-      setSavedAt(Date.now())
+      setSavedAt(savedAtValue)
+      setLocalRestored(false)
+      setNotice('')
       setStatus('')
       await refreshRevisions()
-      setNotice('文章已保存。')
+      toast.success({
+        title: '文章已保存',
+        message: `${slug} · ${new Date(savedAtValue).toLocaleTimeString('zh-CN')} 已同步到服务器`,
+      })
       return true
     } catch (reason) {
       if (reason instanceof ArticleSaveConflict || reason instanceof DraftSaveConflict) {
-        setConflict(true)
-        setError(isDraft
+        const message = isDraft
           ? '保存被拒绝：服务器上的草稿已变化（可能是另一个标签页保存过）。'
-          : '保存被拒绝：服务器上的版本已变化（可能是另一个标签页保存过）。')
+          : '保存被拒绝：服务器上的版本已变化（可能是另一个标签页保存过）。'
+        setConflict(true)
+        setError(message)
+        toast.error({ title: '保存被拒绝', message })
       } else {
-        setError(reason instanceof Error ? reason.message : '保存失败')
+        const message = reason instanceof Error ? reason.message : '保存失败'
+        setError(message)
+        toast.error({ title: '保存失败', message })
       }
       return false
     } finally {
@@ -394,12 +412,15 @@ export function ArticleEditor({
   async function promotePublic() {
     if (!fields || busy) return
     if (dirty) {
-      setError('请先保存草稿，再转为公开。')
+      const message = '请先保存草稿，再转为公开。'
+      setError(message)
+      toast.warning({ title: '需要先保存', message })
       return
     }
     const problem = validate(fields)
     if (problem) {
       setError(problem)
+      toast.error({ title: '无法转为公开', message: problem })
       return
     }
     if (!confirmPromote && !promoteConflictDigest) {
@@ -413,18 +434,27 @@ export function ArticleEditor({
     try {
       await promoteDraft(slug, csrfToken, promoteConflictDigest ?? undefined)
       setPromoteConflictDigest(null)
-      setPromoted(true)
-      setNotice(`草稿 ${slug} 已复制到公开内容目录；请到「发布」执行构建。`)
+      toast.success({
+        title: '草稿已转为公开',
+        message: `${slug} 已复制到公开内容目录；请到「发布」执行构建。`,
+        duration: 6500,
+        actions: [
+          { label: '前往发布', onClick: () => onNavigate('publish') },
+          ...(onOpenPost ? [{ label: '打开已发布文章', onClick: () => onOpenPost(slug) }] : []),
+        ],
+      })
     } catch (reason) {
       if (reason instanceof PromoteConflict) {
         if (reason.currentDigest) {
           setPromoteConflictDigest(reason.currentDigest)
-          setNotice('公开文章已被修改。再次点击确认覆盖公开文章。')
+          toast.warning('公开文章已被修改。再次点击确认覆盖公开文章。')
         } else {
-          setNotice('公开文章状态已变化，请重试。')
+          toast.warning('公开文章状态已变化，请重试。')
         }
       } else {
-        setError(reason instanceof Error ? reason.message : '转为公开失败')
+        const message = reason instanceof Error ? reason.message : '转为公开失败'
+        setError(message)
+        toast.error({ title: '转为公开失败', message })
       }
     } finally {
       setBusy(false)
@@ -434,12 +464,15 @@ export function ArticleEditor({
   async function promotePrivate() {
     if (!fields || busy) return
     if (dirty) {
-      setError('请先保存草稿，再转为私密。')
+      const message = '请先保存草稿，再转为私密。'
+      setError(message)
+      toast.warning({ title: '需要先保存', message })
       return
     }
     const problem = validate(fields)
     if (problem) {
       setError(problem)
+      toast.error({ title: '无法转为私密', message: problem })
       return
     }
     if (!showPrivateForm) {
@@ -448,7 +481,9 @@ export function ArticleEditor({
       return
     }
     if (privatePassword.length < 12 || privatePassword.length > 256) {
-      setError('私密文章密码需要 12–256 个字符。')
+      const message = '私密文章密码需要 12–256 个字符。'
+      setError(message)
+      toast.error({ title: '密码不合规', message })
       return
     }
     setBusy(true)
@@ -457,9 +492,15 @@ export function ArticleEditor({
       await promoteDraftPrivate(slug, privatePassword, csrfToken)
       setShowPrivateForm(false)
       setPrivatePassword('')
-      setNotice(`已生成私密文章，访问授权已绑定文章密码；读者通过 /private/${slug}/ 输入密码阅读。`)
+      toast.success({
+        title: '私密文章已生成',
+        message: `访问授权已绑定文章密码；读者通过 /private/${slug}/ 输入密码阅读。`,
+        duration: 6000,
+      })
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '转为私密失败')
+      const message = reason instanceof Error ? reason.message : '转为私密失败'
+      setError(message)
+      toast.error({ title: '转为私密失败', message })
     } finally {
       setBusy(false)
     }
@@ -471,10 +512,13 @@ export function ArticleEditor({
     setError('')
     try {
       await unpublishAdminArticle(slug, csrfToken)
+      toast.success({ title: '文章已下线', message: `${slug} 已移入草稿。` })
       if (onOpenDraft) onOpenDraft(slug)
       else onNavigate('posts')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '下线失败')
+      const message = reason instanceof Error ? reason.message : '下线失败'
+      setError(message)
+      toast.error({ title: '下线失败', message })
     } finally {
       setBusy(false)
     }
@@ -490,13 +534,19 @@ export function ArticleEditor({
       } else {
         await trashAdminArticle(slug, digest, csrfToken)
       }
+      toast.success({
+        title: isDraft ? '草稿已删除' : '文章已移入回收目录',
+        message: slug,
+      })
       onNavigate('posts')
     } catch (reason) {
-      setError(reason instanceof ApiError && reason.status === 409
+      const message = reason instanceof ApiError && reason.status === 409
         ? isDraft
           ? '删除被拒绝：服务器上的草稿已变化，请重新加载。'
           : '删除被拒绝：服务器上的版本已变化，请重新加载。'
-        : reason instanceof Error ? reason.message : '删除失败')
+        : reason instanceof Error ? reason.message : '删除失败'
+      setError(message)
+      toast.error({ title: '删除失败', message })
     } finally {
       setBusy(false)
     }
@@ -557,13 +607,19 @@ export function ArticleEditor({
 
   async function uploadCover(file: File) {
     setCoverUploading(true)
-    setNotice(`正在上传 ${file.name}…`)
+    toast.info({ title: '正在上传封面', message: file.name, duration: 1800 })
     try {
       const uploaded = await uploadMedia(file, csrfToken)
       setFields((previous) => (previous ? { ...previous, cover: uploaded.url } : previous))
-      setNotice(`封面已上传：${uploaded.width}×${uploaded.height}，已转换为 WebP`)
+      toast.success({
+        title: '封面上传成功',
+        message: `${uploaded.width}×${uploaded.height}，已转换为 WebP`,
+      })
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '封面上传失败')
+      toast.error({
+        title: '封面上传失败',
+        message: reason instanceof Error ? reason.message : '封面上传失败',
+      })
     } finally {
       setCoverUploading(false)
     }
@@ -575,7 +631,9 @@ export function ArticleEditor({
       const revision = await readAdminRevision(slug, name)
       setRevisionView({ name, content: revision.content })
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '无法读取该修订')
+      const message = reason instanceof Error ? reason.message : '无法读取该修订'
+      setError(message)
+      toast.error({ title: '无法读取修订', message })
     }
   }
 
@@ -587,16 +645,31 @@ export function ArticleEditor({
       await restoreAdminRevision(slug, name, digest, csrfToken)
       await load({ ignoreRecovery: true })
       const revision = revisions.find((item) => item.name === name)
-      setNotice(`已恢复到 ${revision ? new Date(revision.modifiedAt).toLocaleString('zh-CN') : name}`)
+      toast.success({
+        title: '修订已恢复',
+        message: revision ? new Date(revision.modifiedAt).toLocaleString('zh-CN') : name,
+      })
     } catch (reason) {
       if (reason instanceof ArticleSaveConflict) {
+        const message = '恢复被拒绝：服务器上的版本已变化，请先重新加载。'
         setConflict(true)
-        setError('恢复被拒绝：服务器上的版本已变化，请先重新加载。')
+        setError(message)
+        toast.error({ title: '恢复被拒绝', message })
       } else {
-        setError(reason instanceof Error ? reason.message : '恢复失败')
+        const message = reason instanceof Error ? reason.message : '恢复失败'
+        setError(message)
+        toast.error({ title: '恢复失败', message })
       }
     } finally {
       setRestoring('')
+    }
+  }
+
+  function handleEditorNotice(message: string) {
+    if (/失败|超过|不支持|过大|too large|failed/i.test(message)) {
+      toast.error({ title: '图片上传失败', message })
+    } else {
+      toast.success({ title: '图片已上传', message })
     }
   }
 
@@ -894,29 +967,18 @@ export function ArticleEditor({
             adapter={editorAdapter}
             mode={layout === 'split' ? 'split' : singleView === 'preview' ? 'preview' : 'instant'}
             onChange={setBody}
-            onNotice={setNotice}
+            onNotice={handleEditorNotice}
             fullscreen={fullscreen}
             onToggleFullscreen={() => setFullscreen((value) => !value)}
           />
         </div>
       </div>
 
-      {notice ? (
+      {localRestored && notice ? (
         <p className="panel-note" role="status">
           {notice}
-          {localRestored ? (
-            <>
-              {' '}
-              <button type="button" onClick={() => void load({ ignoreRecovery: true })}>放弃本地修改并重新加载</button>
-            </>
-          ) : null}
-          {isDraft && promoted ? (
-            <>
-              {' '}
-              <button type="button" onClick={() => onNavigate('publish')}>前往发布</button>
-              {onOpenPost ? <button type="button" onClick={() => onOpenPost(slug)}>打开已发布文章</button> : null}
-            </>
-          ) : null}
+          {' '}
+          <button type="button" onClick={() => void load({ ignoreRecovery: true })}>放弃本地修改并重新加载</button>
         </p>
       ) : null}
 

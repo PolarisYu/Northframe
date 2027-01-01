@@ -31,6 +31,7 @@ import {
 } from './auth'
 import { createPasskeyCredential, isPasskeySupported } from './webauthn-client'
 import { QrCode } from './qr-code'
+import { useToast } from './toast'
 
 const MCP_APPROVAL_LABELS: Record<AdminMcpApproval['status'], string> = {
   pending: '待审批',
@@ -75,6 +76,7 @@ export function AccountPanel({
   onCredentialsChanged: (message: string) => void
   onSessionPolicyChanged: (idleTimeoutMinutes: number) => void
 }) {
+  const toast = useToast()
   const [account, setAccount] = useState<AdminAccount | null>(null)
   const [usernameInput, setUsernameInput] = useState(username)
   const [currentPassword, setCurrentPassword] = useState('')
@@ -82,7 +84,6 @@ export function AccountPanel({
   const [confirmPassword, setConfirmPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
   const [passkeys, setPasskeys] = useState<AdminPasskey[]>([])
   const [sessions, setSessions] = useState<AdminSession[]>([])
   const [sessionPolicy, setSessionPolicy] = useState<SessionPolicy | null>(null)
@@ -166,23 +167,21 @@ export function AccountPanel({
   async function save(event: FormEvent) {
     event.preventDefault()
     if (busy) return
-    setError('')
-    setNotice('')
     const nextUsername = usernameInput.trim()
     if (!nextUsername) {
-      setError('用户名不能为空。')
+      toast.error('用户名不能为空。')
       return
     }
     if (newPassword && newPassword.length < 16) {
-      setError('新密码至少 16 个字符。')
+      toast.error('新密码至少 16 个字符。')
       return
     }
     if (newPassword && newPassword !== confirmPassword) {
-      setError('两次输入的新密码不一致。')
+      toast.error('两次输入的新密码不一致。')
       return
     }
     if (account && nextUsername === account.username && !newPassword) {
-      setError('用户名和新密码都没有变化。')
+      toast.error('用户名和新密码都没有变化。')
       return
     }
     setBusy(true)
@@ -192,10 +191,10 @@ export function AccountPanel({
         username: nextUsername,
         ...(newPassword ? { newPassword } : {}),
       }, csrfToken)
-      setNotice(`凭据已更新为 ${result.username}。所有会话已注销，请重新登录。`)
+      toast.success(`凭据已更新为 ${result.username}。所有会话已注销，请重新登录。`)
       onCredentialsChanged('账户凭据已更新，请使用新的用户名和密码重新登录。')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '账户凭据更新失败')
+      toast.error(reason instanceof Error ? reason.message : '账户凭据更新失败')
     } finally {
       setBusy(false)
     }
@@ -203,17 +202,15 @@ export function AccountPanel({
 
   async function startTotp() {
     if (securityBusy) return
-    setError('')
-    setNotice('')
     setRecoveryCodes(null)
     setSecurityBusy(true)
     try {
       const setup = await startTotpSetup(csrfToken)
       setTotpSetup(setup)
       setTotpCode('')
-      setNotice('已生成新的验证器绑定二维码与密钥；用验证器应用扫描二维码后输入 6 位验证码完成启用。')
+      toast.success('已生成新的验证器绑定二维码与密钥；用验证器应用扫描二维码后输入 6 位验证码完成启用。')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '无法开始设置验证器应用')
+      toast.error(reason instanceof Error ? reason.message : '无法开始设置验证器应用')
     } finally {
       setSecurityBusy(false)
     }
@@ -222,11 +219,9 @@ export function AccountPanel({
   async function enableTotpCode(event: FormEvent) {
     event.preventDefault()
     if (securityBusy) return
-    setError('')
-    setNotice('')
     const code = totpCode.trim()
     if (!/^\d{6}$/.test(code)) {
-      setError('请输入验证器应用显示的 6 位数字验证码。')
+      toast.error('请输入验证器应用显示的 6 位数字验证码。')
       return
     }
     setSecurityBusy(true)
@@ -237,9 +232,9 @@ export function AccountPanel({
       setTotpSetup(null)
       setTotpCode('')
       await refreshSecurity()
-      setNotice('二次验证已启用。请立即保存恢复码；它们只显示这一次。')
+      toast.success('二次验证已启用。请立即保存恢复码；它们只显示这一次。')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '启用二次验证失败')
+      toast.error(reason instanceof Error ? reason.message : '启用二次验证失败')
     } finally {
       setSecurityBusy(false)
     }
@@ -248,10 +243,8 @@ export function AccountPanel({
   async function disableTotpWithPassword(event: FormEvent) {
     event.preventDefault()
     if (securityBusy) return
-    setError('')
-    setNotice('')
     if (!disablePassword) {
-      setError('关闭二次验证需要输入当前密码。')
+      toast.error('关闭二次验证需要输入当前密码。')
       return
     }
     setSecurityBusy(true)
@@ -261,9 +254,9 @@ export function AccountPanel({
       setRecoveryCodes(null)
       setTotpSetup(null)
       await refreshSecurity()
-      setNotice('验证器应用二次验证已关闭，恢复码同时失效。')
+      toast.success('验证器应用二次验证已关闭，恢复码同时失效。')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '关闭二次验证失败')
+      toast.error(reason instanceof Error ? reason.message : '关闭二次验证失败')
     } finally {
       setSecurityBusy(false)
     }
@@ -272,10 +265,8 @@ export function AccountPanel({
   async function regenerateCodes(event: FormEvent) {
     event.preventDefault()
     if (securityBusy) return
-    setError('')
-    setNotice('')
     if (!recoveryPassword) {
-      setError('重新生成恢复码需要输入当前密码。')
+      toast.error('重新生成恢复码需要输入当前密码。')
       return
     }
     setSecurityBusy(true)
@@ -285,9 +276,9 @@ export function AccountPanel({
       setCodesCopied(false)
       setRecoveryPassword('')
       await refreshSecurity()
-      setNotice('已生成新的恢复码；旧恢复码全部失效。')
+      toast.success('已生成新的恢复码；旧恢复码全部失效。')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '重新生成恢复码失败')
+      toast.error(reason instanceof Error ? reason.message : '重新生成恢复码失败')
     } finally {
       setSecurityBusy(false)
     }
@@ -299,16 +290,14 @@ export function AccountPanel({
       await navigator.clipboard.writeText(recoveryCodes.join('\n'))
       setCodesCopied(true)
     } catch {
-      setError('无法自动复制，请手动保存恢复码。')
+      toast.error('无法自动复制，请手动保存恢复码。')
     }
   }
 
   async function addPasskey() {
     if (securityBusy) return
-    setError('')
-    setNotice('')
     if (!passkeySupported) {
-      setError('当前页面不支持通行密钥（需要 HTTPS、安全上下文与 WebAuthn 支持）。')
+      toast.error('当前页面不支持通行密钥（需要 HTTPS、安全上下文与 WebAuthn 支持）。')
       return
     }
     setSecurityBusy(true)
@@ -323,9 +312,9 @@ export function AccountPanel({
       )
       setPasskeyLabel('')
       await refreshSecurity()
-      setNotice(`通行密钥「${result.passkey.label}」已添加，可在登录页直接使用它登录。`)
+      toast.success(`通行密钥「${result.passkey.label}」已添加，可在登录页直接使用它登录。`)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '添加通行密钥失败')
+      toast.error(reason instanceof Error ? reason.message : '添加通行密钥失败')
     } finally {
       setSecurityBusy(false)
     }
@@ -333,16 +322,14 @@ export function AccountPanel({
 
   async function removePasskey(id: number) {
     if (securityBusy) return
-    setError('')
-    setNotice('')
     setSecurityBusy(true)
     try {
       await deleteAdminPasskey(id, csrfToken)
       setConfirmRemovePasskeyId(null)
       await refreshSecurity()
-      setNotice('通行密钥已删除，后续无法再用它登录。')
+      toast.success('通行密钥已删除，后续无法再用它登录。')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '删除通行密钥失败')
+      toast.error(reason instanceof Error ? reason.message : '删除通行密钥失败')
     } finally {
       setSecurityBusy(false)
     }
@@ -351,11 +338,9 @@ export function AccountPanel({
   async function saveIdlePolicy(event: FormEvent) {
     event.preventDefault()
     if (securityBusy) return
-    setError('')
-    setNotice('')
     const maxMinutes = Math.min(10_080, (sessionPolicy?.absoluteTimeoutHours ?? 168) * 60)
     if (!Number.isInteger(idleMinutes) || idleMinutes < 5 || idleMinutes > maxMinutes) {
-      setError(`空闲超时需为 5–${maxMinutes} 分钟的整数。`)
+      toast.error(`空闲超时需为 5–${maxMinutes} 分钟的整数。`)
       return
     }
     setSecurityBusy(true)
@@ -365,9 +350,9 @@ export function AccountPanel({
       setIdleMinutes(result.idleTimeoutMinutes)
       onSessionPolicyChanged(result.idleTimeoutMinutes)
       await refreshSecurity()
-      setNotice(`空闲会话超时已更新为 ${result.idleTimeoutMinutes} 分钟，长时间未操作会自动登出。`)
+      toast.success(`空闲会话超时已更新为 ${result.idleTimeoutMinutes} 分钟，长时间未操作会自动登出。`)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '保存会话过期设置失败')
+      toast.error(reason instanceof Error ? reason.message : '保存会话过期设置失败')
     } finally {
       setSecurityBusy(false)
     }
@@ -375,8 +360,6 @@ export function AccountPanel({
 
   async function resetIdlePolicy() {
     if (securityBusy) return
-    setError('')
-    setNotice('')
     setSecurityBusy(true)
     try {
       const result = await updateSessionPolicy(null, csrfToken)
@@ -384,9 +367,9 @@ export function AccountPanel({
       setIdleMinutes(result.idleTimeoutMinutes)
       onSessionPolicyChanged(result.idleTimeoutMinutes)
       await refreshSecurity()
-      setNotice(`已恢复部署默认的空闲超时（${result.idleTimeoutMinutes} 分钟）。`)
+      toast.success(`已恢复部署默认的空闲超时（${result.idleTimeoutMinutes} 分钟）。`)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '恢复默认会话过期设置失败')
+      toast.error(reason instanceof Error ? reason.message : '恢复默认会话过期设置失败')
     } finally {
       setSecurityBusy(false)
     }
@@ -394,16 +377,14 @@ export function AccountPanel({
 
   async function revokeSession(id: number) {
     if (securityBusy) return
-    setError('')
-    setNotice('')
     setSecurityBusy(true)
     try {
       await revokeAccountSession(id, csrfToken)
       setConfirmRevokeSessionId(null)
       await refreshSecurity()
-      setNotice('该登录会话已撤销，对应浏览器之后将需要重新登录。')
+      toast.success('该登录会话已撤销，对应浏览器之后将需要重新登录。')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '撤销会话失败')
+      toast.error(reason instanceof Error ? reason.message : '撤销会话失败')
     } finally {
       setSecurityBusy(false)
     }
@@ -411,15 +392,13 @@ export function AccountPanel({
 
   async function revokeOthers() {
     if (securityBusy) return
-    setError('')
-    setNotice('')
     setSecurityBusy(true)
     try {
       const result = await revokeOtherSessions(csrfToken)
       await refreshSecurity()
-      setNotice(result.revoked > 0 ? `已撤销 ${result.revoked} 个其他会话。` : '没有其他活动会话需要撤销。')
+      toast.success(result.revoked > 0 ? `已撤销 ${result.revoked} 个其他会话。` : '没有其他活动会话需要撤销。')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '撤销其他会话失败')
+      toast.error(reason instanceof Error ? reason.message : '撤销其他会话失败')
     } finally {
       setSecurityBusy(false)
     }
@@ -436,19 +415,17 @@ export function AccountPanel({
   async function generateToken(event: FormEvent) {
     event.preventDefault()
     if (mcpBusy) return
-    setError('')
-    setNotice('')
     const label = tokenLabel.trim()
     if (!label) {
-      setError('请填写 MCP 凭证名称。')
+      toast.error('请填写 MCP 凭证名称。')
       return
     }
     if (tokenScopes.length === 0) {
-      setError('至少选择一个作用域。')
+      toast.error('至少选择一个作用域。')
       return
     }
     if (!Number.isSafeInteger(tokenDays) || tokenDays < 1 || tokenDays > 90) {
-      setError('有效期需为 1–90 天。')
+      toast.error('有效期需为 1–90 天。')
       return
     }
     setMcpBusy(true)
@@ -459,9 +436,9 @@ export function AccountPanel({
       setTokenLabel('')
       setConfirmRevokeId(null)
       await refreshMcpData()
-      setNotice(`MCP 凭证「${result.token.label}」已生成；请立即复制仅显示一次的密钥。`)
+      toast.success(`MCP 凭证「${result.token.label}」已生成；请立即复制仅显示一次的密钥。`)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'MCP 凭证创建失败')
+      toast.error(reason instanceof Error ? reason.message : 'MCP 凭证创建失败')
     } finally {
       setMcpBusy(false)
     }
@@ -473,23 +450,21 @@ export function AccountPanel({
       await navigator.clipboard.writeText(createdSecret.secret)
       setSecretCopied(true)
     } catch {
-      setError('无法自动复制，请手动选择密钥文本。')
+      toast.error('无法自动复制，请手动选择密钥文本。')
     }
   }
 
   async function revokeToken(id: number) {
     if (mcpBusy) return
-    setError('')
-    setNotice('')
     setMcpBusy(true)
     try {
       await revokeMcpToken(id, csrfToken)
       setConfirmRevokeId(null)
       if (createdSecret?.token.id === id) setCreatedSecret(null)
       await refreshMcpData()
-      setNotice('MCP 凭证已撤销，后续请求立即失效。')
+      toast.success('MCP 凭证已撤销，后续请求立即失效。')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'MCP 凭证撤销失败')
+      toast.error(reason instanceof Error ? reason.message : 'MCP 凭证撤销失败')
     } finally {
       setMcpBusy(false)
     }
@@ -497,19 +472,17 @@ export function AccountPanel({
 
   async function approveApproval(approval: AdminMcpApproval) {
     if (approvalBusyId !== null) return
-    setError('')
-    setNotice('')
     setApprovalBusyId(approval.id)
     try {
       const result = await approveMcpApproval(approval.id, csrfToken)
       setConfirmApprovalId(null)
       await refreshMcpData()
       const started = (result.result as { id?: string } | null)?.id
-      setNotice(approval.action === 'publish:run'
+      toast.success(approval.action === 'publish:run'
         ? `已批准并启动发布构建${started ? `（${started}）` : ''}。`
         : '已批准并执行版本回滚。')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'MCP 审批执行失败')
+      toast.error(reason instanceof Error ? reason.message : 'MCP 审批执行失败')
       await refreshMcpData().catch(() => undefined)
     } finally {
       setApprovalBusyId(null)
@@ -518,16 +491,14 @@ export function AccountPanel({
 
   async function rejectApproval(approval: AdminMcpApproval) {
     if (approvalBusyId !== null) return
-    setError('')
-    setNotice('')
     setApprovalBusyId(approval.id)
     try {
       await rejectMcpApproval(approval.id, csrfToken)
       setConfirmApprovalId(null)
       await refreshMcpData()
-      setNotice('MCP 审批请求已拒绝。')
+      toast.success('MCP 审批请求已拒绝。')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'MCP 审批拒绝失败')
+      toast.error(reason instanceof Error ? reason.message : 'MCP 审批拒绝失败')
       await refreshMcpData().catch(() => undefined)
     } finally {
       setApprovalBusyId(null)
@@ -554,7 +525,6 @@ export function AccountPanel({
       </header>
 
       {error ? <p className="form-error" role="alert">{error}</p> : null}
-      {notice ? <p className="panel-note" role="status">{notice}</p> : null}
 
       <section className="account-identity">
         <span className="user-tile is-large" aria-hidden="true">

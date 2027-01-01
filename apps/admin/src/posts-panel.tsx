@@ -16,6 +16,7 @@ import {
 } from './auth'
 import { composeDocument, fieldsFromMetadata, splitDocument, starterDraftDocument } from './article-document'
 import { publicPostUrl } from './public-url'
+import { useToast } from './toast'
 
 const SORTS = [
   { id: 'updated', label: '最近更新' },
@@ -34,11 +35,6 @@ const TAB_STORAGE_KEY = 'northframe-posts-tab'
 
 type SortId = (typeof SORTS)[number]['id']
 type TabId = (typeof TABS)[number]['id']
-
-interface Notice {
-  text: string
-  draftSlug?: string
-}
 
 function readStoredTab(): TabId {
   try {
@@ -100,10 +96,10 @@ export function PostsPanel({
   onOpen: (slug: string) => void
   onOpenDraft: (slug: string) => void
 }) {
+  const toast = useToast()
   const [posts, setPosts] = useState<AdminPostSummary[] | null>(null)
   const [drafts, setDrafts] = useState<DraftSummary[] | null>(null)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState<Notice | null>(null)
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState<TabId>(readStoredTab)
   const [category, setCategory] = useState('all')
@@ -190,7 +186,6 @@ export function PostsPanel({
     setNewSlug('')
     setDuplicateFor(null)
     setError('')
-    setNotice(null)
   }
 
   async function createArticle() {
@@ -209,13 +204,14 @@ export function PostsPanel({
       await putDraft(slug, starterDraftDocument(slug), null, csrfToken)
       setCreating(false)
       setNewSlug('')
+      toast.success({ title: '草稿已创建', message: `正在打开草稿 ${slug}…` })
       onOpenDraft(slug)
     } catch (reason) {
-      if (reason instanceof DraftSaveConflict) {
-        setError('同名草稿已存在，请更换 slug。')
-      } else {
-        setError(reason instanceof Error ? reason.message : '无法创建文章草稿')
-      }
+      const message = reason instanceof DraftSaveConflict
+        ? '同名草稿已存在，请更换 slug。'
+        : reason instanceof Error ? reason.message : '无法创建文章草稿'
+      setError(message)
+      toast.error({ title: '创建草稿失败', message })
     } finally {
       setCreatingBusy(false)
     }
@@ -226,7 +222,6 @@ export function PostsPanel({
     setDuplicateSlug(`${post.slug}-copy`)
     setConfirming(null)
     setError('')
-    setNotice(null)
   }
 
   async function duplicate(slug: string) {
@@ -241,7 +236,6 @@ export function PostsPanel({
     }
     setBusySlug(slug)
     setError('')
-    setNotice(null)
     try {
       const article = await getAdminArticle(slug)
       const parts = splitDocument(article.content)
@@ -252,9 +246,12 @@ export function PostsPanel({
       fields.title = `${fields.title}（副本）`
       await putDraft(target, composeDocument(fields, parts.body), null, csrfToken)
       setDuplicateFor(null)
+      toast.success({ title: '草稿已复制', message: `正在打开 ${target}…` })
       onOpenDraft(target)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '复制失败')
+      const message = reason instanceof Error ? reason.message : '复制失败'
+      setError(message)
+      toast.error({ title: '复制失败', message })
     } finally {
       setBusySlug('')
     }
@@ -263,7 +260,6 @@ export function PostsPanel({
   async function runAction(slug: string, kind: 'unpublish' | 'trash') {
     setBusySlug(slug)
     setError('')
-    setNotice(null)
     try {
       if (kind === 'unpublish') {
         await unpublishAdminArticle(slug, csrfToken)
@@ -274,11 +270,19 @@ export function PostsPanel({
       }
       setConfirming(null)
       await load()
-      setNotice(kind === 'unpublish'
-        ? { text: `已下线 ${slug}，转入草稿。`, draftSlug: slug }
-        : { text: `已将 ${slug} 移入回收目录。` })
+      if (kind === 'unpublish') {
+        toast.success({
+          title: '文章已下线',
+          message: `已下线 ${slug}，转入草稿。`,
+          actions: [{ label: '继续编辑草稿', onClick: () => onOpenDraft(slug) }],
+        })
+      } else {
+        toast.success({ title: '文章已移入回收目录', message: slug })
+      }
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '操作失败')
+      const message = reason instanceof Error ? reason.message : '操作失败'
+      setError(message)
+      toast.error({ title: '操作失败', message })
     } finally {
       setBusySlug('')
     }
@@ -287,18 +291,19 @@ export function PostsPanel({
   async function removeDraft(slug: string) {
     setBusySlug(slug)
     setError('')
-    setNotice(null)
     try {
       const draft = await getDraft(slug)
       await deleteDraft(slug, draft.digest, csrfToken)
       setConfirmingDraft(null)
       await load()
-      setNotice({ text: `已删除草稿 ${slug}。` })
+      toast.success({ title: '草稿已删除', message: slug })
     } catch (reason) {
       setConfirmingDraft(null)
-      setError(reason instanceof ApiError && reason.status === 409
+      const message = reason instanceof ApiError && reason.status === 409
         ? '删除被拒绝：服务器上的草稿已变化，请刷新后重试。'
-        : reason instanceof Error ? reason.message : '删除草稿失败')
+        : reason instanceof Error ? reason.message : '删除草稿失败'
+      setError(message)
+      toast.error({ title: '删除草稿失败', message })
     } finally {
       setBusySlug('')
     }
@@ -511,17 +516,6 @@ export function PostsPanel({
       </div>
 
       {error ? <p className="form-error" role="alert">{error}</p> : null}
-      {notice ? (
-        <p className="panel-note" role="status">
-          {notice.text}
-          {notice.draftSlug ? (
-            <>
-              {' '}
-              <button type="button" onClick={() => onOpenDraft(notice.draftSlug!)}>继续编辑草稿</button>
-            </>
-          ) : null}
-        </p>
-      ) : null}
       {loading ? <p className="panel-note">正在读取文章与草稿清单…</p> : null}
 
       <ol className="post-list">
