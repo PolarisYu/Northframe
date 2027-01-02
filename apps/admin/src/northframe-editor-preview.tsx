@@ -1,9 +1,9 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { ArticleView } from '@northframe/article-view'
 import type { PreviewRenderContext } from '@northframe/editor'
 import type { ArticleViewTocEntry } from '@northframe/article-view'
-import { prepareMarkdown } from '@northframe/ui/headings'
 import type { ArticlePreviewMetadata } from './article-document'
+import { collectPreviewToc, type PreviewTocCache } from './editor/preview-toc'
 import './editor/article-preview.css'
 import './editor/preview-prose.css'
 
@@ -11,13 +11,15 @@ function formatPreviewDate(value: string) {
   if (!value) return ''
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    timeZone: 'Asia/Shanghai',
-  }).format(date)
+  return previewDateFormatter.format(date)
 }
+
+const previewDateFormatter = new Intl.DateTimeFormat('zh-CN', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  timeZone: 'Asia/Shanghai',
+})
 
 function PreviewCover({ metadata }: { metadata: ArticlePreviewMetadata }) {
   if (!metadata.cover) return null
@@ -74,7 +76,12 @@ export function NorthframeEditorPreview({ metadata, context }: {
   metadata: ArticlePreviewMetadata
   context: PreviewRenderContext
 }) {
-  const toc = useMemo(() => prepareMarkdown(context.source).toc, [context.source])
+  const tocCacheRef = useRef<PreviewTocCache | null>(null)
+  if (tocCacheRef.current === null) tocCacheRef.current = new Map()
+  const toc = useMemo(
+    () => collectPreviewToc(context.blocks, tocCacheRef.current ?? undefined),
+    [context.blocks],
+  )
   return (
     <ArticleView
       metadata={metadata}

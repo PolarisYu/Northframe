@@ -3,9 +3,9 @@
 状态：编辑器已抽离为独立仓库 `PolarisYu/Northframe-Editor`（2027-01-01，
 <https://github.com/PolarisYu/Northframe-Editor>，Gitea 镜像
 `Polaris_Yu/Northframe-Editor`），独立维护源码、测试、CI 与 `v0.1.0` tag；
-Northframe 主仓库通过 `packages/editor` git submodule 固定提交（当前 `2819221`），
-workspace 包名、构建路径与发布流程保持兼容。此前的 `v0.1.2` 编辑修复仍在
-`60126f3` / `231db88`。
+Northframe 主仓库通过 `packages/editor` git submodule 固定提交（当前 `8687bbf`，
+2027-01-02 长文性能优化），workspace 包名、构建路径与发布流程保持兼容。
+此前的 `v0.1.2` 编辑修复仍在 `60126f3` / `231db88`。
 
 目标：在发布前最后一个优化节点，完成编辑器重构，解决旧 Vditor 包装层遗留的预览版式
 不一致、双栏无法同步滚动、图片被拉伸/比例异常与即时渲染体验问题，并把编辑器做成通用、
@@ -75,9 +75,23 @@ workspace 包名、构建路径与发布流程保持兼容。此前的 `v0.1.2` 
 ## 已验证
 
 - `npm run typecheck` 全工作区通过。
-- `npm test`：**341/341**（root 3、admin 51、service 145、web 99、content 17、editor 26）。
+- `npm test`：**348/348**（root 3、admin 56、service 145、web 100、content 17、editor 27）。
 - `npm run test:production-build` 通过（634 个公共产物文件，无泄漏/sourcemap；admin
   chunk 显著减小）。
+- 2027-01-02 长文性能优化验证（独立编辑器提交 `8687bbf`，主仓库 `dev` 更新
+  submodule 指针；合成/临时长文基准约 85k 字符、2,035 行、735 块，仅本地测试不入库）：
+  - 根因：即时模式每次按键重渲染全部块并逐块调用完整 Markdown/KaTeX/高亮管线，旧版
+    Node SSR 基准 735 块合计约 2.2s，且后台预览每次按键对全文 `prepareMarkdown` 重建
+    目录约 120–200ms；源码/双栏模式还每键重建全文高亮与所有行测量 DOM。
+  - 修复：预览块按内容 + adapter 渲染函数 memo，React key 基于块内容（当前活动块
+    保留 block id）避免插入/删除行时未改块重挂载；后台预览目录改为按块缓存增量
+    `collectPreviewToc`（只解析被编辑块，当前块键不被淘汰）；源码高亮按行 memo，
+    行号镜像/高度在同行数编辑时只重测变更行，跨行/宽度变化才全量重建。
+  - 浏览器实测（Chrome headless + Vite，本地临时夹具）：点击进入末尾段落编辑与 6 次
+    输入期间即时模式 `renderMarkdown` 调用 **0 次/键**（优化前点击 734 次、6 键累计
+    4,404 次）；双栏逐字输入每次仅重渲染当前块（6 键 7 次含换行）；目录增量收集约
+    0.2ms/键（旧全文解析约 120–200ms）；2,034 行行号高度与镜像误差 0 行，滚动同步
+    正常工作，无运行时错误；临时基准文件已清理、未入库。
 - 2026-12-31 编辑器修复验证：`npm run typecheck` 全工作区通过；`npm test` **338/338**
   （editor 26），新增双栏源码↔预览锚点顶部绝对坐标往返测试与空新建段落 Backspace
   回到紧邻前一块的回归测试。此两项本次仅做单元/逻辑回归，尚未重新做浏览器实测。

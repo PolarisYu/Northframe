@@ -22,6 +22,9 @@ removed and its draft/new-article workflow now lives under the articles view.
   new-article draft creation, duplicate, unpublish, delete and draft delete.
 - `editor-layout.ts` — shared auto/manual layout decision + `nf-editor-layout`
   persistence (unit-tested).
+- `preview-toc.ts` / `preview-toc-core.ts` — incremental block-cached preview
+  table of contents built from editor blocks (unit-tested) so typing in long
+  articles does not re-parse the whole Markdown document for headings.
 - `layout-controls.tsx` — shared Auto/Manual + style selector.
 - `recovery.ts` — IndexedDB local recovery keyed by editor document
   (`post:<slug>` / `draft:<slug>`) with content, timestamp and base digest.
