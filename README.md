@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://blog.polaristation.fun"><img alt="Blog" src="https://img.shields.io/badge/blog-blog.polaristation.fun-1683c5"></a>
-  <img alt="Version" src="https://img.shields.io/badge/version-v0.1.2-151515">
+  <img alt="Version" src="https://img.shields.io/badge/version-v0.1.3-151515">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-2ea44f">
   <img alt="Node" src="https://img.shields.io/badge/node-%3E%3D24-339933">
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16.5-151515">
@@ -32,13 +32,14 @@ Northframe Editor 写作台 + 自建 SQLite 后台服务**。视觉语言结合 
 
 > 说明：下文截图均由仓库内置的合成示例内容渲染，用于展示界面与版式，不包含真实文章或站点数据。
 
-> **正式版状态：`v0.1.2`。** 当前生产入口由 Northframe 提供服务（公开站
+> **正式版状态：`v0.1.3`。** 当前生产入口由 Northframe 提供服务（公开站
 > `blog.polaristation.fun`，管理后台 `blog-admin.polaristation.fun`），包含统一的
 > Northframe Editor 文章/草稿工作台、可选 TOTP / 恢复码 / Passkey / OIDC 登录安全、
 > 统计仪表板、版本信息页、可选公开页面、定时备份与恢复演练，以及默认关闭的 MCP
-> 接口；`v0.1.2` 补丁修复了编辑器双栏同步滚动预览顶部错位和即时渲染空新段落
-> Backspace 焦点跳到文末的问题，`v0.1.1` 补丁修复了移动端顶栏触摸导航后的自动
-> 收起问题。原有 VanBlog 实例与数据保留为观察期回滚目标。
+> 接口；`v0.1.3` 补丁优化了长文章编辑器性能（预览按块记忆化、目录增量缓存、
+> 逐行高亮与行号增量测量），`v0.1.2` 补丁修复了编辑器双栏同步滚动预览顶部错位和
+> 即时渲染空新段落 Backspace 焦点跳到文末的问题，`v0.1.1` 补丁修复了移动端顶栏
+> 触摸导航后的自动收起问题。原有 VanBlog 实例与数据保留为观察期回滚目标。
 
 ## 为什么是 Northframe
 

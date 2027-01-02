@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://blog.polaristation.fun"><img alt="Blog" src="https://img.shields.io/badge/blog-blog.polaristation.fun-1683c5"></a>
-  <img alt="Version" src="https://img.shields.io/badge/version-v0.1.2-151515">
+  <img alt="Version" src="https://img.shields.io/badge/version-v0.1.3-151515">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-2ea44f">
   <img alt="Node" src="https://img.shields.io/badge/node-%3E%3D24-339933">
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16.5-151515">
@@ -34,15 +34,18 @@ square corners, grids, rules and restrained motion.
 
 > Note: all screenshots below are rendered from the repository's synthetic demo content to illustrate the UI and layouts; they contain no real articles or site data.
 
-> **Release status: `v0.1.2`.** Production serves Northframe at
+> **Release status: `v0.1.3`.** Production serves Northframe at
 > `blog.polaristation.fun` with the admin console at
 > `blog-admin.polaristation.fun`. This release includes the unified
 > Northframe Editor article/draft workbench, optional TOTP/recovery-code/passkey/OIDC
 > sign-in security, the statistics dashboard, the version-information page, optional
 > public pages, scheduled backups and restore drills, and the optional default-off
-> MCP interface; the `v0.1.2` patch fixes split-view preview scroll alignment and
-> empty new-paragraph Backspace focus fallback in Northframe Editor, while the
-> `v0.1.1` patch fixes mobile public-header auto-hide after touch navigation. The
+> MCP interface; the `v0.1.3` patch improves long-article editor responsiveness
+> with per-block preview memoisation, an incremental preview TOC cache, per-line
+> source highlighting and incremental line measuring, while the `v0.1.2` patch
+> fixes split-view preview scroll alignment and empty new-paragraph Backspace
+> focus fallback in Northframe Editor, and the `v0.1.1` patch fixes mobile
+> public-header auto-hide after touch navigation. The
 > existing VanBlog instance and data remain intact as a rollback target during the
 > observation period.
 
