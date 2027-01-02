@@ -25,4 +25,18 @@ window.__NORTHFRAME_ADMIN_CONFIG__ = {
       logout: ['/sounds/notification-logout.wav'],
     },
   },
+  // Optional demo-mode access notice shown on the login screen and console
+  // (configure only on your own demo deployment; never commit real secrets).
+  demo: {
+    enabled: true,
+    title: 'Northframe Demo 演示后台',
+    notice: '这是公开的演示环境。请使用下方账号体验后台；发布、设置、账户安全等操作已受限。',
+    username: 'demo',
+    password: 'replace-with-demo-password',
+    limitations: [
+      '可浏览全部后台视图并编辑 demo- 前缀草稿',
+      '已禁用发布/回滚、站点设置、媒体上传、备份、账户安全与评论审核',
+      '请勿填写真实内容或真实凭据',
+    ],
+  },
 }

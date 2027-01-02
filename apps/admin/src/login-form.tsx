@@ -16,6 +16,8 @@ import { getPasskeyAssertion, isPasskeySupported } from './webauthn-client'
 
 interface LoginFormProps {
   onSuccess: (result: CompletedLogin) => void
+  initialUsername?: string
+  initialPassword?: string
 }
 
 const MFA_LABELS: Record<MfaMethod, string> = {
@@ -24,9 +26,9 @@ const MFA_LABELS: Record<MfaMethod, string> = {
   passkey: '通行密钥',
 }
 
-export function LoginForm({ onSuccess }: LoginFormProps) {
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
+export function LoginForm({ onSuccess, initialUsername = '', initialPassword = '' }: LoginFormProps) {
+  const [username, setUsername] = useState(initialUsername)
+  const [password, setPassword] = useState(initialPassword)
   const [code, setCode] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')

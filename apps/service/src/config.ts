@@ -26,6 +26,8 @@ const environmentSchema = z.object({
   NORTHFRAME_WEB_OUTPUT_ROOT: z.string().optional(),
   NORTHFRAME_ADMIN_OUTPUT_ROOT: z.string().optional(),
   NORTHFRAME_SERVE_ADMIN_STATIC: z.enum(['true', 'false']).optional(),
+  NORTHFRAME_DEMO_MODE: z.enum(['true', 'false']).default('false'),
+  NORTHFRAME_DEMO_OWNER_KEY: z.string().max(512).optional(),
   NORTHFRAME_PUBLIC_ORIGIN: z.url().default('http://localhost:3000'),
   NORTHFRAME_ADMIN_ORIGIN: z.url().optional(),
   NORTHFRAME_MCP_ENABLED: z.enum(['true', 'false']).default('false'),
@@ -135,6 +137,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     enabled: backupScheduleHours > 0,
     intervalHours: backupScheduleHours,
     retention: parsed.NORTHFRAME_BACKUP_RETENTION,
+  }
+
+  const demoMode = parsed.NORTHFRAME_DEMO_MODE === 'true'
+  const demoOwnerKey = parsed.NORTHFRAME_DEMO_OWNER_KEY && parsed.NORTHFRAME_DEMO_OWNER_KEY.length > 0
+    ? parsed.NORTHFRAME_DEMO_OWNER_KEY
+    : null
+  if (demoOwnerKey && demoOwnerKey.length < 16) {
+    throw new Error('NORTHFRAME_DEMO_OWNER_KEY must contain at least 16 characters')
   }
 
   const idleTimeoutMinutes = parsed.NORTHFRAME_ADMIN_IDLE_TIMEOUT_MINUTES
@@ -374,6 +384,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     mcpEnabled,
     mcpTokenPepper,
     mcpOrigin: mcpOrigin?.origin ?? null,
+    demoMode,
+    demoOwnerKey,
     backupSchedule,
     secureCookies: production,
     admin: {

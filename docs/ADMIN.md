@@ -99,6 +99,38 @@ own deployment (for example private audio you are allowed to use):
 Programmatic hosts can instead render `<ToastProvider sound={config}>` around
 the app and pass the same `ToastSoundConfig` object.
 
+### Demo mode (shared credentials + server-side write restrictions)
+
+When admin credentials are intentionally published for a public demo, enable
+server-side demo restrictions with `NORTHFRAME_DEMO_MODE=true`:
+
+- Reads remain available (posts, drafts, media inventory, comments, settings,
+  backups list, audit, stats, version, account overview, publish status) except
+  backup archive downloads, which are denied.
+- Only authenticated `demo-` prefixed draft `PUT`/`DELETE` operations are allowed
+  as content writes (at most 10 `demo-` drafts; create/update/delete still use
+  the normal CSRF and `If-Match` rules). Published posts, revisions, unpublish,
+  delete, promote/promote-private, site settings, media upload/delete/metadata,
+  comments moderation/blocklist, backups, publish build/rollback, account
+  security, sessions, MCP tokens/approvals and other writes are rejected with
+  HTTP 403 and a clear Chinese error message.
+- Public comment/guestbook submissions are also rejected in demo mode to avoid
+  unmoderated spam queues; reading comments and public view counters continue
+  to work normally.
+- Optional owner operations (for example the local demo publish script) can
+  bypass the demo restrictions by sending the exact secret header
+  `x-northframe-owner-key` matching `NORTHFRAME_DEMO_OWNER_KEY` (minimum 16
+  characters; keep the key in the deployment's `.env.production`, never in
+  Git). Without a configured key, no bypass is possible.
+- The admin login screen can clearly disclose shared demo credentials and
+  limitations through the optional same-origin runtime config
+  `window.__NORTHFRAME_ADMIN_CONFIG__.demo`:
+  - `enabled`, `title`, `notice`, `username`, `password`, `limitations`
+    (string array) and `adminUrl`; when configured, the login form is
+    prefilled and the same notice/limitations banner appears while signed in.
+  - Public builds ship no demo credentials or audio; configure this only in
+    the demo deployment's private `admin-config.js`.
+
 ## Phase A — shell and inventory (done)
 
 - Persistent left navigation: 概览 / 文章 / 媒体 / 评论 / 设置 / 发布 / 备份 / 审计 / 统计 / 版本信息,

@@ -21,6 +21,22 @@ test('rejects origins containing embedded credentials', () => {
   assert.throws(() => loadConfig({ NORTHFRAME_PUBLIC_ORIGIN: 'https://user:password@example.com' }))
 })
 
+test('demo mode defaults off and validates optional owner bypass key', () => {
+  const off = loadConfig({})
+  assert.equal(off.demoMode, false)
+  assert.equal(off.demoOwnerKey, null)
+  const on = loadConfig({
+    NORTHFRAME_DEMO_MODE: 'true',
+    NORTHFRAME_DEMO_OWNER_KEY: 'demo-owner-key-0123456789abcdef',
+  })
+  assert.equal(on.demoMode, true)
+  assert.equal(on.demoOwnerKey, 'demo-owner-key-0123456789abcdef')
+  assert.throws(
+    () => loadConfig({ NORTHFRAME_DEMO_MODE: 'true', NORTHFRAME_DEMO_OWNER_KEY: 'too-short' }),
+    /at least 16 characters/,
+  )
+})
+
 test('rejects a web output root that contains the repository or app source', () => {
   const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..')
   assert.throws(() => loadConfig({ NORTHFRAME_WEB_OUTPUT_ROOT: repoRoot }))

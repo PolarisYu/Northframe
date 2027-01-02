@@ -10,6 +10,8 @@ import {
   type SessionState,
 } from './auth'
 import { notifyAuthenticationChanged, onAuthenticationChanged } from './auth-events'
+import { readAdminDemoConfig } from './runtime-config'
+import { DemoAccessNotice, DemoModeBanner } from './demo-notice'
 import { LoginForm } from './login-form'
 import { AccountMenu } from './account-menu'
 import { ConsoleThemeToggle } from './console-theme-toggle'
@@ -69,6 +71,7 @@ function readAuthErrorFromLocation(): string | undefined {
 
 export function App() {
   const toast = useToast()
+  const demoConfig = readAdminDemoConfig()
   const [authentication, setAuthentication] = useState<Authentication>({ status: 'loading' })
   const [overview, setOverview] = useState<AdminOverview | null>(null)
   const [overviewError, setOverviewError] = useState('')
@@ -304,14 +307,18 @@ export function App() {
 
       {authentication.status === 'anonymous' ? (
         <section className="console-main console-login">
-          <div className="login-card">
+          <div className={`login-card${demoConfig ? ' has-demo' : ''}`}>
+            {demoConfig ? <DemoAccessNotice demo={demoConfig} /> : null}
             <div className="login-card-head">
               <p className="eyebrow">AUTHENTICATED ACCESS</p>
               <h1>登录 Northframe。</h1>
               <p>认证通过后按账户权限管理文章、媒体、评论与发布；敏感操作需要当前会话与 CSRF 校验。</p>
               {authentication.message ? <p className="form-error" role="alert">{authentication.message}</p> : null}
             </div>
-            <LoginForm onSuccess={(result) => {
+            <LoginForm
+              initialUsername={demoConfig?.username ?? ''}
+              initialPassword={demoConfig?.password ?? ''}
+              onSuccess={(result) => {
               setAuthentication({
                 status: 'authenticated',
                 user: result.user,
@@ -329,6 +336,9 @@ export function App() {
         </section>
       ) : null}
 
+      {authentication.status === 'authenticated' && demoConfig ? (
+        <DemoModeBanner demo={demoConfig} />
+      ) : null}
       {authentication.status === 'authenticated' ? (
         <div className="console-body">
           <a className="skip-link" href="#console-view">跳到当前工作区</a>

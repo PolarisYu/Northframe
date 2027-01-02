@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { createReadStream, existsSync, readFileSync } from 'node:fs'
-import { mkdir, stat } from 'node:fs/promises'
+import { mkdir, readdir, stat } from 'node:fs/promises'
 import type { Readable } from 'node:stream'
 import { createGunzip } from 'node:zlib'
 import path from 'node:path'
@@ -11,6 +11,16 @@ import fastifyMultipart from '@fastify/multipart'
 import fastifyStatic from '@fastify/static'
 import { loadPublicPosts, privateMetadataSchema, readPublicPost, slugSchema } from '@northframe/content'
 import { loadConfig, type AppConfig } from './config'
+import {
+  DEMO_COMMENT_SUBMIT_DENIAL,
+  DEMO_DRAFT_QUOTA_DENIAL,
+  DEMO_MAX_DRAFTS,
+  DEMO_OWNER_HEADER,
+  demoDraftFilename,
+  demoModeRestriction,
+  demoOwnerAuthorized,
+  isDemoDraftSlug,
+} from './demo-mode'
 import { AccountError, AuthService } from './auth'
 import { OidcError } from './oidc'
 import { WebAuthnError } from './webauthn'
@@ -282,6 +292,37 @@ export async function buildApp(
       return reply.code(401).send({ error: 'Authentication required' })
     }
     request.adminIdentity = identity
+    if (config.demoMode) {
+      if (demoOwnerAuthorized(request.headers[DEMO_OWNER_HEADER], config.demoOwnerKey)) return
+      const params = request.params as Record<string, unknown> | undefined
+      const restriction = demoModeRestriction({
+        method: request.method,
+        route: request.routeOptions.url ?? '',
+        params,
+      })
+      if (restriction) {
+        reply.header('cache-control', 'no-store')
+        return reply.code(403).send({ error: restriction })
+      }
+      if (
+        request.method === 'PUT'
+        && request.routeOptions.url === '/api/v1/admin/drafts/:slug'
+        && isDemoDraftSlug(params?.slug)
+      ) {
+        const filename = demoDraftFilename(params.slug)!
+        if (!existsSync(path.join(config.draftsRoot, filename))) {
+          let demoDrafts = 0
+          if (existsSync(config.draftsRoot)) {
+            const entries = await readdir(config.draftsRoot)
+            demoDrafts = entries.filter((name) => Boolean(demoDraftFilename(name.replace(/\.md$/, ''))) && name.endsWith('.md')).length
+          }
+          if (demoDrafts >= DEMO_MAX_DRAFTS) {
+            reply.header('cache-control', 'no-store')
+            return reply.code(403).send({ error: DEMO_DRAFT_QUOTA_DENIAL })
+          }
+        }
+      }
+    }
   }
 
   async function requireCsrf(request: FastifyRequest, reply: FastifyReply) {
@@ -1093,6 +1134,10 @@ export async function buildApp(
       },
     },
   }, async (request, reply) => {
+    if (config.demoMode) {
+      reply.header('cache-control', 'no-store')
+      return reply.code(403).send({ error: DEMO_COMMENT_SUBMIT_DENIAL })
+    }
     const payload = request.body
     if (typeof payload.honeypot === 'string' && payload.honeypot.trim().length > 0) {
       return reply.code(202).send({ accepted: true })
