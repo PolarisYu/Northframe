@@ -924,13 +924,21 @@ test('failed MCP publish builds mark the approval failed after settlement', asyn
   assert.equal(approved.statusCode, 200, approved.body)
   const failed = await waitForPublish(app, auth, 'failed')
   assert.equal(failed.state, 'failed')
-  const list = await app.inject({
-    method: 'GET',
-    url: '/api/v1/admin/mcp/approvals',
-    headers: { ...originHeaders(ADMIN_ORIGIN), cookie: auth.cookie },
-  })
-  const approval = (list.json().approvals as Array<{ id: number; status: string }>)
-    .find((entry) => entry.id === approvalId)
+  // The publish manager marks the build failed just before its asynchronous
+  // completion callback records the terminal approval status, so wait for the
+  // settlement instead of assuming it has already finished in the same tick.
+  let approval: { id: number; status: string } | undefined
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const list = await app.inject({
+      method: 'GET',
+      url: '/api/v1/admin/mcp/approvals',
+      headers: { ...originHeaders(ADMIN_ORIGIN), cookie: auth.cookie },
+    })
+    approval = (list.json().approvals as Array<{ id: number; status: string }>)
+      .find((entry) => entry.id === approvalId)
+    if (approval?.status !== 'approved') break
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  }
   assert.equal(approval?.status, 'failed')
 })
 
