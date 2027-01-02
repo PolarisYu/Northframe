@@ -12,15 +12,26 @@ function rule(selector: string) {
   return match[1] ?? ''
 }
 
-test('slanted accent caps are centred on their 1px rules', () => {
+test('home accent caps reuse the Metro article h2 split-line style', () => {
+  const articleRule = rule('.prose h2')
+  assert.match(articleRule, /44px\s+3px/)
+
   for (const selector of ['.hero-grid::before', '.site-footer::before']) {
     const body = rule(selector)
-    assert.match(body, /top\s*:\s*-2px/)
+    assert.match(body, /top\s*:\s*0/)
+    assert.match(body, /left\s*:\s*0/)
+    assert.match(body, /width\s*:\s*44px/)
     assert.match(body, /height\s*:\s*3px/)
+    assert.match(body, /background\s*:\s*var\(--accent\)/)
+    assert.doesNotMatch(body, /clip-path/)
   }
 
   const sectionCap = /\.featured \.section-heading::after,\s*\.latest \.section-heading::after\s*\{([^}]*)\}/.exec(css)
   assert.ok(sectionCap)
-  assert.match(sectionCap[1] ?? '', /bottom\s*:\s*-2px/)
-  assert.match(sectionCap[1] ?? '', /height\s*:\s*3px/)
+  const sectionBody = sectionCap[1] ?? ''
+  assert.match(sectionBody, /bottom\s*:\s*-4px/)
+  assert.match(sectionBody, /left\s*:\s*0/)
+  assert.match(sectionBody, /width\s*:\s*44px/)
+  assert.match(sectionBody, /height\s*:\s*3px/)
+  assert.doesNotMatch(sectionBody, /clip-path/)
 })

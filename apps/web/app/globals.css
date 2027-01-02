@@ -330,17 +330,16 @@ html.is-theme-switching::view-transition-new(root) {
   background-size: 32px 32px;
 }
 
-/* Slanted accent cap centred on the grid's top rule. The offset accounts for
-   the 1px border: the pseudo-element is positioned from the padding box. */
+/* Rectangular accent cap matching the Metro article h2 rule: 44×3,
+   left-aligned directly below the 1px top rule. */
 .hero-grid::before {
   position: absolute;
   z-index: 3;
-  top: -2px;
+  top: 0;
   left: 0;
-  width: 76px;
+  width: 44px;
   height: 3px;
   background: var(--accent);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
   content: '';
   pointer-events: none;
 }
@@ -456,16 +455,15 @@ html.is-theme-switching::view-transition-new(root) {
   letter-spacing: -0.035em;
 }
 
-/* Slanted accent cap echoes the hero grid on the home section rules. */
+/* Same 44×3 accent under the section rule as the article h2 split line. */
 .featured .section-heading::after,
 .latest .section-heading::after {
   position: absolute;
-  bottom: -2px;
+  bottom: -4px;
   left: 0;
-  width: 64px;
+  width: 44px;
   height: 3px;
   background: var(--accent);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
   content: '';
   pointer-events: none;
 }
@@ -1241,15 +1239,14 @@ html.is-theme-switching::view-transition-new(root) {
   background: var(--surface);
 }
 
-/* Centred on the footer's top rule, matching the hero and section caps. */
+/* Rectangular accent under the footer rule, matching the article h2 split line. */
 .site-footer::before {
   position: absolute;
-  top: -2px;
-  right: 0;
-  width: 96px;
+  top: 0;
+  left: 0;
+  width: 44px;
   height: 3px;
   background: var(--accent);
-  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%);
   content: '';
   pointer-events: none;
 }

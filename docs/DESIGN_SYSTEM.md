@@ -51,11 +51,12 @@ a documented accessibility or rendering reason, not personal preference.
 - SVG icons use one consistent outline/fill family. No emoji as toolbar icons.
 - Motion is short and functional: translate, wipe, or fade; no spring/bounce.
 - Diagonal accents are decorative only: corner hatch slices in metric cells,
-  slanted accent caps on the hero grid / home section rules / footer (each cap
-  is centred vertically on its 1px rule), diagonal arrow nudges and the
-  primary-button hover sheen. Body text, cards, inputs and navigation stay
-  orthographic and square-cornered; under `prefers-reduced-motion` the sheen is
-  hidden and arrow nudges are disabled.
+  diagonal arrow nudges and the primary-button hover sheen. Home rule accents
+  (hero grid, home section rules, footer) reuse the Metro article h2 split-line
+  style: a straight 44×3 px accent directly beneath the left edge of the 1px
+  rule. Body text, cards, inputs and navigation stay orthographic and
+  square-cornered; under `prefers-reduced-motion` the sheen is hidden and arrow
+  nudges are disabled.
 - Narrow admin screens keep short labels, counts, and action buttons on one
   line; reduce or hide optional header chrome and stack heading actions instead
   of letting words break mid-label.
