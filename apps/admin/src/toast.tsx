@@ -11,7 +11,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  pickToastSound,
+  pickToastEventSound,
   resolveToastSoundConfig,
   type ResolvedToastSoundConfig,
   type ToastSoundConfig,
@@ -28,6 +28,8 @@ export interface ToastPayload {
   message: string
   duration?: number
   actions?: ToastAction[]
+  /** Optional named event sound key (for example `login` / `logout`). */
+  sound?: string
 }
 
 export type ToastContent = string | ToastPayload
@@ -210,9 +212,9 @@ export function ToastProvider({
   soundConfigRef.current = soundConfig
   const lastSoundAtRef = useRef(0)
 
-  const playSound = useCallback((tone: ToastTone) => {
+  const playSound = useCallback((tone: ToastTone, event?: string) => {
     const config = soundConfigRef.current
-    const url = pickToastSound(config, tone)
+    const url = pickToastEventSound(config, tone, event)
     if (!url || typeof Audio === 'undefined') return
     const now = Date.now()
     if (now - lastSoundAtRef.current < 120) return
@@ -249,7 +251,7 @@ export function ToastProvider({
       actions,
     }
     setToasts((current) => [...current, record].slice(-MAX_TOASTS))
-    playSound(tone)
+    playSound(tone, typeof content === 'object' ? content.sound : undefined)
     return id
   }, [playSound])
 

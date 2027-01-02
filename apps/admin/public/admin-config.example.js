@@ -9,6 +9,8 @@
  *
  * Sound files must be same-origin (admin CSP `media-src 'self' data: blob:`).
  * Each tone may be a string or an array (one is picked at random).
+ * Optional named events (`events.login`, `events.logout`, ...) override the
+ * toast tone sound for matching notifications and otherwise fall back to it.
  */
 window.__NORTHFRAME_ADMIN_CONFIG__ = {
   toastSounds: {
@@ -18,5 +20,9 @@ window.__NORTHFRAME_ADMIN_CONFIG__ = {
     error: ['/sounds/notification-error.wav'],
     info: ['/sounds/notification-info.wav'],
     warning: ['/sounds/notification-warning.wav'],
+    events: {
+      login: ['/sounds/notification-login.wav'],
+      logout: ['/sounds/notification-logout.wav'],
+    },
   },
 }

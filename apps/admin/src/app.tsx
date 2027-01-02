@@ -208,7 +208,7 @@ export function App() {
           .finally(() => {
             if (!active) return
             setAuthentication({ status: 'anonymous', message: '长时间未操作，已自动登出。' })
-            toast.info({ title: '已自动登出', message: '长时间未操作，当前会话已安全退出。' })
+            toast.info({ title: '已自动登出', message: '长时间未操作，当前会话已安全退出。', sound: 'logout' })
             notifyAuthenticationChanged()
           })
       }, remaining)
@@ -238,12 +238,12 @@ export function App() {
     try {
       await logout(authentication.csrfToken)
       setAuthentication({ status: 'anonymous' })
-      toast.info({ title: '已注销', message: '当前会话已安全退出。' })
+      toast.info({ title: '已注销', message: '当前会话已安全退出。', sound: 'logout' })
       notifyAuthenticationChanged()
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 401) {
         setAuthentication({ status: 'anonymous' })
-        toast.info({ title: '已注销', message: '当前会话已失效，请重新登录。' })
+        toast.info({ title: '已注销', message: '当前会话已失效，请重新登录。', sound: 'logout' })
         return
       }
       if (reason instanceof ApiError && reason.status === 403) {
@@ -254,7 +254,7 @@ export function App() {
           toast.error({ title: '注销失败', message })
         } catch {
           setAuthentication({ status: 'anonymous' })
-          toast.info({ title: '已注销', message: '当前会话已失效，请重新登录。' })
+          toast.info({ title: '已注销', message: '当前会话已失效，请重新登录。', sound: 'logout' })
         }
         return
       }
@@ -321,6 +321,7 @@ export function App() {
               toast.success({
                 title: '登录成功',
                 message: `欢迎回来，${result.user.username}。`,
+                sound: 'login',
               })
               notifyAuthenticationChanged()
             }} />

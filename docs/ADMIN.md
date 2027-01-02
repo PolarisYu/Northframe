@@ -73,10 +73,13 @@ is admin-host only, rate limited, and audited by the existing auth layer.
   or a same-origin runtime script setting
   `window.__NORTHFRAME_ADMIN_CONFIG__.toastSounds`. See
   `apps/admin/public/admin-config.example.js` for the JSON shape
-  (`enabled`, `volume`, `default`, `info`, `success`, `warning`, `error`; each a
-  string or array of same-origin URLs). The admin CSP allows same-origin
-  `media-src`, so host-owned sounds can be placed in the admin public assets
-  without entering the public repository.
+  (`enabled`, `volume`, `default`, `info`, `success`, `warning`, `error`,
+  `events`; tone/event values are strings or arrays of same-origin URLs).
+  `events` maps named event keys (such as `login` and `logout`) to dedicated
+  sounds; login success and explicit/idle logout notifications use `login` /
+  `logout` and fall back to their toast tone when no event sound is set. The
+  admin CSP allows same-origin `media-src`, so host-owned sounds can be placed
+  in the admin public assets without entering the public repository.
 
 ### Optional notification sounds
 

@@ -75,7 +75,7 @@ Northframe 是博客发布引擎，站点显示名仍是 **Polari_S_tation**，�
 - 长文编辑器性能优化（2027-01-02，编辑器 submodule `8687bbf`）：预览块按内容/渲染器 memo 并使用内容稳定 key，源码高亮按行 memo、镜像行测量只更新改动行；实测 735 块置顶长文即时编辑每键 `renderMarkdown` 0 次、双栏输入每次仅重渲染当前块，目录增量生成约 0.2ms/键
 - 认证媒体上传已接入：sharp 转 WebP、长边 2560、内容寻址、`/media` immutable
   缓存；详见 `docs/MEDIA.md`
-- 后台通用浮窗提示（Windows 8 风格右上角侧滑、关闭/自动回收/悬停暂停、可选操作按钮）已接入编辑器保存、图片上传及发布、媒体、评论、设置、备份、文章列表与账户/MCP 操作；公开构建不打包提示音，站点可通过 `window.__NORTHFRAME_ADMIN_CONFIG__.toastSounds` 与 `ToastProvider` 自定义，示例见 `apps/admin/public/admin-config.example.js` 与 `docs/ADMIN.md`
+- 后台通用浮窗提示（Windows 8 风格右上角侧滑、关闭/自动回收/悬停暂停、可选操作按钮）已接入编辑器保存、图片上传及发布、媒体、评论、设置、备份、文章列表与账户/MCP 操作；公开构建不打包提示音，站点可通过 `window.__NORTHFRAME_ADMIN_CONFIG__.toastSounds` 与 `ToastProvider` 自定义（含 `events.login` / `events.logout` 等命名事件音效，未配置时回退到 tone），示例见 `apps/admin/public/admin-config.example.js` 与 `docs/ADMIN.md`
 - `rehype-mermaid` / Playwright：构建期候选方案，未接入；当前公开端使用按需客户端 Mermaid SVG
 - MCP TypeScript SDK：已接入（`@modelcontextprotocol/sdk@1.32.2`，默认关闭）
 - Docker：本地当前直接运行 Node 进程；生产镜像尚未实现
@@ -519,7 +519,7 @@ npm run test:production-build
 
 当前基线（2027-01-02，`dev`）：
 
-- 348 个测试通过（root 3、admin 56、service 145、web 100、content 17、editor 27）
+- 350 个测试通过（root 3、admin 58、service 145、web 100、content 17、editor 27）
 - 类型检查通过
 - `npm run test:production-build` 通过（634 个公共产物文件，无泄漏/sourcemap）
 - 公开产物金丝雀和 sourcemap 检查通过
